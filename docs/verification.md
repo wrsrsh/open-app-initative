@@ -34,7 +34,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenPhotos · Builds and verification
 
-The expanded suite passed 22 of 29 tests. It reached 103 distinct Mobbin screens and completed 38 of 52 ordered flows. Seven tests stopped early. Follow-up changes are awaiting a full retest.
+The fifth walkthrough passed 26 of 29 tests and covered 124 of 128 Mobbin screens. It completed 46 of 52 ordered flows. Pinning a suggestion, opening Albums after a duplicate add and choosing the compact layout need another run. The changes listed below pass Xcode type-checking.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176)
 
@@ -46,9 +46,11 @@ The expanded suite passed 22 of 29 tests. It reached 103 distinct Mobbin screens
 | photos-02 | 7/10 | 70/70 | 62.67 | 38/128 | 9/52 |
 | photos-03 | 10/10 | 72/72 | 62.76 | 39/128 | 10/52 |
 | photos-04 | 22/29 | 153/156 | 70.63 | 103/128 | 38/52 |
+| photos-05 | 26/29 | 188/191 | 72.57 | 124/128 | 46/52 |
 
 ### What changed
 
+- **photos-05** Verified 190 screenshots and a frame from the recorded reorder gesture. The album picker was still covering the viewer in one screenshot. The capture remains in the report with a reason for leaving it unscored. The shared album, subject, deletion and markup tests passed. Apple Photos runtime 78.35 over 33 · Mobbin 71.35 over 155.
 - **photos-04** The run includes 156 screenshots. The 25 Apple runtime pairs averaged 78.92 and 128 Mobbin pairs averaged 69.01. Three tests could not reach Add to Album. The other failures involved deleting after an edit, switching layout, finishing markup and finding a new pin. Apple Photos runtime 78.92 over 25 · Mobbin 69.01 over 128.
 - **photos-03** All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently. Apple Photos runtime 78.36 over 33 · Mobbin 49.56 over 39.
 - **photos-02** Timeline scrolling and restoring a sample after a privacy or deletion transition required further work. Apple Photos runtime 79.65 over 32 · Mobbin 48.37 over 38.
@@ -56,6 +58,9 @@ The expanded suite passed 22 of 29 tests. It reached 103 distinct Mobbin screens
 
 ### Source milestones
 
+- `85b2192` Capture the initial picture before hiding and the empty form before creating a shared collection in one continuous journey.
+- `1e06f10` Bind each review exclusion to a run, a specific image hash and its intended reference. Display the reason in the report and preserve the original image.
+- `a7bf6d5` Scroll to new pins, wait for the album sheet to close and use the iOS label for the compact grid option.
 - `2367b68` Revised the album menu, layout selector and accessibility of pins. Added waits for dismissals and confirmation controls.
 - `6055e89` Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.
 
