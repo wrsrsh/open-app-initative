@@ -40,7 +40,9 @@ struct DemoVisit: Codable, Hashable, Identifiable {
 }
 
 struct CareRecords: Codable {
+    static let plans = ["Acorn Health", "Example Insurance", "Morning Health", "Pine Coverage", "Sample Health", "Valley Plan"]
     var registrationComplete = false
+    var readIntroduction: Bool?
     var region = "California"
     var plan = "Sample Health"
     var pending: DemoVisit?
@@ -82,11 +84,18 @@ struct DemoLabel: View {
 struct CareView: View {
     @EnvironmentObject private var store: PracticeStore
     @Environment(\.scenePhase) private var phase
+    @State private var introduction = false
     private var care: CareRecords { store.journal.care }
     var body: some View {
         VStack(spacing: 0) {
             DemoLabel()
             if care.registrationComplete { dashboard } else { welcome }
+        }
+        .sheet(isPresented: $introduction) {
+            CareIntroduction(action: "Mark as read") {
+                store.journal.care.readIntroduction = true
+                introduction = false
+            }
         }
         .onAppear { if care.upcoming != nil { store.journal.care.archiveElapsedVisits() } }
         .onChange(of: phase) { _, next in
@@ -167,6 +176,35 @@ struct CareView: View {
                         Image(systemName: "chevron.right")
                     }.padding(21).background(Color.sunshine, in: .rect(cornerRadius: 14))
                 }.buttonStyle(.plain)
+                SectionHeading("Next steps from your team")
+                if care.readIntroduction == true {
+                    HStack(spacing: 12) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text("Nothing new for now").font(.display(16))
+                            Text("Review the introduction").font(.display(14, weight: .regular)).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Artwork(.sunrise).frame(width: 58, height: 49).clipShape(.rect(cornerRadius: 12))
+                    }.padding(12).contentShape(Rectangle())
+                        .background(Color.milk, in: .rect(cornerRadius: 14))
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("care-empty-next")
+                    Button("Read again") { introduction = true }
+                        .buttonStyle(.plain).font(.display(14)).foregroundStyle(Color.action)
+                        .accessibilityIdentifier("care-read-again")
+                } else {
+                    Button { introduction = true } label: {
+                        HStack(spacing: 13) {
+                            Artwork(.cloud).frame(width: 56, height: 56).clipShape(.rect(cornerRadius: 9))
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("How this preview works").font(.display(16))
+                                Text("Read · 1 minute").font(.display(13, weight: .regular)).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }.padding(13).background(Color.milk, in: .rect(cornerRadius: 14))
+                    }.buttonStyle(.plain).accessibilityIdentifier("care-read-intro")
+                }
                 SectionHeading("More ways to get support")
                 LinkRow("questionmark.circle", "Frequently asked questions") { store.open(.contact) }
                 LinkRow("calendar", "View sample schedule") { store.open(.careFlow(.calendar)) }
@@ -273,7 +311,8 @@ struct RegistrationWizard: View {
     @State private var region: String?
     @State private var insurer: String?
     @State private var query = ""
-    private let companies = ["Acorn Health", "Example Insurance", "Morning Health", "Pine Coverage", "Sample Health", "Valley Plan"]
+    private let companies = CareRecords.plans
+    @State private var preparing = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -344,15 +383,24 @@ struct RegistrationWizard: View {
                     default:
                         Artwork(.sunrise).frame(width: 203, height: 203).clipShape(Circle()).padding(.top, 50)
                         heading("Thanks, Alex", "Next, choose a visit and review the sample intake.")
-                        PrimaryButton("I’m ready") {
-                            store.journal.care.registrationComplete = true
-                            store.journal.care.region = region ?? "California"
-                            store.journal.care.plan = insurer ?? "Sample Health"
-                            store.choose(.care)
-                        }.accessibilityIdentifier("registration-done")
+                        PrimaryButton("I’m ready") { preparing = true }
+                            .accessibilityIdentifier("registration-done")
                     }
                 }.padding(.horizontal, 28).padding(.vertical, 28).id(page)
             }.scrollDismissesKeyboard(.interactively)
+        }
+        .disabled(preparing)
+        .overlay {
+            if preparing {
+                CareTransition(blue: false) {
+                    var record = store.journal.care
+                    record.registrationComplete = true
+                    record.region = region ?? "California"
+                    record.plan = insurer ?? "Sample Health"
+                    store.journal.care = record
+                    store.path = [.careFlow(.overview)]
+                }
+            }
         }
         .alert("Confirm the sample birthdate", isPresented: $birthCheck) {
             Button("It’s correct") { page = 2 }
@@ -382,6 +430,9 @@ struct DemoField: View {
         }.padding(15).frame(maxWidth: .infinity, alignment: .leading)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(.black.opacity(0.25)))
             .accessibilityElement(children: .combine)
+            .accessibilityLabel(label)
+            .accessibilityValue(value)
+            .accessibilityIdentifier("example-field-" + label)
     }
 }
 

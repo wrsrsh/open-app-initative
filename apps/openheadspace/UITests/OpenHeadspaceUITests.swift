@@ -259,6 +259,9 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("completion-done")
         shot("headspace-063-third-activity", awaiting: "today-reset")
         tap("today-reset")
+        tap("breath-care-info")
+        shot("headspace-064-care-card", awaiting: "intro-care-close")
+        tap("intro-care-close")
         shot("headspace-065-flower", awaiting: "player-breath")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.67)).tap()
         shot("headspace-066-flower-focus")
@@ -521,9 +524,10 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("registration-next")
         shot("headspace-135-care-ready", awaiting: "registration-done")
         tap("registration-done")
+        shot("headspace-136-care-setup", awaiting: "care-preparing")
+        shot("headspace-137-first-overview", awaiting: "care-step-schedule")
+        tap("back")
         shot("headspace-117-care-home", awaiting: "care-schedule")
-        visible("care-calendar")
-        shot("headspace-120-care-support-links")
         tap("View all")
         shot("headspace-175-no-visit", awaiting: "visits-past")
         tap("visits-past")
@@ -574,6 +578,8 @@ final class OpenHeadspaceUITests: XCTestCase {
         shot("headspace-147-first-step-done", awaiting: "care-step-intake")
         tap("care-step-intake")
         shot("headspace-154-intake", awaiting: "intake-next")
+        visible("intake-privacy")
+        shot("headspace-155-intake-privacy")
         tap("intake-next")
         for step in 0..<8 {
             required("intake-reviewed")
@@ -583,7 +589,13 @@ final class OpenHeadspaceUITests: XCTestCase {
                 if step == 3 { shot("headspace-161-contact-empty") }
                 if step == 5 { shot("headspace-164-plan-empty") }
                 if step == 7 { shot("headspace-167-signature-empty") }
-                tap("intake-fill")
+                if step == 5 {
+                    tap("intake-plan")
+                    shot("headspace-165-plan-picker", awaiting: "commit-sample-plan")
+                    app.pickerWheels.firstMatch.adjust(toPickerWheelValue: "Morning Health")
+                    tap("commit-sample-plan")
+                    XCTAssertEqual(required("example-field-Insurer").value as? String, "Morning Health")
+                } else { tap("intake-fill") }
             }
             if step == 0 { shot("headspace-156-policies") }
             if step == 1 { shot("headspace-158-address") }
@@ -597,6 +609,7 @@ final class OpenHeadspaceUITests: XCTestCase {
         }
         shot("headspace-169-intake-complete")
         tap("intake-next")
+        shot("headspace-170-preparing", awaiting: "intake-preparing")
         shot("headspace-171-two-steps-done", awaiting: "care-step-payment")
         tap("care-step-payment")
         shot("headspace-172-card-preview", awaiting: "sample-card")
@@ -610,6 +623,21 @@ final class OpenHeadspaceUITests: XCTestCase {
         shot("headspace-182-calendar-file", awaiting: "OK")
         tap("OK")
         shot("headspace-119-calendar-ready", awaiting: "care-share")
+        visible("care-calendar")
+        shot("headspace-120-care-support-links")
+        tap("care-read-intro")
+        tap("intro-care-action")
+        visible("care-empty-next")
+        shot("headspace-121-care-nothing-new")
+        tap("care-support")
+        shot("headspace-183-care-faq", awaiting: "support-text")
+        enter("support-text", "How do I set a reminder?")
+        shot("headspace-184-care-question")
+        tap("support-send")
+        shot("headspace-185-care-asked", awaiting: "support-question")
+        shot("headspace-186-care-waiting", awaiting: "support-progress")
+        shot("headspace-187-care-answer", awaiting: "support-reply")
+        tap("back")
         tap("View all")
         shot("headspace-176-upcoming-list", awaiting: "visits-past")
         tap("care-cancel")
@@ -620,7 +648,7 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("cancel-next")
         shot("headspace-181-final-cancel", awaiting: "Confirm")
         tap("Confirm")
-        required("care-schedule")
+        shot("headspace-117-after-cancellation", awaiting: "care-schedule")
         XCTAssertFalse(element("care-cancel").exists)
         tap("View all")
         tap("visits-past")

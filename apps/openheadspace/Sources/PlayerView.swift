@@ -46,6 +46,8 @@ struct PlayerView: View {
     @State private var dragPosition: Double?
     @State private var requestStop = false
     @State private var hideOverlays = false
+    @State private var careIntro = false
+    @State private var restartAfterIntro = false
     private var dark: Bool { player.item?.dark ?? false }
     private var foreground: Color { dark ? .white : .ink }
     private var background: Color { dark ? .midnight : .white }
@@ -86,6 +88,17 @@ struct PlayerView: View {
                     }
                     .background(background.ignoresSafeArea())
                     .environment(\.colorScheme, dark ? .dark : .light)
+                    .sheet(isPresented: $careIntro, onDismiss: {
+                        if restartAfterIntro && !player.playing && !player.finished { player.toggle() }
+                        restartAfterIntro = false
+                    }) {
+                        CareIntroduction(action: "View the sample journey") {
+                            restartAfterIntro = false
+                            careIntro = false
+                            store.showingPlayer = false
+                            store.choose(.care)
+                        }
+                    }
                     .sheet(item: $presented) { selection in
                         switch selection {
                         case .sound:
@@ -166,6 +179,13 @@ struct PlayerView: View {
                                 }.accessibilityLabel("Closing thought").accessibilityIdentifier("story-last")
                             }.buttonStyle(.plain)
                             Spacer()
+                        }
+                        if breathing {
+                            SymbolButton("heart.text.clipboard", "About the Care preview", filled: false) {
+                                restartAfterIntro = player.playing
+                                player.pause()
+                                careIntro = true
+                            }.accessibilityIdentifier("breath-care-info")
                         }
                         SymbolButton("xmark", "End session", dark: video, filled: false) { requestStop = true }
                             .accessibilityIdentifier("player-end")

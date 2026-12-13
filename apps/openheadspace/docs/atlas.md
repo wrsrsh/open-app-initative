@@ -129,14 +129,14 @@ The following appendix is generated from [individually written screen notes](../
 
 ## Capture inventory
 
-The archive contains **240 frames across 59 named flows**. The UI suite defines **259 comparison attachments** for 233 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
+The archive contains **240 frames across 59 named flows**. The UI suite defines **272 comparison attachments** for 239 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
 
 | Classification | Screen notes | Meaning |
 |---|---:|---|
 | Native | 82 | The control and corresponding behavior exist in the local implementation. |
-| Adapted | 85 | An original asset, different transition or limited data source changes the behavior or presentation. |
-| Preview | 68 | A fictional local process demonstrates the interaction with no service transaction. |
-| Reference | 5 | The captured state is documented without a corresponding live feature. |
+| Adapted | 86 | An original asset, different transition or limited data source changes the behavior or presentation. |
+| Preview | 71 | A fictional local process demonstrates the interaction with no service transaction. |
+| Reference | 1 | The captured state is documented without a corresponding live feature. |
 
 These classifications describe source coverage. They make no claim about pixel similarity or service parity.
 
@@ -144,10 +144,10 @@ These classifications describe source coverage. They make no claim about pixel s
 
 | UI test | Indexed frames | Supplemental captures |
 |---|---|---|
-| testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [117](#screen-117) · [120](#screen-120) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [178](#screen-178) | — |
+| testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [136](#screen-136) · [137](#screen-137) · [117](#screen-117) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [155](#screen-155) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [165](#screen-165) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [170](#screen-170) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [120](#screen-120) · [121](#screen-121) · [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [186](#screen-186) · [187](#screen-187) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [117](#screen-117) · [178](#screen-178) | — |
 | testCollectionsAndPrograms | [032](#screen-032) · [067](#screen-067) · [073](#screen-073) · [074](#screen-074) · [075](#screen-075) · [076](#screen-076) · [077](#screen-077) · [078](#screen-078) · [080](#screen-080) · [081](#screen-081) · [082](#screen-082) · [083](#screen-083) · [068](#screen-068) · [084](#screen-084) · [085](#screen-085) · [086](#screen-086) · [087](#screen-087) · [088](#screen-088) · [089](#screen-089) | — |
 | testCourseProgressAndReplay | [054](#screen-054) · [055](#screen-055) · [051](#screen-051) · [052](#screen-052) | — |
-| testDailyActivitiesAndCompletion | [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [025](#screen-025) · [026](#screen-026) · [036](#screen-036) · [037](#screen-037) · [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [029](#screen-029) · [030](#screen-030) · [031](#screen-031) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
+| testDailyActivitiesAndCompletion | [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [025](#screen-025) · [026](#screen-026) · [036](#screen-036) · [037](#screen-037) · [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [064](#screen-064) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [029](#screen-029) · [030](#screen-030) · [031](#screen-031) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
 | testDailyRecommendations | [031](#screen-031) · [029](#screen-029) · [030](#screen-030) · [069](#screen-069) · [235](#screen-235) | — |
 | testExploreAndSearch | [032](#screen-032) · [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [209](#screen-209) · [236](#screen-236) | — |
 | testLocalPlanAndLogout | [211](#screen-211) · [209](#screen-209) · [210](#screen-210) · [213](#screen-213) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [216](#screen-216) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) · [238](#screen-238) · [239](#screen-239) · [240](#screen-240) · [032](#screen-032) | — |
@@ -1039,9 +1039,11 @@ Checkpoint `headspace-063-third-activity` in `testDailyActivitiesAndCompletion`.
 
 A white promotional modal overlays the third activity, pairing a portrait with a coverage action and a close control.
 
-**Reference** · The separate Care tab provides an optional sample journey. No offer interrupts a practice.
+**Adapted** · The breathing player offers an optional Care introduction. Opening it pauses an active session. Closing the card restores playback. Choosing the preview keeps playback paused.
 
 [Mobbin screen](https://mobbin.com/screens/581316c2-9077-48a5-b11c-3d4c5a05b138) · [Local PNG](../references/mobbin/screens/064.png) · [Flow 14](https://mobbin.com/flows/6a761b42-c060-4782-ac8c-89c806480c87)
+
+Checkpoint `headspace-064-care-card` in `testDailyActivitiesAndCompletion`.
 
 <a id="screen-065"></a>
 
@@ -1687,6 +1689,8 @@ A gold header frames a large schedule card. Small support and team shortcuts sit
 
 [Mobbin screen](https://mobbin.com/screens/11fdc9d0-8aea-4ac7-94ae-0738f3aa3c7c) · [Local PNG](../references/mobbin/screens/117.png) · [Flow 31](https://mobbin.com/flows/413563aa-0d67-4606-84d7-d2e49cfcee05) · [Flow 32](https://mobbin.com/flows/27790933-e998-4a21-b1d8-3db75525bbee) · [Flow 38](https://mobbin.com/flows/ded8ea3e-cd29-4213-bd9d-70bc44c090bf)
 
+Checkpoint `headspace-117-after-cancellation` in `testCareSampleJourney`.
+
 Checkpoint `headspace-117-care-home` in `testCareSampleJourney`.
 
 <a id="screen-118"></a>
@@ -1731,9 +1735,11 @@ Checkpoint `headspace-120-care-support-links` in `testCareSampleJourney`.
 
 In a related lower-dashboard state, a small empty message replaces new team content. The remaining help tiles and separate urgent-help entry stay visible.
 
-**Preview** · The local dashboard offers navigation help only. It cannot monitor or answer requests for care.
+**Preview** · Marking the introduction as read clears the new item. The read-again action remains available. No team monitors the app.
 
 [Mobbin screen](https://mobbin.com/screens/b533b4dc-38f1-47e7-aca0-d3d37bd6578e) · [Local PNG](../references/mobbin/screens/121.png) · [Flow 31](https://mobbin.com/flows/413563aa-0d67-4606-84d7-d2e49cfcee05)
+
+Checkpoint `headspace-121-care-nothing-new` in `testCareSampleJourney`.
 
 ### Registration, region and coverage
 
@@ -1911,9 +1917,11 @@ Checkpoint `headspace-135-care-ready` in `testCareSampleJourney`.
 
 A mostly white interstitial shows an orange dot animation while the Care tab is already active at the bottom.
 
-**Reference** · The local dashboard has no remote load step. The transition is immediate.
+**Preview** · A short transition prepares the local overview and commits the sample choices together. The UI test lengthens the transition for capture.
 
 [Mobbin screen](https://mobbin.com/screens/3b5fd7db-a59b-48a6-8c77-8c4d276f66ae) · [Local PNG](../references/mobbin/screens/136.png) · [Flow 32](https://mobbin.com/flows/27790933-e998-4a21-b1d8-3db75525bbee)
+
+Checkpoint `headspace-136-care-setup` in `testCareSampleJourney`.
 
 ### Scheduling, filters and visit review
 
@@ -1926,6 +1934,8 @@ A warm yellow header curves into a vertical checklist of three tasks. The active
 **Preview** · The example intake requires a pending visit. The payment preview requires completed sample intake.
 
 [Mobbin screen](https://mobbin.com/screens/faac6177-0fb2-432c-8154-f48c7b642a79) · [Local PNG](../references/mobbin/screens/137.png) · [Flow 32](https://mobbin.com/flows/27790933-e998-4a21-b1d8-3db75525bbee) · [Flow 33](https://mobbin.com/flows/b0f34094-82f3-4e99-a7dd-76ce3cfedd38)
+
+Checkpoint `headspace-137-first-overview` in `testCareSampleJourney`.
 
 Checkpoint `headspace-137-overview` in `testCareSampleJourney`.
 
@@ -2141,9 +2151,11 @@ Checkpoint `headspace-154-intake` in `testCareSampleJourney`.
 
 The article scrolls within the introduction panel to reveal more context about privacy and the limits of the form. Begin remains accessible.
 
-**Preview** · The demonstration keeps the introduction short and avoids collecting personal information.
+**Preview** · The lower introduction describes which sample choices persist and how to resume. Begin stays outside the scrolling article.
 
 [Mobbin screen](https://mobbin.com/screens/1e18cab1-ffab-42e9-94c6-fbb29ced16b3) · [Local PNG](../references/mobbin/screens/155.png) · [Flow 35](https://mobbin.com/flows/e816c790-826b-4964-8451-81225e7bebb8)
+
+Checkpoint `headspace-155-intake-privacy` in `testCareSampleJourney`.
 
 <a id="screen-156"></a>
 
@@ -2259,9 +2271,11 @@ Checkpoint `headspace-164-plan-empty` in `testCareSampleJourney`.
 
 The form is dimmed behind a spinning list of plans. A Done action above the wheel commits the highlighted choice.
 
-**Reference** · The fictional plan is selected earlier in registration and displayed here without another system picker.
+**Preview** · A native wheel revises the sample plan. Cancel discards a draft. Done stores the fictional selection and clears the review toggle.
 
 [Mobbin screen](https://mobbin.com/screens/b87b6f66-de76-481f-b3d8-34f61e9827db) · [Local PNG](../references/mobbin/screens/165.png) · [Flow 35](https://mobbin.com/flows/e816c790-826b-4964-8451-81225e7bebb8)
+
+Checkpoint `headspace-165-plan-picker` in `testCareSampleJourney`.
 
 <a id="screen-166"></a>
 
@@ -2317,9 +2331,11 @@ Checkpoint `headspace-169-intake-complete` in `testCareSampleJourney`.
 
 A full blue interstitial and small spinner bridge completed intake and payment. No new input is needed.
 
-**Reference** · No intake analysis or provider matching occurs. The corresponding local transition has no invented delay.
+**Preview** · A blue transition leads to the payment preview. The UI test holds this state for capture. No information is sent or analyzed.
 
 [Mobbin screen](https://mobbin.com/screens/d58082b4-fb78-4e8e-8229-91ee6815512d) · [Local PNG](../references/mobbin/screens/170.png) · [Flow 35](https://mobbin.com/flows/e816c790-826b-4964-8451-81225e7bebb8)
+
+Checkpoint `headspace-170-preparing` in `testCareSampleJourney`.
 
 <a id="screen-171"></a>
 
@@ -2477,6 +2493,8 @@ A plain navigation bar and green status stripe give the help screen a different 
 
 [Mobbin screen](https://mobbin.com/screens/99f067e1-249f-44c5-a011-096587700d3c) · [Local PNG](../references/mobbin/screens/183.png) · [Flow 40](https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25)
 
+Checkpoint `headspace-183-care-faq` in `testCareSampleJourney`.
+
 Checkpoint `headspace-183-support` in `testOfflineSupportAndAttachment`.
 
 <a id="screen-184"></a>
@@ -2488,6 +2506,8 @@ The bottom field now contains a short question and the paper-plane control becom
 **Native** · A nonblank question enables the send action. A draft remains local to this screen.
 
 [Mobbin screen](https://mobbin.com/screens/7b816827-7fd3-4fd6-93e5-67f8dc043223) · [Local PNG](../references/mobbin/screens/184.png) · [Flow 40](https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25)
+
+Checkpoint `headspace-184-care-question` in `testCareSampleJourney`.
 
 Checkpoint `headspace-184-support-draft` in `testOfflineSupportAndAttachment`.
 
@@ -2501,6 +2521,8 @@ A green, right-aligned bubble appears after submission. A thin progress line sho
 
 [Mobbin screen](https://mobbin.com/screens/6c91cc14-d477-4227-b9a2-3f7957bc9edb) · [Local PNG](../references/mobbin/screens/185.png) · [Flow 40](https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25)
 
+Checkpoint `headspace-185-care-asked` in `testCareSampleJourney`.
+
 Checkpoint `headspace-185-question` in `testOfflineSupportAndAttachment`.
 
 <a id="screen-186"></a>
@@ -2512,6 +2534,8 @@ A typing indication appears on the left and the attachment affordance is now vis
 **Adapted** · Three dots appear while the offline FAQ selects a reply. A test-only delay makes the transition visible. One question can be pending at a time.
 
 [Mobbin screen](https://mobbin.com/screens/fe69a6ca-d296-4015-989a-b0ddf0982bf5) · [Local PNG](../references/mobbin/screens/186.png) · [Flow 40](https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25)
+
+Checkpoint `headspace-186-care-waiting` in `testCareSampleJourney`.
 
 Checkpoint `headspace-186-waiting` in `testOfflineSupportAndAttachment`.
 
@@ -2526,6 +2550,8 @@ A new gray response sits below the green user bubble. The composer has returned 
 [Mobbin screen](https://mobbin.com/screens/66cbc45b-b334-4a75-a471-9376fd5fe6bf) · [Local PNG](../references/mobbin/screens/187.png) · [Flow 40](https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25) · [Flow 41](https://mobbin.com/flows/87d30f27-ba87-4643-aacd-f713f634523c)
 
 Checkpoint `headspace-187-answer` in `testOfflineSupportAndAttachment`.
+
+Checkpoint `headspace-187-care-answer` in `testCareSampleJourney`.
 
 <a id="screen-188"></a>
 

@@ -298,6 +298,10 @@ struct IntakeWizard: View {
     @State private var checked = false
     @State private var page = 0
     @State private var populated = Set<Int>()
+    @State private var showingPlan = false
+    @State private var candidate = "Sample Health"
+    @State private var preparing = false
+    private var plans: [String] { CareRecords.plans + ["Self-pay"] }
     private var examplePage: Bool { [1,2,3,5,7].contains(page) }
     private var ready: Bool { !examplePage || populated.contains(page) || store.journal.care.intakeStep > page }
     static let steps: [(String, [(String, String)])] = [
@@ -333,6 +337,15 @@ struct IntakeWizard: View {
                             .font(.display(17, weight: .regular)).lineSpacing(4)
                         Label("No emergency service", systemImage: "info.circle")
                         Label("Sample data only", systemImage: "shield")
+                        Divider()
+                        Text("Before you begin").font(.display(21))
+                        Text("Every address, contact, plan and signature on the following screens is an example. You don’t need to enter any private information.")
+                            .font(.display(16, weight: .regular)).lineSpacing(5)
+                        Text("What is saved?").font(.display(19))
+                        Text("The app remembers your sample plan, selected time and last completed step on this device. Close the review and return through Care to continue.")
+                            .font(.display(16, weight: .regular)).lineSpacing(5)
+                        Text("No insurer, clinician or payment service receives these selections.")
+                            .font(.display(15, weight: .medium)).accessibilityIdentifier("intake-privacy")
                     } else {
                         Text("\((page + 1) * 100 / 9)% COMPLETE").font(.display(12)).tracking(1.2)
                         Text(Self.steps[page].0).font(.display(23))
@@ -340,7 +353,12 @@ struct IntakeWizard: View {
                             let value = sample == "Selected region" ? store.journal.care.region : sample == "Selected plan" ? store.journal.care.plan : sample
                             DemoField(title, ready ? value : "—")
                         }
-                        if examplePage && !ready {
+                        if page == 5 {
+                            OutlineButton(ready ? "Change sample plan" : "Choose a sample plan") {
+                                candidate = store.journal.care.plan
+                                showingPlan = true
+                            }.accessibilityIdentifier("intake-plan")
+                        } else if examplePage && !ready {
                             OutlineButton("Fill with example details") { populated.insert(page) }
                                 .accessibilityIdentifier("intake-fill")
                         }
@@ -353,15 +371,43 @@ struct IntakeWizard: View {
                         }
                     }
                 }.padding(24)
-            }
+            }.id(started ? page : -1)
             PrimaryButton(!started ? "Begin" : page == 8 ? "Finish" : "Next") {
                 if !started { started = true; return }
-                store.journal.care.intakeStep = page + 1
-                if page == 8 { store.path = [.careFlow(.overview)] }
-                else { page += 1; checked = false }
+                if page == 8 { preparing = true; return }
+                store.journal.care.intakeStep = max(store.journal.care.intakeStep, page + 1)
+                page += 1
+                checked = false
             }.disabled(started && page < 8 && (!checked || !ready)).padding(.horizontal, 24).padding(.vertical, 12)
                 .accessibilityIdentifier("intake-next")
         }.onAppear { page = min(8, store.journal.care.intakeStep) }
+        .disabled(preparing)
+        .overlay {
+            if preparing {
+                CareTransition(blue: true) {
+                    store.journal.care.intakeStep = 9
+                    store.path = [.careFlow(.overview)]
+                }
+            }
+        }
+        .sheet(isPresented: $showingPlan) {
+            VStack(spacing: 4) {
+                HStack {
+                    Button("Cancel") { showingPlan = false }
+                    Spacer()
+                    Button("Done") {
+                        store.journal.care.plan = candidate
+                        populated.insert(5)
+                        checked = false
+                        showingPlan = false
+                    }.accessibilityIdentifier("commit-sample-plan")
+                }.font(.display(17)).padding(18)
+                Divider()
+                Picker("Example plan", selection: $candidate) {
+                    ForEach(plans, id: \.self) { plan in Text(plan).tag(plan) }
+                }.pickerStyle(.wheel).accessibilityIdentifier("sample-plans")
+            }.presentationDetents([.height(300), .large])
+        }
     }
 }
 
