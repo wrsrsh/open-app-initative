@@ -150,6 +150,17 @@ def locate(refs, target):
     return path, archive
 
 
+def exclusions(app, run, captures, pairs):
+    """Review may disqualify a mislabeled state, never substitute a better-scoring one."""
+    entries = read(app / "docs" / "excluded-comparisons.json", {}).get(run.name, {})
+    by_name = {row["name"]: row["sha256"] for row in captures}
+    for key, entry in entries.items():
+        if (key not in pairs or by_name.get(key) != entry["sha256"] or pairs[key] != entry["reference"]
+                or not entry["reason"].strip()):
+            raise ValueError("Exclusion does not match this recording and reference")
+    return entries
+
+
 def compare(run):
     meta = read(run / "capture.json")
     slug = SCHEMES[meta["scheme"]]
@@ -162,6 +173,7 @@ def compare(run):
         if set(pairs) & set(more):
             raise ValueError("Duplicate pairing in " + p.name)
         pairs.update(more)
+    rejected = exclusions(app, run, meta["captures"], pairs)
     screens = []
     for cap in meta["captures"]:
         actual = run / cap["file"]
@@ -169,7 +181,9 @@ def compare(run):
             raise ValueError("Capture changed since export")
         row = dict(cap, reference=None, score=None, source=None)
         target = pairs.get(cap["name"])
-        if target:
+        if cap["name"] in rejected:
+            row.update(rejectedReference=target, exclusionReason=rejected[cap["name"]]["reason"])
+        elif target:
             path, archive = locate(refs, target)
             row.update(reference=target, source=links.get(target), referenceSHA256=sha(path),
                        **measure(normalize(actual, False), normalize(path, archive)))
@@ -270,6 +284,8 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
         score = row["score"]
         ref = ""
         info = "No directly comparable reference"
+        if row.get("exclusionReason"):
+            info = f"Excluded reference {escape(row['rejectedReference'])} · {escape(row['exclusionReason'])}"
         if target:
             if local:
                 file, archive = locate(refs, target)
@@ -316,7 +332,8 @@ def write(run, result, bundle=False):
     ranked = sorted(result["screens"], key=lambda a: (a["score"] is None, -(a["score"] or 0)))
     write_csv(run / "screens.csv", ranked, ["name", "reference", "score", "ssim", "mae", "biggestColorGap", "elapsed", "test", "source", "sha256",
                                              "origin", "frameIndex", "frameRate", "fromCapture", "toCapture", "fraction", "recordingSHA256",
-                                             "testElapsed", "videoFrame", "initialVideoError", "videoError", "timingReview", "clockJump"])
+                                             "testElapsed", "videoFrame", "initialVideoError", "videoError", "timingReview", "clockJump",
+                                             "rejectedReference", "exclusionReason"])
     write_csv(run / "flows.csv", sorted(result["flows"], key=lambda a: -(a["orderedScore"] or 0)), [
         "number", "name", "count", "matched", "coverage", "pairedMean", "inOrder", "orderedScore", "sequence", "missing", "test", "url"])
     extra = []

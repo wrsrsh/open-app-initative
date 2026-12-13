@@ -1,0 +1,9 @@
+{
+  "photos-05": {
+    "photos-005-after-album": {
+      "reference": "005",
+      "sha256": "d9b8d374b713e7ea3907dc214f8800d073d1dae2855c675e7448ff3dcfa451f6",
+      "reason": "The album picker was still open when this checkpoint was taken. The viewer returned after the capture."
+    }
+  }
+}

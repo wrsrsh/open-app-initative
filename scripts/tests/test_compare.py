@@ -16,6 +16,23 @@ import compare
 
 
 class CompareTests(unittest.TestCase):
+    def test_wrong_state_requires_matching_run_screen_hash_and_reference(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            (app / "docs").mkdir()
+            policy = app / "docs"/ "excluded-comparisons.json"
+            rejected = {"reference":"005", "sha256":"test-hash", "reason":"A sheet covers the viewer."}
+            policy.write_text(json.dumps({"photos-05":{"album":rejected}}))
+            captures = [{"name":"album", "sha256":"test-hash"}]
+            pairs = {"album":"005"}
+            run = app / "photos-05"
+            self.assertEqual(compare.exclusions(app, run, captures, pairs), {"album":rejected})
+            self.assertFalse(compare.exclusions(app, app / "photos-06", captures, pairs))
+            for still, mapping in [([],pairs), (captures,{"album":"074"}), (captures,{}),
+                                   ([dict(captures[0], sha256="new")],pairs)]:
+                with self.assertRaises(ValueError):
+                    compare.exclusions(app, run, still, mapping)
+
     def test_equal_and_distinct(self):
         white = np.full((852, 393, 3), 255.0, dtype=np.float32)
         black = white * 0
