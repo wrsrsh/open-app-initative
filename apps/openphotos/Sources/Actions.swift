@@ -401,6 +401,7 @@ struct MetadataEditor: View {
                     Section {
                         TextField(route == .keywords ? "Enter Keywords" : "Add a description",
                                   text: $text, axis: .vertical).lineLimit(3...8).focused($focus)
+                            .accessibilityIdentifier("metadata." + route.rawValue)
                     } footer: {
                         Text(route == .keywords ? "Separate keywords with commas. They are searchable on this device." :
                                 "VoiceOver uses this description for images in OpenPhotos.")

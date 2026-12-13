@@ -265,6 +265,7 @@ private struct Filmstrip: View {
                                     .padding(.horizontal, current ? 10 : 0)
                             }
                             .buttonStyle(.plain).id(item.id)
+                            .accessibilityAddTraits(current ? .isSelected : [])
                             .accessibilityLabel(item.title).accessibilityIdentifier("strip.\(item.id)")
                         }
                     }
@@ -282,6 +283,7 @@ private struct Filmstrip: View {
             }
         }
         .frame(height: 30)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("viewer.filmstrip")
     }
 }
@@ -321,7 +323,7 @@ private struct ZoomableStill: View {
                 offset = bounded(offset, geo.size)
                 anchorOffset = offset
             })
-            .gesture(DragGesture().onChanged { value in
+            .highPriorityGesture(DragGesture().onChanged { value in
                 offset = bounded(CGSize(width: anchorOffset.width + value.translation.width,
                                         height: anchorOffset.height + value.translation.height), geo.size)
             }.onEnded { _ in anchorOffset = offset }, isEnabled: scale > 1)
@@ -342,6 +344,8 @@ private struct ZoomableStill: View {
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.accessibilityText.isEmpty ? item.title : item.accessibilityText)
             .accessibilityIdentifier("viewer.image")
+            .accessibilityValue("\(Int((scale * 100).rounded()))%")
+            .accessibilityHidden(!active)
             .accessibilityAddTraits(.isImage)
             .accessibilityAction { singleTap() }
             .task(id: item.edit) {
@@ -440,6 +444,8 @@ private struct InfoPanel: View {
                                     Image(systemName: item.rating >= number ? "star.fill" : "star").foregroundStyle(.yellow)
                                 }
                                 .accessibilityLabel("\(number) Stars")
+                                .accessibilityAddTraits(item.rating == number ? .isSelected : [])
+                                .accessibilityIdentifier("info.rating.\(number)")
                             }
                         }.padding(.vertical, 7)
                         row(item.accessibilityText.isEmpty ? "Add an image description…" : item.accessibilityText, route: .description)
@@ -511,6 +517,7 @@ private struct InfoPanel: View {
             Text(text).font(.subheadline).padding(16).frame(maxWidth: .infinity, alignment: .leading)
                 .background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 24))
         }
+        .accessibilityIdentifier("info." + route.rawValue)
     }
     private func save() {
         guard caption != item.caption else { return }
