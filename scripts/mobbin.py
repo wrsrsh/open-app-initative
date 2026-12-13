@@ -97,9 +97,12 @@ def catalog(page, slug):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("app", choices=["openflighty", "openphotos", "openapplebooks", "openheadspace", "openflo"])
+    ap.add_argument("app", choices=["openflighty", "openphotos", "openapplebooks", "openheadspace", "openflo", "openthings", "openiawriter", "openroam",
+                      "opentolan", "openduolingo", "openclaude", "openchantlings", "openweather", "openprocreate", "openpinterest", "openmuse", "openmercury", "openlinear"])
     ap.add_argument("url", help="Versioned https://mobbin.com/apps/.../screens URL")
     ap.add_argument("--release", help="Also export the selected release, e.g. 'Nov 2026'")
+    ap.add_argument("--browser", choices=["chrome", "chromium"], default="chrome",
+                    help="Use Playwright Chromium on the Linux research host")
     ap.add_argument("--profile", required=True, type=Path)
     args = ap.parse_args()
     if not re.fullmatch(r"https://mobbin\.com/apps/[a-z0-9-]+-ios-[a-f0-9-]+/[a-f0-9-]{36}/screens", args.url):
@@ -107,7 +110,7 @@ def main():
     if not args.profile.is_dir():
         ap.error("The dedicated profile does not exist")
     with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(args.profile, channel="chrome", headless=True, accept_downloads=True,
+        ctx = p.chromium.launch_persistent_context(args.profile, channel=args.browser, headless=True, accept_downloads=True,
                                                    viewport={"width": 1580, "height": 1060})
         try:
             page = ctx.new_page()

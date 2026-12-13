@@ -3,11 +3,11 @@
 set -eu
 cd "$(dirname "$0")/.."
 if [ "$#" -eq 0 ]; then
-    set -- . apps/openflighty apps/openphotos apps/openapplebooks apps/openheadspace apps/openflo
+    set -- . apps/openflighty apps/openphotos apps/openapplebooks apps/openheadspace apps/openflo apps/openthings apps/openiawriter apps/openroam apps/opentolan apps/openduolingo apps/openclaude apps/openchantlings apps/openweather apps/openprocreate apps/openpinterest apps/openmuse apps/openmercury apps/openlinear apps/openvoxel apps/openplay
 fi
 for directory in "$@"; do
     case "$directory" in
-        .|apps/openflighty|apps/openphotos|apps/openapplebooks|apps/openheadspace|apps/openflo) ;;
+        .|apps/openflighty|apps/openphotos|apps/openapplebooks|apps/openheadspace|apps/openflo|apps/openthings|apps/openiawriter|apps/openroam|apps/opentolan|apps/openduolingo|apps/openclaude|apps/openchantlings|apps/openweather|apps/openprocreate|apps/openpinterest|apps/openmuse|apps/openmercury|apps/openlinear|apps/openvoxel|apps/openplay) ;;
         *) echo "Expected . or a path like apps/openflighty" >&2; exit 2 ;;
     esac
     mkdir -p "$directory"
