@@ -34,7 +34,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The fifth walkthrough passed 26 of 29 tests and covered 124 of 128 Mobbin screens. It completed 46 of 52 ordered flows. Pinning a suggestion, opening Albums after a duplicate add and choosing the compact layout need another run. The changes listed below pass Xcode type-checking.
+The sixth walkthrough is running against the three failures from photos-05. That earlier run passed 26 of 29 tests and covered 124 of 128 screens and 46 of 52 ordered flows. A subsequent change to protect video frames passed Xcode type checks and needs a separate simulator run.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -58,6 +58,7 @@ The fifth walkthrough passed 26 of 29 tests and covered 124 of 128 Mobbin screen
 
 ### Source milestones
 
+- [21da17c](https://github.com/wrsrsh/open-app-initative/commit/21da17c) Keep frames saved from hidden videos in Hidden. Check for deletion or a failed write before confirming the save. The new privacy test uses only bundled examples and checks the library again after relaunch.
 - [85b2192](https://github.com/wrsrsh/open-app-initative/commit/85b2192) Capture the initial picture before hiding and the empty form before creating a shared collection in one continuous journey.
 - [1e06f10](https://github.com/wrsrsh/open-app-initative/commit/1e06f10) Bind each review exclusion to a run, a specific image hash and its intended reference. Display the reason in the report and preserve the original image.
 - [a7bf6d5](https://github.com/wrsrsh/open-app-initative/commit/a7bf6d5) Scroll to new pins, wait for the album sheet to close and use the iOS label for the compact grid option.
@@ -149,7 +150,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenFlo · Builds and verification
 
-On the AWS Mac, 39 of 43 tests passed. We recorded 344 of 358 reference screens and 64 of 70 ordered flows. The next run will check post composition, voting, scrolling across a chart and reading a future week.
+The fourth run passed 42 of 43 tests. Posting, voting, scrolling a chart and reading a future week now pass. After visiting Partner in dark mode, the Today profile button appeared but did not accept taps. The fix passes Xcode type checks and is waiting for a repeat run.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflo)
 
@@ -169,6 +170,8 @@ On the AWS Mac, 39 of 43 tests passed. We recorded 344 of 358 reference screens 
 
 ### Source milestones
 
+- [c9c725a](https://github.com/wrsrsh/open-app-initative/commit/c9c725a) Correct stalled recordings only between reliable screenshots in the same test. Preserve the original timeline, flag clock jumps and omit unreliable clips.
+- [5ebc06b](https://github.com/wrsrsh/open-app-initative/commit/5ebc06b) Put the selected tab in front of inactive navigation stacks. Check that the Today profile accepts a tap and that dark mode and the metric setting survive a restart.
 - [9644b23](https://github.com/wrsrsh/open-app-initative/commit/9644b23) Added a week 42 reading with links to NHS and NICE guidance. Future weeks remain read-only. The test checks bookmarking and reopening the article.
 - [e5ef676](https://github.com/wrsrsh/open-app-initative/commit/e5ef676) Restored vertical scrolling over the chart and tested leaving and following an existing sample topic before voting.
 - [b8b67bf](https://github.com/wrsrsh/open-app-initative/commit/b8b67bf) Preserved raw capture times and corrected recorder drift against XCTest stills before comparing references. Added tests for jumps, mismatched files and repeatability.
