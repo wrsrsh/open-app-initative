@@ -89,7 +89,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenAppleBooks · Builds and verification
 
-The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The fourth run is underway on the rented Mac. Its 25 tests plan 151 distinct screens and 22 ordered routes. The app, tests and widget extension passed Xcode type checks. Pinning the widget and scanning a physical code still need verification.
+The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 181 screens and 33 ordered paths. Device widget pinning, camera input and hosted services remain unverified.
 
 [Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
@@ -100,18 +100,28 @@ The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered 
 | books-01 · retest | 1/1 | 33/33 | 73.00 | 33/273 | 1/82 |
 | books-02 | 1/2 | 112/112 | 71.59 | 112/273 | 9/82 |
 | books-03 | 1/2 | 114/114 | 71.75 | 114/273 | 9/82 |
+| books-04 | 22/25 | 145/146 | 71.67 | 135/273 | 19/82 |
 
 ### What changed
 
+- **books-04** 22 of 25 tests passed. 146 screenshots include the unpaired widget privacy control. The Home carousel was offscreen, the hidden library progress control lacked a reachable identifier and autocorrection changed a collection name. Recheck all three on the next build.
 - **books-03** The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified.
 - **books-02** The supplementary test failed while verifying the Added label after a library action.
 - **books-01** Captured the baseline reading and listening route.
 
 ### Source milestones
 
+- [88f0cf9](https://github.com/wrsrsh/open-app-initative/commit/88f0cf9) Exercise rating history, nickname persistence and permanent removal through relaunch.
+- [b8f5ad4](https://github.com/wrsrsh/open-app-initative/commit/b8f5ad4) Support an optional private review nickname. Public nickname availability is outside the local profile.
+- [bd1d6fb](https://github.com/wrsrsh/open-app-initative/commit/bd1d6fb) Keep the series action and edition title visible while scrolling. Check that the library filter and title sort change the rows.
+- [70210d5](https://github.com/wrsrsh/open-app-initative/commit/70210d5) Check the bestseller route, publisher sheet and companion acquisition. The app, tests and widget passed Xcode type checks at this revision.
+- [32a984f](https://github.com/wrsrsh/open-app-initative/commit/32a984f) Add a listening note, related titles, system requirements, offline availability and publisher credits.
+- [ceeae59](https://github.com/wrsrsh/open-app-initative/commit/ceeae59) Offer the linked audiobook or book on an edition page. Acquiring the other format keeps the original selection intact.
+- [bc3cfe8](https://github.com/wrsrsh/open-app-initative/commit/bc3cfe8) Use the hidden library, Home, Store sections and widget privacy steps for their own issue clips.
+- [afa6411](https://github.com/wrsrsh/open-app-initative/commit/afa6411) Disable collection name autocorrection and check that the editor preserves the exact name before saving.
 - [098a882](https://github.com/wrsrsh/open-app-initative/commit/098a882) Expose opening progress on the button itself and scroll to an offscreen carousel card before testing whether it is tappable. The fourth run predates these fixes.
 - [4bd50e1](https://github.com/wrsrsh/open-app-initative/commit/4bd50e1) The monthly feature leads to staff selections, first-novel guides and the reading circle. The planned coverage now includes 161 distinct screens and 24 complete paths.
-- [1adf087](https://github.com/wrsrsh/open-app-initative/commit/1adf087) Use visible controls immediately, wait for transitions and scroll toward offscreen buttons. The AWS simulator is running this revision.
+- [1adf087](https://github.com/wrsrsh/open-app-initative/commit/1adf087) Use visible controls immediately, wait for transitions and scroll toward offscreen buttons. The fourth AWS run used this revision.
 - [f174671](https://github.com/wrsrsh/open-app-initative/commit/f174671) Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data.
 - [fa3b465](https://github.com/wrsrsh/open-app-initative/commit/fa3b465) Checked date rollover and validated widget links against the shared catalog list on obl.
 - [50f10c9](https://github.com/wrsrsh/open-app-initative/commit/50f10c9) Connected the Home shelves to free editions, category pages and the reading summary.
