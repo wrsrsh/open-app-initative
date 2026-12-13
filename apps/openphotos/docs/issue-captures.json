@@ -1,4 +1,8 @@
 {
+  "Verify first launch, sample provenance and import": [
+    "first-launch",
+    "library"
+  ],
   "Match paging, scrubber, immersive tap and zoom behavior": [
     "pier-anchor",
     "pier-previous",

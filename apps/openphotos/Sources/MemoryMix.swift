@@ -4,7 +4,7 @@ import AVFAudio
 struct MemorySettings: Codable, Hashable, Sendable {
     var look: Look = .original
     var music: Music = .none
-    var loop = true
+    var loop = false
     var muted = true
     var duration: Double = 4
 }

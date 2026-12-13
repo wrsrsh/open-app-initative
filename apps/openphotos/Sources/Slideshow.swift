@@ -232,6 +232,7 @@ struct Slideshow: View {
                 library.update([item.id]) { $0.favorite.toggle() }
             }
             Button("Manage Photos", systemImage: "photo.stack") { picker = true }
+                .accessibilityIdentifier("slideshow.organize")
             Button("Edit Title", systemImage: "pencil") { save = false; draftTitle = title; titleDialog = true }
             if !photos.contains(where: \.hidden) {
                 Button(memory == nil ? "Save Memory" : "Update Memory", systemImage: "bookmark") {
@@ -239,9 +240,14 @@ struct Slideshow: View {
                 }
             }
             Section {
-                Toggle("Loop", isOn: $settings.loop)
-                Picker("Slide Duration", selection: $settings.duration) {
-                    ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
+                Toggle("Loop", systemImage: "repeat", isOn: $settings.loop)
+                    .menuActionDismissBehavior(.enabled)
+                Menu {
+                    Picker("Slide Duration", selection: $settings.duration) {
+                        ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
+                    }
+                } label: {
+                    Label("\(Int(settings.duration)) seconds", systemImage: "timer")
                 }
             }
             if memory != nil {
@@ -249,7 +255,9 @@ struct Slideshow: View {
             }
         } label: {
             Image(systemName: "ellipsis").frame(width: 48, height: 44).contentShape(Rectangle())
-        }.accessibilityLabel("More").accessibilityIdentifier("slideshow.more")
+        }.accessibilityLabel("More")
+            .accessibilityValue(settings.loop ? "Loop On" : "Loop Off")
+            .accessibilityIdentifier("slideshow.more")
     }
     private func styled(_ photo: Photo, look: Look) -> Photo {
         var output = photo
