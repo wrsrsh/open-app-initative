@@ -1,0 +1,151 @@
+# Verification history
+
+This page collects the release notes from the five Hug projects. Each recording uses an isolated example library or journal on the AWS Mac.
+
+## OpenFlighty · Builds and verification
+
+The last full run passed all five UI tests. Five captures have comparable source images. Flighty has no complete verified Mobbin collection, so the flow and full screen coverage remain unknown.
+
+[Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300)
+
+### Build history
+
+| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| flighty-01 | 3/5 | 4/27 | 57.16 | Public images | Unmeasured |
+| flighty-02 | 5/5 | 5/36 | 59.10 | Public images | Unmeasured |
+| flighty-03 | 5/5 | 5/36 | 58.05 | Public images | Unmeasured |
+
+### What changed
+
+- **flighty-03** All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references.
+- **flighty-02** Both paths passed on retry, including the trip through Passport.
+- **flighty-01** The airport favorite control and the friends list failed during the first walkthrough.
+
+### Source milestones
+
+- `ae373c0` Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.
+
+### How to read these results
+
+Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+
+## OpenPhotos · Builds and verification
+
+The ten-test suite passed. The expanded run adds subject extraction, markup, albums, folder copies and voice search. Its results will be recorded separately. The library uses a local catalog with original sample media.
+
+[Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176)
+
+### Build history
+
+| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| photos-01 · retest | 0/1 | 27/27 | 74.32 | 0/128 | 0/52 |
+| photos-02 | 7/10 | 70/70 | 62.67 | 38/128 | 9/52 |
+| photos-03 | 10/10 | 72/72 | 62.76 | 39/128 | 10/52 |
+
+### What changed
+
+- **photos-03** All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently. Apple Photos runtime 78.36 over 33 · Mobbin 49.56 over 39.
+- **photos-02** Timeline scrolling and restoring a sample after a privacy or deletion transition required further work. Apple Photos runtime 79.65 over 32 · Mobbin 48.37 over 38.
+- **photos-01** The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.
+
+### Source milestones
+
+- `6055e89` Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.
+
+### How to read these results
+
+Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+
+## OpenAppleBooks · Builds and verification
+
+The initial reading tour passed. The supplementary tour reached the custom audiobook timer and stopped before finishing. The revised timer still needs an AWS run.
+
+[Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205)
+
+### Build history
+
+| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| books-01 · retest | 1/1 | 33/33 | 73.00 | 33/273 | 1/82 |
+| books-02 | 1/2 | 112/112 | 71.59 | 112/273 | 9/82 |
+| books-03 | 1/2 | 114/114 | 71.75 | 114/273 | 9/82 |
+
+### What changed
+
+- **books-03** The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified.
+- **books-02** The supplementary test failed while verifying the Added label after a library action.
+- **books-01** Captured the baseline reading and listening route.
+
+### Source milestones
+
+- `9555f67` Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.
+
+### How to read these results
+
+Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+
+## OpenHeadspace · Builds and verification
+
+The full suite had two failures. Both passed in a focused rerun. A full passing suite and additional voice, sleep and settings states are still outstanding. The care workflow uses a local demonstration.
+
+[Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231)
+
+### Build history
+
+| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| headspace-01 | 12/14 | 194/199 | 75.98 | 194/240 | 20/59 |
+| headspace-02 · retest | 2/2 | 21/21 | 70.96 | 21/240 | 1/59 |
+
+### What changed
+
+- **headspace-02** Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset.
+- **headspace-01** Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.
+
+### Source milestones
+
+- `d8f7ff7` Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.
+
+### How to read these results
+
+Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+
+## OpenFlo · Builds and verification
+
+The expanded run matched 311 of 358 reference screens. Nine tests stopped early. The next run will check the interaction fixes and the newly recorded entry states. Example accounts, discussions and partner links remain local.
+
+[Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301)
+
+### Build history
+
+| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| flo-01 | 11/14 | 121/123 | 77.46 | 121/358 | 5/70 |
+| flo-02 | 34/43 | 311/325 | 74.49 | 311/358 | 22/70 |
+
+### What changed
+
+- **flo-02** The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.
+- **flo-01** The update banner and water reminder end time interrupted three tests.
+
+### Source milestones
+
+- `cd80dff` Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
+- `d613b20` Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
+- `9a7d63b` Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.
+
+### How to read these results
+
+Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.

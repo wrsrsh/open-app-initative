@@ -1,0 +1,62 @@
+{
+  "openflighty": {
+    "issue": "HUG-300",
+    "status": "The last full run passed all five UI tests. Five captures have comparable source images. Flighty has no complete verified Mobbin collection, so the flow and full screen coverage remain unknown.",
+    "runs": {
+      "flighty-01": "The airport favorite control and the friends list failed during the first walkthrough.",
+      "flighty-02": "Both paths passed on retry, including the trip through Passport.",
+      "flighty-03": "All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references."
+    },
+    "commits": {
+      "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport."
+    }
+  },
+  "openphotos": {
+    "issue": "HUG-176",
+    "status": "The ten-test suite passed. The expanded run adds subject extraction, markup, albums, folder copies and voice search. Its results will be recorded separately. The library uses a local catalog with original sample media.",
+    "runs": {
+      "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
+      "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
+      "photos-03": "All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently."
+    },
+    "commits": {
+      "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests."
+    }
+  },
+  "openapplebooks": {
+    "issue": "HUG-205",
+    "status": "The initial reading tour passed. The supplementary tour reached the custom audiobook timer and stopped before finishing. The revised timer still needs an AWS run.",
+    "runs": {
+      "books-01": "Captured the baseline reading and listening route.",
+      "books-02": "The supplementary test failed while verifying the Added label after a library action.",
+      "books-03": "The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified."
+    },
+    "commits": {
+      "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation."
+    }
+  },
+  "openheadspace": {
+    "issue": "HUG-231",
+    "status": "The full suite had two failures. Both passed in a focused rerun. A full passing suite and additional voice, sleep and settings states are still outstanding. The care workflow uses a local demonstration.",
+    "runs": {
+      "headspace-01": "Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.",
+      "headspace-02": "Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset."
+    },
+    "commits": {
+      "d8f7ff7": "Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide."
+    }
+  },
+  "openflo": {
+    "issue": "HUG-301",
+    "status": "The expanded run matched 311 of 358 reference screens. Nine tests stopped early. The next run will check the interaction fixes and the newly recorded entry states. Example accounts, discussions and partner links remain local.",
+    "runs": {
+      "flo-01": "The update banner and water reminder end time interrupted three tests.",
+      "flo-02": "The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass."
+    },
+    "commits": {
+      "9a7d63b": "Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.",
+      "d613b20": "Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.",
+      "cd80dff": "Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures."
+    }
+  }
+}

@@ -1,0 +1,122 @@
+"""Build a reviewed run history from private result bundles and update project journals.
+
+The public input only contains project notes. Live links are checked against the
+Hug ledger, and the issue and project must both still be in the expected team.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import re
+
+from linear_sync import ROOT, PROJECTS, call, collect, hashed, uid
+
+def data(p):
+    return Path(p).read_text(encoding="utf8")
+
+
+def report(slug: str, plan: dict, ledger: dict | None = None):
+    title = PROJECTS[slug]["name"] + " · Builds and verification"
+    ticket = plan["issue"]
+    if not re.fullmatch(r"HUG-\d+", ticket):
+        raise ValueError(ticket)
+    check_url = "https://linear.app/taicu/issue/" + ticket
+    if ledger is not None:
+        matches = [row for row in ledger["issues"].values() if row["id"] == ticket]
+        if len(matches) != 1 or not matches[0]["url"].startswith(check_url + "/"):
+            raise ValueError("Review issue changed")
+        check_url = matches[0]["url"]
+    lines = [
+        plan["status"], "",
+        f"[Watch the recordings and download rankings on {ticket}]({check_url})",
+        "", "## Build history", "",
+        "| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |",
+        "| --- | --- | --- | --- | --- | --- |",
+    ]
+    findings = []
+    for run, note in plan["runs"].items():
+        if not re.fullmatch(r"[a-z]+-\d{2,3}", run):
+            raise ValueError(run)
+        folder = ROOT / "checkpoints" / run
+        details, checks, meta = (json.loads(data(folder / f"{key}.json"))
+                                 for key in ("comparison", "summary", "capture"))
+        if details["run"] != run or details["app"] != slug or meta["name"] != run:
+            raise ValueError("Unexpected run identity")
+        if ledger is not None:
+            attachment = ledger["attachments"].get(f"{ticket}/{details['scheme']} · {run} · Walkthrough")
+            if not attachment or not attachment.get("id") or attachment["sha256"] != meta["video"]["sha256"]:
+                raise ValueError(f"Recording not verified in Linear for {run}")
+        s = details["summary"]
+        total = checks["passedTests"] + checks["failedTests"] + checks.get("skippedTests", 0)
+        refs = f"{s['archiveMatched']}/{s['archiveTotal']}" if s["archiveTotal"] else "Public images"
+        flows = f"{s['completeOrderedFlows']}/{s['flows']}" if s["flows"] else "Unmeasured"
+        label = " · retest" if meta.get("selected") else ""
+        mean = f"{s['mean']:.2f}" if s["mean"] is not None else "—"
+        lines.append(f"| {run}{label} | {checks['passedTests']}/{total} | {s['paired']}/{s['captures']} | {mean} | {refs} | {flows} |")
+        if len(s["bySource"]) > 1:
+            split = " · ".join(f"{source} {values['mean']:.2f} over {values['n']}" for source, values in s["bySource"].items())
+            note = note.rstrip() + " " + split + "."
+        findings.append(f"- **{run}** {note}")
+    lines.extend(["", "## What changed", "", *reversed(findings), "", "## Source milestones", ""])
+    for key, note in reversed(list(plan["commits"].items())):
+        if not re.fullmatch(r"[0-9a-f]{7,40}", key):
+            raise ValueError("Invalid commit hash")
+        lines.append(f"- `{key}` {note}")
+    lines.extend(["", "## How to read these results", "",
+        "Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.",
+        "", "The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically."])
+    return title, "\n".join(lines)
+
+
+def snapshot(root=ROOT):
+    notes = json.loads(data(root / "docs/checkpoints.json"))
+    body = ["# Verification history", "", "This page collects the release notes from the five Hug projects. Each recording uses an isolated example library or journal on the AWS Mac.", ""]
+    for key, plan in notes.items():
+        title, content = report(key, plan)
+        body.append("## " + title + "\n\n" + content.replace("\n## ", "\n### ") + "\n")
+    return "\n".join(body).rstrip() + "\n"
+
+
+async def publish(sync, slug):
+    import linear_media
+    plan = json.loads(data(ROOT / "docs/checkpoints.json"))[slug]
+    project = sync.ledger[slug]
+    pid = project["uuid"]
+    title, body = report(slug, plan, project)
+    sync.verify(await call(sync.session, "get_project", query=pid), project["name"])
+    issue = await linear_media.check_issue(sync, slug, plan["issue"])
+    ids = {a["id"] for a in issue.get("attachments") or []}
+    for run in plan["runs"]:
+        headline = f"{plan['issue']}/{project['name']} · {run} · Walkthrough"
+        if project["attachments"][headline]["id"] not in ids:
+            raise ValueError("Recording missing from review issue")
+    docs = await collect(sync.session, "list_documents", projectId=pid, limit=50, fields=["id", "title", "url"])
+    matched = [row for row in docs if row["title"] == title]
+    link = project.get("journal")
+    if len(matched) > 1 or (link and (not matched or uid(matched[0]) != link["id"])):
+        raise ValueError("Journal ownership or title changed")
+    if matched:
+        current = await call(sync.session, "get_document", id=uid(matched[0]))
+        if not link:
+            if not all(run in current["content"] for run in plan["runs"]) or plan["status"] not in current["content"]:
+                raise ValueError("Existing journal has unrecognized content")
+        elif hashed(current["content"]) != link["verifiedHash"]:
+            raise ValueError("Preserving a journal changed by a collaborator")
+        if link and link["sourceHash"] != hashed(body):
+            await call(sync.session, "save_document", id=uid(matched[0]), content=body)
+        identifier = uid(matched[0])
+    else:
+        created = await call(sync.session, "save_document", project=pid, title=title, content=body)
+        identifier = uid(created)
+    verified = await call(sync.session, "get_document", id=identifier)
+    actual = verified["content"]
+    if (verified["title"] != title or not verified["url"].startswith(sync.prefix) or
+            not all(token in actual for token in [*plan["runs"], *plan["commits"], plan["issue"]])):
+        raise ValueError("Verification failed for build journal")
+    project["journal"] = dict(id=identifier, url=verified["url"], sourceHash=hashed(body), verifiedHash=hashed(actual))
+    sync.save()
+    print("Verified", title, verified["url"], flush=True)
+
+
+if __name__ == "__main__":
+    (ROOT / "docs/verification.md").write_text(snapshot(), encoding="utf8")

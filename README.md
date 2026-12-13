@@ -1,6 +1,6 @@
 # Open Apps Initiative
 
-Five native iPhone apps share a SwiftUI workspace and an evidence collection pipeline. Each app has a narrated reference guide, a backlog in the Hug team, and a review issue containing recordings and measured comparisons from an EC2 Mac. These are independent implementations in progress. A passing test establishes the specific behavior it exercised.
+Five native iPhone apps share a SwiftUI workspace and an evidence collection pipeline. Each app has a narrated reference guide, a backlog in the Hug team, and a review issue containing recordings and measured comparisons from an EC2 Mac. These are independent implementations in progress. The [verification history](docs/verification.md) lists which tests ran, which screens matched and where each run stopped.
 
 | App and guide | Reference material | Project | Captures |
 | --- | --- | --- | --- |
