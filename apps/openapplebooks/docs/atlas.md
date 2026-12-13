@@ -49,6 +49,7 @@ The second invariant is the **passage**. Page counts change with the edition, av
 | [Bookshelf.swift](../Sources/Bookshelf.swift) | Edition identity, local state, collections, reading positions, notes and goals. Test relaunch with the same preference suite after a successful mutation. |
 | [Catalog.swift](../Sources/Catalog.swift) and [AustenJacket.swift](../Sources/AustenJacket.swift) | Home rails, local catalog, search and product details. An original jacket design uses a historical portrait. The other books have independently sourced artwork. |
 | [Discovery.swift](../Sources/Discovery.swift) and [Editorial.swift](../Sources/Editorial.swift) | Search suggestions, clearable histories, title filters, author and series routes, ranked shelves and original reading-club selections. |
+| [EditorialPages.swift](../Sources/EditorialPages.swift) | The monthly issue links to Staff Picks and a paired reading guide to [Mary Shelley’s first novel](https://www.penguin.co.uk/books/438962/frankissstein-by-jeanette-winterson/9781473563254) and [Agatha Christie’s debut](https://www.agathachristie.com/en/stories/the-mysterious-affair-at-styles). The Classics Club offers a discussion question, a bookmark for Want to Read, and links to both reading and listening editions. The open collection uses original editorial copy and public-domain works. |
 | [Editions.swift](../Sources/Editions.swift) and [ReadingRecord.swift](../Sources/ReadingRecord.swift) | Publisher text, accessibility details, connected editions, personal reviews, rating history and the distinction between exact dates and year-only records. |
 | [Account.swift](../Sources/Account.swift) | Local profile, hidden books, offline chapters, imported titles and notification choices. Removing an offline chapter only removes the replaceable cache entry. |
 | [LibraryView.swift](../Sources/LibraryView.swift) and [Publication.swift](../Sources/Publication.swift) | Library layouts, import and ordered EPUB spine extraction. Verify readable text, invalid archives, restricted documents and removal of the app-owned copy. |
@@ -86,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **162 paired captures** for **151 of 273 screens**. The planned order covers **22 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **174 paired captures** for **161 of 273 screens**. The planned order covers **24 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [2](#f2), [4](#f4), [5](#f5), [6](#f6), [7](#f7), [8](#f8), [9](#f9), [11](#f11), [13](#f13), [14](#f14), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [34](#f34), [35](#f35), [36](#f36), [37](#f37), [39](#f39), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [45](#f45), [46](#f46), [47](#f47), [48](#f48), [49](#f49), [50](#f50), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
+Flows that still need a continuous test in reference order include [2](#f2), [4](#f4), [5](#f5), [6](#f6), [7](#f7), [8](#f8), [9](#f9), [11](#f11), [13](#f13), [14](#f14), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [34](#f34), [35](#f35), [36](#f36), [37](#f37), [39](#f39), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [45](#f45), [46](#f46), [47](#f47), [48](#f48), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
 
 Additional unscored evidence includes `reading-widget-privacy`.
 
@@ -268,6 +269,16 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-264-scanner-choice` | [264](#s264) | [Mobbin](https://mobbin.com/screens/a652438f-edfd-4a10-a196-b2aba4d0b384) |
 | `books-265-scanner-example` | [265](#s265) | [Mobbin](https://mobbin.com/screens/6bc7d5a9-fdb0-49fa-ae9d-64ae7ef1f424) |
 
+### testReadingClub
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-009-club-card` | [009](#s009) | [Mobbin](https://mobbin.com/screens/5b339e8b-c5a2-436b-a652-bbcbbe47a41f) |
+| `books-175-reading-club` | [175](#s175) | [Mobbin](https://mobbin.com/screens/f4bad581-209b-4781-8e60-451c652c3755) |
+| `books-176-club-pick` | [176](#s176) | [Mobbin](https://mobbin.com/screens/f686705d-f0ee-4fb6-8949-c43cf91b827a) |
+| `books-177-club-more` | [177](#s177) | [Mobbin](https://mobbin.com/screens/382301ae-d7c6-4146-91f2-387216e26aa6) |
+| `books-178-club-all` | [178](#s178) | [Mobbin](https://mobbin.com/screens/68920dda-fcb5-42f4-8bdf-e7ae411c821b) |
+
 ### testReadingLists
 
 | Attachment | Screen | Reference |
@@ -330,6 +341,18 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-027-audio-series` | [027](#s027) | [Mobbin](https://mobbin.com/screens/25186079-b58a-475c-84fd-0cd7cdeee666) |
 | `books-028-audio-list` | [028](#s028) | [Mobbin](https://mobbin.com/screens/b836f3da-8d07-48b4-8f20-e3c40ec6b30c) |
 | `books-026-series-books` | [026](#s026) | [Mobbin](https://mobbin.com/screens/4e1dc909-dcca-474e-b89b-de5ef1521824) |
+
+### testStaffReadingGuides
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-008-monthly-card` | [008](#s008) | [Mobbin](https://mobbin.com/screens/192a12ff-b52e-4c61-941e-aa746813e0f4) |
+| `books-169-monthly-issue` | [169](#s169) | [Mobbin](https://mobbin.com/screens/0506c228-a79f-4160-a882-2c90b7ff25fb) |
+| `books-170-monthly-shelves` | [170](#s170) | [Mobbin](https://mobbin.com/screens/14a83629-2979-4540-8542-fa8328442aaf) |
+| `books-171-staff-intro` | [171](#s171) | [Mobbin](https://mobbin.com/screens/59e9f4f9-7720-49b1-bc94-ec4b119d34e3) |
+| `books-172-staff-choices` | [172](#s172) | [Mobbin](https://mobbin.com/screens/f54edea6-b24a-4e70-af00-cb163bd61e15) |
+| `books-173-first-novels` | [173](#s173) | [Mobbin](https://mobbin.com/screens/03000a03-cc01-46fb-892a-c9e5f3fa28a7) |
+| `books-174-first-novel-note` | [174](#s174) | [Mobbin](https://mobbin.com/screens/859877ca-c062-405b-a96d-3b84d9982223) |
 
 ### testStoreCharts
 

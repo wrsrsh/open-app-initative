@@ -3,7 +3,7 @@ import SwiftUI
 struct AustenJacket: View {
     let width: CGFloat
     let audio: Bool
-    private static let portrait:UIImage? = {
+    static let portrait:UIImage? = {
         let url=Bundle.main.url(forResource:"AustenPortrait",withExtension:"jpg")
             ?? Bundle.main.url(forResource:"AustenPortrait",withExtension:"jpg",subdirectory:"Resources")
         return url.flatMap { UIImage(contentsOfFile:$0.path) }

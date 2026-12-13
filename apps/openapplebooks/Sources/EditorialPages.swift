@@ -1,0 +1,201 @@
+import SwiftUI
+
+struct FeaturePage: View {
+    @Environment(Bookshelf.self) private var shelf
+    let feature: Feature
+
+    private var month: String { Date.now.formatted(.dateTime.month(.wide)) }
+    private var heading: String {
+        switch feature {
+        case .staff: "Staff Picks for \(month)"
+        case .firsts: "Staff Picks\nFirst Novels"
+        default: feature.rawValue
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                magazineCover
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(heading)
+                        .font(.system(.largeTitle, design: .serif, weight: .bold))
+                        .accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("editorial.heading")
+                    Text(feature.introduction).lineSpacing(2)
+                        .accessibilityIdentifier("editorial.introduction")
+                }.padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 18)
+                switch feature {
+                case .month: monthlyIssue
+                case .staff: staffIssue
+                case .firsts: debuts
+                case .club: club
+                case .listen: grid(feature.books)
+                }
+            }.padding(.bottom, 40)
+        }.ignoresSafeArea(.container, edges: .top)
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            if feature == .club, let first = feature.books.first {
+                ToolbarItem(placement: .topBarTrailing) {
+                    let saved = shelf.data.want.contains(first.id)
+                    Button(saved ? "Remove from Want to Read" : "Want to Read",
+                           systemImage: saved ? "bookmark.fill" : "bookmark") {
+                        shelf.toggleWant(first)
+                    }.accessibilityIdentifier("club.save")
+                        .accessibilityAddTraits(saved ? .isSelected : [])
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                ShareLink(item: heading + "\n\n" + feature.introduction + "\n\n" +
+                          feature.books.map(\.credit).joined(separator: "\n"))
+                    .accessibilityIdentifier("editorial.share")
+            }
+        }
+    }
+
+    @ViewBuilder private var magazineCover: some View {
+        switch feature {
+        case .month:
+            ZStack(alignment: .bottomLeading) {
+                feature.ink
+                Rectangle().fill(Color(rgb: 0x4465A0)).frame(height: 165)
+                    .rotationEffect(.degrees(-22)).scaleEffect(1.35).offset(y: 87)
+                Text("New in\n\(month)").font(.system(size: 57, weight: .heavy, design: .rounded))
+                    .tracking(-2).lineSpacing(-7).foregroundStyle(Color(rgb: 0xFECFDF))
+                    .shadow(color: Color(rgb: 0x294878), radius: 0, x: 4, y: 2)
+                    .minimumScaleFactor(0.65).lineLimit(2).padding(25)
+            }.frame(maxWidth: .infinity).frame(height: 248).clipped().accessibilityHidden(true)
+        case .club:
+            Color(rgb: 0xF5EBD5)
+                .overlay {
+                    if let image = AustenJacket.portrait {
+                        Image(uiImage: image).resizable().scaledToFit().saturation(0.2)
+                            .padding(.top, 42).blendMode(.multiply)
+                    }
+                }
+                .overlay(alignment: .bottom) {
+                    LinearGradient(colors: [.clear, Color(.systemBackground)],
+                                   startPoint: .top, endPoint: .bottom).frame(height: 54)
+                }
+                .frame(height: 321).accessibilityHidden(true)
+        default:
+            FeatureArt(feature: feature).frame(height: 222)
+        }
+    }
+
+    @ViewBuilder private var monthlyIssue: some View {
+        CoverShelf(title: "Staff Picks", books: Feature.staff.books,
+                   destination: .feature(.staff), jacketWidth: 140)
+        CoverShelf(title: "Mysteries & Thrillers", books: shelf.visibleBooks(["styles", "holmes", "dorian", "dracula"]))
+        if shelf.data.displayAudio { CoverShelf(title: "Listen This Month", books: shelf.audio, destination: .feature(.listen)) }
+        Text("New to the Rotation").bookHeading().padding(.horizontal, 28).padding(.vertical, 24)
+        grid(feature.books)
+    }
+
+    @ViewBuilder private var staffIssue: some View {
+        sectionLink("Read Our First Novels List", .feature(.firsts))
+            .padding(.horizontal, 28).padding(.vertical, 14)
+            .accessibilityIdentifier("staff.firsts")
+        grid(feature.books)
+        if let book = feature.books.first {
+            Text("The Editors’ Choice").bookHeading().padding(.top, 30).padding(.horizontal, 28)
+            CatalogRow(book: book).padding(.horizontal, 28)
+            readingNote("Try drawing a floor plan of Styles Court. Mark where each person last saw the others, then look again after Poirot walks through the house. The rooms tell a very different story the second time.", id: "staff.note")
+        }
+    }
+
+    @ViewBuilder private var debuts: some View {
+        ForEach(feature.books) { book in
+            CatalogRow(book: book).padding(.horizontal, 28)
+            readingNote(book.id == "frankenstein"
+                ? "In a book full of people desperate to be heard, the first voice belongs to a captain writing home to his sister. Notice how many letters and conversations stand between you and the creature. By the time he speaks for himself, who has already told you what to think of him?"
+                : "Hastings thinks his own powers of observation are pretty good. Try reading a chapter with a pencil in hand. Mark every detail he notices and every conclusion he jumps to. What changes when you separate the two?", id: "firsts.note." + book.id)
+        }
+    }
+
+    @ViewBuilder private var club: some View {
+        if let first = feature.books.first {
+            VStack(alignment: .leading, spacing: 5) {
+                Text("THIS MONTH’S PICK").font(.caption.bold()).foregroundStyle(.secondary)
+                CatalogRow(book: first)
+            }.padding(.horizontal, 28).padding(.top, 18)
+            readingNote("Does Elizabeth value wit because it helps her see clearly, or because a clever answer can keep an uncomfortable question at bay?", id: "club.prompt")
+        }
+        Text("More to Explore").bookHeading().padding(.horizontal, 28).padding(.top, 26)
+            .accessibilityIdentifier("club.explore")
+        ScrollView(.horizontal) {
+            HStack(spacing: 14) {
+                if let first = feature.books.first { clubCard("Read the Pick", first) }
+                if shelf.data.displayAudio, let audio = shelf.audio.first(where: { $0.id == "prideAudio" }) {
+                    clubCard("Listen to the Pick", audio)
+                }
+            }.scrollTargetLayout().padding(.vertical, 18)
+        }.contentMargins(.horizontal, 28, for: .scrollContent).scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
+        if shelf.data.displayAudio {
+            CoverShelf(title: "Listen to Previous Picks", books: shelf.visibleBooks(["magi", "cat", "heart"]), jacketWidth: 164)
+        }
+        Text("From the Reading Group").bookHeading().padding(.horizontal, 28).padding(.top, 24)
+            .accessibilityIdentifier("club.group")
+        NavigationLink(value: Destination.feature(.firsts)) {
+            HStack {
+                Text("Two first novels to discuss next").font(.system(.title2, design: .serif, weight: .bold))
+                    .multilineTextAlignment(.leading).padding(22)
+                Spacer()
+                if let book = Feature.firsts.books.first {
+                    Cover(book: book, width: 94).rotationEffect(.degrees(10)).offset(x: 5, y: 15)
+                }
+            }.foregroundStyle(.black).background(feature.ink).clipShape(.rect(cornerRadius: 14))
+        }.buttonStyle(.plain).padding(.horizontal, 28).padding(.top, 16).accessibilityIdentifier("club.next")
+        CoverShelf(title: "Read All the Picks", books: feature.books, jacketWidth: 142)
+    }
+
+    private func clubCard(_ title: String, _ book: Book) -> some View {
+        NavigationLink(value: Destination.details(book)) {
+            HStack {
+                Text(title).font(.title3.bold()).multilineTextAlignment(.leading).padding(.leading, 20)
+                Spacer()
+                Cover(book: book, width: 92).padding(.trailing, 16)
+            }
+            .frame(width: 275, height: 156)
+            .background(feature.ink).foregroundStyle(.black).clipShape(.rect(cornerRadius: 16))
+            .shadow(color: .black.opacity(0.13), radius: 7, y: 3)
+        }.buttonStyle(.plain).accessibilityIdentifier("club.pick.\(book.id)")
+    }
+
+    private func readingNote(_ text: String, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Image(systemName: "quote.opening").font(.title).foregroundStyle(.tertiary).accessibilityHidden(true)
+            Text(text).font(.system(.title3, design: .serif)).lineSpacing(4)
+                .accessibilityIdentifier(id)
+            Text("DISCUSSION GUIDE").font(.caption2.bold()).tracking(1).foregroundStyle(.secondary)
+        }
+        .padding(21).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 15))
+        .padding(.horizontal, 28).padding(.bottom, 14)
+    }
+
+    private func grid(_ books: [Book]) -> some View {
+        LazyVGrid(columns: [.init(.flexible(), alignment: .top), .init(.flexible(), alignment: .top)], spacing: 24) {
+            ForEach(books) { book in
+                VStack(alignment: .leading, spacing: 4) {
+                    NavigationLink(value: Destination.details(book)) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Cover(book: book, width: 137)
+                            Text(book.title).font(.subheadline.bold()).lineLimit(2).padding(.top, 5)
+                            Text(book.author).font(.caption).foregroundStyle(.secondary)
+                        }.multilineTextAlignment(.leading)
+                    }.buttonStyle(.plain).accessibilityIdentifier("editorial.book.\(book.id)")
+                    Button {
+                        if shelf.owns(book) { shelf.open(book) }
+                        else { shelf.acquire(book) }
+                    } label: {
+                        Text(shelf.owns(book) ? book.button.uppercased() : "GET")
+                            .font(.caption.bold()).padding(.horizontal, 14).padding(.vertical, 5)
+                            .overlay(Capsule().stroke(.tertiary)).frame(minHeight: 44)
+                    }.buttonStyle(.plain).accessibilityIdentifier("editorial.get.\(book.id)")
+                }.contextMenu { BookMenu(book: book) }
+            }
+        }.padding(.horizontal, 23)
+    }
+}

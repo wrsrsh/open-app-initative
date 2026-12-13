@@ -4,6 +4,7 @@ enum Feature: String, CaseIterable, Hashable {
     case month = "New This Month"
     case staff = "Staff Picks"
     case club = "The Classics Club"
+    case firsts = "First Novels"
     case listen = "Books You’ve Always Meant to Read"
 
     var ink: Color {
@@ -11,6 +12,7 @@ enum Feature: String, CaseIterable, Hashable {
         case .month: Color(rgb: 0x93C9F5)
         case .staff: Color(rgb: 0xEF6B60)
         case .club: Color(rgb: 0xE9D9A9)
+        case .firsts: Color(rgb: 0xFFCF59)
         case .listen: Color(rgb: 0xFFCA52)
         }
     }
@@ -19,6 +21,7 @@ enum Feature: String, CaseIterable, Hashable {
         case .month: "Read a new selection each month."
         case .staff: "A closer look at our picks."
         case .club: "Explore the current pick."
+        case .firsts: "Two writers at the start of their careers."
         case .listen: "Listen to a classic on your list."
         }
     }
@@ -26,6 +29,8 @@ enum Feature: String, CaseIterable, Hashable {
         switch self {
         case .month:
             "Our monthly shelf brings together five very different worlds. Start with a moment of quiet, a stranger at the door or the discovery of a long-kept secret. Each month a different set of books comes to the front of the shelf."
+        case .firsts:
+            "How do you introduce a character the world will remember? Mary Shelley gives us a series of letters. Agatha Christie invites us into a country house. Read the openings together, then follow the questions below."
         case .staff:
             "The smallest detail can turn a story on its head. These writers draw our attention to the clues in a household, a meeting on a London street and the look of a portrait in a locked room."
         case .club:
@@ -41,6 +46,7 @@ enum Feature: String, CaseIterable, Hashable {
             guard !all.isEmpty else { return [] }
             let index = (Calendar.current.component(.month, from: .now) * 4) % all.count
             return Array((Array(all.dropFirst(index)) + Array(all.prefix(index))).prefix(5))
+        case .firsts: return ["frankenstein", "styles"].compactMap { id in all.first { $0.id == id } }
         case .staff: return ["styles", "dalloway", "dorian", "gatsby", "garden", "holmes"].compactMap { id in all.first { $0.id == id } }
         case .club: return ["pride", "frankenstein", "treasure", "walden", "douglass"].compactMap { id in all.first { $0.id == id } }
         case .listen: return Book.catalog.filter { $0.kind == .audio }
@@ -60,6 +66,23 @@ struct FeatureArt: View {
                 Text(String(Calendar.current.component(.month, from: .now)))
                     .font(.system(size: 135, weight: .black, design: .serif))
                     .foregroundStyle(Color(rgb: 0x234F86))
+            case .firsts:
+                Canvas { context, size in
+                    for i in 0..<12 {
+                        let x = (CGFloat(i % 4) + 0.5) * size.width / 4
+                        let y = (CGFloat(i / 4) + 0.5) * size.height / 3
+                        let radius = CGFloat([13, 19, 28, 9][i % 4])
+                        for offset in 0..<12 {
+                            let a = CGFloat(offset) * .pi / 6 + CGFloat(i)
+                            let dx = cos(a) * radius
+                            let dy = sin(a) * radius
+                            var path = Path()
+                            path.move(to: CGPoint(x: x + dx * 0.45, y: y + dy * 0.45))
+                            path.addLine(to: CGPoint(x: x + dx, y: y + dy))
+                            context.stroke(path, with: .color(.black.opacity(0.7)), lineWidth: 2)
+                        }
+                    }
+                }
             case .staff:
                 HStack(spacing: -22) {
                     ForEach(Array(feature.books.prefix(3).enumerated()), id: \.element.id) { i, book in
@@ -110,44 +133,6 @@ struct FeatureCard: View {
             .shadow(color: .black.opacity(0.11), radius: 7, y: 2)
         }
         .buttonStyle(.plain).accessibilityIdentifier("feature.\(feature.rawValue)")
-    }
-}
-
-struct FeaturePage: View {
-    let feature: Feature
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                FeatureArt(feature: feature).frame(height: 261)
-                VStack(alignment: .leading, spacing: 18) {
-                    Text(feature.rawValue).font(.system(.largeTitle, design: .serif, weight: .bold)).accessibilityAddTraits(.isHeader)
-                    Text(feature.introduction).lineSpacing(3)
-                    if let first = feature.books.first, feature == .staff || feature == .club {
-                        Text(feature == .staff ? "The Editors’ Choice" : "This Month’s Pick").bookHeading().padding(.top, 10)
-                        CatalogRow(book: first)
-                        Text(feature == .staff
-                             ? "Christie’s first mystery introduces a detective whose love of order makes him as attentive to an untidy mantelpiece as to a suspicious alibi. Take a minute to draw your own plan of the house before Poirot starts asking questions."
-                             : "A question for the group\n\nDoes Elizabeth value wit because it helps her see clearly, or because a clever answer can keep an uncomfortable question at bay?")
-                            .font(.system(.body, design: .serif)).lineSpacing(4).padding(20)
-                            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 14))
-                    }
-                    Text(feature == .club ? "Read All the Picks" : "Explore the Collection").bookHeading().padding(.top, 10)
-                    LazyVGrid(columns: [.init(.flexible(), alignment: .top), .init(.flexible(), alignment: .top)], spacing: 24) {
-                        ForEach(feature.books) { book in
-                            NavigationLink(value: Destination.details(book)) {
-                                VStack(alignment: .leading, spacing: 6) {
-                                    Cover(book: book, width: 137)
-                                    Text(book.title).font(.subheadline.bold()).lineLimit(2).padding(.top, 6)
-                                    Text(book.author).font(.caption).foregroundStyle(.secondary)
-                                }.multilineTextAlignment(.leading)
-                            }.buttonStyle(.plain).contextMenu { BookMenu(book: book) }
-                        }
-                    }
-                }.padding(27)
-            }
-        }.ignoresSafeArea(.container, edges: .top)
-        .navigationBarTitleDisplayMode(.inline).toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { ShareLink(item: feature.rawValue + "\n\n" + feature.introduction) } }
     }
 }
 
