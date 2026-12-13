@@ -40,9 +40,16 @@ extension OpenPhotosUITests {
         record("calendar-return-grid")
         tap("Years")
         require(year).press(forDuration: 0.8)
-        tap("cover.automatic")
+        tap("Choose Cover Photo")
+        let automatic = require("cover.automatic")
+        XCTAssertTrue(automatic.isHittable)
+        record("calendar-reset-picker")
+        automatic.tap()
         XCTAssertTrue(element("cover.cancel").waitForNonExistence(timeout: 5))
         XCTAssertEqual(require(year).value as? String, "On the road")
         record("calendar-reset")
+        revealYears(reset: false)
+        XCTAssertEqual(require(year).value as? String, "On the road")
+        record("calendar-reset-after-relaunch")
     }
 }
