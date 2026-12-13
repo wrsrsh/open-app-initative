@@ -215,28 +215,16 @@ private struct PeriodGrid: View {
     @State private var changing: CoverSelection?
     @State private var reached = Set<Date>()
     @State private var browsing = false
+    // Cards in a single time scale have equal heights. A proportional first
+    // offset puts the selected card in the viewport before lazy rows exist.
+    // Once the first set of cards is laid out, refine the offset by identity.
+    @State private var restored = false
     @State private var visibleDate: Date?
-    private let startAtLatest: Bool
 
-    init(items: [Photo], period: Binding<Period>, lastTarget: Binding<String?>) {
-        self.items = items
-        _period = period
-        _lastTarget = lastTarget
-        // Each time scale gets an independent position. Give the layout its
-        // starting identity before the initial pass instead of racing scrollTo
-        // against the old grid's bottom alignment during a scale change.
-        let years = period.wrappedValue == .years
-        let target = lastTarget.wrappedValue
-        let date = items.first { $0.id == target }?.periodStart(yearOnly: years)
-        let latest: Bool
-        if years, let date {
-            let newer = Set(items.lazy.map { $0.periodStart(yearOnly: true) }.filter { $0 > date })
-            latest = newer.count < 3
-        } else {
-            latest = date == nil
-        }
-        startAtLatest = latest
-        _visibleDate = State(initialValue: latest ? nil : date)
+    private func anchor(_ date: Date?, in dates: [Date], isYear: Bool) -> UnitPoint {
+        guard let date, let index = dates.firstIndex(of: date), dates.count > 1 else { return .bottom }
+        if isYear && dates.count - index <= 3 { return .bottom }
+        return UnitPoint(x: 0.5, y: CGFloat(index) / CGFloat(dates.count - 1))
     }
 
     private struct CoverSelection: Identifiable {
@@ -249,6 +237,8 @@ private struct PeriodGrid: View {
         let isYear = period == .years
         let groups = Dictionary(grouping: items) { $0.periodStart(yearOnly: isYear) }
         let dates = groups.keys.sorted()
+        let destination = items.first { $0.id == lastTarget }?.periodStart(yearOnly: isYear)
+        let initial = anchor(destination, in: dates, isYear: isYear)
         ZStack {
             if let last = items.last {
                 Color.clear
@@ -266,11 +256,18 @@ private struct PeriodGrid: View {
                 .scrollTargetLayout()
                 .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 46)
             }
-            .defaultScrollAnchor(startAtLatest ? .bottom : nil, for: .initialOffset)
+            .defaultScrollAnchor(initial, for: .initialOffset)
             .scrollPosition(id: $visibleDate, anchor: UnitPoint(x: 0.5, y: 0.24))
             .defaultScrollAnchor(.top, for: .alignment)
             .accessibilityIdentifier("period.grid")
-            .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { reached = Set($0) }
+            .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { visible in
+                reached = Set(visible)
+                guard !restored, !visible.isEmpty else { return }
+                restored = true
+                if !browsing, let destination, !reached.contains(destination) {
+                    visibleDate = destination
+                }
+            }
             .onScrollPhaseChange { _, phase in
                 if phase == .interacting { browsing = true }
                 if phase == .idle && browsing {

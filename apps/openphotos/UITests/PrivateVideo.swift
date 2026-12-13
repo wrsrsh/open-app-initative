@@ -67,7 +67,7 @@ extension OpenPhotosUITests {
         require("private.open")
         XCTAssertFalse(element(movie).exists)
         record("private-locked-again")
-        open(reset: false)
+        open(reset: false, sampleUnlock: true)
         require(pier)
         XCTAssertFalse(element(movie).exists)
         XCTAssertFalse(element(saved).exists)
