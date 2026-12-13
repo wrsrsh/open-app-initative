@@ -1,0 +1,224 @@
+{
+  "kind": "Expected values derived from the fictional OpenFlighty checkpoint data",
+  "sources": [
+    "Sources/Itinerary.swift",
+    "Sources/FlightLibrary.swift",
+    "Sources/Resources/Airports.json"
+  ],
+  "method": "Read the example catalog, choose the 12 personal offsets in RouteExample.samples and add them to the frozen UTC test clock. Convert each endpoint to its airport time zone. Group the nine completed flights by local departure date. Departure and arrival in own are scheduled instants. The adjustments below affect the displayed times.",
+  "currentUTC": "2026-12-13T11:00:00+00:00",
+  "airportsInResource": 7917,
+  "exampleChoices": 26,
+  "own": [
+    {
+      "id": "JL 2",
+      "carrier": "Japan Airlines",
+      "origin": "HND",
+      "destination": "SFO",
+      "minutes": 550,
+      "aircraft": "Boeing 777",
+      "departure": "2026-12-13T16:35:00+09:00",
+      "arrival": "2026-12-13T08:45:00-08:00",
+      "weekday": "Sun",
+      "month": "2026-12"
+    },
+    {
+      "id": "UA 215",
+      "carrier": "United",
+      "origin": "SFO",
+      "destination": "JFK",
+      "minutes": 330,
+      "aircraft": "Boeing 757",
+      "departure": "2026-12-13T11:00:00-08:00",
+      "arrival": "2026-12-13T19:30:00-05:00",
+      "weekday": "Sun",
+      "month": "2026-12"
+    },
+    {
+      "id": "AA 101",
+      "carrier": "American",
+      "origin": "JFK",
+      "destination": "LAX",
+      "minutes": 379,
+      "aircraft": "Airbus A321",
+      "departure": "2026-12-14T10:10:00-05:00",
+      "arrival": "2026-12-14T13:29:00-08:00",
+      "weekday": "Mon",
+      "month": "2026-12"
+    },
+    {
+      "id": "AS 331",
+      "carrier": "Alaska",
+      "origin": "SEA",
+      "destination": "SFO",
+      "minutes": 130,
+      "aircraft": "Boeing 737",
+      "departure": "2026-12-06T09:20:00-08:00",
+      "arrival": "2026-12-06T11:30:00-08:00",
+      "weekday": "Sun",
+      "month": "2026-12"
+    },
+    {
+      "id": "UA 209",
+      "carrier": "United",
+      "origin": "ORD",
+      "destination": "SFO",
+      "minutes": 283,
+      "aircraft": "Boeing 737",
+      "departure": "2026-12-06T02:10:00-06:00",
+      "arrival": "2026-12-06T04:53:00-08:00",
+      "weekday": "Sun",
+      "month": "2026-12"
+    },
+    {
+      "id": "EK 568",
+      "carrier": "Emirates",
+      "origin": "DXB",
+      "destination": "BLR",
+      "minutes": 235,
+      "aircraft": "Boeing 777",
+      "departure": "2026-11-10T20:00:00+04:00",
+      "arrival": "2026-11-11T01:25:00+05:30",
+      "weekday": "Tue",
+      "month": "2026-11"
+    },
+    {
+      "id": "6E 515",
+      "carrier": "IndiGo",
+      "origin": "DEL",
+      "destination": "BLR",
+      "minutes": 165,
+      "aircraft": "Airbus A321neo",
+      "departure": "2026-11-01T17:50:00+05:30",
+      "arrival": "2026-11-01T20:35:00+05:30",
+      "weekday": "Sun",
+      "month": "2026-11"
+    },
+    {
+      "id": "SQ 322",
+      "carrier": "Singapore",
+      "origin": "SIN",
+      "destination": "LHR",
+      "minutes": 805,
+      "aircraft": "Airbus A380",
+      "departure": "2026-10-11T09:20:00+08:00",
+      "arrival": "2026-10-11T15:45:00+01:00",
+      "weekday": "Sun",
+      "month": "2026-10"
+    },
+    {
+      "id": "QF 1",
+      "carrier": "Qantas",
+      "origin": "SYD",
+      "destination": "SIN",
+      "minutes": 485,
+      "aircraft": "Airbus A380",
+      "departure": "2026-09-19T04:20:00+10:00",
+      "arrival": "2026-09-19T10:25:00+08:00",
+      "weekday": "Sat",
+      "month": "2026-09"
+    },
+    {
+      "id": "UA 837",
+      "carrier": "United",
+      "origin": "SFO",
+      "destination": "NRT",
+      "minutes": 670,
+      "aircraft": "Boeing 787",
+      "departure": "2026-08-27T06:00:00-07:00",
+      "arrival": "2026-08-28T09:10:00+09:00",
+      "weekday": "Thu",
+      "month": "2026-08"
+    },
+    {
+      "id": "DL 450",
+      "carrier": "Delta",
+      "origin": "LAX",
+      "destination": "JFK",
+      "minutes": 324,
+      "aircraft": "Boeing 767",
+      "departure": "2026-07-26T22:20:00-07:00",
+      "arrival": "2026-07-27T06:44:00-04:00",
+      "weekday": "Sun",
+      "month": "2026-07"
+    },
+    {
+      "id": "EK 203",
+      "carrier": "Emirates",
+      "origin": "DXB",
+      "destination": "JFK",
+      "minutes": 855,
+      "aircraft": "Airbus A380",
+      "departure": "2026-07-13T12:00:00+04:00",
+      "arrival": "2026-07-13T18:15:00-04:00",
+      "weekday": "Mon",
+      "month": "2026-07"
+    }
+  ],
+  "history": {
+    "flights": 9,
+    "airports": 12,
+    "airlines": 7,
+    "minutes": 3952,
+    "countries": [
+      "AE",
+      "AU",
+      "GB",
+      "IN",
+      "JP",
+      "SG",
+      "US"
+    ],
+    "weekdays": {
+      "Sun": 5,
+      "Tue": 1,
+      "Sat": 1,
+      "Thu": 1,
+      "Mon": 1
+    },
+    "months": {
+      "2026-12": 2,
+      "2026-11": 2,
+      "2026-10": 1,
+      "2026-09": 1,
+      "2026-08": 1,
+      "2026-07": 2
+    },
+    "aircraft": {
+      "Boeing 737": 2,
+      "Boeing 777": 1,
+      "Airbus A321neo": 1,
+      "Airbus A380": 3,
+      "Boeing 787": 1,
+      "Boeing 767": 1
+    }
+  },
+  "adjustments": [
+    {
+      "id": "AA 101",
+      "departureMinutes": 25,
+      "arrivalMinutes": 18,
+      "gate": "32"
+    }
+  ],
+  "friendFlights": [
+    {
+      "id": "BA 117",
+      "friend": "Maya",
+      "minutesUntilDeparture": 132
+    },
+    {
+      "id": "AA 121",
+      "friend": "Sam",
+      "minutesUntilDeparture": 360
+    }
+  ],
+  "assertions": [
+    "The JL 2 flight has 345 of 550 minutes remaining at the frozen clock.",
+    "The scheduled transfer to UA 215 at SFO is 135 minutes.",
+    "History includes only personal landed flights. Count the origin and destination once per distinct airport.",
+    "Weekday and month keys refer to the scheduled departure in the origin time zone.",
+    "BA 178 belongs to a separate empty-library search test and should not enter the seeded totals."
+  ],
+  "caveat": "These numbers are independently calculated expectations. No application run, live timetable or airline data is represented here."
+}

@@ -1,0 +1,273 @@
+{
+  "title": "OpenFlighty evidence summary",
+  "as_of": "2026-12-13",
+  "question": "Which parts of the iPhone experience can be verified from the inspected Mac package and public visual evidence?",
+  "scope": "Static inspection of a macOS application, direct public images, published behavior and local Swift test source. No original iPhone process, private itinerary, commercial service session or network trace was used.",
+  "app_store": {
+    "source": "https://apps.apple.com/us/app/flighty-live-flight-tracker/id1358823008",
+    "app_id": 1358823008,
+    "creator": "Flighty LLC",
+    "bundle": "com.flightyapp.flighty",
+    "version": "4.12.4",
+    "release": "2026-12-09",
+    "minimum_ios": "18.0",
+    "baseline": "This is the US store snapshot. Neither the Mac bundle nor any screenshot has been assumed to be this exact build."
+  },
+  "root_sha256": "30220a93996d31390fe515d35d833482ca1f936d9134fc16c0574a0eeaef5f61",
+  "inventory": {
+    "provider": "rea-artifact-graph",
+    "operation": "inspect_artifact",
+    "evidence_id": "ev_59a2522939311536ad446972db5bceb73d6786056d316debc635eb4e1631dd23",
+    "observation_evidence_id": "ev_57c0515215f71f1507b48ca7a71660d00e4535501304cb077ab79ed3f4161da9",
+    "observation": "root-manifest",
+    "manifest_id": "agm_307b5d38d11e456bfa229672bf2e3805cd0012074fa89de3b97ba68d4833f74c",
+    "graph_sha256": "66d86e7b8263b4e5b6180644e9e9c12d0835b46f2577443d0eba1e06336c1e86",
+    "nodes": 1044,
+    "edges": 1243,
+    "occurrences": 1244,
+    "observations_retained": 1,
+    "unexplored_branches": 1
+  },
+  "projection": {
+    "provider": "rea-apple-application",
+    "operation": "project_apple_application_graph",
+    "evidence_id": "ev_5fd1b899295585116d5df32f2f59e0e951bcae6755306eed7d28498e9b6cc769",
+    "platform": "macos",
+    "runtime": "native",
+    "status": "complete-within-inventory",
+    "applications": 1,
+    "extensions": [
+      "FlightyWidgetExtension.appex",
+      "NotificationExtension.appex"
+    ],
+    "resource_bundles": 83,
+    "total_bundles": 86,
+    "executables": 3
+  },
+  "confidence": {
+    "high": "Directly counted archive entries, visible static screen structure and the product’s explicit help statements about behavior.",
+    "medium": "Features corroborated by review screenshots. The depicted build may differ.",
+    "low": "Current screen geometry inferred from a Mac resource name, a historical frame or promotional artwork. Exclude these inferences from acceptance scoring."
+  },
+  "image_sources": {
+    "G": "references/official/sources.json",
+    "P": "references/official/media/metadata.json",
+    "FX": "references/public.json",
+    "marketing": "references/listing.json"
+  },
+  "observations": [
+    {
+      "id": "launch",
+      "topic": "First launch and access",
+      "bundles": [
+        "MainCard_MainCard.bundle",
+        "OnLaunchPopups_Onboarding.bundle",
+        "OnLaunchPopups_FreeProDaysPopup.bundle",
+        "Modules_Paywall.bundle"
+      ],
+      "images": [
+        "G01",
+        "G02",
+        "G03"
+      ],
+      "sources": [
+        "https://flighty.com/help/complimentary-flighty-pro-flight",
+        "https://flighty.com/help/why-subscribe"
+      ],
+      "limit": "Legacy screenshots establish that an offer appeared. A paid-onboarding sequence, its current ordering and precise prices remain unverified."
+    },
+    {
+      "id": "search",
+      "topic": "Find, select and save",
+      "bundles": [
+        "Search_SearchV2Feature.bundle",
+        "Search_SearchSuggestions.bundle",
+        "FlightList_FlightListFeature.bundle"
+      ],
+      "images": [
+        "FX10",
+        "FX19"
+      ],
+      "sources": [
+        "https://flighty.com/help/using-search",
+        "https://flighty.com/help/private-flights",
+        "https://flighty.com/help/managing-my-flights"
+      ],
+      "limit": "Help confirms search and manual entry. The modern result sheet and minimum-field editor still lack full captures."
+    },
+    {
+      "id": "map",
+      "topic": "Home and map framing",
+      "bundles": [
+        "Maps_MapFeature.bundle",
+        "Maps_AircraftHud.bundle",
+        "Maps_MapRadarFeature.bundle",
+        "AppDesignSystem_MainCardHeader.bundle"
+      ],
+      "images": [
+        "P03",
+        "FX17",
+        "FX06",
+        "FX20",
+        "FX21"
+      ],
+      "sources": [
+        "https://flighty.com/",
+        "https://flighty.com/help/meaning-of-past-flights-lines-and-dots",
+        "https://developer.apple.com/news/?id=970ncww4"
+      ],
+      "limit": "The photographed layout and map weight legend are visible. Detents, exact animation curves and radar behavior are not established."
+    },
+    {
+      "id": "detail",
+      "topic": "Schedule, passenger details and aircraft",
+      "bundles": [
+        "FlightDetails_FlightDetails-BookingInfo.bundle",
+        "FlightDetails_FlightDetails-WMP.bundle",
+        "FlightDetails_FlightDetails-Timeline.bundle",
+        "FlightDetails_FlightDetails-GoodToKnow.bundle"
+      ],
+      "images": [
+        "FX24",
+        "FX23",
+        "FX16",
+        "FX04",
+        "FX30",
+        "FX09",
+        "FX22"
+      ],
+      "sources": [
+        "https://flighty.com/help/where-is-my-plane",
+        "https://flighty.com/help/delay-predictions",
+        "https://flighty.com/help/offline-mode"
+      ],
+      "limit": "Scheduled detail has several views. Airborne evidence is older. Delay prediction algorithms, live feeds and countdown precision cannot be inferred."
+    },
+    {
+      "id": "departure",
+      "topic": "Departure planning and connections",
+      "bundles": [
+        "FlightDetails_FlightDetails-WhenToLeave.bundle",
+        "Connections_ConnectionCard.bundle",
+        "ModularAssets_ConnectionStepIcons.bundle"
+      ],
+      "images": [
+        "FX33",
+        "FX34",
+        "FX35",
+        "FX39"
+      ],
+      "sources": [
+        "https://flighty.com/help/connection-assistant",
+        "https://flighty.com/help/connections-and-layovers"
+      ],
+      "limit": "Publisher markups and composites explain steps. No clean planning flow or verified predictive model."
+    },
+    {
+      "id": "people",
+      "topic": "Travelers and sharing",
+      "bundles": [
+        "Profile_ProfileFeature.bundle",
+        "Profile_SharingFeature.bundle",
+        "AppDesignSystem_Shareable.bundle"
+      ],
+      "images": [
+        "FX05",
+        "P13",
+        "P15"
+      ],
+      "sources": [
+        "https://flighty.com/help/managing-friends-flights",
+        "https://flighty.com/help/account-sync"
+      ],
+      "limit": "An older friends list and promotional sharing examples are visible. Invite acceptance and cross-device state transitions are unobserved."
+    },
+    {
+      "id": "history",
+      "topic": "Flight log, passport and reports",
+      "bundles": [
+        "Stats_Passport.bundle",
+        "Stats_DelayReport.bundle",
+        "Stats_AircraftReport.bundle"
+      ],
+      "images": [
+        "FX06",
+        "FX25",
+        "FX26",
+        "FX27",
+        "FX28",
+        "FX29",
+        "FX31",
+        "P04"
+      ],
+      "sources": [
+        "https://flighty.com/help/passport",
+        "https://flighty.com/passport"
+      ],
+      "limit": "A native-sized all-time capture and a year capture make strong layout references. Historical trips, filters and totals differ between fixtures."
+    },
+    {
+      "id": "airport",
+      "topic": "Airport directory and conditions",
+      "bundles": [
+        "Airports_AirportBoard.bundle",
+        "Airports_AirportCard.bundle",
+        "Airports_AirportsHome.bundle"
+      ],
+      "images": [
+        "FX36",
+        "FX37",
+        "FX38",
+        "P21"
+      ],
+      "sources": [
+        "https://flighty.com/airports",
+        "https://flighty.com/help/flighty-airports"
+      ],
+      "limit": "Airport operations are documented. Clean airport-search and favorite screens have not been observed."
+    },
+    {
+      "id": "alerts",
+      "topic": "Reminders, live views and settings",
+      "bundles": [
+        "LiveActivities_LiveActivity.bundle",
+        "Modules_NotificationExtensionFeature.bundle",
+        "PhoneWidgets_HomeScreenWidget.bundle",
+        "Settings_Settings-BulkImport.bundle"
+      ],
+      "images": [
+        "P10"
+      ],
+      "sources": [
+        "https://flighty.com/help/flighty-notifications",
+        "https://flighty.com/help/live-activities-widgets",
+        "https://flighty.com/help/calendar-import",
+        "https://flighty.com/help/calendar-export",
+        "https://flighty.com/help/importing-flights"
+      ],
+      "limit": "The archive contains extensions. Push delivery, Live Activities, calendar synchronization and entitlement checks have not been tested."
+    }
+  ],
+  "validation": {
+    "review_index": "references/checkpoints.json",
+    "fixture": "references/fixture.json",
+    "catalog": "docs/atlas.md",
+    "issues": "docs/issues.json",
+    "checkpoint_count": 36,
+    "visual_tiers": {
+      "state": 4,
+      "legacy": 5,
+      "region": 5,
+      "context": 9,
+      "unpaired": 13
+    },
+    "public_images_added": 39,
+    "recorded_original_flows": 0,
+    "notes": "The signed-in catalog exposed a Flighty aesthetic card. No complete Mobbin listing was identified. Interviews, testimonial videos and animated artwork cannot substitute for an original tap sequence."
+  },
+  "gaps": [
+    "Exact current welcome, search, sharing, alert menu, import, calendar, delete, profile and notification flows need authorized captures.",
+    "No independent evidence of hidden implementation, commercial prediction systems, live accuracy, account sync state or service entitlements.",
+    "The local project uses fictional examples and a separate optional provider. Its coverage must be verified on a permitted target with actual captures."
+  ]
+}

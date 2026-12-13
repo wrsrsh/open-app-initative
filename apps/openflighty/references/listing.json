@@ -1,0 +1,83 @@
+{
+  "trackName": "Flighty – Live Flight Tracker",
+  "trackId": 1358823008,
+  "bundleId": "com.flightyapp.flighty",
+  "artistName": "Flighty LLC",
+  "sellerName": "Flighty LLC",
+  "trackViewUrl": "https://apps.apple.com/us/app/flighty-live-flight-tracker/id1358823008?uo=4",
+  "version": "4.12.4",
+  "currentVersionReleaseDate": "2026-12-09T13:59:53Z",
+  "minimumOsVersion": "18.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/73/c7/1b/73c71b57-d8dc-d185-c8f7-0c02a3cfed0b/Passport_2026_Promo_1.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "ab1a8915800fd101966ea4d95c5c76edb07699e670f23a36f96117a7114b1c81"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/15/98/3e/15983eff-63cf-85de-0e77-e5f3deb4dcb6/Title_6.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "d6e04494ba4a21314787bb32081611fdcbd86f225e10af6c45ce3ee8a553cd64"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/aa/9d/fe/aa9dfea2-1574-504f-8d8a-7cf6c1fb2dfa/Title_2.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "856c3582177b76561ffbe9bdfb14723e893e106227db8736e5b86a53a5c874f1"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/7a/cb/a87acb0b-4029-7412-7f3f-650e1b22b148/Live_Activities.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "bcbd0423d5daeecd185638a00550e9358af912d58080d4042b9c37c55c311ae8"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e8/f3/1d/e8f31d04-f1b4-da31-2f00-ab694b82a5b2/Where_U0027s_My_Plane.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "69e1e5ecf2a560bac5547022a71797e9ca1a1bd902c0342f474fee13c56b7d41"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5d/75/cc/5d75cca4-6a45-7335-d31f-542a0b50c135/ATC_Notices.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "006.jpg",
+      "sha256": "a8b586e1d93553bb534755941ec64db52de51b89d6204c093ec106e035122448"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/01/9a/df/019adf39-4958-8934-6f6e-8fabf64981df/Flighty_Friends.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "007.jpg",
+      "sha256": "ad2b768cceb41124a8e70fc5d4e0ce5500cb7e31946243bbda0cda41c6566e79"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/30/39/f2/3039f22a-5ff6-7c81-5a10-eaaa1b4ce5d0/Flight_Alerts.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "008.jpg",
+      "sha256": "969420e87c3fbbb7071a02f216603414b84d73be2b5f182defc3df31793c3728"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/90/1f/3d/901f3d3b-bc17-0977-1e5e-e0afedab7aef/All_Airlines.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "009.jpg",
+      "sha256": "088ebc440421955513b77bd6a2aff093eab1cbb883549d69308d639bb34972d2"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/73/e4/ff/73e4ffcf-3004-20ec-a047-a32f14d190c3/More_Features.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "010.jpg",
+      "sha256": "b2b27586243e683338d5b9ed4b34f8f26efd229620479540eae6ab9f3db44e53"
+    }
+  ]
+}

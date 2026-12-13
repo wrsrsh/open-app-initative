@@ -1,0 +1,615 @@
+{
+  "date": "2026-12-13",
+  "scheme": "OpenFlighty",
+  "testClass": "OpenFlightyUITests",
+  "attachmentSuffix": "--at-<Unix time in milliseconds>",
+  "scope": "Reviewer guide. Use docs/pairs.json for the independent runner configuration. Each row documents a proposed checkpoint from test source and makes no claim about runtime success.",
+  "tiers": {
+    "state": "A full interface in a corresponding state. Normalize device framing, route labels and selected period before comparing layout.",
+    "legacy": "Review historical composition separately. Device dimensions, era or appearance differ.",
+    "region": "Isolate the described component on both screens before judging layout.",
+    "context": "Illustrations, partial artwork or adjacent states only. Exclude from screen similarity.",
+    "unpaired": "Behavioral assertion or source documentation only. No image score."
+  },
+  "counts": {
+    "state": 4,
+    "legacy": 5,
+    "region": 5,
+    "context": 9,
+    "unpaired": 13
+  },
+  "checkpoints": [
+    {
+      "attachment": "flighty-001-welcome",
+      "test": "testLandingAndSearch",
+      "tier": "legacy",
+      "action": "Launch a new library. Locate search without subscribing or granting access.",
+      "caveat": "White starter panel over a map. The historical offer banner is missing in the study.",
+      "documentation": "https://flighty.com/help/complimentary-flighty-pro-flight",
+      "references": [
+        {
+          "id": "G02",
+          "file": "official/002.png",
+          "source": "https://uiland.design/screens/flighty/screens/9e854914-f56e-488e-9a8d-3961c875e31f/screen/b48eac0a-8b86-4116-b71f-7382cdefcccd"
+        },
+        {
+          "id": "G01",
+          "file": "official/001.png",
+          "source": "https://uiland.design/screens/flighty/screens/9e854914-f56e-488e-9a8d-3961c875e31f/screen/68b358b1-9050-4b59-86f3-fb7b79c8c51f"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-002-map",
+      "test": "testLandingAndSearch",
+      "tier": "unpaired",
+      "action": "Open the map options menu and dismiss it outside the menu.",
+      "caveat": "No matching menu capture. Inspect selected map style and reset behavior.",
+      "documentation": "https://flighty.com/",
+      "references": []
+    },
+    {
+      "attachment": "flighty-003-weather",
+      "test": "testLandingAndSearch",
+      "tier": "unpaired",
+      "action": "Open weather from the empty map, inspect the station list and close.",
+      "caveat": "Weather observations and airport disruption forecasts require different data.",
+      "documentation": "https://flighty.com/help/flighty-airports",
+      "references": []
+    },
+    {
+      "attachment": "flighty-004-search",
+      "test": "testLandingAndSearch",
+      "tier": "region",
+      "action": "Open Add Flight. Check source, editable date, query and manual fallback.",
+      "caveat": "Only the official keyboard and entry example are evidenced.",
+      "documentation": "https://flighty.com/help/using-search",
+      "references": [
+        {
+          "id": "FX19",
+          "file": "official/extra/search-badge.png",
+          "source": "https://framerusercontent.com/images/aTN4VmGmJJVwUf71vVf87i66iyk.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-005-result",
+      "test": "testLandingAndSearch",
+      "tier": "legacy",
+      "action": "Type BA178 and identify the JFK to LHR row.",
+      "caveat": "Legacy result with codeshares and airline filter. Modern result typography is unknown.",
+      "documentation": "https://flighty.com/help/using-search",
+      "references": [
+        {
+          "id": "FX10",
+          "file": "official/extra/travelcodex-01.png",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6851-1-307x546.png"
+        },
+        {
+          "id": "FX19",
+          "file": "official/extra/search-badge.png",
+          "source": "https://framerusercontent.com/images/aTN4VmGmJJVwUf71vVf87i66iyk.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-006-confirm",
+      "test": "testLandingAndSearch",
+      "tier": "unpaired",
+      "action": "Choose BA178, inspect date, route and traveler before confirming.",
+      "caveat": "Confirmation is documented. No corresponding portrait screenshot.",
+      "documentation": "https://flighty.com/help/managing-friends-flights",
+      "references": []
+    },
+    {
+      "attachment": "flighty-007-detail",
+      "test": "testLandingAndSearch",
+      "tier": "state",
+      "action": "Save BA178 and inspect scheduled detail at the default stop.",
+      "caveat": "Compare the map, title, status, timing and gate card. Gate, dates and routes vary.",
+      "documentation": "https://flighty.com/help/managing-my-flights",
+      "references": [
+        {
+          "id": "FX24",
+          "file": "official/extra/points-25.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/04/Taipei-to-Los-Angeles-flight-data.-FLIGHTY.jpg"
+        },
+        {
+          "id": "FX23",
+          "file": "official/extra/points-19.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Wheres-my-plane-feature.-FLIGHTY.jpg"
+        },
+        {
+          "id": "FX12",
+          "file": "official/extra/travelcodex-04.jpg",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6893-307x546.jpg"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-008-relaunch",
+      "test": "testLandingAndSearch",
+      "tier": "region",
+      "action": "Close detail. Terminate and reopen without deleting the study archive. Find BA178 once.",
+      "caveat": "Reference shows one flight row. Relaunch persistence needs an assertion.",
+      "documentation": "https://flighty.com/help/account-sync",
+      "references": [
+        {
+          "id": "FX01",
+          "file": "official/extra/going-02.webp",
+          "source": "https://going-cms-strapi.s3.amazonaws.com/Flighty_2_89a97bdf58.webp"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-009-home",
+      "test": "testItinerary",
+      "tier": "state",
+      "action": "Seed Jamie Lee and position the panel at the default My Flights stop.",
+      "caveat": "Compare map split, heading, search and three-row density. Use the unframed image first.",
+      "documentation": "https://flighty.com/",
+      "references": [
+        {
+          "id": "P03",
+          "file": "official/media/photo-03.webp",
+          "source": "https://framerusercontent.com/images/vlfE0Wl45bH5wBpr2Wi1iZIvdk4.webp?width=636&height=1378"
+        },
+        {
+          "id": "P14",
+          "file": "official/media/photo-14.webp",
+          "source": "https://framerusercontent.com/images/JZ9Dncz1LQBBMiYFB2xM6LdA4.webp?width=956&height=1389"
+        },
+        {
+          "id": "FX17",
+          "file": "official/extra/macstories-01.png",
+          "source": "https://cdn.macstories.net/001/2019-07-22-09-54-58.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-010-tracking",
+      "test": "testItinerary",
+      "tier": "legacy",
+      "action": "Select JL2 and inspect the airborne position, clocks and countdown.",
+      "caveat": "Low-resolution older airborne state. Use as a structural comparison only.",
+      "documentation": "https://developer.apple.com/news/?id=970ncww4",
+      "references": [
+        {
+          "id": "FX16",
+          "file": "official/extra/travelcodex-10.jpg",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6229-307x546.jpg"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-011-actions",
+      "test": "testItinerary",
+      "tier": "unpaired",
+      "action": "Show flight actions and check the selected flight remains visible behind the menu.",
+      "caveat": "The help article documents available actions but a current menu crop is missing.",
+      "documentation": "https://flighty.com/help/managing-my-flights",
+      "references": []
+    },
+    {
+      "attachment": "flighty-012-alerts",
+      "test": "testItinerary",
+      "tier": "unpaired",
+      "action": "Open alert choices for JL2 and inspect the current selection.",
+      "caveat": "Official preferences and local reminders have different coverage.",
+      "documentation": "https://flighty.com/help/flighty-notifications",
+      "references": []
+    },
+    {
+      "attachment": "flighty-013-expanded",
+      "test": "testItinerary",
+      "tier": "context",
+      "action": "Drag upward from the flight sheet and observe the transition to scrolling content.",
+      "caveat": "Multi-device graphics show stops and content order. The exact stop and gesture timing are unknown.",
+      "documentation": "https://developer.apple.com/news/?id=970ncww4",
+      "references": [
+        {
+          "id": "FX17",
+          "file": "official/extra/macstories-01.png",
+          "source": "https://cdn.macstories.net/001/2019-07-22-09-54-58.png"
+        },
+        {
+          "id": "FX18",
+          "file": "official/extra/macstories-02.png",
+          "source": "https://cdn.macstories.net/001/2019-07-22-10-16-17.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-014-editor",
+      "test": "testItinerary",
+      "tier": "unpaired",
+      "action": "Open the booking editor and check the displayed seat before appending a character.",
+      "caveat": "No clean editor image. Saving needs a subsequent field read.",
+      "documentation": "https://flighty.com/help/managing-my-flights",
+      "references": []
+    },
+    {
+      "attachment": "flighty-015-journey",
+      "test": "testItinerary",
+      "tier": "context",
+      "action": "Scroll down after saving. Inspect trip, connection and aircraft affordances.",
+      "caveat": "Connection artwork shows transfer stages and risk outside the scope of local next-leg matching.",
+      "documentation": "https://flighty.com/help/connection-assistant",
+      "references": [
+        {
+          "id": "FX18",
+          "file": "official/extra/macstories-02.png",
+          "source": "https://cdn.macstories.net/001/2019-07-22-10-16-17.png"
+        },
+        {
+          "id": "FX39",
+          "file": "official/extra/connections-01.png",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2026/07/Connection-Assistant-scaled.png"
+        },
+        {
+          "id": "FX13",
+          "file": "official/extra/travelcodex-05.jpg",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6916-307x546.jpg"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-016-inbound",
+      "test": "testItinerary",
+      "tier": "region",
+      "action": "Open the aircraft record. Distinguish a registration and matching flights from an inbound assignment.",
+      "caveat": "The pictured service has several actual inbound legs. Local fixtures can have none.",
+      "documentation": "https://flighty.com/help/where-is-my-plane",
+      "references": [
+        {
+          "id": "FX04",
+          "file": "official/extra/going-05.webp",
+          "source": "https://going-cms-strapi.s3.amazonaws.com/Flighty_5_77590f15fe.webp"
+        },
+        {
+          "id": "FX15",
+          "file": "official/extra/travelcodex-07.png",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6211-307x546.png"
+        },
+        {
+          "id": "FX14",
+          "file": "official/extra/travelcodex-06.png",
+          "source": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6912-307x546.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-017-timeline",
+      "test": "testItinerary",
+      "tier": "region",
+      "action": "Open the timetable and compare scheduled and adjusted departure and arrival events.",
+      "caveat": "Compare event rows inside the table. The surrounding aircraft view and dedicated modal differ.",
+      "documentation": "https://flighty.com/help/where-is-my-plane",
+      "references": [
+        {
+          "id": "FX30",
+          "file": "official/extra/points-32.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-detailed-timetable.-FLIGHTY.jpg"
+        },
+        {
+          "id": "FX08",
+          "file": "official/extra/thrifty-11.jpeg",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2023/01/Detailed-timeline-scaled.jpeg"
+        },
+        {
+          "id": "FX03",
+          "file": "official/extra/going-04.webp",
+          "source": "https://going-cms-strapi.s3.amazonaws.com/Flighty_4_4f0c242735.webp"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-018-delayed",
+      "test": "testItinerary",
+      "tier": "context",
+      "action": "Select AA101 and inspect changed departure and arrival times.",
+      "caveat": "A framed delay prediction and device sequence document delay emphasis. A late arrival or cancellation would be the wrong phase.",
+      "documentation": "https://flighty.com/help/delay-predictions",
+      "references": [
+        {
+          "id": "FX18",
+          "file": "official/extra/macstories-02.png",
+          "source": "https://cdn.macstories.net/001/2019-07-22-10-16-17.png"
+        },
+        {
+          "id": "P05",
+          "file": "official/media/photo-05.webp",
+          "source": "https://framerusercontent.com/images/EYRTweVcYensHCiPomDgYWfLKpw.webp?width=680&height=846"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-019-desk",
+      "test": "testFriendsAndPassport",
+      "tier": "context",
+      "action": "Open the top-level FlightDesk menu and review its destinations.",
+      "caveat": "The recent reference shows a floating tab bar where the local study uses a menu.",
+      "documentation": "https://flighty.com/help/passport",
+      "references": [
+        {
+          "id": "FX27",
+          "file": "official/extra/points-29.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/A-lifetime-flight-log.-FLIGHTY.jpg"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-020-friends",
+      "test": "testFriendsAndPassport",
+      "tier": "legacy",
+      "action": "Choose Friends’ Flights. Confirm Maya and Sam are separate from personal rows.",
+      "caveat": "Historical dark list and secondary framed promotional image. Theme, headcount and screen crop differ.",
+      "documentation": "https://flighty.com/help/managing-friends-flights",
+      "references": [
+        {
+          "id": "FX05",
+          "file": "official/extra/thrifty-06.jpeg",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2023/01/Friends-flights-scaled.jpeg"
+        },
+        {
+          "id": "P13",
+          "file": "official/media/photo-13.webp",
+          "source": "https://framerusercontent.com/images/Mn37OnPMq0LOYgdU7ib4741mSM.webp?width=956&height=1389"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-021-filter",
+      "test": "testFriendsAndPassport",
+      "tier": "context",
+      "action": "Tap Maya and verify the Sam flight disappears from both list and map.",
+      "caveat": "The promotional screen shows chips. It cannot prove filter behavior.",
+      "documentation": "https://flighty.com/help/managing-friends-flights",
+      "references": [
+        {
+          "id": "P13",
+          "file": "official/media/photo-13.webp",
+          "source": "https://framerusercontent.com/images/Mn37OnPMq0LOYgdU7ib4741mSM.webp?width=956&height=1389"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-022-history",
+      "test": "testFriendsAndPassport",
+      "tier": "legacy",
+      "action": "Switch to Past Flights and inspect the latest completed personal routes.",
+      "caveat": "Legacy dark list, with separate official diagrams for map weighting.",
+      "documentation": "https://flighty.com/help/meaning-of-past-flights-lines-and-dots",
+      "references": [
+        {
+          "id": "FX06",
+          "file": "official/extra/thrifty-07.jpeg",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2023/01/Flight-log-scaled.jpeg"
+        },
+        {
+          "id": "FX20",
+          "file": "official/extra/map-key.png",
+          "source": "https://framerusercontent.com/images/KSpt3sRW4qlqpttlDO3ml6Vbc.png"
+        },
+        {
+          "id": "FX21",
+          "file": "official/extra/map-key-b.png",
+          "source": "https://framerusercontent.com/images/yvLWVKANtoAUeMMZYl8B9HzTaRc.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-023-passport",
+      "test": "testFriendsAndPassport",
+      "tier": "state",
+      "action": "Open Flighty Passport on All Time and check the map, flags and totals.",
+      "caveat": "Use the all-time iPhone capture. The marketing asset and the annual capture have different period selections.",
+      "documentation": "https://flighty.com/passport",
+      "references": [
+        {
+          "id": "FX26",
+          "file": "official/extra/points-28.png",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/Flighty-Passports-lifetime-tracker.-FLIGHTY.png"
+        },
+        {
+          "id": "P04",
+          "file": "official/media/photo-04.webp",
+          "source": "https://framerusercontent.com/images/vKFilLHloGY89ttxCJdrqlhQKRM.webp?width=636&height=1380"
+        },
+        {
+          "id": "FX25",
+          "file": "official/extra/points-27.png",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/Flighty-Passports-2026-tracker.-FLIGHTY.png"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-024-statistics",
+      "test": "testFriendsAndPassport",
+      "tier": "context",
+      "action": "Open the report from the passport card. Inspect month totals.",
+      "caveat": "The pictured line chart has Weekday selected. It provides context for controls only. A monthly chart remains unobserved.",
+      "documentation": "https://flighty.com/help/passport",
+      "references": [
+        {
+          "id": "P17",
+          "file": "official/media/photo-17.png",
+          "source": "https://framerusercontent.com/images/5zYhfmhSxdRxu2m2UTsLqj5fhrE.png?width=736&height=1070"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-025-weekdays",
+      "test": "testFriendsAndPassport",
+      "tier": "context",
+      "action": "Change the grouping to Weekday. Check totals and axis order.",
+      "caveat": "The vendor device illustration supports chart content. It has a different canvas and theme.",
+      "documentation": "https://flighty.com/help/passport",
+      "references": [
+        {
+          "id": "P18",
+          "file": "official/media/photo-18.webp",
+          "source": "https://framerusercontent.com/images/M0clWeb38R2i6RQhGgf0otnOXTg.webp?width=736&height=1070"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-026-aircraft",
+      "test": "testFriendsAndPassport",
+      "tier": "region",
+      "action": "Scroll to the ranking and choose Aircraft. Inspect counts by type.",
+      "caveat": "Compare ranking rows only. The reference is an independent report with multiple measures.",
+      "documentation": "https://flighty.com/help/passport",
+      "references": [
+        {
+          "id": "FX29",
+          "file": "official/extra/points-31.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-aircraft-type.-FLIGHTY.jpg"
+        },
+        {
+          "id": "FX28",
+          "file": "official/extra/points-30.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-aircraft-stats.-FLIGHTY.jpg"
+        },
+        {
+          "id": "P19",
+          "file": "official/media/photo-19.png",
+          "source": "https://framerusercontent.com/images/srmIJIWfntZ9ZgeLEC67Dz32Tk.png?width=968&height=1360"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-027-airports",
+      "test": "testAirportsAndProfile",
+      "tier": "context",
+      "action": "Open Airports and inspect saved airports before searching.",
+      "caveat": "Marketing art shows navigation and globe treatment. No clean directory capture.",
+      "documentation": "https://flighty.com/help/flighty-airports",
+      "references": [
+        {
+          "id": "FX37",
+          "file": "official/extra/airports-03.png",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-Update.png"
+        },
+        {
+          "id": "P20",
+          "file": "official/media/photo-20.webp",
+          "source": "https://framerusercontent.com/images/zSsOOW5ma81eRwzKwh8lVhsiA.webp?width=2000&height=960"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-028-airport-search",
+      "test": "testAirportsAndProfile",
+      "tier": "unpaired",
+      "action": "Search for LHR. Confirm London Heathrow ranks first.",
+      "caveat": "Search results are specific to the bundled directory.",
+      "documentation": "https://flighty.com/help/flighty-airports",
+      "references": []
+    },
+    {
+      "attachment": "flighty-029-airport",
+      "test": "testAirportsAndProfile",
+      "tier": "context",
+      "action": "Open LHR and inspect location, optional weather and saved departures.",
+      "caveat": "Publisher images are composites. An itinerary subset cannot validate airport-wide conditions.",
+      "documentation": "https://flighty.com/airports",
+      "references": [
+        {
+          "id": "FX36",
+          "file": "official/extra/airports-01.png",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-departure-performance.png"
+        },
+        {
+          "id": "FX37",
+          "file": "official/extra/airports-03.png",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-Update.png"
+        },
+        {
+          "id": "FX38",
+          "file": "official/extra/airports-04.png",
+          "source": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-airport-info.png"
+        },
+        {
+          "id": "P21",
+          "file": "official/media/photo-21.webp",
+          "source": "https://framerusercontent.com/images/t0SKGu4SQ4wZaHsCcdGPOxNSH2U.webp?width=968&height=1360"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-030-favorite",
+      "test": "testAirportsAndProfile",
+      "tier": "unpaired",
+      "action": "Toggle the LHR favorite, then close. Verify it appears after reopening.",
+      "caveat": "Favorite state is local. The screenshot alone does not establish persistence.",
+      "documentation": "https://flighty.com/help/flighty-airports",
+      "references": []
+    },
+    {
+      "attachment": "flighty-031-profile",
+      "test": "testAirportsAndProfile",
+      "tier": "unpaired",
+      "action": "Open the traveler profile and inspect name, units and display options.",
+      "caveat": "No current profile screenshot. The study has no cross-device synchronization.",
+      "documentation": "https://flighty.com/help/account-sync",
+      "references": []
+    },
+    {
+      "attachment": "flighty-032-privacy",
+      "test": "testAirportsAndProfile",
+      "tier": "unpaired",
+      "action": "Scroll settings to review optional provider, data export, clear and erase controls.",
+      "caveat": "Keep credentials absent from captures. No visual reference for the settings page.",
+      "documentation": "https://flighty.com/help/calendar-export",
+      "references": []
+    },
+    {
+      "attachment": "flighty-033-manual",
+      "test": "testManualFlight",
+      "tier": "unpaired",
+      "action": "Start a new manual entry from search. Check both airport-local clocks.",
+      "caveat": "The official help flow accepts past trips with fewer mandatory fields.",
+      "documentation": "https://flighty.com/help/using-search",
+      "references": []
+    },
+    {
+      "attachment": "flighty-034-pick",
+      "test": "testManualFlight",
+      "tier": "unpaired",
+      "action": "Enter UA 128 and open the destination picker. Confirm LAX can be selected.",
+      "caveat": "A regional route-keyboard asset would misrepresent this list.",
+      "documentation": "https://flighty.com/help/using-search",
+      "references": []
+    },
+    {
+      "attachment": "flighty-035-saved",
+      "test": "testManualFlight",
+      "tier": "state",
+      "action": "Save the fictional SFO to LAX trip and check its scheduled state.",
+      "caveat": "Reuses a scheduled-detail reference. Treat as one layout family with checkpoint 007.",
+      "documentation": "https://flighty.com/help/managing-my-flights",
+      "references": [
+        {
+          "id": "FX24",
+          "file": "official/extra/points-25.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/04/Taipei-to-Los-Angeles-flight-data.-FLIGHTY.jpg"
+        },
+        {
+          "id": "FX23",
+          "file": "official/extra/points-19.jpg",
+          "source": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Wheres-my-plane-feature.-FLIGHTY.jpg"
+        }
+      ]
+    },
+    {
+      "attachment": "flighty-036-delete",
+      "test": "testManualFlight",
+      "tier": "unpaired",
+      "action": "Choose Remove flight, inspect the named confirmation, delete UA 128 and return to the empty state.",
+      "caveat": "Deletion is documented. No reference was found for this confirmation dialog.",
+      "documentation": "https://flighty.com/help/managing-my-flights",
+      "references": []
+    }
+  ]
+}

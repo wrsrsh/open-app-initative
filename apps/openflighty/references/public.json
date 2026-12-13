@@ -1,0 +1,574 @@
+{
+  "collected": "2026-12-13",
+  "scope": "Openly accessible review and help images for private validation. Keep publisher credits and original URLs. No redistribution license is asserted. These files are excluded from the application bundle.",
+  "method": "Direct image links from accessible publisher pages. Every item was visually inspected. Type state denotes one readable interface, with content and version differences still possible. Candidate numbers refer to test checkpoints. A candidate is a lead for a reviewer and does not imply an approved similarity pair.",
+  "images": [
+    {
+      "id": "FX01",
+      "file": "official/extra/going-02.webp",
+      "origin": "https://www.going.com/guides/flighty-review",
+      "url": "https://going-cms-strapi.s3.amazonaws.com/Flighty_2_89a97bdf58.webp",
+      "width": 1920,
+      "height": 1763,
+      "sha256": "aa6b7f4339d5c239ee6eeea11d38b42ed310784bdf569e7bee2c187c1e91064d",
+      "type": "region",
+      "notes": "My Flights panel with one row and a welcome message offering alerts and calendar sync. Compare the row and search field. The crop omits the map.",
+      "candidate": [
+        "008",
+        "009"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX02",
+      "file": "official/extra/going-03.webp",
+      "origin": "https://www.going.com/guides/flighty-review",
+      "url": "https://going-cms-strapi.s3.amazonaws.com/Flighty_3_cdb08c9d50.webp",
+      "width": 1920,
+      "height": 1820,
+      "sha256": "9edc81904d7a94a91322dab3b4325ffbbcee539174d4a1cf99c16f41b0cdeb56",
+      "type": "region",
+      "notes": "Arrival forecast distribution based on a 60-day range. No equivalent historical model in OpenFlighty.",
+      "candidate": [],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX03",
+      "file": "official/extra/going-04.webp",
+      "origin": "https://www.going.com/guides/flighty-review",
+      "url": "https://going-cms-strapi.s3.amazonaws.com/Flighty_4_4f0c242735.webp",
+      "width": 1920,
+      "height": 3505,
+      "sha256": "4c74f713194df5359c6492793f20d3fd8a84851d74053c7a348d91a57b78cc1b",
+      "type": "region",
+      "notes": "Scheduled and actual events, landing and trip totals. Compare only rows with the same event type.",
+      "candidate": [
+        "017"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX04",
+      "file": "official/extra/going-05.webp",
+      "origin": "https://www.going.com/guides/flighty-review",
+      "url": "https://going-cms-strapi.s3.amazonaws.com/Flighty_5_77590f15fe.webp",
+      "width": 1920,
+      "height": 2884,
+      "sha256": "c3752318420c275a7887b4880da147ccc152b5c732a5efef7da197c17ef4c032",
+      "type": "region",
+      "notes": "Aircraft rotations in chronological order. A local registration match has weaker coverage than the service.",
+      "candidate": [
+        "016"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX05",
+      "file": "official/extra/thrifty-06.jpeg",
+      "origin": "https://thriftytraveler.com/reviews/flighty-pro-app/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2023/01/Friends-flights-scaled.jpeg",
+      "width": 765,
+      "height": 1500,
+      "sha256": "3bcbec2638bee98a15aa9d1ef63bbb131fe6a71be3765c38decf8f8b0d4f8211",
+      "type": "historical",
+      "notes": "Dark globe and Friends’ Flights panel, one SFO to JFK flight. Check ownership and hierarchy. Theme and the number of friends differ.",
+      "candidate": [
+        "020"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX06",
+      "file": "official/extra/thrifty-07.jpeg",
+      "origin": "https://thriftytraveler.com/reviews/flighty-pro-app/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2023/01/Flight-log-scaled.jpeg",
+      "width": 750,
+      "height": 1500,
+      "sha256": "0415239a0aba99c84c36b0e1342e01c8fcd724153d88926a1e9a045178be0fcb",
+      "type": "historical",
+      "notes": "Dark My Flight Log, route rows and historical map. Check separation of past trips and their date stamps.",
+      "candidate": [
+        "022"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX07",
+      "file": "official/extra/thrifty-08.jpeg",
+      "origin": "https://thriftytraveler.com/reviews/flighty-pro-app/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2023/01/Map-and-flight-info-scaled.jpeg",
+      "width": 744,
+      "height": 1500,
+      "sha256": "d311464f28492a17f48a976be6f5bc91687e3702a690b371d474a7bba376b109",
+      "type": "historical",
+      "notes": "JFK to Geneva landed 16 minutes early. The crossed-out values and status use different roles. A landed fixture is needed.",
+      "candidate": [],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX08",
+      "file": "official/extra/thrifty-11.jpeg",
+      "origin": "https://thriftytraveler.com/reviews/flighty-pro-app/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2023/01/Detailed-timeline-scaled.jpeg",
+      "width": 862,
+      "height": 1500,
+      "sha256": "a736461f6df063168005daade3e4cadb5918582888b0169626659e33efabdb4f",
+      "type": "region",
+      "notes": "Dark Detailed Timeline crop with taxi, gate, takeoff and landing intervals. Compare row order only.",
+      "candidate": [
+        "017"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX09",
+      "file": "official/extra/thrifty-16.jpeg",
+      "origin": "https://thriftytraveler.com/reviews/flighty-pro-app/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2023/01/Canceled-flight-bug-scaled.jpeg",
+      "width": 782,
+      "height": 1500,
+      "sha256": "1d2fbcc4419a14eb0e8b2190d436617c58fe2b91d27e228af95608f0cf957a91",
+      "type": "historical",
+      "notes": "Canceled route across Kenya with a red warning and crossed-out times. Never use this image for a delayed fixture.",
+      "candidate": [],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX10",
+      "file": "official/extra/travelcodex-01.png",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6851-1-307x546.png",
+      "width": 307,
+      "height": 546,
+      "sha256": "af42d53d6501b396b5e9b0bee23c239653ecaf525199311204b8958a6778f957",
+      "type": "historical",
+      "notes": "Flight search results with airline filter, date, route and codeshares. Legacy iPhone geometry.",
+      "candidate": [
+        "005"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX11",
+      "file": "official/extra/travelcodex-03.png",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6915-307x546.png",
+      "width": 307,
+      "height": 546,
+      "sha256": "0542900751dbcabbefd6da6621eeaaea2cad211aaea6083035b753cd6639aafc",
+      "type": "historical",
+      "notes": "Light full-height list of upcoming flights. Compare density at the expanded stop only.",
+      "candidate": [],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX12",
+      "file": "official/extra/travelcodex-04.jpg",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6893-307x546.jpg",
+      "width": 307,
+      "height": 546,
+      "sha256": "2332cb557842b7b4908b8126e871ae9fafcf59bf242286cf19156278ab28256d",
+      "type": "historical",
+      "notes": "Legacy scheduled flight sheet under a route map. Larger and more recent scheduled views are available.",
+      "candidate": [
+        "007"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX13",
+      "file": "official/extra/travelcodex-05.jpg",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6916-307x546.jpg",
+      "width": 307,
+      "height": 546,
+      "sha256": "4b666ee6e5773c4df259e6f984fb30a5d014bb3d7029f4126bb845b1bfa48b81",
+      "type": "historical",
+      "notes": "Aircraft metadata and airline shortcuts below the fold in an older detail view.",
+      "candidate": [
+        "015"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX14",
+      "file": "official/extra/travelcodex-06.png",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6912-307x546.png",
+      "width": 307,
+      "height": 546,
+      "sha256": "bf62d9efb177f63e503056e54679e55c8f2d209fe40bba85ac5900e697ef09fa",
+      "type": "historical",
+      "notes": "Delay forecast and inbound flight waiting for registration. Distinguish no assigned aircraft from no local matches.",
+      "candidate": [
+        "016"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX15",
+      "file": "official/extra/travelcodex-07.png",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6211-307x546.png",
+      "width": 307,
+      "height": 546,
+      "sha256": "da0d80d43eb4d6d87101ca8ac39561f937a42c72112fe6b7da7089c2bff96f1e",
+      "type": "historical",
+      "notes": "An assigned aircraft with inbound flights and changes in time. Compare hierarchy only.",
+      "candidate": [
+        "016"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX16",
+      "file": "official/extra/travelcodex-10.jpg",
+      "origin": "https://www.travelcodex.com/a-test-drive-of-the-flighty-app-a-new-flight-tracking-tool/",
+      "url": "https://www.travelcodex.com/wp-content/uploads/2019/09/IMG_6229-307x546.jpg",
+      "width": 307,
+      "height": 546,
+      "sha256": "c173bf4f91a191adf1ffbd916f6cc998c6ad9d7667ada014d4153852594e48e0",
+      "type": "historical",
+      "notes": "Airborne DFW to ATL flight with plane, map, green times and a yellow baggage tag. Very small legacy capture.",
+      "candidate": [
+        "010"
+      ],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX17",
+      "file": "official/extra/macstories-01.png",
+      "origin": "https://www.macstories.net/reviews/flighty-a-pro-level-ios-app-for-frequent-travelers/",
+      "url": "https://cdn.macstories.net/001/2019-07-22-09-54-58.png",
+      "width": 4449,
+      "height": 2867,
+      "sha256": "5a1c5f9a6a6fe92500b42f2e8041d09b7e2b48c0c1a6c543d492631c5a735388",
+      "type": "composite",
+      "notes": "Three device states show the same sheet at collapsed, partial and expanded stops. Inspect its movement by hand.",
+      "candidate": [
+        "009",
+        "013"
+      ],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX18",
+      "file": "official/extra/macstories-02.png",
+      "origin": "https://www.macstories.net/reviews/flighty-a-pro-level-ios-app-for-frequent-travelers/",
+      "url": "https://cdn.macstories.net/001/2019-07-22-10-16-17.png",
+      "width": 5952,
+      "height": 2867,
+      "sha256": "fa3071b0b1ae593a951d81b2fb5771fcac092d5b81831fb149a4602785c7c62b",
+      "type": "composite",
+      "notes": "Four views of flight detail, forecast, inbound plane, timetable, aircraft and airline cards. Use for reading order.",
+      "candidate": [
+        "013",
+        "015",
+        "018"
+      ],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX19",
+      "file": "official/extra/search-badge.png",
+      "origin": "https://flighty.com/help/using-search",
+      "url": "https://framerusercontent.com/images/aTN4VmGmJJVwUf71vVf87i66iyk.png",
+      "width": 572,
+      "height": 422,
+      "sha256": "3cc2a16d9517b91418e2a40accab5e06a8fb6e7aa8d31a91eb03839ece25e940",
+      "type": "region",
+      "notes": "Help example of flight number, numeric date, named date and weekday entry followed by keyboard Next.",
+      "candidate": [
+        "004",
+        "005"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX20",
+      "file": "official/extra/map-key.png",
+      "origin": "https://flighty.com/help/meaning-of-past-flights-lines-and-dots",
+      "url": "https://framerusercontent.com/images/KSpt3sRW4qlqpttlDO3ml6Vbc.png",
+      "width": 2250,
+      "height": 736,
+      "sha256": "e0b4aaade9011dde006a396259f5c8dbac0515102e68d0e90fc799ee19f07f86",
+      "type": "diagram",
+      "notes": "Official light and dark map key, first asset. Line thickness measures repeated routes. Dot size measures airport visits.",
+      "candidate": [
+        "022"
+      ],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX21",
+      "file": "official/extra/map-key-b.png",
+      "origin": "https://flighty.com/help/meaning-of-past-flights-lines-and-dots",
+      "url": "https://framerusercontent.com/images/yvLWVKANtoAUeMMZYl8B9HzTaRc.png",
+      "width": 2250,
+      "height": 732,
+      "sha256": "11d5e0007a6cc0e4f4feba703066de6d3e8a7879fe5c087a95db98fb52ffb22a",
+      "type": "diagram",
+      "notes": "Companion historical legend with the same thresholds. Use to verify visible contrast across map backgrounds.",
+      "candidate": [
+        "022"
+      ],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX22",
+      "file": "official/extra/points-18.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/New-York-to-Honolulu-flight-information.-FLIGHTY-1.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "633e820503278057ca427d2907198c18d7224711cd8d0b69b8e79e4c4e470217",
+      "type": "state",
+      "notes": "Completed JFK to Honolulu with a late arrival, planned and actual times. A predeparture delay needs a different reference.",
+      "candidate": [],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX23",
+      "file": "official/extra/points-19.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Wheres-my-plane-feature.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "d59e8af54f9d1459959cd0fea52809ce6af06fbd6cd048435deeaeb664ced4f3",
+      "type": "state",
+      "notes": "HND to ORD in predeparture state with gate 146 and sharing prompt. The asset name does not describe the visible screen.",
+      "candidate": [
+        "007",
+        "035"
+      ],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX24",
+      "file": "official/extra/points-25.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/04/Taipei-to-Los-Angeles-flight-data.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "6422e89fa384336dfb294866f603ebc97739968de8428e46a6e9ff577c61cc6d",
+      "type": "state",
+      "notes": "Scheduled TPE to LAX with 5 hours 59 minutes remaining, gate D8, sharing prompt and white flight details sheet.",
+      "candidate": [
+        "007",
+        "035"
+      ],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX25",
+      "file": "official/extra/points-27.png",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/Flighty-Passports-2026-tracker.-FLIGHTY.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "6e477bef2d6ea0aa6527b279b566cf28663fef098e83d894300735cc12998e2f",
+      "type": "state",
+      "notes": "2026 Passport with 53 flights. Annual filter only, exclude from all-time scoring.",
+      "candidate": [],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX26",
+      "file": "official/extra/points-28.png",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/Flighty-Passports-lifetime-tracker.-FLIGHTY.png",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "19c4a8f3ca12c7fb03ee860d1b5f91adc6a5483d5fb75570361caade75f9a685",
+      "type": "state",
+      "notes": "All-time Passport at 1206 by 2622 pixels with a purple map, 494 flights, totals, flags and a footer chevron.",
+      "candidate": [
+        "023"
+      ],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX27",
+      "file": "official/extra/points-29.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/08/A-lifetime-flight-log.-FLIGHTY.jpg",
+      "width": 1206,
+      "height": 2622,
+      "sha256": "3309b9ac27ea084d1acbbef07d9b5904ac3b41c51c67850fe26c64a88c6e596d",
+      "type": "state",
+      "notes": "Passport overview with multiple reports and floating navigation. This is a report chooser, distinct from the past-flight list.",
+      "candidate": [],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX28",
+      "file": "official/extra/points-30.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-aircraft-stats.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "7424598727c02fa3302c7396fe88239b3682617035fc6e1b8c7ebc6087f5cbcb",
+      "type": "state",
+      "notes": "Aircraft Report hero with 34 types and a top-three ranking. Compare to a report overview if one is added.",
+      "candidate": [],
+      "confidence": "high for visible state only"
+    },
+    {
+      "id": "FX29",
+      "file": "official/extra/points-31.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-aircraft-type.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "c6f389912821f3b74809f879b316574f98fb0dae5bbf65ff4e044aa411d2a934",
+      "type": "region",
+      "notes": "Aircraft types ranked by flight count, time or distance. Aircraft, seat and class panels are embedded in a different report.",
+      "candidate": [
+        "026"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX30",
+      "file": "official/extra/points-32.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-detailed-timetable.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "790216559234284954bc3b1635d5acde39fb265c4c2db0c34652c924630a7ae0",
+      "type": "region",
+      "notes": "Boeing 787-9 and detailed timetable with gate and taxi rows. Limit comparison to the timetable.",
+      "candidate": [
+        "017"
+      ],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX31",
+      "file": "official/extra/points-33.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-most-frequent-tail-numbers.-FLIGHTY.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "f1e50bc06e0f5af40161cb89a0c5d5bcdaf24f91f720f7243cc437186521aa52",
+      "type": "region",
+      "notes": "Class and seat breakdown plus frequently used registrations. Requires a separate report fixture.",
+      "candidate": [],
+      "confidence": "medium for visible component only"
+    },
+    {
+      "id": "FX32",
+      "file": "official/extra/points-34.jpg",
+      "origin": "https://thepointsguy.com/travel-gear/everything-you-need-to-know-about-flighty-app",
+      "url": "https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-2023-tracker.jpg",
+      "width": 1170,
+      "height": 2532,
+      "sha256": "18f5c2e1199d14f3dea1c743a783441bc1baee016b2cc1232287eb75cd61b555",
+      "type": "historical",
+      "notes": "2023 Passport with 57 flights, 105,424 miles and 25 airports. Use to investigate historical changes in layout.",
+      "candidate": [],
+      "confidence": "low for the current design"
+    },
+    {
+      "id": "FX33",
+      "file": "official/extra/leave-01.jpg",
+      "origin": "https://thriftytraveler.com/news/new-flighty-feature-time-to-leave/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.07.00-AM.jpg",
+      "width": 678,
+      "height": 1320,
+      "sha256": "df1fef344b9ff7d12f3c74ee79c1ace6c5886bbac2e54fa55539fee5c87a2e6e",
+      "type": "annotated",
+      "notes": "Minneapolis to Chicago with gate F3, luggage 11 and the Time to Leave row highlighted by a reviewer.",
+      "candidate": [],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX34",
+      "file": "official/extra/leave-02.jpg",
+      "origin": "https://thriftytraveler.com/news/new-flighty-feature-time-to-leave/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.12.14-AM.jpg",
+      "width": 686,
+      "height": 1340,
+      "sha256": "64cd284b29a2ee5f613662ff915b78975f29b7b1c9398b35362b8799ffb70d3e",
+      "type": "annotated",
+      "notes": "Drive estimate, extra buffer and airport preparation time. Publisher highlights the planner.",
+      "candidate": [],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX35",
+      "file": "official/extra/leave-04.jpg",
+      "origin": "https://thriftytraveler.com/news/new-flighty-feature-time-to-leave/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.13.14-AM.jpg",
+      "width": 720,
+      "height": 1336,
+      "sha256": "41b396c05b5609aac32e16357d238f92c183e14e330966ae1c0dd6bbedd50e1d",
+      "type": "annotated",
+      "notes": "Activity selection for a detailed departure plan. The reviewer shows parking, security, passport control, lounge and boarding options.",
+      "candidate": [],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX36",
+      "file": "official/extra/airports-01.png",
+      "origin": "https://thriftytraveler.com/news/travel/flighty-airport-intelligence/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-departure-performance.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "0991b8194b278db332a358a0075e2ab161d6ce10efad8512d52502465027fa5a",
+      "type": "composite",
+      "notes": "Airport disruption color, hourly distribution and time trend. The artwork mixes airport identifiers. Avoid assertions about the route.",
+      "candidate": [
+        "029"
+      ],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX37",
+      "file": "official/extra/airports-03.png",
+      "origin": "https://thriftytraveler.com/news/travel/flighty-airport-intelligence/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-Update.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "245ffafc763fc38bb5a9486be06bdc89eabe7a5476750906553845c98ad4e43d",
+      "type": "composite",
+      "notes": "Two devices show an airport entry point and the airport conditions panel.",
+      "candidate": [
+        "027",
+        "029"
+      ],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX38",
+      "file": "official/extra/airports-04.png",
+      "origin": "https://thriftytraveler.com/news/travel/flighty-airport-intelligence/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/03/Flighty-airport-info.png",
+      "width": 1920,
+      "height": 1080,
+      "sha256": "4b41e4a64e2189ca30d8e98fd694d8435c1b91108bad16f512dfe974918f94d5",
+      "type": "composite",
+      "notes": "Three phones show a departures board, daily performance and airport popularity reports.",
+      "candidate": [
+        "029"
+      ],
+      "confidence": "context only"
+    },
+    {
+      "id": "FX39",
+      "file": "official/extra/connections-01.png",
+      "origin": "https://thriftytraveler.com/news/travel/flighty-upgrades-connection-assistant/",
+      "url": "https://thriftytraveler.com/wp-content/uploads/2026/07/Connection-Assistant-scaled.png",
+      "width": 2560,
+      "height": 1440,
+      "sha256": "6704336625783b5134c44c90b6c6f6bae6a4724df391093e89a08c3806e3b1b6",
+      "type": "composite",
+      "notes": "A 70-minute connection illustration with risk and transfer stages including customs, bag claim and a terminal transfer.",
+      "candidate": [
+        "015"
+      ],
+      "confidence": "context only"
+    }
+  ]
+}
