@@ -254,13 +254,9 @@ struct ConfirmVisit: View {
                 }
             }
             PrimaryButton("Confirm demo time") {
-                if store.journal.care.upcoming != nil {
-                    store.journal.care.upcoming = visit
-                    store.choose(.care)
-                } else {
-                    store.journal.care.pending = visit
-                    store.open(.careFlow(.pendingIntro))
-                }
+                store.journal.care.replaceSample(with: visit)
+                if store.journal.care.upcoming != nil { store.choose(.care) }
+                else { store.open(.careFlow(.pendingIntro)) }
             }.padding(.horizontal, 24).padding(.vertical, 11).accessibilityIdentifier("confirm-visit")
         }
     }
@@ -485,10 +481,27 @@ struct Appointments: View {
                     if history {
                         if past.isEmpty {
                             EmptyShelf(art: .bubbles, title: "Thinking back", message: "Past practice visits will appear here.")
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("visits-history-empty")
                         } else { ForEach(past) { VisitCard(visit: $0, past: true) } }
                     } else if let visit = store.journal.care.upcoming, visit.end > Date() {
                         VisitCard(visit: visit)
-                    } else { BookVisitCard() }
+                    } else {
+                        BookVisitCard()
+                        if let visit = store.journal.care.restorable {
+                            VStack(spacing: 6) {
+                                Text("Last canceled sample").font(.display(16))
+                                Text(visit.dayText + " · " + visit.timeText)
+                                    .font(.display(14, weight: .regular)).foregroundStyle(.secondary)
+                                Button("Undo cancellation") {
+                                    store.journal.care.restoreSample(id: visit.id)
+                                }
+                                .font(.display(16)).frame(minHeight: 44).foregroundStyle(Color.action)
+                                .accessibilityIdentifier("visits-undo")
+                            }
+                            .multilineTextAlignment(.center).padding(.top, 12)
+                        }
+                    }
                 }.padding(24)
             }
         }
@@ -516,12 +529,7 @@ struct CancellationView: View {
         }.alert("Confirm cancellation", isPresented: $dialog) {
             Button("Keep visit", role: .cancel) {}
             Button("Confirm", role: .destructive) {
-                if let visit = store.journal.care.upcoming {
-                    store.journal.care.canceled.insert(visit, at: 0)
-                    store.journal.care.upcoming = nil
-                    store.journal.care.intakeStep = 0
-                    store.journal.care.paymentDemo = false
-                }
+                store.journal.care.cancelSample()
                 store.choose(.care)
             }
         } message: { Text("Remove this sample visit from your upcoming sessions?") }

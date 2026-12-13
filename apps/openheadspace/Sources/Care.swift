@@ -50,6 +50,37 @@ struct CareRecords: Codable {
     var intakeStep = 0
     var paymentDemo = false
     var canceled: [DemoVisit] = []
+    private var mostRecentCancellation: UUID?
+    var restorable: DemoVisit? {
+        guard pending == nil, upcoming == nil, let last = canceled.first,
+              last.id == mostRecentCancellation, last.time > Date() else { return nil }
+        return last
+    }
+
+    mutating func cancelSample() {
+        guard let visit = upcoming else { return }
+        canceled.insert(visit, at: 0)
+        mostRecentCancellation = visit.id
+        upcoming = nil
+        intakeStep = 0
+        paymentDemo = false
+    }
+
+    mutating func restoreSample(id: UUID) {
+        guard let visit = restorable, visit.id == id else { return }
+        canceled.removeFirst()
+        mostRecentCancellation = nil
+        upcoming = visit
+        intakeStep = 9
+        paymentDemo = true
+    }
+
+    mutating func replaceSample(with visit: DemoVisit) {
+        mostRecentCancellation = nil
+        if upcoming == nil { pending = visit }
+        else { upcoming = visit }
+    }
+
     var archived: [DemoVisit]?
     var morning = false
     var afternoon = false
@@ -267,7 +298,9 @@ struct VisitCard: View {
                     Button("Cancel") { cancel = true }.accessibilityIdentifier("care-cancel")
                 }.buttonStyle(.plain).font(.display(15, weight: .medium)).frame(minHeight: 41)
             } else {
-                Text(visit.time < Date() ? "Past preview" : "Canceled").font(.display(14)).foregroundStyle(.secondary)
+                let canceled = store.journal.care.canceled.contains { $0.id == visit.id }
+                Text(canceled ? "Canceled" : "Past preview").font(.display(14)).foregroundStyle(.secondary)
+                    .accessibilityIdentifier(canceled ? "visit-canceled" : "visit-completed")
             }
         }.padding(21).frame(maxWidth: .infinity).background(Color.milk, in: .rect(cornerRadius: 20))
             .alert("Cancel the sample visit?", isPresented: $cancel) {

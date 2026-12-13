@@ -91,6 +91,11 @@ struct DetailView: View {
                         if practice.kind.spoken {
                             LinkRow("text.alignleft", "Read transcript") { showTranscript = true }.padding(.top, 10)
                         }
+                        if practice.id == "perspective", let basics = Library.courses.first(where: { $0.id == "basics" }) {
+                            Divider().padding(.vertical, 22)
+                            SectionHeading("Continue learning")
+                            CourseRow(course: basics).padding(.top, 17)
+                        }
                     }.padding(.horizontal, 24).padding(.top, 24).padding(.bottom, 29)
                 }
             }
