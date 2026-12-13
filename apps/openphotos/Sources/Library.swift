@@ -108,6 +108,8 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
 
 struct Sample: Codable, Hashable, Sendable {
     let file, time, label, tags, place, author, source: String
+    var monthCover: Bool?
+    var yearCover: Bool?
 }
 
 struct Album: Identifiable, Codable, Hashable, Sendable {
@@ -180,6 +182,7 @@ struct LibraryState: Codable, Sendable {
     var lockCollections = true
     var showHidden = true
     var collectionColumns = 3
+    var calendarCovers: [String: String]?
     var hasSeenWelcome = false
     // Optional so an existing catalog can be opened before the first sticker is saved.
     var cutouts: [PhotoCutout]?

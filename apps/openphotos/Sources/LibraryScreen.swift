@@ -182,7 +182,14 @@ struct LibraryScreen: View {
             CircleControl("Library", "photo.fill.on.rectangle.fill", size: 48) {
                 withAnimation(.snappy) { collapsed = false; period = .all }
             }
-            Picker("Time Scale", selection: $period.animation(.snappy)) {
+            Picker("Time Scale", selection: Binding(get: { period }, set: { next in
+                let current = rows
+                if period == .all && !current.isEmpty {
+                    let index = min(current.count - 1, rowIndex * library.state.columns)
+                    lastTarget = current[index].id
+                }
+                withAnimation(.snappy) { period = next }
+            })) {
                 ForEach(Period.allCases) { scale in Text(scale.rawValue).tag(scale) }
             }
             .pickerStyle(.segmented)
@@ -195,19 +202,29 @@ struct LibraryScreen: View {
                 tab = .search
             }
         }.padding(.horizontal, 28)
+            .environment(\.colorScheme, (overMedia || period != .all) ? .dark : systemScheme)
     }
 }
 
 private struct PeriodGrid: View {
+    @Environment(Library.self) private var library
     let items: [Photo]
     @Binding var period: Period
     @Binding var lastTarget: String?
+    @State private var changing: CoverSelection?
+    @State private var reached = Set<Date>()
+    @State private var browsing = false
+
+    private struct CoverSelection: Identifiable {
+        let id: String
+        let photos: [Photo]
+        let current: String
+    }
 
     var body: some View {
         let isYear = period == .years
-        let groups = Dictionary(grouping: items) { item -> Date in
-            item.periodStart(yearOnly: isYear)
-        }
+        let groups = Dictionary(grouping: items) { $0.periodStart(yearOnly: isYear) }
+        let dates = groups.keys.sorted()
         ZStack {
             if let last = items.last {
                 Color.clear
@@ -217,50 +234,131 @@ private struct PeriodGrid: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 30) {
-                        ForEach(groups.keys.sorted(), id: \.self) { date in
+                        ForEach(dates, id: \.self) { date in
                             if let group = groups[date], let photo = representative(group, isYear: isYear) {
-                                Button {
-                                    withAnimation(.snappy) {
-                                        lastTarget = photo.id
-                                        period = isYear ? .months : .all
-                                    }
-                                } label: {
-                                    VStack(alignment: .leading, spacing: 9) {
-                                        if !isYear {
-                                            Text(date.formatted(.dateTime.month(.abbreviated).year())).font(.title2.bold())
-                                        }
-                                        Color.clear.aspectRatio(isYear ? 4/3 : 1.5, contentMode: .fit)
-                                            .overlay { Thumbnail(item: photo, size: 1120) }
-                                            .overlay {
-                                                LinearGradient(colors: [.black.opacity(0.32), .clear, .clear], startPoint: .top, endPoint: .bottom)
-                                            }
-                                            .overlay(alignment: .topLeading) {
-                                                Text(isYear ? date.formatted(.dateTime.year()) : photo.format(.dateTime.day()))
-                                                    .font(isYear ? .title2.bold() : .body.weight(.semibold))
-                                                    .foregroundStyle(.white).padding(isYear ? 20 : 12)
-                                            }
-                                            .clipShape(.rect(cornerRadius: 11)).shadow(color: .black.opacity(0.1), radius: 15, y: 5)
-                                    }
-                                }.buttonStyle(.plain).id(date)
+                                tile(date, photo: photo, group: group, isYear: isYear).id(date)
                             }
                         }
                     }
-                    .padding(.horizontal, 20).padding(.top, 82).padding(.bottom, 58)
+                    .scrollTargetLayout()
+                    .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 46)
                 }
                 .defaultScrollAnchor(.bottom)
-                .onChange(of: period) { _, scale in
-                    if scale == .months, let key = lastTarget, let item = items.first(where: { $0.id == key }) {
-                        proxy.scrollTo(item.periodStart(yearOnly: false), anchor: .center)
+                .defaultScrollAnchor(.top, for: .alignment)
+                .accessibilityIdentifier("period.grid")
+                .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { reached = Set($0) }
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { browsing = true }
+                    if phase == .idle && browsing {
+                        browsing = false
+                        if let date = reached.min(), let group = groups[date] {
+                            lastTarget = representative(group, isYear: isYear)?.id
+                        }
+                    }
+                }
+                .task(id: period) {
+                    browsing = false
+                    guard let key = lastTarget, let item = items.first(where: { $0.id == key }) else { return }
+                    let date = item.periodStart(yearOnly: isYear)
+                    await Task.yield()
+                    guard !Task.isCancelled else { return }
+                    // Leave a little space above the month so the status bar never covers its name.
+                    if isYear && dates.suffix(3).contains(date), let newest = dates.last {
+                        proxy.scrollTo(newest, anchor: .bottom)
+                    } else {
+                        proxy.scrollTo(date, anchor: UnitPoint(x: 0.5, y: 0.125))
+                    }
+                }
+            }
+        }
+        .sheet(item: $changing) { choice in
+            NavigationStack {
+                ScrollView {
+                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 3), count: 3), spacing: 3) {
+                        ForEach(choice.photos) { photo in
+                            Button {
+                                assignCover(photo.id, key: choice.id)
+                            } label: {
+                                PhotoCell(item: photo, choosing: true, selected: photo.id == choice.current)
+                            }.buttonStyle(.plain)
+                                .accessibilityIdentifier("cover.choose.\(photo.id)")
+                        }
+                    }
+                }
+                .navigationTitle("Choose Cover Photo").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(role: .cancel) { changing = nil }.accessibilityIdentifier("cover.cancel")
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Automatic") { assignCover(nil, key: choice.id) }
+                            .accessibilityIdentifier("cover.automatic")
                     }
                 }
             }
         }
     }
 
+    private func tile(_ date: Date, photo: Photo, group: [Photo], isYear: Bool) -> some View {
+        let key = coverKey(date, isYear: isYear)
+        return Button {
+            withAnimation(.snappy) {
+                lastTarget = photo.id
+                period = isYear ? .months : .all
+            }
+        } label: {
+            VStack(alignment: .leading, spacing: 9) {
+                if !isYear {
+                    Text(date.formatted(.dateTime.month(.abbreviated).year())).font(.title2.bold())
+                }
+                Color.clear.aspectRatio(isYear ? 4/3 : 1.5, contentMode: .fit)
+                    .overlay { Thumbnail(item: photo, size: 1120) }
+                    .overlay {
+                        LinearGradient(colors: [.black.opacity(0.32), .clear, .clear], startPoint: .top, endPoint: .bottom)
+                    }
+                    .overlay(alignment: .topLeading) {
+                        Text(isYear ? date.formatted(.dateTime.year()) : photo.format(.dateTime.day()))
+                            .font(isYear ? .title2.bold() : .body.weight(.semibold))
+                            .foregroundStyle(.white).padding(isYear ? 20 : 12)
+                    }
+                    .clipShape(.rect(cornerRadius: 11)).shadow(color: .black.opacity(0.1), radius: 15, y: 5)
+            }.contentShape(Rectangle())
+        }.buttonStyle(.plain)
+            .accessibilityValue(photo.title)
+            .accessibilityIdentifier("period.\(key)")
+            .contextMenu {
+                Button("Choose Cover Photo", systemImage: "photo") {
+                    changing = CoverSelection(id: key, photos: group, current: photo.id)
+                }.accessibilityIdentifier("period.cover")
+            }
+    }
+
+    private func assignCover(_ id: String?, key: String) {
+        if library.change({ state in
+            var choices = state.calendarCovers ?? [:]
+            choices[key] = id
+            state.calendarCovers = choices.isEmpty ? nil : choices
+        }) { changing = nil }
+    }
+
+    private func coverKey(_ date: Date, isYear: Bool) -> String {
+        let parts = Calendar.current.dateComponents([.era, .year, .month], from: date)
+        let year = "\(parts.era ?? 1).\(parts.year ?? 0)"
+        return isYear ? "year.\(year)" : "month.\(year).\(parts.month ?? 0)"
+    }
+
     private func representative(_ group: [Photo], isYear: Bool) -> Photo? {
+        guard let first = group.first else { return nil }
+        let key = coverKey(first.periodStart(yearOnly: isYear), isYear: isYear)
+        // Only allow covers inside the visible, filtered group. A previous choice
+        // may have been hidden, removed or moved into a different month.
+        if let choice = library.state.calendarCovers?[key],
+           let selected = group.first(where: { $0.id == choice }) { return selected }
         let eligible = group.filter { !$0.isScreenshot && !$0.isVideo }
-        if let first = eligible.first(where: \.favorite) { return first }
-        if eligible.isEmpty { return group.first }
-        return eligible[isYear ? (eligible.count * 2 / 3) : 0]
+        if let favorite = eligible.first(where: \.favorite) { return favorite }
+        if let editorial = eligible.first(where: { isYear ? $0.sample?.yearCover == true : $0.sample?.monthCover == true }) {
+            return editorial
+        }
+        return eligible.isEmpty ? first : eligible[isYear ? (eligible.count * 2 / 3) : 0]
     }
 }

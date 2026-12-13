@@ -54,5 +54,33 @@
     "group-trip-source",
     "group-feature-reset",
     "group-after-reset"
+  ],
+  "Calibrate the grid, date scale and zoom anchors": [
+    "calendar-automatic",
+    "calendar-picker",
+    "calendar-custom",
+    "calendar-open-month",
+    "calendar-return-grid",
+    "calendar-reset"
+  ],
+  "Exercise batch selection, review and reversible removal": [
+    "select",
+    "selection",
+    "selection-more",
+    "show-selected",
+    "selection-viewer"
+  ],
+  "Retain slideshow ordering, looks and reversible playback controls": [
+    "photos-060-slideshow-start",
+    "slideshow",
+    "music-picker",
+    "music-alternate",
+    "memory-looks",
+    "memory-warm",
+    "custom-memory",
+    "sequence",
+    "memory-muted",
+    "memory-menu",
+    "photos-072-loop-changed"
   ]
 }

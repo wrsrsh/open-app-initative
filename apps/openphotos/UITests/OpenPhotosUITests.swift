@@ -178,14 +178,16 @@ final class OpenPhotosUITests: XCTestCase {
 
         open()
         require(pier)
-        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.68),
+        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.77),
                                 withVelocity: .slow, thenHoldForDuration: 0.12)
         require("Years")
         record("calendar")
         tap("Years")
+        require("period.year.1.2025")
         record("years")
         tap("Months")
-        record("months")
+        require("period.grid")
+        record("months", settle: 0.85)
     }
 
     func testCheckpointTour3MetadataAndEditing() {
