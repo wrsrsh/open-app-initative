@@ -1,0 +1,30 @@
+# Local build products and private acquisition caches
+.DS_Store
+.build/
+.work/
+.venv/
+__pycache__/
+*.pyc
+*.xcuserstate
+xcuserdata/
+*.xcresult/
+*.ipa
+*.apk
+*.app/
+*.dmg
+*.aab
+.env
+.env.*
+**/artifacts/
+**/references/raw/
+**/references/mobbin/
+**/references/store/
+**/references/official/
+**/references/*.png
+**/references/*.jpg
+**/references/*.mp4
+# Recreate with xcodegen generate from project.yml
+/OpenApps.xcodeproj/
+checkpoints/
+.local/
+playwright/.auth/

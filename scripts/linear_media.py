@@ -1,0 +1,137 @@
+"""Upload only reviewed evidence to existing Hug issues through an authorized MCP session."""
+from __future__ import annotations
+import asyncio
+import hashlib
+import json
+from pathlib import Path
+from urllib.parse import urlparse
+import zipfile
+
+import httpx
+
+from linear_sync import ROOT, call, uid, collect, hashed
+
+TYPES = {".png": "image/png", ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".mp4": "video/mp4",
+         ".md": "text/markdown", ".csv": "text/csv", ".zip": "application/zip",
+         ".m4a": "audio/mp4", ".wav": "audio/wav", ".pdf": "application/pdf", ".json": "application/json"}
+
+
+async def check_issue(sync, app, identifier):
+    project = sync.ledger[app]
+    entry = next((item for item in project["issues"].values() if item["id"] == identifier), None)
+    if not entry:
+        raise ValueError("Unknown issue for project")
+    issue = await call(sync.session, "get_issue", id=identifier, fields=["uuid", "teamId", "projectId", "attachments", "url"])
+    if (issue["teamId"] != sync.team_id or issue["id"] != identifier or issue["projectId"] != project["uuid"]
+            or issue["uuid"] != entry["uuid"] or not issue["url"].startswith(sync.prefix + "issue/" + sync.team_key + "-")):
+        raise ValueError("Team, issue or project changed")
+    return issue
+
+
+async def stream(path):
+    with path.open("rb") as f:
+        while block := f.read(1024 * 256):
+            yield block
+
+
+async def send(prepared, path):
+    req = prepared["uploadRequest"]
+    target = urlparse(req["url"])
+    asset = urlparse(prepared["assetUrl"])
+    if (req["method"] != "PUT" or target.scheme != "https" or target.netloc != "storage.googleapis.com"
+        or asset.scheme != "https" or asset.netloc != "uploads.linear.app" or asset.query):
+        raise ValueError("Unexpected Linear storage destination")
+    headers = {k.lower(): v for k, v in req["headers"].items()}
+    if {"authorization", "host", "cookie"} & headers.keys():
+        raise ValueError("Unexpected request header")
+    headers["content-length"] = str(path.stat().st_size)
+    async with httpx.AsyncClient(timeout=httpx.Timeout(180.0, connect=40.0), follow_redirects=False) as client:
+        for attempt in range(4):
+            try:
+                reply = await client.put(req["url"], headers=headers, content=stream(path))
+                if reply.status_code in [200, 201, 204]:
+                    return
+                if reply.status_code < 500 and reply.status_code not in (408, 429):
+                    raise ValueError(f"Upload refused, HTTP {reply.status_code}")
+            except httpx.TransportError as exc:
+                print(path.name, "transport", type(exc).__name__, "attempt", attempt+1, flush=True)
+            if attempt < 3:
+                await asyncio.sleep(2 ** (attempt + 1))
+    raise ValueError("Could not transfer evidence")
+
+
+def approve_path(file):
+    path = Path(file).resolve(strict=True)
+    if path.suffix.lower() not in TYPES or not path.is_relative_to(ROOT):
+        raise ValueError("Unsupported file type or workspace location")
+    rel = path.relative_to(ROOT)
+    if (rel.parts[0] != "checkpoints" and not (rel.parts[0] == "apps" and rel.parts[2] in {"docs", "Sources"})):
+        raise ValueError("Only build or project evidence is eligible")
+    if set(rel.parts) & {"references", "artifacts", ".work", "attachments", "Tests.xcresult"}:
+        raise ValueError("Private source material is not eligible")
+    if path.name.startswith("diagnostic-") or not path.is_file():
+        raise ValueError("Unreviewed diagnostics")
+    if path.suffix == ".zip":
+        with zipfile.ZipFile(path, "r") as z:
+            if any(not (f in {"index.html", "comparison.json", "capture.json", "screens.csv", "flows.csv", "motion.csv", "flow.mp4"}
+                        or (f.startswith("screens/") and Path(f).suffix in (".png", ".jpg") and ".." not in f)) for f in z.namelist()):
+                raise ValueError("ZIP contains other material")
+    return path
+
+
+async def attach(sync, app, identifier, file, title, subtitle="", filename=None):
+    path = approve_path(file)
+    with path.open("rb") as f:
+        digest = hashlib.file_digest(f, "sha256").hexdigest()
+    issue = await check_issue(sync, app, identifier)
+    key = f"{identifier}/{title}"
+    log = sync.ledger[app].setdefault("attachments", {})
+    matches = [r for r in issue.get("attachments") or [] if r.get("title") == title]
+    if matches:
+        if key not in log or log[key]["sha256"] != digest or len(matches) != 1:
+            raise ValueError("Unverified title collision, preserve earlier uploads")
+        log[key]["id"] = matches[0]["id"]
+        sync.save()
+        print("Already verified", identifier, title, flush=True)
+        return matches[0]["id"]
+    if key in log and log[key].get("id"):
+        raise ValueError("Previously attached content is absent")
+    params = {"issue": identifier, "filename": filename or path.name, "title": title,
+              "contentType": TYPES[path.suffix.lower()], "size": path.stat().st_size}
+    if subtitle:
+        params["subtitle"] = subtitle
+    prepared = await call(sync.session, "prepare_attachment_upload", **params)
+    if prepared["finalize"]["tool"] != "create_attachment_from_upload" or prepared["issueId"] not in (identifier, issue["uuid"]):
+        raise ValueError("Attachment destination changed")
+    await send(prepared, path)
+    log[key] = {"sha256": digest, "size": params["size"], "filename": params["filename"]}
+    sync.save()
+    finalize = {k: params[k] for k in ("issue","title","subtitle") if k in params}
+    await call(sync.session, "create_attachment_from_upload", assetUrl=prepared["assetUrl"], **finalize)
+    check = await check_issue(sync, app, identifier)
+    saved = [r for r in check.get("attachments") or [] if r.get("title") == title]
+    if len(saved) != 1:
+        raise ValueError("Uploaded attachment was not confirmed")
+    log[key]["id"] = saved[0]["id"]
+    sync.save()
+    print("Verified", identifier, title, params["size"], flush=True)
+    return saved[0]["id"]
+
+
+async def checkpoint(sync, app, issue_id, run_name):
+    folder = ROOT / "checkpoints" / run_name
+    info = json.loads((folder / "comparison.json").read_text())
+    if info["app"] != app or info["run"] != run_name:
+        raise ValueError("Comparison and project mismatch")
+    counts = info["summary"]
+    prefix = f"{info['scheme']} · {run_name}"
+    note = f"{info['status']} · {counts['captures']} captures · {counts['paired']} paired"
+    for filename, title in (("flow.mp4", "Walkthrough"), ("screens.csv", "Screen ranking"),
+                            ("flows.csv", "Flow ranking"), ("motion.csv", "Motion ranking"),
+                            (run_name + "-review.zip", "Review bundle")):
+        if filename == "flows.csv" and not counts["flows"]:
+            continue
+        if filename == "motion.csv" and not info.get("motion", {}).get("intervals"):
+            continue
+        file = folder / filename
+        await attach(sync, app, issue_id, file, prefix + " · " + title, note, filename=run_name + "-" + filename if filename != file.stem + ".zip" else filename)

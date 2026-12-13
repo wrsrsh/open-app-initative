@@ -1,0 +1,132 @@
+{
+  "openflighty": {
+    "name": "OpenFlighty",
+    "reference": "Flighty",
+    "creator": "Flighty LLC · Ryan Jones",
+    "summary": "A native flight tracker for iPhone with a live map, itineraries, friends’ flights and a travel passport.",
+    "color": "#158fea",
+    "purpose": "A traveler opening Flighty at a busy gate should see the next decision before they need to scroll. Follow one flight through its local departure and arrival times, a late gate change, a connecting leg and an entry in past flights. Keep friends’ itineraries out of personal statistics.",
+    "experience": "Blue geodesic routes cross a full-screen map. The rounded white panel places a countdown beside the airline and city pair. Time changes have both a label and a color. Gate numbers sit in yellow tags. The passport uses a violet map, bright arcs, flags and large travel totals.",
+    "method": "Build the map, sheet, search and passport in SwiftUI and MapKit. Use a local airport index, controlled dates and fictional itineraries. Verify timezone changes, cancellations and missing data. Separate scheduled progress from provider observations. Do not use real booking details in captures.",
+    "baseline": "Mobbin’s public gallery includes an individual Flighty card. The signed-in catalog did not return a complete Flighty archive. Compare the unobstructed Flighty home and passport images separately from older UI Land screens. Product films and device mockups provide context only.",
+    "mobbin": "https://mobbin.com/explore/mobile/screens/aesthetic-apps",
+    "sources": [
+      [
+        "Flighty product and interface films",
+        "https://flighty.com/"
+      ],
+      [
+        "Design interview",
+        "https://developer.apple.com/news/?id=970ncww4"
+      ],
+      [
+        "Search and manual entry",
+        "https://flighty.com/help/using-search"
+      ],
+      [
+        "Friends’ flights",
+        "https://flighty.com/help/managing-friends-flights"
+      ],
+      [
+        "Connection Assistant",
+        "https://flighty.com/help/connection-assistant"
+      ]
+    ]
+  },
+  "openphotos": {
+    "name": "OpenPhotos",
+    "reference": "Photos for iPhone",
+    "creator": "Apple Inc.",
+    "summary": "A private photo library with contextual browsing, reversible edits, collections and search.",
+    "color": "#64b86d",
+    "purpose": "People may remember a day, a place, a face or the words in a caption. Each of those clues should lead back to the same picture. Preserve the scroll position and selection as the user moves between a grid, a full-bleed viewer, an editor and a collection.",
+    "experience": "Photography fills the layout. Edge-to-edge tiles and filmstrips carry the color. Neutral backgrounds, translucent controls and a dark edit surface keep the image in focus. Multi-selection, favorite status and recovery should be legible without depending on color.",
+    "method": "Build a local library using licensed fixtures. Test import, search, edit, revert, playback, group changes, hiding, trash and recovery. Reopen the library between changes to prove persistence. Use synthetic library captures for pixel comparisons and the Mobbin sequence for route coverage.",
+    "sources": [
+      [
+        "iPhone Photos guide",
+        "https://support.apple.com/guide/iphone/get-started-with-photos-iphc259d0ac7/ios"
+      ],
+      [
+        "Editing photos and videos",
+        "https://support.apple.com/guide/iphone/edit-photos-and-videos-iphb08064d57/27/ios/27"
+      ]
+    ]
+  },
+  "openapplebooks": {
+    "name": "OpenAppleBooks",
+    "reference": "Apple Books",
+    "creator": "Apple Inc.",
+    "summary": "An iPhone reader and audiobook player with discovery, annotations, reading goals and a persistent personal library.",
+    "color": "#ec8135",
+    "purpose": "Return to the last page or the current listening position quickly. Treat the edition as one object across discovery, downloads, collections, marks, ratings and reading goals. Keep the path back to the shelf clear when the reader changes display settings.",
+    "experience": "Colorful covers sit on spacious neutral shelves. Editorial cards use generous titles. The reading surface lets controls recede, uses user-selected typography and supports quiet paper tones. The player keeps artwork, timeline and transport aligned.",
+    "method": "Use public-domain books, attributable recordings and a local index. Prove that position, annotations, highlights, speed and collections survive relaunch. Label storefront and account states that need Apple services. Record the same routes in a clean AWS test library.",
+    "sources": [
+      [
+        "Apple Books overview",
+        "https://www.apple.com/apple-books/"
+      ],
+      [
+        "Apple Books for iPhone",
+        "https://support.apple.com/guide/iphone/read-books-iphc1af7c57/ios"
+      ],
+      [
+        "Project Gutenberg",
+        "https://www.gutenberg.org/"
+      ],
+      [
+        "LibriVox",
+        "https://librivox.org/"
+      ]
+    ]
+  },
+  "openheadspace": {
+    "name": "OpenHeadspace",
+    "reference": "Headspace",
+    "creator": "Headspace Inc. · Andy Puddicombe and Richard Pierson",
+    "summary": "A native meditation and sleep library with guided playback, daily practice, local journaling and a sample Care walkthrough.",
+    "color": "#ff913a",
+    "purpose": "Let someone go from an intention to a short exercise in a few taps. Keep timing, voice and pause state predictable, and carry completed sessions into a personal history. Preserve a way out of check-ins, account prompts and every Care preview.",
+    "experience": "Round typography, open space, friendly figures and warm orange lead the daytime experience. Sleep and longer listening surfaces move toward deep blue. The audio timeline and play control remain prominent while secondary settings sit in compact sheets.",
+    "method": "Use original drawings, locally rendered scripts and soundscapes. Test interruption, seek, completion, changes of voice and session length. Separate fictional Care and account examples from actual services. Use synthetic journal text and compare both still frames and timed recordings.",
+    "sources": [
+      [
+        "Product",
+        "https://www.headspace.com/"
+      ],
+      [
+        "Headspace history",
+        "https://organizations.headspace.com/ginger-is-now-part-of-headspace"
+      ],
+      [
+        "Meditation library",
+        "https://www.headspace.com/meditation"
+      ]
+    ]
+  },
+  "openflo": {
+    "name": "OpenFlo",
+    "reference": "Flo Cycle & Period Tracker",
+    "creator": "Flo Health UK Limited",
+    "summary": "A private iPhone cycle journal with date editing, daily check-ins, personal charts, reminders and local privacy controls.",
+    "color": "#f45173",
+    "purpose": "Make a short daily entry easy to record, find and correct. Show the history behind a calendar estimate and separate tracked dates from predictions. Let users change their goal, review privacy choices and delete local records. Keep all checkpoint records fictional.",
+    "experience": "A peach header, rounded shapes and a prominent date anchor the Today view. A horizontal week strip leads into the calendar. Coral marks a period, while secondary tones distinguish other entries and chart categories. Support large text and a dark appearance.",
+    "method": "Build local calendar arithmetic, day-level records, preferences and opt-in device reminders. Check sparse histories, month boundaries, different time zones, edits and deletion. Use original educational text. Keep community, paid and partner services clearly identified wherever they are represented by examples. Do not draw medical or contraceptive conclusions from an estimate.",
+    "sources": [
+      [
+        "Flo product tour",
+        "https://flo.health/product-tour/tracking-cycle"
+      ],
+      [
+        "Using the app",
+        "https://help.flo.health/hc/en-us/articles/360014347632-How-do-I-use-the-app"
+      ],
+      [
+        "Anonymous Mode",
+        "https://flo.health/anonymous-mode"
+      ]
+    ]
+  }
+}

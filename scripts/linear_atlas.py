@@ -1,0 +1,94 @@
+"""Publish narrated Markdown chapters with public source links, without private media."""
+import re
+import json
+from linear_sync import ROOT, PROJECTS, collect, call, uid, hashed, atomic_json
+
+def public_markdown(text,refdir):
+    def urls(kind):
+        file=refdir/(kind+".json")
+        return {item["number"]:item["url"] for item in json.loads(file.read_text())[kind]} if file.exists() else {}
+    screens=urls("screens")
+    flows=urls("flows")
+    def rewrite(match):
+        title,href=match.groups()
+        if href.startswith("https://"):return match[0]
+        if href.startswith("#"):
+            m=re.fullmatch(r'#(?:s|screen-)(\d+)',href)
+            if m and int(m[1]) in screens:
+                return f"[{title}]({screens[int(m[1])]})"
+            m=re.fullmatch(r'#(?:f|flow-)(\d+)',href)
+            if m and int(m[1]) in flows:
+                return f"[{title}]({flows[int(m[1])]})"
+            return title
+        if title in ("Local PNG","PNG"): return ""
+        if href.endswith(".swift"):return f"{title} (\x60{href.removeprefix('../')}\x60)"
+        return title
+    text=re.sub('<a id="[^"]+"></a>','',text)
+    text=re.sub(r"\[([^\]\n]+)\]\(([^)\n]+)\)",rewrite,text)
+    text=text.replace(' ·  · ',' · ').replace(' ·  · ',' · ')
+    text=re.sub(r'(\n\s*){3,}',"\n\n",text)
+    if re.search(r'/Users/[^ ]+|file://|localhost:\d+|X-Amz-Signature=|127\.0\.0\.1:',text):
+        raise ValueError("Local or authenticated link in document")
+    return text.strip()
+
+def chapters(slug):
+    directory=ROOT/'apps'/slug
+    text=(directory/'docs/atlas.md').read_text()
+    title=PROJECTS[slug]['name']
+    header,sep,body=text.partition('\n## Screen')
+    if not sep:
+        return [(title+" · Research and interaction guide",public_markdown(text,directory/'references'))]
+    out=[(title+' · Research and flow index',public_markdown(header,directory/'references'))]
+    # Preserve the screen IDs and section titles in their original order.
+    pattern=r'(?m)^(?:(?:<a id="s(\d{3})"></a>)|(?:<a id="screen-(\d{3})"></a>)|(?:\*\*\[(\d{3}) · ))'
+    positions=[(int(next(v for v in m.groups() if v)),m.start()) for m in re.finditer(pattern,body)]
+    assert positions and [p[0] for p in positions]==list(range(1,1+len(positions))), slug
+    n=len(positions)
+    size=72
+    if n <= 150: size=80
+    for i in range(0,n,size):
+        group=positions[i:i+size]
+        start=group[0][1] if i else 0
+        end=positions[i+size][1] if i+size<n else len(body)
+        # Move the preceding subsection heading into the following chapter.
+        def adjust(index):
+            match=re.search(r"(?m)\n### [^\n]+\s*\Z",body[:index])
+            return match.start() if match else index
+        part=body[adjust(start):adjust(end)]
+        if not i:part="## Screen"+part
+        out.append((f"{title} · Screens {group[0][0]:03d}–{group[-1][0]:03d}",public_markdown(part,directory/'references')))
+    return out
+
+async def upload_chapters(sync,slug):
+    project=sync.ledger[slug]
+    pid=project['uuid']
+    session=sync.session
+    full=await call(session,'get_project',query=pid)
+    sync.verify(full,project["name"])
+    existing={doc["title"]:doc for doc in await collect(session,"list_documents",projectId=pid,limit=50,fields=['id','title','url','project'])}
+    docs=project.setdefault("documents",{})
+    for title,body in chapters(slug):
+        fp=hashed(body)
+        if title in existing:
+            row=existing[title]
+            if title in docs and docs[title]['contentHash']!=fp:
+                if uid(row)!=docs[title]['id']:raise ValueError("Document ID changed")
+                row=await call(session,'save_document',id=uid(row),content=body)
+        else:
+            if title in docs:raise ValueError('Existing guide moved')
+            row=await call(session,'save_document',project=pid,title=title,content=body)
+        if not row.get('url',"").startswith(sync.prefix) or title!=row["title"]:
+            print('Document fields',list(row.keys()),flush=True)
+            raise ValueError("No verifiable document link")
+        docs[title]={"id":uid(row),"url":row["url"],"contentHash":fp}
+        sync.save()
+        print(title,len(body),row['url'],flush=True)
+    verified=await collect(session,"list_documents",projectId=pid,limit=50,fields=['id','title','url'])
+    if not set(d['id'] for d in docs.values()).issubset({uid(x) for x in verified}): raise ValueError("Documents absent from project")
+    print("Verified project documents",slug,len(docs),flush=True)
+
+if __name__=='__main__':
+    for slug in PROJECTS:
+        if not (ROOT/"apps"/slug/"docs/atlas.md").exists(): continue
+        for title,body in chapters(slug):
+            print(title,len(body),body.count("mobbin.com/screens/"))
