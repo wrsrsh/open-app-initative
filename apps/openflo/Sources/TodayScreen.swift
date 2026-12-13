@@ -25,7 +25,7 @@ struct TodayScreen: View {
         }
     }
     private var headerTint: Color {
-        if scheme == .dark { return Color(rose:0x1a1a1b) }
+        if scheme == .dark { return mid ? Color(rose:0x05282a) : Color(rose:0x27131e) }
         return mid ? Color(rose:0xedffff) : isPeriod ? Color(rose:0xffecf0) : Color(rose:0xf6ebe5)
     }
     var body: some View {
@@ -101,7 +101,7 @@ struct TodayScreen: View {
         .overlay {
             Button { journal.selected=journal.today } label: {
                 VStack(spacing:1) {
-                    FloWordmark().scaleEffect(0.76).frame(height:18)
+                    if !mid { FloWordmark().scaleEffect(0.76).frame(height:18) }
                     Text(title).font(.system(size:16,weight:.medium))
                 }
             }.buttonStyle(.plain).accessibilityIdentifier("today-title")
@@ -109,14 +109,15 @@ struct TodayScreen: View {
         .padding(.horizontal,8).frame(height:54)
     }
     private var sky: some View {
-        let start = scheme == .dark ? Color(rose:0x33252c) : headerTint
+        let start = headerTint
         let end: Color = {
-            if scheme == .dark { return mid ? Color(rose:0x104843):Color(rose:0x452630) }
+            if scheme == .dark { return mid ? Color(rose:0x239fa6):Color(rose:0x984158) }
             return mid ? Color(rose:0x7bc7cb):isPeriod ? Color(rose:0xfbdce5) : Color(rose:0xf8f2ed)
         }()
         return ZStack(alignment:.top) {
-            LinearGradient(colors:[start,end,Color.cloud],startPoint:.top,endPoint:.bottom)
-            Wave().fill(LinearGradient(colors:[start,end],startPoint:.topLeading,endPoint:.bottomTrailing))
+            if scheme == .dark { Color.black }
+            else { LinearGradient(colors:[start,end,Color.cloud],startPoint:.top,endPoint:.bottom) }
+            Wave().fill(LinearGradient(colors:[start,end],startPoint:.top,endPoint:.bottom))
                 .frame(height:mid ? 355:203)
             if scheme == .light {
                 RadialGradient(colors:[.white.opacity(0.58),.clear],center:.topLeading,startRadius:20,endRadius:310)
@@ -138,8 +139,8 @@ struct TodayScreen: View {
             if !future {
                 if mid && !liveTab {
                     Button { present(.period) } label:{
-                        Text("Log period").font(.subheadline.bold()).foregroundStyle(accent)
-                            .padding(.horizontal,18).frame(height:38).background(Color.raisedPaper,in:Capsule())
+                        Text("Log period").font(.subheadline.bold()).foregroundStyle(Color(rose:0x007678))
+                            .padding(.horizontal,18).frame(height:38).background(Color.white,in:Capsule())
                     }.buttonStyle(.plain).accessibilityIdentifier("period-log")
                         .frame(maxWidth:.infinity).padding(.bottom,28)
                 } else { actionRow }

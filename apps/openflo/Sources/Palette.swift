@@ -10,9 +10,11 @@ extension Color {
     static let journalBlue = Color(rose:0x36b5ed)
     static let lavender = Color(rose:0x9a77ee)
     static let night = Color(rose:0x302052)
-    static let paper = Color(uiColor:.systemBackground)
+    static let paper = Color(uiColor:UIColor { trait in
+        trait.userInterfaceStyle == .dark ? UIColor(white:0.133,alpha:1) : .white
+    })
     static let cloud = Color(uiColor:UIColor { trait in
-        trait.userInterfaceStyle == .dark ? UIColor(white:0.082,alpha:1) : UIColor(white:0.952,alpha:1)
+        trait.userInterfaceStyle == .dark ? UIColor(white:0.078,alpha:1) : UIColor(white:0.945,alpha:1)
     })
     static let raisedPaper = Color(uiColor:UIColor { trait in
         trait.userInterfaceStyle == .dark ? UIColor(white:0.14,alpha:1) : .white

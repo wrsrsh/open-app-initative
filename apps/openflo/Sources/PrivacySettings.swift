@@ -52,11 +52,14 @@ struct StyleSettings:View {
                     .accessibilityIdentifier("health-connection")
                 NavigationLink {LanguagePanel()} label:{Label("Change language",systemImage:"globe")}
                     .accessibilityIdentifier("language")
-            }
+            }.listRowBackground(Color.raisedPaper)
             Section {
                 Toggle("Metric system",isOn:$journal.book.profile.metric).accessibilityIdentifier("metric")
             } footer: { Text("Update the units for weight, temperature and water without changing your original entries.") }
-        }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline).tint(Color.lagoon)
+            .listRowBackground(Color.raisedPaper)
+        }
+        .scrollContentBackground(.hidden).background(Color.cloud)
+        .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline).tint(Color.lagoon)
     }
 }
 
@@ -64,8 +67,8 @@ struct AppearancePanel:View {
     @EnvironmentObject var journal:Journal
     var body:some View {
         Form {
-            Section("Appearance") {
-                HStack(spacing:17) {
+            Section("APPEARANCE") {
+                HStack(spacing:30) {
                     ForEach(["Light","Dark"],id:\.self) { name in
                         let dark=name=="Dark"
                         Button {journal.book.profile.style=name} label:{
@@ -80,7 +83,7 @@ struct AppearancePanel:View {
                                         }
                                     }
                                     Rectangle().fill(dark ? Color(white:0.18):Color.white).frame(height:50)
-                                }.padding(9).frame(maxWidth:.infinity).frame(height:239)
+                                }.padding(9).frame(maxWidth:.infinity).frame(height:260)
                                     .background(LinearGradient(colors:[dark ? Color.black:Color(rose:0xffe0e3),Color.rose,dark ? Color.black:Color(white:0.93)],startPoint:.top,endPoint:.bottom),in:.rect(cornerRadius:15))
                                 Text(name).font(.callout)
                                 Image(systemName:journal.prefs.style==name ? "checkmark.circle.fill":"circle")
@@ -89,11 +92,15 @@ struct AppearancePanel:View {
                         }.buttonStyle(.plain).selectedTrait(journal.prefs.style==name).accessibilityIdentifier("style-"+name)
                     }
                 }.padding(.vertical,10)
+            }.listRowBackground(Color.raisedPaper)
+            Section {
                 Button {journal.book.profile.style="System"} label:{
                     HStack {Text("Use device appearance");Spacer();if journal.prefs.style=="System"{Image(systemName:"checkmark")}}
                 }.accessibilityIdentifier("style-System")
-            }
-        }.navigationTitle("App design settings").navigationBarTitleDisplayMode(.inline)
+            }.listRowBackground(Color.raisedPaper)
+        }
+        .scrollContentBackground(.hidden).background(Color.cloud)
+        .navigationTitle("App design settings").navigationBarTitleDisplayMode(.inline)
     }
 }
 

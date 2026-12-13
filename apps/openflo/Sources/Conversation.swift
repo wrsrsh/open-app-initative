@@ -35,7 +35,12 @@ struct InboxScreen:View {
                 ForEach(choices) { item in
                     Button {target = .chat(item.id)} label:{
                         HStack(alignment:.top,spacing:12) {
-                            SoftIcon(symbol:item.icon,color:item.tone,size:52)
+                            Image(systemName:item.icon)
+                                .font(.system(size:25, weight:.semibold))
+                                .foregroundStyle(item.tone)
+                                .frame(width:52,height:52)
+                                .background(item.tone.mix(with:.white,by:0.76),in:Circle())
+                                .accessibilityHidden(true)
                             VStack(alignment:.leading,spacing:5) {
                                 Text(item.id).font(.headline)
                                 Text(journal.book.chats[item.id]?.last?.text ?? item.description)
