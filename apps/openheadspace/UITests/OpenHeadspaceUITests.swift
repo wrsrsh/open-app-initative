@@ -71,6 +71,16 @@ final class OpenHeadspaceUITests: XCTestCase {
         required("settings-account")
     }
 
+    /// Complete the real three players so the next journey starts with Today checked off.
+    private func completeToday() {
+        for id in ["perspective", "glass", "reset"] {
+            tap("today-" + id)
+            required("player-slider").adjust(toNormalizedSliderPosition: 1)
+            tap("completion-done")
+        }
+        required("expand-reset")
+    }
+
     func testOnboarding() {
         launch(home: false, splash: true)
         shot("headspace-001-splash", awaiting: "splash")
@@ -203,8 +213,10 @@ final class OpenHeadspaceUITests: XCTestCase {
         shot("headspace-028-all-done", awaiting: "expand-reset")
         tap("tab-Profile")
         required("profile-streak")
-        visible("profile-history")
+        visible("profile-devices")
         shot("headspace-196-profile-activity")
+        visible("profile-history")
+        shot("headspace-207-recent-activity")
         tap("profile-history")
         shot("headspace-208-history", awaiting: "row-reset")
     }
@@ -330,6 +342,8 @@ final class OpenHeadspaceUITests: XCTestCase {
 
     func testReflection() {
         launch()
+        completeToday()
+        shot("headspace-028-before-reflection")
         tap("tab-Ebb")
         shot("headspace-090-intro", awaiting: "ebb-start")
         tap("ebb-start")
@@ -344,12 +358,24 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("voice-tip-next")
         shot("headspace-098-voice-preference", awaiting: "voice-tour-later")
         tap("voice-tour-later")
+        tap("voice-start")
+        shot("headspace-099-connecting", awaiting: "voice-connecting")
+        shot("headspace-100-voice", awaiting: "voice-mute")
+        tap("voice-mute")
+        shot("headspace-102-muted", awaiting: "voice-muted")
+        tap("voice-mute")
+        XCTAssertTrue(element("voice-muted").waitForNonExistence(timeout: 4))
+        tap("voice-stop")
+        shot("headspace-101-rate-voice", awaiting: "rate-voice-up")
+        tap("rate-voice-up")
+        shot("headspace-103-voice-feedback", awaiting: "ebb-feedback-saved")
+        tap("ebb-talk")
         tap("ebb-text")
         enter("ebb-input", "I stayed up reading a book.")
-        shot("headspace-093-composer", awaiting: "ebb-send")
         tap("ebb-send")
         shot("headspace-092-next-prompt", awaiting: "ebb-talk")
         enter("ebb-input", "I could use more rest.")
+        shot("headspace-093-composer", awaiting: "ebb-send")
         tap("ebb-send")
         enter("ebb-input", "A quiet evening.")
         tap("ebb-send")
@@ -381,6 +407,8 @@ final class OpenHeadspaceUITests: XCTestCase {
 
     func testCareSampleJourney() {
         launch()
+        completeToday()
+        shot("headspace-028-before-care")
         tap("tab-Care")
         shot("headspace-114-care", awaiting: "care-start")
         app.swipeUp(velocity: .slow)
@@ -525,6 +553,8 @@ final class OpenHeadspaceUITests: XCTestCase {
 
     func testPersonalCheckIn() {
         launch()
+        completeToday()
+        shot("headspace-028-before-profile")
         tap("tab-Profile")
         shot("headspace-190-profile", awaiting: "profile-checkin")
         tap("toggle-streak")
@@ -558,6 +588,8 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("checkin-done")
         visible("profile-checkin")
         shot("headspace-194-stress-chart")
+        tap("trend-Anxiety")
+        shot("headspace-195-return-to-anxiety")
         visible("profile-devices")
         shot("headspace-196-connection")
         tap("profile-devices")
@@ -573,7 +605,6 @@ final class OpenHeadspaceUITests: XCTestCase {
         shot("headspace-206-sleep-active", awaiting: "disconnect-health")
         tap("back")
         visible("profile-history")
-        shot("headspace-207-older-activity")
         visible("profile-pass")
         shot("headspace-197-profile-invitation")
     }
@@ -652,10 +683,12 @@ final class OpenHeadspaceUITests: XCTestCase {
     func testLocalPlanAndLogout() {
         launch()
         settings()
+        shot("headspace-209-before-guest")
         tap("settings-pass")
         shot("headspace-210-guest-pass", awaiting: "pass-close")
         tap("pass-close")
         tap("settings-account")
+        shot("headspace-213-before-plan", awaiting: "account-Subscription details")
         tap("account-Subscription details")
         shot("headspace-217-free-plan", awaiting: "cancel-preview")
         tap("cancel-preview")
@@ -666,6 +699,7 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("cancel-demo-next")
         shot("headspace-220-retention-preview", awaiting: "cancel-demo-end")
         tap("cancel-demo-end")
+        shot("headspace-216-plan-return", awaiting: "account-Delete local profile")
         tap("account-Delete local profile")
         shot("headspace-221-delete-warning", awaiting: "Delete profile")
         tap("Cancel")

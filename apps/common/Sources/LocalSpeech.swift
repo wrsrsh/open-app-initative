@@ -15,9 +15,30 @@ final class LocalSpeech: ObservableObject {
     private let synthesizer = AVSpeechSynthesizer()
     private let engine = AVAudioEngine()
     private var tapInstalled = false
+    private var ownsSession = false
     private var request: SFSpeechAudioBufferRecognitionRequest?
     private var task: SFSpeechRecognitionTask?
     private var sessionID = UUID()
+
+    #if DEBUG
+    private var example = false
+
+    /// UI test transport. No transcription request, audio samples, or device permissions.
+    func startExample() async {
+        stop()
+        message = nil
+        let token = sessionID
+        example = true
+        connecting = true
+        do { try await Task.sleep(for: .seconds(3)) } catch {
+            if token == sessionID { stop() }
+            return
+        }
+        guard token == sessionID else { return }
+        connecting = false
+        listening = true
+    }
+    #endif
 
     func speak(_ text: String, voice: Int) {
         stop()
@@ -52,6 +73,7 @@ final class LocalSpeech: ObservableObject {
             let session = AVAudioSession.sharedInstance()
             try session.setCategory(.record, mode: .measurement)
             try session.setActive(true)
+            ownsSession = true
             let input = engine.inputNode
             let format = input.outputFormat(forBus: 0)
             guard format.channelCount > 0 && format.sampleRate > 0 else { throw CocoaError(.fileReadUnknown) }
@@ -91,6 +113,9 @@ final class LocalSpeech: ObservableObject {
 
     func toggleMute() {
         guard listening else { return }
+        #if DEBUG
+        if example { muted.toggle(); return }
+        #endif
         if muted {
             do {
                 try engine.start()
@@ -107,8 +132,10 @@ final class LocalSpeech: ObservableObject {
 
     func stop() {
         sessionID = UUID()
+        #if DEBUG
+        example = false
+        #endif
         synthesizer.stopSpeaking(at: .immediate)
-        let wasActive = listening || connecting
         if engine.isRunning { engine.stop() }
         if tapInstalled {
             engine.inputNode.removeTap(onBus: 0)
@@ -121,6 +148,9 @@ final class LocalSpeech: ObservableObject {
         muted = false
         listening = false
         connecting = false
-        if wasActive { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        if ownsSession {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+            ownsSession = false
+        }
     }
 }

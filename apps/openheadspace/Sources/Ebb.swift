@@ -14,12 +14,15 @@ struct EbbView: View {
     @State private var micDialog = false
     @State private var tour = false
     @State private var showFeedback = false
+    @State private var rateVoice = false
+    @State private var beginAfterDismiss = false
     @State private var about = false
     @State private var selectedVoice = 0
     @FocusState private var composing: Bool
 
     private var name: String { store.journal.name.isEmpty ? "there" : store.journal.name }
     private var ready: Bool { entry.answers.count == Conversation.prompts.count }
+    private var voiceStage: Bool { audio.connecting || audio.listening }
     private var prompt: String {
         if entry.answers.isEmpty { return "Hey \(name). What’s on your mind today?" }
         if ready { return "Thank you for taking a moment to reflect. Here’s a session you can try." }
@@ -49,7 +52,22 @@ struct EbbView: View {
             if openAboutAfterDismiss { openAboutAfterDismiss = false; about = true }
         }) { optionsSheet }
         .sheet(isPresented: $voiceSheet) { speakerSheet }
-        .sheet(isPresented: $micDialog, onDismiss: { tour = false }) {
+        .sheet(isPresented: $micDialog, onDismiss: {
+            tour = false
+            guard beginAfterDismiss else { return }
+            beginAfterDismiss = false
+            guard scenePhase == .active else { return }
+            store.player.pause()
+            composing = false
+            showFeedback = false
+            rateVoice = false
+            Task {
+                #if DEBUG
+                if store.isTest { await audio.startExample(); return }
+                #endif
+                await audio.start()
+            }
+        }) {
             if tour {
                 VoiceWalkthrough {
                     tour = false
@@ -109,14 +127,28 @@ struct EbbView: View {
                 if !entry.answers.isEmpty {
                     SymbolButton("square.and.pencil", "New reflection", filled: false) { newConversation() }
                 }
-            }.overlay { if !audio.listening { EbbFace(voice: store.journal.ebbVoice).frame(width: 42, height: 42).shadow(color: .orange.opacity(0.25), radius: 6) } }
+            }.overlay {
+                if voiceStage {
+                    Text(store.isTest ? "Example · Mic off" : "On device")
+                        .font(.display(12)).foregroundStyle(Color.action).padding(.horizontal, 9).padding(.vertical, 5)
+                        .background(.white, in: Capsule())
+                } else {
+                    EbbFace(voice: store.journal.ebbVoice).frame(width: 42, height: 42).shadow(color: .orange.opacity(0.25), radius: 6)
+                }
+            }
                 .padding(.horizontal, 20).padding(.top, 8)
-            if audio.listening || audio.connecting {
-                Spacer()
-                EbbFace(voice: store.journal.ebbVoice).frame(width: 222, height: 222)
-                Spacer()
-                Text(audio.connecting ? "Connecting…" : audio.muted ? "Your microphone is muted" : "Listening on device")
-                    .font(.display(15)).accessibilityIdentifier("voice-status")
+            if voiceStage {
+                Spacer(minLength: 12)
+                ZStack {
+                    if audio.connecting {
+                        Circle().fill(Color.zest.opacity(0.40))
+                    } else {
+                        EbbFace(voice: store.journal.ebbVoice).opacity(audio.muted ? 0.56 : 1)
+                            .shadow(color: .orange.opacity(audio.muted ? 0 : 0.61), radius: 19)
+                    }
+                }.aspectRatio(1, contentMode: .fit).frame(maxWidth: 254, maxHeight: 254)
+                    .accessibilityHidden(true)
+                Spacer(minLength: 12)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -134,6 +166,7 @@ struct EbbView: View {
                                         Button {
                                             entry.feedback = icon == "hand.thumbsup"
                                             if !entry.answers.isEmpty { save() }
+                                            rateVoice = false
                                             showFeedback = true
                                         } label: {
                                             let selected = entry.feedback == (icon == "hand.thumbsup")
@@ -153,24 +186,29 @@ struct EbbView: View {
                     .onChange(of: entry.answers.count) { _, _ in withAnimation { proxy.scrollTo("latest", anchor: .bottom) } }
                 }
             }
-            if showFeedback {
-                Label("Feedback saved on this device", systemImage: "checkmark.circle.fill")
-                    .font(.display(14, weight: .medium)).foregroundStyle(.white)
-                    .padding(13).frame(maxWidth: .infinity).background(Color.midnight, in: .rect(cornerRadius: 12))
+            if rateVoice && !voiceStage { voiceRating }
+            if showFeedback && !voiceStage {
+                HStack(spacing: 10) {
+                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
+                    Text("Thank you for your feedback").font(.display(14, weight: .medium)).foregroundStyle(.white)
+                    Spacer()
+                }.padding(15).background(Color.midnight, in: .rect(cornerRadius: 12))
+                    .accessibilityElement(children: .combine).accessibilityIdentifier("ebb-feedback-saved")
                     .padding(.horizontal, 14).task {
-                        try? await Task.sleep(for: .seconds(2)); showFeedback = false
+                        do { try await Task.sleep(for: .seconds(3)) } catch { return }
+                        showFeedback = false
                     }
             }
             if let message = audio.message {
                 Text(message).font(.display(14, weight: .regular)).padding(.horizontal, 24).padding(.vertical, 8)
             }
-            if entry.answers.isEmpty && !composing && !audio.listening {
+            if entry.answers.isEmpty && !composing && !audio.connecting && !rateVoice && !showFeedback {
                 VStack(alignment: .leading, spacing: 9) {
                     Text("Explore more with Ebb").font(.display(14)).padding(.horizontal, 22)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 11) {
                             ForEach(["Afternoon check-in", "Still sitting with that?", "Make time for rest"], id: \.self) { idea in
-                                Button { audio.draft = idea; composing = true } label: {
+                                Button { audio.stop(); audio.draft = idea; composing = true } label: {
                                     Text(idea).font(.display(15, weight: .regular)).lineSpacing(4)
                                         .frame(width: 119, height: 55, alignment: .topLeading)
                                         .multilineTextAlignment(.leading).padding(14)
@@ -182,27 +220,66 @@ struct EbbView: View {
                     }
                 }.padding(.bottom, 13)
             }
+            if voiceStage {
+                let status = audio.connecting ? "Connecting…" : audio.muted ? "Your microphone is muted" : "Listening on device"
+                Text(status).font(.display(14)).foregroundStyle(.white).padding(.horizontal, 12).padding(.vertical, 5)
+                    .background(.black.opacity(0.47), in: .rect(cornerRadius: 9)).padding(.bottom, 9)
+                    .opacity(audio.listening && !audio.muted ? 0 : 1)
+                    .accessibilityIdentifier(audio.connecting ? "voice-connecting" : audio.muted ? "voice-muted" : "voice-listening")
+            }
             if !ready { inputRow }
         }
-        .background(LinearGradient(colors: audio.listening ? [Color(hex: 0xff9fcd), Color(hex: 0xffae68), .white] :
+        .background(LinearGradient(colors: voiceStage ? [Color(hex: 0xff9fcd), Color(hex: 0xffac7e), Color(hex: 0xffbf75), .white] :
             [Color(hex: 0xffa4ce), .white], startPoint: .top,
-                                   endPoint: audio.listening ? .bottom : UnitPoint(x: 0.5, y: 0.17)).ignoresSafeArea())
+                                   endPoint: voiceStage ? .bottom : UnitPoint(x: 0.5, y: 0.17)).ignoresSafeArea())
+    }
+
+    private var voiceRating: some View {
+        HStack(spacing: 4) {
+            Text("How was voice input?").font(.display(14, weight: .medium)).foregroundStyle(.white)
+            Spacer(minLength: 0)
+            ForEach([true, false], id: \.self) { useful in
+                Button {
+                    store.journal.voiceHelpful = useful
+                    rateVoice = false
+                    showFeedback = true
+                } label: {
+                    Image(systemName: useful ? "hand.thumbsup.fill" : "hand.thumbsdown.fill").foregroundStyle(.white)
+                        .frame(width: 37, height: 37).background(.white.opacity(0.09), in: Circle())
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityLabel(useful ? "Voice was helpful" : "Voice was unhelpful")
+                    .accessibilityIdentifier(useful ? "rate-voice-up" : "rate-voice-down")
+            }
+            Button { rateVoice = false } label: {
+                Image(systemName: "xmark").font(.caption.bold()).foregroundStyle(.white).frame(width: 35, height: 44)
+            }.accessibilityLabel("Skip feedback")
+        }.padding(.leading, 15).padding(.trailing, 5).padding(.vertical, 9)
+            .background(Color.midnight, in: .rect(cornerRadius: 14)).padding(.horizontal, 13).padding(.bottom, 9)
     }
 
     private var inputRow: some View {
         HStack(alignment: .center, spacing: 10) {
-            TextField("Share your thoughts…", text: $audio.draft, axis: .vertical)
+            TextField(voiceStage ? "Talk or tap to text…" : "Share your thoughts…", text: $audio.draft, axis: .vertical)
                 .font(.display(16, weight: .regular)).lineLimit(1...4)
                 .focused($composing).accessibilityIdentifier("ebb-input")
-                .disabled(audio.listening || audio.connecting)
+                .onChange(of: composing) { _, typing in if typing && voiceStage { audio.stop() } }
             if audio.listening || audio.connecting {
                 if audio.listening {
-                    SymbolButton(audio.muted ? "mic.slash.fill" : "mic.fill", audio.muted ? "Unmute microphone" : "Mute microphone") {
+                    Button {
                         audio.toggleMute()
-                    }.accessibilityIdentifier("voice-mute")
+                    } label: {
+                        Image(systemName: audio.muted ? "mic.slash.fill" : "mic.fill")
+                            .foregroundStyle(audio.muted ? .white : Color.ink).frame(width: 37, height: 37)
+                            .background(audio.muted ? .red : Color.milk, in: Circle()).frame(width: 44, height: 44)
+                    }.buttonStyle(.plain).accessibilityLabel(audio.muted ? "Unmute microphone" : "Mute microphone")
+                        .accessibilityIdentifier("voice-mute")
                 }
-                Button("Stop") { audio.stop() }.buttonStyle(.plain).font(.display(15))
+                Button(audio.connecting ? "Cancel" : "Stop") {
+                    rateVoice = audio.listening
+                    audio.stop()
+                }.buttonStyle(.plain).font(.display(15))
                     .padding(.horizontal, 16).frame(height: 40).background(Color.milk, in: Capsule())
+                    .accessibilityIdentifier("voice-stop")
             } else if audio.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button { micDialog = true } label: {
                     Label("Talk", systemImage: "waveform").font(.display(14, weight: .medium))
@@ -293,11 +370,10 @@ struct EbbView: View {
             Button("See how voice works") { tour = true }
                 .buttonStyle(.plain).underline().font(.display(15, weight: .medium)).frame(minHeight: 39)
                 .accessibilityIdentifier("voice-tour")
-            PrimaryButton("Enable mic access") {
+            PrimaryButton(store.isTest ? "Start sample session" : "Enable mic access") {
+                beginAfterDismiss = true
                 micDialog = false
-                store.player.pause()
-                Task { await audio.start() }
-            }
+            }.accessibilityIdentifier("voice-start")
             OutlineButton("Text instead") { micDialog = false; composing = true }.accessibilityIdentifier("ebb-text")
         }.padding(24).presentationDetents([.height(542), .large]).presentationDragIndicator(.visible)
     }
@@ -306,6 +382,7 @@ struct EbbView: View {
         let text = audio.draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, !ready else { return }
         audio.stop()
+        rateVoice = false
         entry.answers.append(text)
         entry.recommendation = Conversation.suggest(entry.answers.joined(separator: " "))
         audio.draft = ""
@@ -326,6 +403,8 @@ struct EbbView: View {
 
     private func newConversation() {
         audio.stop()
+        rateVoice = false
+        showFeedback = false
         entry = Conversation()
         audio.draft = ""
         audio.message = nil

@@ -120,6 +120,7 @@ struct Journal: Codable {
     var ebbIntro = false
     var spokenPrompts = false
     var ebbVoice = 0
+    var voiceHelpful: Bool?
     var firstReflection = true
     var exampleAccount = false
     var examplePass = false

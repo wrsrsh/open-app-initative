@@ -129,12 +129,12 @@ The following appendix is generated from [individually written screen notes](../
 
 ## Capture inventory
 
-The archive contains **240 frames across 59 named flows**. The UI suite defines **213 comparison attachments** for 212 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
+The archive contains **240 frames across 59 named flows**. The UI suite defines **225 comparison attachments** for 217 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
 
 | Classification | Screen notes | Meaning |
 |---|---:|---|
-| Native | 81 | The control and corresponding behavior exist in the local implementation. |
-| Adapted | 74 | An original asset, different transition or limited data source changes the behavior or presentation. |
+| Native | 82 | The control and corresponding behavior exist in the local implementation. |
+| Adapted | 73 | An original asset, different transition or limited data source changes the behavior or presentation. |
 | Preview | 68 | A fictional local process demonstrates the interaction with no service transaction. |
 | Reference | 17 | The captured state is documented without a corresponding live feature. |
 
@@ -144,18 +144,18 @@ These classifications describe source coverage. They make no claim about pixel s
 
 | UI test | Indexed frames | Supplemental captures |
 |---|---|---|
-| testCareSampleJourney | [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [117](#screen-117) · [120](#screen-120) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [178](#screen-178) | — |
+| testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [117](#screen-117) · [120](#screen-120) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [178](#screen-178) | — |
 | testCollectionsAndPrograms | [073](#screen-073) · [074](#screen-074) · [075](#screen-075) · [076](#screen-076) · [077](#screen-077) · [078](#screen-078) · [080](#screen-080) · [081](#screen-081) · [082](#screen-082) · [083](#screen-083) · [068](#screen-068) · [084](#screen-084) · [085](#screen-085) · [087](#screen-087) · [088](#screen-088) · [089](#screen-089) | — |
 | testCourseProgressAndReplay | [055](#screen-055) · [051](#screen-051) · [052](#screen-052) | — |
-| testDailyActivitiesAndCompletion | [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [196](#screen-196) · [208](#screen-208) | — |
+| testDailyActivitiesAndCompletion | [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
 | testDailyRecommendations | [031](#screen-031) · [029](#screen-029) · [030](#screen-030) · [069](#screen-069) · [235](#screen-235) | — |
 | testExploreAndSearch | [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [236](#screen-236) | — |
-| testLocalPlanAndLogout | [210](#screen-210) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) | — |
+| testLocalPlanAndLogout | [209](#screen-209) · [210](#screen-210) · [213](#screen-213) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [216](#screen-216) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) | — |
 | testOfflineSupportAndAttachment | [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [187](#screen-187) · [188](#screen-188) · [189](#screen-189) | — |
 | testOnboarding | [001](#screen-001) · [002](#screen-002) · [003](#screen-003) · [004](#screen-004) · [008](#screen-008) · [011](#screen-011) · [012](#screen-012) · [013](#screen-013) · [014](#screen-014) · [015](#screen-015) · [016](#screen-016) · [017](#screen-017) · [018](#screen-018) · [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [021](#screen-021) | — |
-| testPersonalCheckIn | [190](#screen-190) · [191](#screen-191) · [192](#screen-192) · [198](#screen-198) · [199](#screen-199) · [201](#screen-201) · [200](#screen-200) · [202](#screen-202) · [195](#screen-195) · [193](#screen-193) · [194](#screen-194) · [196](#screen-196) · [203](#screen-203) · [204](#screen-204) · [205](#screen-205) · [206](#screen-206) · [207](#screen-207) · [197](#screen-197) | `sleep-suggestion` |
+| testPersonalCheckIn | [028](#screen-028) · [190](#screen-190) · [191](#screen-191) · [192](#screen-192) · [198](#screen-198) · [199](#screen-199) · [201](#screen-201) · [200](#screen-200) · [202](#screen-202) · [195](#screen-195) · [193](#screen-193) · [194](#screen-194) · [195](#screen-195) · [196](#screen-196) · [203](#screen-203) · [204](#screen-204) · [205](#screen-205) · [206](#screen-206) · [197](#screen-197) | `sleep-suggestion` |
 | testProfileSettings | [211](#screen-211) · [209](#screen-209) · [213](#screen-213) · [214](#screen-214) · [215](#screen-215) · [216](#screen-216) · [223](#screen-223) · [224](#screen-224) · [225](#screen-225) · [226](#screen-226) · [227](#screen-227) · [228](#screen-228) · [229](#screen-229) · [230](#screen-230) · [231](#screen-231) · [232](#screen-232) · [233](#screen-233) · [234](#screen-234) | — |
-| testReflection | [090](#screen-090) · [091](#screen-091) · [095](#screen-095) · [096](#screen-096) · [097](#screen-097) · [098](#screen-098) · [093](#screen-093) · [092](#screen-092) · [094](#screen-094) · [104](#screen-104) · [105](#screen-105) · [111](#screen-111) · [112](#screen-112) · [113](#screen-113) · [106](#screen-106) · [107](#screen-107) · [108](#screen-108) · [109](#screen-109) · [110](#screen-110) | — |
+| testReflection | [028](#screen-028) · [090](#screen-090) · [091](#screen-091) · [095](#screen-095) · [096](#screen-096) · [097](#screen-097) · [098](#screen-098) · [099](#screen-099) · [100](#screen-100) · [102](#screen-102) · [101](#screen-101) · [103](#screen-103) · [092](#screen-092) · [093](#screen-093) · [094](#screen-094) · [104](#screen-104) · [105](#screen-105) · [111](#screen-111) · [112](#screen-112) · [113](#screen-113) · [106](#screen-106) · [107](#screen-107) · [108](#screen-108) · [109](#screen-109) · [110](#screen-110) | — |
 | testSleep | — | `sleep-library`, `sleep-harbor`, `sleep-player`, `sleep-timer`, `sleep-mixer` |
 | testSleepControls | — | `sleep-no-readings`, `sleep-disconnected` |
 | testTodayAndPractice | [026](#screen-026) · [034](#screen-034) · [036](#screen-036) · [037](#screen-037) · [039](#screen-039) · [040](#screen-040) · [041](#screen-041) · [042](#screen-042) · [044](#screen-044) · [056](#screen-056) · [057](#screen-057) · [058](#screen-058) · [045](#screen-045) · [046](#screen-046) · [048](#screen-048) · [049](#screen-049) · [035](#screen-035) · [033](#screen-033) | — |
@@ -555,6 +555,12 @@ All markers become green checks and all three rows collapse. The reflection prom
 [Mobbin screen](https://mobbin.com/screens/784c2a39-b594-46ce-a2be-d0f0bb51792e) · [Local PNG](../references/mobbin/screens/028.png) · [Flow 04](https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1) · [Flow 14](https://mobbin.com/flows/6a761b42-c060-4782-ac8c-89c806480c87) · [Flow 23](https://mobbin.com/flows/32448534-f9c6-4043-bca9-aea449b3bbed) · [Flow 31](https://mobbin.com/flows/413563aa-0d67-4606-84d7-d2e49cfcee05) · [Flow 42](https://mobbin.com/flows/7f99d0a3-2c3c-4a3c-86a2-f00d800a96cd)
 
 Checkpoint `headspace-028-all-done` in `testDailyActivitiesAndCompletion`.
+
+Checkpoint `headspace-028-before-care` in `testCareSampleJourney`.
+
+Checkpoint `headspace-028-before-profile` in `testPersonalCheckIn`.
+
+Checkpoint `headspace-028-before-reflection` in `testReflection`.
 
 <a id="screen-029"></a>
 
@@ -1400,9 +1406,11 @@ Checkpoint `headspace-098-voice-preference` in `testReflection`.
 
 A compact connecting message overlays a large peach orb. A cancel control replaces the normal send action during startup.
 
-**Native** · The on-device recognizer exposes connection state and can be stopped or replaced with typing.
+**Adapted** · A cancellable starting state precedes local recognition. The AWS test transport uses a fixed three-second connection and opens no device inputs.
 
 [Mobbin screen](https://mobbin.com/screens/c723d8e3-5e71-4fbf-9753-6e45f0d984e8) · [Local PNG](../references/mobbin/screens/099.png) · [Flow 24](https://mobbin.com/flows/9ea260a2-ba34-410f-82f8-1bd547c60379)
+
+Checkpoint `headspace-099-connecting` in `testReflection`.
 
 <a id="screen-100"></a>
 
@@ -1410,9 +1418,11 @@ A compact connecting message overlays a large peach orb. A cancel control replac
 
 The face becomes more vivid and the composer displays a microphone and Stop action. Suggested prompts remain visible above the controls.
 
-**Adapted** · Recognition places transcribed text in an editable draft. It does not open a live call or send speech to a service.
+**Adapted** · Real input requires on-device transcription support. The labeled example exercises the same mute and stop interface without microphone access.
 
 [Mobbin screen](https://mobbin.com/screens/44545523-fcf9-44ae-8edf-bf3792e9a494) · [Local PNG](../references/mobbin/screens/100.png) · [Flow 24](https://mobbin.com/flows/9ea260a2-ba34-410f-82f8-1bd547c60379) · [Flow 25](https://mobbin.com/flows/58863e07-dc30-4b0d-95e5-9b08d1bc86ad)
+
+Checkpoint `headspace-100-voice` in `testReflection`.
 
 <a id="screen-101"></a>
 
@@ -1420,9 +1430,11 @@ The face becomes more vivid and the composer displays a microphone and Stop acti
 
 The conversation returns to text. A dark floating prompt asks for a rating of the voice interaction.
 
-**Adapted** · A general feedback control remains available on text responses. There is no separate call rating flow.
+**Native** · Stopping a voice input session opens a separate optional rating. The current draft can still be edited.
 
 [Mobbin screen](https://mobbin.com/screens/00b4683d-dfec-4d37-8d06-ee392be2a7dd) · [Local PNG](../references/mobbin/screens/101.png) · [Flow 24](https://mobbin.com/flows/9ea260a2-ba34-410f-82f8-1bd547c60379) · [Flow 26](https://mobbin.com/flows/e0f7e485-ddad-4675-afd8-27ffb5e3c7ab)
+
+Checkpoint `headspace-101-rate-voice` in `testReflection`.
 
 <a id="screen-102"></a>
 
@@ -1430,9 +1442,11 @@ The conversation returns to text. A dark floating prompt asks for a rating of th
 
 The microphone control changes color and a short notification reports that input has stopped. The full voice stage remains open.
 
-**Native** · The microphone button pauses and resumes the audio engine. Stop ends the recognition request and keeps the editable draft.
+**Native** · On device, muting pauses the audio engine. Stop ends the recognition request and keeps the transcript editable.
 
 [Mobbin screen](https://mobbin.com/screens/428cbd26-7bea-47e7-bb20-bd1da2a62e02) · [Local PNG](../references/mobbin/screens/102.png) · [Flow 25](https://mobbin.com/flows/58863e07-dc30-4b0d-95e5-9b08d1bc86ad)
+
+Checkpoint `headspace-102-muted` in `testReflection`.
 
 <a id="screen-103"></a>
 
@@ -1440,9 +1454,11 @@ The microphone control changes color and a short notification reports that input
 
 A dark confirmation strip with a green check briefly replaces the voice feedback prompt and then clears.
 
-**Adapted** · The local feedback acknowledgement is shared with typed reflections.
+**Native** · Either rating updates a single local preference. A confirmation appears for three seconds. Skip dismisses the question without recording a choice.
 
 [Mobbin screen](https://mobbin.com/screens/7e7e9cd1-86d6-457f-b1ca-46e45ec8227c) · [Local PNG](../references/mobbin/screens/103.png) · [Flow 26](https://mobbin.com/flows/e0f7e485-ddad-4675-afd8-27ffb5e3c7ab)
+
+Checkpoint `headspace-103-voice-feedback` in `testReflection`.
 
 <a id="screen-104"></a>
 
@@ -2548,6 +2564,8 @@ The second segment is active, and a yellow bar appears against a different set o
 
 [Mobbin screen](https://mobbin.com/screens/cbfe13ce-ab4e-4cef-9a94-f7364c9999b3) · [Local PNG](../references/mobbin/screens/195.png) · [Flow 42](https://mobbin.com/flows/7f99d0a3-2c3c-4a3c-86a2-f00d800a96cd)
 
+Checkpoint `headspace-195-return-to-anxiety` in `testPersonalCheckIn`.
+
 Checkpoint `headspace-195-trends` in `testPersonalCheckIn`.
 
 <a id="screen-196"></a>
@@ -2694,7 +2712,7 @@ A previous profile design places the recent activity list immediately under a ch
 
 [Mobbin screen](https://mobbin.com/screens/7530ec27-3823-4780-b013-fec59c1b513a) · [Local PNG](../references/mobbin/screens/207.png) · [Flow 45](https://mobbin.com/flows/820b2df9-73a3-4b48-ba2c-eaade2d9b1b0)
 
-Checkpoint `headspace-207-older-activity` in `testPersonalCheckIn`.
+Checkpoint `headspace-207-recent-activity` in `testDailyActivitiesAndCompletion`.
 
 <a id="screen-208"></a>
 
@@ -2719,6 +2737,8 @@ A centered title tops a sequence of full-width rows with chevrons. Account, invi
 **Adapted** · The local index keeps primary routes, adding privacy, goals and reflection history. Unsupported shortcuts and communities are absent.
 
 [Mobbin screen](https://mobbin.com/screens/2875c5df-450d-4ee8-8b58-6affb421b00e) · [Local PNG](../references/mobbin/screens/209.png) · [Flow 46](https://mobbin.com/flows/a6365afa-e03b-455f-9850-9a14c4cf1597) · [Flow 47](https://mobbin.com/flows/3495b308-5ebf-4d6d-b901-06b79a4ad46f) · [Flow 48](https://mobbin.com/flows/57f3393c-1ef8-4111-82a5-0e77da3cfe33) · [Flow 52](https://mobbin.com/flows/a7a52c70-69ed-4e8a-a4b7-96b1afa71de5) · [Flow 56](https://mobbin.com/flows/b26f2e8f-6f2a-4eb5-9be3-bf3e2e35278b) · [Flow 57](https://mobbin.com/flows/46bf43ce-aa1f-4f99-b9c6-d3adbce5f7e1)
+
+Checkpoint `headspace-209-before-guest` in `testLocalPlanAndLogout`.
 
 Checkpoint `headspace-209-settings` in `testProfileSettings`.
 
@@ -2770,6 +2790,8 @@ A sequence of compact fields presents identity, credentials, subscription contro
 
 Checkpoint `headspace-213-account` in `testProfileSettings`.
 
+Checkpoint `headspace-213-before-plan` in `testLocalPlanAndLogout`.
+
 <a id="screen-214"></a>
 
 #### 214 · Editing a name
@@ -2805,6 +2827,8 @@ The account index returns with the new surname shown on its original row. The re
 [Mobbin screen](https://mobbin.com/screens/3bced168-cb15-41cf-a072-4921b674f1ca) · [Local PNG](../references/mobbin/screens/216.png) · [Flow 49](https://mobbin.com/flows/22d498d2-78fb-40ae-8e25-1a1b24040173) · [Flow 50](https://mobbin.com/flows/a2f8004c-5004-40b6-9f58-ed0953a391b7)
 
 Checkpoint `headspace-216-edited` in `testProfileSettings`.
+
+Checkpoint `headspace-216-plan-return` in `testLocalPlanAndLogout`.
 
 <a id="screen-217"></a>
 
