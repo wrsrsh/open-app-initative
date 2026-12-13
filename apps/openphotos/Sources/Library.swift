@@ -26,6 +26,11 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
     var width: Int
     var height: Int
     var sample: Sample?
+    #if DEBUG && targetEnvironment(simulator)
+    // A still has its own file. Keep test provenance separate from the sample
+    // field, which would make mediaURL return the original movie instead.
+    var exampleFrameSource: String?
+    #endif
     var caption = ""
     var accessibilityText = ""
     var indexedText: String?
@@ -501,6 +506,13 @@ final class Library {
             var frame = Photo(file: key, originalName: "Frame \(movie.originalName).jpg", captured: .now,
                               added: .now, width: Int(image.size.width), height: Int(image.size.height))
             frame.hidden = current.hidden || movie.hidden
+            #if DEBUG && targetEnvironment(simulator)
+            if root.lastPathComponent == "FixtureLibrary", let sample = current.sample,
+               sample.file == current.file, current.file == movie.file,
+               Bundle.main.photoResource(sample.file) != nil {
+                frame.exampleFrameSource = current.id
+            }
+            #endif
             guard change({ $0.photos.append(frame) }) else { removeUnused(key); return false }
             return true
         } catch {

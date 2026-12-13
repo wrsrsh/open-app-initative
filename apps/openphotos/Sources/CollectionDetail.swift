@@ -163,12 +163,21 @@ struct PrivateFolder: View {
     let folder: Folder
     @State private var unlocked = false
     @State private var error: String?
-    #if DEBUG
+    #if DEBUG && targetEnvironment(simulator)
     @State private var fixtureChallenge = false
     private var mayConfirmExample: Bool {
-        library.root.lastPathComponent == "FixtureLibrary"
-            && ProcessInfo.processInfo.arguments.contains("-confirm-example-albums")
-            && library.state.photos.allSatisfy { $0.sample != nil }
+        let arguments = ProcessInfo.processInfo.arguments
+        guard library.root.lastPathComponent == "FixtureLibrary",
+              arguments.contains("-fixture-library"), arguments.contains("-confirm-example-albums") else { return false }
+        return library.state.photos.allSatisfy { item in
+            if item.sample != nil { return true }
+            // Imported files never receive this marker. Require the originating
+            // bundled video to still be present in this isolated catalog.
+            guard !item.isVideo, item.file.hasSuffix(".jpg"),
+                  let sourceID = item.exampleFrameSource, let source = library.photo(sourceID),
+                  source.isVideo, let sample = source.sample, sample.file == source.file else { return false }
+            return Bundle.main.photoResource(sample.file) != nil
+        }
     }
     #endif
     var body: some View {
@@ -181,7 +190,7 @@ struct PrivateFolder: View {
                     Text("Use Face ID or Enter Your Passcode to View This Album")
                         .font(.headline).multilineTextAlignment(.center).frame(maxWidth: 298)
                     Button("View Album") {
-                        #if DEBUG
+                        #if DEBUG && targetEnvironment(simulator)
                         // XCTest cannot enter a system passcode. Confine the simulated
                         // decision to the separate catalog of bundled sample media.
                         if mayConfirmExample { fixtureChallenge = true; return }
@@ -200,7 +209,7 @@ struct PrivateFolder: View {
                 .toolbarVisibility(.hidden, for: .tabBar)
             }
         }
-        #if DEBUG
+        #if DEBUG && targetEnvironment(simulator)
         .alert("Open the sample album?", isPresented: $fixtureChallenge) {
             Button("Cancel", role: .cancel) {}
             Button("Show Examples") { if mayConfirmExample { unlocked = true } }

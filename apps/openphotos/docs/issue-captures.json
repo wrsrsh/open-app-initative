@@ -45,7 +45,8 @@
     "private-frame-saved",
     "private-source-and-copy",
     "private-locked-again",
-    "private-library-after-relaunch"
+    "private-library-after-relaunch",
+    "private-both-after-relaunch"
   ],
   "Expand grouping beyond keywords and example trips": [
     "group-before-tag",
@@ -61,7 +62,9 @@
     "calendar-custom",
     "calendar-open-month",
     "calendar-return-grid",
-    "calendar-reset"
+    "calendar-reset-picker",
+    "calendar-reset",
+    "calendar-reset-after-relaunch"
   ],
   "Exercise batch selection, review and reversible removal": [
     "select",
