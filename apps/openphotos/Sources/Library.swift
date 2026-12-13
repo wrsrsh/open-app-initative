@@ -132,6 +132,7 @@ enum Folder: String, Codable, CaseIterable, Identifiable, Sendable {
     case viewed = "Recently Viewed", shared = "Recently Shared", imports = "Imports", edited = "Edited"
     case rated = "Star Ratings", people = "People & Pets", duplicate = "Duplicates", noAlbum = "Not in an Album"
     case photos = "Photos", portraits = "Portrait", panorama = "Panoramas", featured = "Featured Photos"
+    case albumList = "Albums", trips = "Trips", memories = "Memories", media = "Media Types"
     var id: Self { self }
     var protected: Bool { self == .trash || self == .hidden }
     var symbol: String {
@@ -155,6 +156,10 @@ enum Folder: String, Codable, CaseIterable, Identifiable, Sendable {
         case .portraits: "person.crop.square"
         case .panorama: "pano"
         case .featured: "sparkles"
+        case .albumList: "rectangle.stack"
+        case .trips: "airplane"
+        case .memories: "memories"
+        case .media: "square.grid.2x2"
         }
     }
 }
@@ -329,7 +334,10 @@ final class Library {
         case .viewed: visible.filter { $0.viewed != nil }.sorted { ($0.viewed ?? .distantPast) < ($1.viewed ?? .distantPast) }
         case .shared: visible.filter { $0.shared != nil }.sorted { ($0.shared ?? .distantPast) < ($1.shared ?? .distantPast) }
         case .imports: visible.filter { $0.sample == nil }
-        case .map: visible.filter { !$0.place.isEmpty }
+        case .map, .trips: visible.filter { !$0.place.isEmpty }
+        case .memories: memories.flatMap { items($0) }
+        case .albumList: albums.flatMap { items($0) }
+        case .media: visible
         case .people: visible.filter(\.isPetOrPerson)
         case .noAlbum: visible.filter { item in !albums.contains { $0.items.contains(item.id) } }
         case .photos: visible.filter { !$0.isVideo }

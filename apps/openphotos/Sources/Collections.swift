@@ -15,7 +15,8 @@ struct CollectionDestination: View {
         switch route {
         case .folder(.map), .map: PlacesView()
         case .folder(let folder) where folder.protected: PrivateFolder(folder: folder)
-        case .albums: AlbumsList()
+        case .albums, .folder(.albumList): AlbumsList()
+        case .folder(let entry) where [.trips, .memories, .media].contains(entry): PinnedCategory(folder: entry)
         case .sharing: AlbumsList(.shared)
         case .activity: AlbumsList(.activity)
         case .pinned: PinnedGrid()
@@ -239,9 +240,9 @@ struct CollectionsScreen: View {
         }
     }
     private func groups(trips: Bool) -> [(String, [Photo])] {
-        let rows = library.visible.filter { !trips || !$0.place.isEmpty }
-        return Dictionary(grouping: rows) { item in
-            trips ? item.place : item.format(.dateTime.month(.abbreviated).day().year())
+        if trips { return library.locationGroups }
+        return Dictionary(grouping: library.visible) { item in
+            item.format(.dateTime.month(.abbreviated).day().year())
         }.sorted { ($0.value.last?.captured ?? .distantPast) > ($1.value.last?.captured ?? .distantPast) }
     }
     private func strip<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -379,7 +380,7 @@ private struct EditPins: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     private var suggestions: [Folder] {
-        let highlighted: [Folder] = [.people, .featured, .portraits, .photos]
+        let highlighted: [Folder] = [.people, .albumList, .trips, .memories, .featured, .media, .portraits, .photos]
         return (highlighted + Folder.allCases.filter { !highlighted.contains($0) })
             .filter { !library.state.pins.contains($0) && ($0 != .hidden || library.state.showHidden) }
     }
@@ -394,6 +395,7 @@ private struct EditPins: View {
                                 .accessibilityLabel(folder.rawValue)
                                 .accessibilityIdentifier("pinned."+folder.rawValue)
                                 .id("pinned."+folder.rawValue)
+                                .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
                         }
                         .onMove { offsets, destination in library.change { $0.pins.move(fromOffsets: offsets, toOffset: destination) } }
                         .onDelete { offsets in library.change { $0.pins.remove(atOffsets:offsets) } }
@@ -409,12 +411,14 @@ private struct EditPins: View {
                                 }
                             } label: { pinRow(folder, pinned: false) }
                             .accessibilityIdentifier("suggest."+folder.rawValue)
+                            .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
+                            .listRowSeparator(.hidden)
                         }
                     }
                 }
                 .onChange(of: library.state.pins) { old, new in
                     guard new.count > old.count, let added = new.last else { return }
-                    withAnimation(.snappy) { proxy.scrollTo("pinned."+added.rawValue, anchor: .center) }
+                    withAnimation(.snappy) { proxy.scrollTo("pinned."+added.rawValue) }
                 }
             }
             .listStyle(.plain)
@@ -422,7 +426,7 @@ private struct EditPins: View {
             .navigationTitle("Pinned").navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .close) { dismiss() }.accessibilityIdentifier("pins.close")
+                    Button(role: .close) { dismiss() }.buttonStyle(.glass).tint(.primary).accessibilityIdentifier("pins.close")
                 }
             }
         }
@@ -431,7 +435,7 @@ private struct EditPins: View {
         HStack(spacing: 16) {
             if !pinned {Image(systemName:"plus.circle.fill").foregroundStyle(.green)}
             Text(folder.rawValue).font(.headline).foregroundStyle(Color.primary)
-        }.frame(maxWidth:.infinity,minHeight: 38,alignment:.leading)
+        }.frame(maxWidth:.infinity,minHeight: 42,alignment:.leading)
             .contentShape(.rect).listRowSeparator(.hidden)
     }
 }

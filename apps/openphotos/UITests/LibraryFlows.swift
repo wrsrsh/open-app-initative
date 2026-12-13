@@ -206,12 +206,26 @@ extension OpenPhotosUITests {
         let target=require("pinned.Featured Photos")
         XCTAssertTrue(target.wait(for: \.isHittable,toEqual:true,timeout:5))
         snap(95,"pin-added")
-        point(0,0).withOffset(CGVector(dx:41,dy:target.frame.midY)).tap()
+        // The system edit control is a 22-point circle centered 28 points from
+        // the leading edge on the study device. Prefer its VoiceOver action.
+        let removal = app.buttons["Delete Featured Photos"].firstMatch
+        if removal.exists && removal.isHittable { removal.tap() }
+        else {
+            point(0,0).withOffset(CGVector(dx:28,dy:target.frame.midY-app.frame.minY)).tap()
+        }
         snap(96,"unpin","Delete")
         tap("Delete")
         snap(94,"pin-removed","pins.close")
         XCTAssertTrue(target.waitForNonExistence(timeout:5))
-        require("suggest.Featured Photos")
+        scrollTo("suggest.Featured Photos").tap()
+        require("pinned.Featured Photos")
+        tap("pins.close")
+        open(reset:false)
+        tab("Collections")
+        tap("pins.edit")
+        require("pinned.Featured Photos")
+        XCTAssertFalse(element("suggest.Featured Photos").exists)
+        record("pins-after-relaunch")
         tap("pins.close")
     }
     func testPhotoSearchCategories(){
