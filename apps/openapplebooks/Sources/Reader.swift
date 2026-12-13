@@ -386,8 +386,14 @@ struct ReaderView: View {
         guard let url = book.url else { issue = BookError.missing.localizedDescription; busy = false; return }
         busy = true
         let cached = publication
+        let copy = shelf.owns(book) ? shelf.readingCopy(book) : nil
         let worker = Task.detached(priority: .userInitiated) {
-            let source = try cached ?? Publication.read(url)
+            let saved = cached == nil ? copy?.load() : nil
+            let source = try cached ?? saved ?? Publication.read(url)
+            if let copy, saved == nil, cached == nil || copy.byteCount == 0 {
+                // A full disk may prevent caching. The bundled text remains readable.
+                try? copy.store(source)
+            }
             let result = try Pagination.layout(source, size: layout.size, settings: layout.settings, sample: layout.sample)
             return (source, result)
         }
@@ -395,6 +401,9 @@ struct ReaderView: View {
             let (source, result) = try await withTaskCancellationHandler { try await worker.value } onCancel: { worker.cancel() }
             guard !Task.isCancelled else { return }
             publication = source
+            if let copy, copy.byteCount > 0, reading.copyRemoved == true {
+                shelf.data.reads[book.id, default: ReadingState()].copyRemoved = nil
+            }
             let location = shelf.noteLocation ?? reading.position ?? page?.start ?? Int(Double(result.total) * reading.fraction)
             shelf.noteLocation = nil
             let next = result.index(containing: location)

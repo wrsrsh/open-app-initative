@@ -97,10 +97,23 @@ struct BooksTabs: View {
         .confirmationDialog("Remove from Library?", isPresented: Binding(
             get: { shelf.removing != nil }, set: { if !$0 { shelf.removing = nil } }),
                             presenting: shelf.removing) { book in
+            if shelf.hasCopy(book) {
+                Button("Remove Reading Copy") { shelf.offload(book) }
+                    .accessibilityIdentifier("record.offload")
+            }
+            if shelf.state(book).hidden != true {
+                Button("Hide Book") { shelf.setHidden(book, true) }
+                    .accessibilityIdentifier("record.confirmHide")
+            }
             Button("Delete from Library", role: .destructive) { shelf.remove(book) }
+                .accessibilityIdentifier("record.confirmDelete")
             Button("Cancel", role: .cancel) {}
         } message: { book in
-            Text("This removes “\(book.title)”, its reading progress, notes and bookmarks. Files outside this app stay untouched.")
+            if shelf.hasCopy(book) {
+                Text("Remove the prepared text for “\(book.title)” to save space. Restore it later with notes and progress intact. Delete from Library also erases notes, progress and bookmarks.")
+            } else {
+                Text("Hiding keeps your reading history. Delete from Library removes “\(book.title)”, its in-app copy, notes, progress and bookmarks. The original file outside this app stays untouched.")
+            }
         }
         .alert("Couldn’t Open Book", isPresented: Binding(
             get: { shelf.alert != nil }, set: { if !$0 { shelf.alert = nil } })) {
@@ -431,6 +444,7 @@ struct BookMenu: View {
                 shelf.setHidden(book, status.hidden != true)
             }
             Button(role: .destructive) { shelf.removing = book } label: { Label("Remove", systemImage: "trash") }
+                .accessibilityIdentifier("record.remove")
         } else {
             Button { shelf.acquire(book) } label: { Label("Add to Library", systemImage: "plus") }
         }
@@ -442,6 +456,7 @@ struct MoreButton: View {
     var body: some View {
         Menu {
             NavigationLink(value: Destination.details(book)) { Label(book.imported == nil ? "View in Store" : "View Details", systemImage: "info.circle") }
+                .accessibilityIdentifier("record.viewStore")
             BookMenu(book: book)
         } label: {
             Image(systemName: "ellipsis").font(.body.bold()).frame(width: 34, height: 34).contentShape(Rectangle())
@@ -480,6 +495,7 @@ struct BookRow: View {
 extension Bookshelf {
     func status(_ book: Book) -> String {
         let read = state(book)
+        if read.copyRemoved == true { return "Restore Reading Copy" }
         if read.completed != nil { return "Finished" }
         let description = isSample(book) ? "Sample" : book.kind.rawValue
         if read.fraction > 0 { return "\(description) • \(Int(read.fraction * 100))%" }

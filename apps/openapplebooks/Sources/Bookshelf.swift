@@ -113,6 +113,7 @@ struct ReadingState: Codable {
     var pastReviews: [PrivateReview]?
     var finishedYearOnly: Bool?
     var hidden: Bool?
+    var copyRemoved: Bool?
     var preference: Int?
     var searchHistory: [String]?
 }
@@ -352,7 +353,7 @@ final class Bookshelf {
         case .books: library.filter { $0.kind == .ebook }
         case .audio: library.filter { $0.kind == .audio }
         case .pdf: library.filter { $0.kind == .pdf }
-        case .local: library
+        case .local: library.filter { state($0).copyRemoved != true }
         case .notes: all.filter { !state($0).annotations.isEmpty && state($0).hidden != true }
         }
     }
@@ -416,6 +417,8 @@ final class Bookshelf {
 
     func remove(_ book: Book) {
         if player.book == book { player.close() }
+        do { try readingCopy(book)?.remove() }
+        catch { alert = error.localizedDescription; return }
         if book.imported != nil, let url = book.url, FileManager.default.fileExists(atPath: url.path) {
             do { try FileManager.default.removeItem(at: url) }
             catch { alert = error.localizedDescription; return }
