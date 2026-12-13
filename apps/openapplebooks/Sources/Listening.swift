@@ -18,6 +18,9 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
     private(set) var time: Double = 0
     private(set) var track = 0
     private(set) var loading = false
+    // The bundled first track is temporary while a later chapter is restoring.
+    // Losing connectivity must leave the saved chapter and offset intact.
+    @ObservationIgnored private var preservingResumePoint = false
     var downloadError: String?
     // LibriVox 4023, second-resolution durations in the edition's track order.
     static let chapters: [Int] = [
@@ -58,6 +61,11 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
         }
     }
     var untilEnd = false
+    var sleepTimerLabel: String {
+        if untilEnd { return "End of chapter" }
+        if let stopAt { return "Stops at " + stopAt.formatted(date: .omitted, time: .shortened) }
+        return "Off"
+    }
     @ObservationIgnored private var sleepClock: Task<Void, Never>?
     @ObservationIgnored private var output: AVAudioPlayer?
     @ObservationIgnored private var timer: Task<Void, Never>?
@@ -80,7 +88,8 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
         rate = shelf?.data.audioRate ?? 1
         let state = shelf?.state(item)
         let start = state?.position.map(Double.init) ?? (state?.fraction ?? 0) * duration
-        if isSeries && start >= duration {
+        if isSeries && start >= Double(Self.chapters[0]) {
+            preservingResumePoint = true
             goTo(absolute: Int(start), resume: false)
         } else { seek(start >= duration - 1 ? 0 : start) }
     }
@@ -122,6 +131,7 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
     func selectTrack(_ index: Int, offset: Double = 0, resume: Bool) {
         guard isSeries, Self.chapters.indices.contains(index) else { seek(0); return }
         request?.cancel()
+        let timerDeadline = stopAt
         downloadError = nil
         pause()
         loading = true
@@ -157,7 +167,8 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
                 self.loading = false
                 self.seek(offset)
                 self.persist()
-                if resume { self.play() }
+                // A sleep timer may have elapsed while the next chapter downloaded.
+                if resume, timerDeadline.map({ $0 > .now }) ?? true { self.play() }
             } catch {
                 if !Task.isCancelled {
                     self.loading = false
@@ -179,6 +190,7 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
         } catch { downloadError = error.localizedDescription; return }
         if time >= duration - 0.25 { seek(0) }
         guard output.play() else { downloadError = "This file couldn’t start playback."; return }
+        preservingResumePoint = false
         isPlaying = true
         registerControls()
         publishStatus()
@@ -207,6 +219,8 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
     }
 
     func seek(_ value: Double) {
+        guard !loading else { return }
+        preservingResumePoint = false
         time = max(0, min(value, duration))
         output?.currentTime = time
         publishStatus()
@@ -219,6 +233,7 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
         if output != nil { pause() }
         output?.stop()
         output = nil
+        preservingResumePoint = false
         book = nil
         time = 0
         track = 0
@@ -243,7 +258,7 @@ final class ListeningSession: NSObject, AVAudioPlayerDelegate {
     }
 
     func persist() {
-        guard let book, duration > 0 else { return }
+        guard let book, duration > 0, !loading, !preservingResumePoint else { return }
         let total = isSeries ? Double(Self.chapters.reduce(0, +)) : duration
         shelf?.update(book, position: absoluteTime, fraction: (Double(trackStart) + time) / total)
     }
@@ -310,8 +325,10 @@ struct MiniPlayer: View {
             }.buttonStyle(.plain).accessibilityIdentifier("audio.mini")
             Button { player.seek(player.time - 15); player.persist() } label: { Image(systemName: "gobackward.15") }
                 .accessibilityLabel("Back 15 seconds")
+                .accessibilityIdentifier("audio.miniBack").disabled(player.loading)
             Button { player.toggle() } label: { Image(systemName: player.isPlaying ? "pause.fill" : "play.fill") }
                 .accessibilityLabel(player.isPlaying ? "Pause" : "Play")
+                .accessibilityIdentifier("audio.miniToggle").disabled(player.loading)
                 .frame(width: 30)
         }
         .font(.title3.weight(.medium)).padding(.horizontal, 12)
@@ -367,6 +384,9 @@ struct PlayerView: View {
                 Slider(value: Binding(get: { player.time }, set: { player.seek($0) }),
                        in: 0...max(1, player.duration), onEditingChanged: { active in if !active { player.persist() } })
                     .accessibilityLabel("Playback position")
+                    .accessibilityIdentifier("audio.position")
+                    .accessibilityValue(clockString(player.time))
+                    .disabled(player.loading)
                     .overlay(alignment: .leading) {
                         if let message = skipMessage {
                             Text(message).font(.caption.bold()).padding(.horizontal, 10).padding(.vertical, 5)
@@ -400,6 +420,7 @@ struct PlayerView: View {
                         .accessibilityLabel("Forward 15 seconds").accessibilityIdentifier("audio.forward")
                     Spacer()
                 }.font(.system(size: 31, weight: .medium))
+                    .disabled(player.loading)
                 Spacer(minLength: 10)
                 if shelf.isSample(book) {
                     Button("Get Full Audiobook") {
@@ -444,6 +465,7 @@ struct PlayerView: View {
                             if let stop = player.stopAt { Text(stop, style: .timer).font(.caption).monospacedDigit() }
                         }.frame(minWidth:44,minHeight:44).contentShape(.rect)
                     }.accessibilityLabel("Sleep Timer").accessibilityIdentifier("audio.sleep")
+                        .accessibilityValue(player.sleepTimerLabel)
                         .popover(isPresented: $sleepOptions, arrowEdge: .bottom) {
                             Group {
                                 if customSleep {sleepPicker(player)}
