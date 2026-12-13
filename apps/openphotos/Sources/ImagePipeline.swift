@@ -8,7 +8,12 @@ enum Look: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
     case original = "Original", vivid = "Vivid", vividWarm = "Vivid Warm", vividCool = "Vivid Cool"
     case dramatic = "Dramatic", dramaticWarm = "Dramatic Warm", dramaticCool = "Dramatic Cool"
     case mono = "Mono", silvertone = "Silvertone", noir = "Noir"
+    case fade = "Fade", warmFade = "Warm Fade", coolFade = "Cool Fade"
     var id: Self { self }
+
+    static let adjustments: [Look] = [
+        .original, .vivid, .vividWarm, .vividCool, .dramatic, .dramaticWarm, .dramaticCool, .mono, .silvertone, .noir
+    ]
 }
 
 enum Ratio: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
@@ -179,13 +184,15 @@ struct Adjustment: Hashable, Codable, Sendable {
         case .mono: apply("CIPhotoEffectMono", [:])
         case .silvertone: apply("CIPhotoEffectTonal", [:])
         case .noir: apply("CIPhotoEffectNoir", [:])
+        case .fade, .warmFade, .coolFade:
+            apply("CIColorControls", [kCIInputSaturationKey: 0.78, kCIInputContrastKey: 0.86, kCIInputBrightnessKey: 0.045])
         case .vivid, .vividCool, .vividWarm:
             apply("CIColorControls", [kCIInputSaturationKey: 1.36, kCIInputContrastKey: 1.10, kCIInputBrightnessKey: 0.035])
         case .dramatic, .dramaticCool, .dramaticWarm:
             apply("CIColorControls", [kCIInputSaturationKey: 0.76, kCIInputContrastKey: 1.24, kCIInputBrightnessKey: -0.022])
         }
-        if [.vividWarm, .dramaticWarm, .vividCool, .dramaticCool].contains(look) {
-            let kelvin: CGFloat = [.vividWarm, .dramaticWarm].contains(look) ? 8200 : 4800
+        if [.vividWarm, .dramaticWarm, .vividCool, .dramaticCool, .warmFade, .coolFade].contains(look) {
+            let kelvin: CGFloat = [.vividWarm, .dramaticWarm, .warmFade].contains(look) ? 8200 : 4800
             apply("CITemperatureAndTint", ["inputNeutral": CIVector(x: kelvin, y: 0)])
         }
         return before.applyingFilter("CIDissolveTransition", parameters: [

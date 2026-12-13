@@ -1,5 +1,29 @@
 import SwiftUI
 
+private extension Look {
+    static let memoryOptions: [Look] = [
+        .original, .mono, .noir,
+        .vivid, .fade, .dramatic,
+        .vividWarm, .warmFade, .dramaticWarm,
+        .vividCool, .coolFade, .dramaticCool
+    ]
+
+    var memoryName: String {
+        switch self {
+        case .original: "Original"
+        case .mono: "B&W Film"
+        case .noir: "Noir Film"
+        case .vivid: "Bright"
+        case .dramatic: "Contrast"
+        case .vividWarm: "Warm Bright"
+        case .dramaticWarm: "Warm Contrast"
+        case .vividCool: "Cool Bright"
+        case .dramaticCool: "Cool Contrast"
+        case .fade, .warmFade, .coolFade, .silvertone: rawValue
+        }
+    }
+}
+
 /// Changes here are local to the preview until the user accepts the whole mix.
 private struct MixChoice: Equatable {
     var song: Music
@@ -10,7 +34,7 @@ private struct MixChoice: Equatable {
         Self(song: .Stillwater, look: .vividWarm),
         Self(song: .Footsteps, look: .vivid),
         Self(song: .BlueHour, look: .dramaticCool),
-        Self(song: .Stillwater, look: .silvertone),
+        Self(song: .Stillwater, look: .warmFade),
         Self(song: .BlueHour, look: .noir),
         Self(song: .Footsteps, look: .dramaticWarm)
     ]
@@ -73,6 +97,8 @@ struct MemoryMixer: View {
         }
         .sheet(isPresented: $looks) {
             MemoryLooks(photo: photo, initial: choice.look) { updated in cards[page].look = updated }
+                .environment(\.colorScheme, appearance)
+                .presentationBackground(appearance == .dark ? Color.black : Color.white)
                 .preferredColorScheme(appearance)
         }
         .onChange(of: phase) { _, _ in previewAudio() }
@@ -118,9 +144,9 @@ struct MemoryMixer: View {
                     .padding(.bottom, 47).accessibilityIdentifier("mix.custom")
             }
         }
-        .clipShape(.rect(cornerRadius: 19)).padding(.horizontal, 24)
+        .clipShape(.rect(cornerRadius: 19)).padding(.horizontal, 19)
         .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(mix.song.label), \(mix.look.rawValue)")
+        .accessibilityLabel("\(mix.song.label), \(mix.look.memoryName)")
     }
 
     private var footer: some View {
@@ -133,7 +159,7 @@ struct MemoryMixer: View {
                         .background(choice.song.color.gradient, in: .rect(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(choice.song.label).font(.subheadline.bold())
-                        Text(photo.isVideo ? choice.song.detail : choice.look.rawValue)
+                        Text(photo.isVideo ? choice.song.detail : choice.look.memoryName)
                             .font(.caption).foregroundStyle(.secondary)
                     }.lineLimit(1).minimumScaleFactor(0.7)
                 }.contentShape(Rectangle())
@@ -158,19 +184,22 @@ struct MemoryLooks: View {
     @Environment(\.dismiss) private var dismiss
     let photo: Photo
     @State private var draft: Look
+    private let options: [Look]
     let apply: (Look) -> Void
 
     init(photo: Photo, initial: Look, apply: @escaping (Look) -> Void) {
         self.photo = photo
         self.apply = apply
+        // Older saved mixes can still point to the editor's Silvertone filter.
+        options = Look.memoryOptions.contains(initial) ? Look.memoryOptions : Look.memoryOptions + [initial]
         _draft = State(initialValue: initial)
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 9), count: 3), spacing: 16) {
-                    ForEach(Look.allCases) { style in
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 20) {
+                    ForEach(options) { style in
                         Button { draft = style } label: {
                             VStack(spacing: 6) {
                                 Color.clear.aspectRatio(1, contentMode: .fit)
@@ -186,15 +215,16 @@ struct MemoryLooks: View {
                                                 .font(.title2).shadow(radius: 2).padding(5)
                                         }
                                     }
-                                Text(style.rawValue).font(.caption.weight(.medium))
+                                Text(style.memoryName).font(.caption.weight(.medium))
                                     .multilineTextAlignment(.center).lineLimit(2).minimumScaleFactor(0.75)
                             }.contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(style.memoryName)
                         .accessibilityIdentifier("look.\(style.rawValue)")
                         .accessibilityAddTraits(draft == style ? .isSelected : [])
                     }
-                }.padding(18)
+                }.padding(.horizontal, 20).padding(.vertical, 12)
             }
             .navigationTitle("Memory Looks").navigationBarTitleDisplayMode(.large)
             .toolbar {

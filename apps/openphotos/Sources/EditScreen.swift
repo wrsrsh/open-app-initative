@@ -370,7 +370,7 @@ struct EditScreen: View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
                 HStack(spacing: 2) {
-                    ForEach(Look.allCases) { style in
+                    ForEach(Look.adjustments) { style in
                         Button {
                             mutate { $0.look = style; $0.strength = 100 }
                             withAnimation(.snappy) { proxy.scrollTo(style, anchor: .center) }
