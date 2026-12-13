@@ -90,6 +90,8 @@ extension OpenPhotosUITests {
         tap("viewer.more");tap("Add to Album")
         snap(74,"existing-album","album.add.Portrait")
         let chosen = require("album.add.Portrait")
+        XCTAssertTrue(chosen.isSelected)
+        XCTAssertGreaterThan(chosen.frame.width, app.frame.width * 0.65)
         chosen.tap()
         XCTAssertTrue(chosen.waitForNonExistence(timeout:5))
         let back = require("viewer.back")

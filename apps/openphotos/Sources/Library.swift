@@ -386,17 +386,21 @@ final class Library {
         }
     }
 
-    func createAlbum(_ name: String, ids: [String]) {
+    func createAlbum(_ name: String, ids: [String]) -> Bool {
         let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        change { $0.albums.append(Album(name: title.isEmpty ? "Untitled" : title, items: ids)) }
+        var seen = Set<String>()
+        let distinct = ids.filter { seen.insert($0).inserted }
+        return change { $0.albums.append(Album(name: title.isEmpty ? "Untitled" : title, items: distinct)) }
     }
 
-    func add(_ ids: [String], to albumID: String) {
-        change { next in
-            guard let i = next.albums.firstIndex(where: { $0.id == albumID }) else { return }
-            let old = Set(next.albums[i].items)
-            next.albums[i].items.append(contentsOf: ids.filter { !old.contains($0) })
-        }
+    func add(_ ids: [String], to albumID: String) -> Bool {
+        guard let index = state.albums.firstIndex(where: { $0.id == albumID }) else { return false }
+        let available = Set(state.photos.filter { $0.deletedAt == nil }.map(\.id))
+        guard ids.allSatisfy(available.contains) else { return false }
+        var membership = Set(state.albums[index].items)
+        let fresh = ids.filter { membership.insert($0).inserted }
+        if fresh.isEmpty { return true }
+        return change { $0.albums[index].items.append(contentsOf: fresh) }
     }
 
     func duplicate(_ ids: Set<String>) {

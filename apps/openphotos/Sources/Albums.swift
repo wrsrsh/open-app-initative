@@ -70,6 +70,7 @@ struct AlbumChooser: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     let items: [Photo]
+    @State private var saveFailed = false
     @State private var create = false
     @State private var query = ""
     var body: some View {
@@ -81,9 +82,11 @@ struct AlbumChooser: View {
                     } actions: { Button("New Album") { create = true }.accessibilityIdentifier("album.first") }
                 } else {
                     List(library.albums.filter { query.isEmpty || $0.name.localizedStandardContains(query) }) { album in
+                        let members = Set(album.items)
+                        let included = !items.isEmpty && items.allSatisfy { members.contains($0.id) }
                         Button {
-                            library.add(items.map(\.id), to: album.id)
-                            dismiss()
+                            if library.add(items.map(\.id), to: album.id) { dismiss() }
+                            else { saveFailed = true }
                         } label: {
                             HStack(spacing: 12) {
                                 let rows = library.items(album)
@@ -92,8 +95,19 @@ struct AlbumChooser: View {
                                     Text(album.name).font(.headline)
                                     Text("\(rows.count)").font(.caption).foregroundStyle(.secondary)
                                 }
+                                Spacer(minLength: 4)
+                                if included {
+                                    Image(systemName: "checkmark.circle.fill").foregroundStyle(.tint)
+                                        .accessibilityHidden(true)
+                                }
                             }
-                        }.buttonStyle(.plain).accessibilityIdentifier("album.add."+album.name)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityAddTraits(included ? .isSelected : [])
+                        .accessibilityHint(included ? "Already in this album. Close the chooser." : "Add to this album.")
+                        .accessibilityIdentifier("album.add."+album.name)
                     }.searchable(text: $query)
                 }
             }
@@ -104,6 +118,9 @@ struct AlbumChooser: View {
                     Button("New Album", systemImage: "plus") { create = true }
                 }
             }
+            .alert("Couldn’t Add to Album", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: { Text("Check the items are still available and there’s space on this device.") }
             .sheet(isPresented: $create) { AlbumComposer(seed: items) { dismiss() } }
         }
     }
@@ -118,6 +135,7 @@ struct AlbumComposer: View {
     @State private var name = ""
     @State private var chosen = Set<String>()
     @State private var picker = false
+    @State private var failed = false
     @FocusState private var editing: Bool
     var body: some View {
         let selected = library.visible.filter { chosen.contains($0.id) }
@@ -156,19 +174,27 @@ struct AlbumComposer: View {
                 chosen = Set(seed.map(\.id))
                 editing = true
             }
+            .alert("Couldn’t Save Album", isPresented: $failed) {
+                Button("OK", role: .cancel) {}
+            } message: { Text("Check the album and available storage, then try again.") }
             .sheet(isPresented: $picker) { AlbumSelection(chosen: $chosen) }
         }
     }
     private func save(_ selected: [Photo]) {
+        let saved: Bool
         if let album {
+            guard let idx = library.state.albums.firstIndex(where: { $0.id == album.id }) else {
+                failed = true
+                return
+            }
             let visible = Set(library.visible.map(\.id))
             let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-            library.change { next in
-                guard let idx = next.albums.firstIndex(where: { $0.id == album.id }) else { return }
+            saved = library.change { next in
                 next.albums[idx].name = trimmed.isEmpty ? "Untitled" : trimmed
-                next.albums[idx].items = album.items.filter { !visible.contains($0) } + selected.map(\.id)
+                next.albums[idx].items = next.albums[idx].items.filter { !visible.contains($0) } + selected.map(\.id)
             }
-        } else { library.createAlbum(name, ids: selected.map(\.id)) }
+        } else { saved = library.createAlbum(name, ids: selected.map(\.id)) }
+        guard saved else { failed = true; return }
         dismiss()
         finished?()
     }
