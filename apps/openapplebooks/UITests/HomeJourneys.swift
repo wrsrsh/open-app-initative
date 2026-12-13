@@ -14,7 +14,7 @@ extension OpenAppleBooksUITests {
         for _ in 0..<limit {
             let located = control.exists && !control.frame.isEmpty
             let current = located ? control.frame.midY / app.frame.height : nil
-            if let current, control.isHittable,
+            if let current, visibleCenter(control), control.isHittable,
                abs(current - y) < 0.065 || abs((previousY ?? -1) - current) < 0.008 { return control }
             previousY = current
             let distance = min(0.56, max(-0.56, (current ?? (y + 0.56)) - y))
@@ -22,7 +22,7 @@ extension OpenAppleBooksUITests {
             screenPoint(0.53, from).press(forDuration: 0.04, thenDragTo: screenPoint(0.53, from - distance),
                                          withVelocity: .slow, thenHoldForDuration: 0.14)
         }
-        XCTAssertTrue(control.exists && control.isHittable, "Couldn’t position \(id)", file: file, line: line)
+        XCTAssertTrue(control.exists && visibleCenter(control) && control.isHittable, "Couldn’t position \(id)", file: file, line: line)
         return control
     }
 
@@ -32,7 +32,7 @@ extension OpenAppleBooksUITests {
         let strip = expect("home.features")
         let y = strip.frame.midY / app.frame.height
         for _ in 0..<6 {
-            if card.exists && card.isHittable && app.frame.contains(CGPoint(x: card.frame.midX, y: card.frame.midY)) {
+            if card.exists && visibleCenter(card) && card.isHittable {
                 return card
             }
             screenPoint(0.84, y).press(forDuration: 0.05, thenDragTo: screenPoint(0.25, y),

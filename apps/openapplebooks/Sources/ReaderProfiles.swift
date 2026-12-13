@@ -80,14 +80,15 @@ struct ReaderReturn: View {
                     } else { confirming = true }
                 } label: {
                     Group {
-                        if pending { ProgressView().tint(Color(.systemBackground)).accessibilityIdentifier("reader-opening") }
+                        if pending { ProgressView().tint(Color(.systemBackground)) }
                         else { Text(confirming ? "Open Library" : "Continue").bold() }
                     }
                     .frame(maxWidth: .infinity, minHeight: 50)
                     .foregroundStyle(Color(.systemBackground))
                     .background(Color.primary.opacity(selected ? 1 : 0.3), in: Capsule())
                 }.buttonStyle(.plain).disabled(!selected || pending)
-                    .accessibilityIdentifier("reader-confirm")
+                    .accessibilityLabel(pending ? "Opening library" : (confirming ? "Open Library" : "Continue"))
+                    .accessibilityIdentifier(pending ? "reader-opening" : "reader-confirm")
                 Button("Cancel") { dismiss() }.frame(maxWidth: .infinity, minHeight: 42)
             }
             .padding(26)
@@ -138,11 +139,13 @@ struct HiddenBookAccess: View {
                         }
                     } label: {
                         Group {
-                            if busy { ProgressView().tint(Color(.systemBackground)).accessibilityIdentifier("hidden-opening") }
+                            if busy { ProgressView().tint(Color(.systemBackground)) }
                             else { Text(continuing ? "Show Books" : "Continue").bold() }
                         }.frame(maxWidth: .infinity, minHeight: 48)
                             .foregroundStyle(Color(.systemBackground)).background(Color.primary, in: Capsule())
-                    }.buttonStyle(.plain).disabled(busy).accessibilityIdentifier("hidden-confirm")
+                    }.buttonStyle(.plain).disabled(busy)
+                        .accessibilityLabel(busy ? "Opening hidden books" : (continuing ? "Show Books" : "Continue"))
+                        .accessibilityIdentifier(busy ? "hidden-opening" : "hidden-confirm")
                     Spacer()
                 }.padding(24).navigationTitle("Hidden Books").navigationBarTitleDisplayMode(.inline)
             }

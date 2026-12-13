@@ -25,6 +25,14 @@ final class OpenAppleBooksUITests: XCTestCase {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
+    // XCTest can fail a test while querying isHittable on an offscreen carousel item.
+    // Confirm that it has a usable center in the viewport before asking UIKit to hit-test.
+    func visibleCenter(_ control: XCUIElement) -> Bool {
+        let frame = control.frame
+        guard !frame.isEmpty, !frame.isNull, !frame.isInfinite else { return false }
+        return app.frame.contains(CGPoint(x: frame.midX, y: frame.midY))
+    }
+
     @discardableResult
     func tap(_ id: String, timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let target = element(id)
@@ -32,7 +40,7 @@ final class OpenAppleBooksUITests: XCTestCase {
             XCTFail("Missing control \(id)", file: file, line: line)
             return false
         }
-        if !target.isHittable {
+        if !visibleCenter(target) || !target.isHittable {
             if target.frame.midY < app.frame.minY { app.swipeDown() }
             else if target.frame.midY > app.frame.maxY { app.swipeUp() }
             else if !target.wait(for: \.isHittable, toEqual: true, timeout: 1) {
@@ -40,7 +48,7 @@ final class OpenAppleBooksUITests: XCTestCase {
                 else { app.swipeUp(velocity: .slow) }
             }
         }
-        guard target.isHittable else {
+        guard visibleCenter(target), target.isHittable else {
             XCTFail("Control is off screen \(id)", file: file, line: line)
             return false
         }
@@ -96,11 +104,11 @@ final class OpenAppleBooksUITests: XCTestCase {
     func reach(_ id: String, limit: Int = 7, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let control = element(id)
         for _ in 0..<limit {
-            if control.exists, control.isHittable, control.frame.intersects(app.frame) { return control }
+            if control.exists, visibleCenter(control), control.isHittable { return control }
             if control.exists && control.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
             else { app.swipeUp(velocity: .slow) }
         }
-        XCTAssertTrue(control.exists && control.isHittable, "Couldn’t reach \(id)", file: file, line: line)
+        XCTAssertTrue(control.exists && visibleCenter(control) && control.isHittable, "Couldn’t reach \(id)", file: file, line: line)
         return control
     }
 
@@ -243,7 +251,7 @@ final class OpenAppleBooksUITests: XCTestCase {
             XCTFail("Missing choice \(label)", file: file, line: line)
             return false
         }
-        guard let item = candidates.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+        guard let item = candidates.allElementsBoundByIndex.first(where: { visibleCenter($0) && $0.isHittable }) else {
             XCTFail("No visible choice \(label)", file: file, line: line)
             return false
         }
