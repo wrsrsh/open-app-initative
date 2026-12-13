@@ -1,0 +1,58 @@
+{
+  "Match paging, scrubber, immersive tap and zoom behavior": [
+    "pier-anchor",
+    "pier-previous",
+    "pier-next",
+    "pier-scrubbed",
+    "pier-zoom",
+    "pier-pan",
+    "pier-fit",
+    "pier-immersive",
+    "pier-restored-grid"
+  ],
+  "Finish the information card and preserve metadata changes": [
+    "photos-004-viewer",
+    "photos-006-metadata",
+    "caption-entry",
+    "date-editor",
+    "place-entry",
+    "named-place",
+    "metadata-caption",
+    "metadata-keywords",
+    "metadata-rating",
+    "metadata-description",
+    "metadata-independent",
+    "metadata-search"
+  ],
+  "Validate playback, frame extraction, trim, revert and sound": [
+    "movie-playing",
+    "movie-middle",
+    "movie-saved-frame",
+    "movie-original-strip",
+    "movie-selected-range",
+    "movie-preview",
+    "movie-preview-ended",
+    "movie-saved-trim",
+    "movie-reopened-trim",
+    "movie-revert-confirm",
+    "movie-restored"
+  ],
+  "Audit authentication, background locking and expiry": [
+    "private-cancel",
+    "private-still-locked",
+    "private-source",
+    "private-frame-menu",
+    "private-frame-saved",
+    "private-source-and-copy",
+    "private-locked-again",
+    "private-library-after-relaunch"
+  ],
+  "Expand grouping beyond keywords and example trips": [
+    "group-before-tag",
+    "group-change-tag",
+    "group-updated",
+    "group-trip-source",
+    "group-feature-reset",
+    "group-after-reset"
+  ]
+}

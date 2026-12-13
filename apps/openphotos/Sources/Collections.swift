@@ -99,11 +99,23 @@ struct CollectionsScreen: View {
         .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
+    private func destination(_ shelf: Shelf) -> CollectionRoute? {
+        switch shelf {
+        case .pinned: .pinned
+        case .albums: .albums
+        case .shared: .sharing
+        case .trips: .folder(.trips)
+        case .memories: .folder(.memories)
+        case .media: .folder(.media)
+        default: nil
+        }
+    }
+
     private func title(_ shelf: Shelf) -> some View {
         let collapsed = library.state.collapsed.contains(shelf)
         return HStack(spacing: 8) {
-            if shelf == .pinned || shelf == .albums || shelf == .shared {
-                NavigationLink(value: shelf == .pinned ? CollectionRoute.pinned : shelf == .shared ? .sharing:.albums) {
+            if let route = destination(shelf) {
+                NavigationLink(value: route) {
                     HStack(spacing: 5) {
                         Text(shelf.rawValue)
                         Image(systemName: "chevron.right").font(.system(size: 17, weight: .bold)).foregroundStyle(.secondary)
