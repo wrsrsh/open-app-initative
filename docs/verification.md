@@ -105,7 +105,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenHeadspace · Builds and verification
 
-The new tests have named checkpoints for 239 of 240 reference states. These are planned interactions. The last full AWS run actually recorded 194 distinct states. The latest Swift source passes syntax checks on obl. Device authentication, local audio checks and Care screens still need iOS testing.
+All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 reference screens and 54 of 59 ordered journeys. Mean visual similarity was 75.85 out of 100 across 272 paired stills. The guide film and continuous checks for course details, Explore, All sessions and Downloads are next.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231)
 
@@ -115,14 +115,19 @@ The new tests have named checkpoints for 239 of 240 reference states. These are 
 | --- | --- | --- | --- | --- | --- |
 | headspace-01 | 12/14 | 194/199 | 75.98 | 194/240 | 20/59 |
 | headspace-02 · retest | 2/2 | 21/21 | 70.96 | 21/240 | 1/59 |
+| headspace-03 | 17/17 | 272/280 | 75.85 | 239/240 | 54/59 |
 
 ### What changed
 
+- **headspace-03** All 17 tests passed. Screen 079 is still missing. At 25:58, XCTest captured the connecting state for 099, but the simulator recording skipped from 25:57.20 to 26:00.42. The still is in the ranking and review bundle. Issue clips exclude that interval. The voice example leaves the microphone off. The Care sample uses fictional data throughout.
 - **headspace-02** Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset.
 - **headspace-01** Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.
 
 ### Source milestones
 
+- `0a0d8b0` Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.
+- `f52ae84` Added a pending microphone indicator and feedback while connecting. A new recording is required to verify video continuity.
+- `f91b5ce` Added the source for a narrated, three-dimensional introduction to the evening program. The new film was outside this run.
 - `a7dbd12` Extended the fictional Care preview with a plan picker, setup transitions, local support and a read state for the introduction.
 - `cb92a2e` Added SHA-256 verification of bundled session audio before saving to Downloads. All 420 tracks decoded on obl.
 - `00c4600` Added a local profile label, guest preview, optional device authentication and a return flow.
