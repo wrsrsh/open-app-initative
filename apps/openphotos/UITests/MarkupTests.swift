@@ -72,8 +72,12 @@ extension OpenPhotosUITests {
         tap("Add Text")
         let field=app.alerts.textFields.firstMatch
         XCTAssertTrue(field.waitForExistence(timeout:5))
+        field.tap()
         field.typeText("Hello")
-        tap("Done")
+        let confirm = app.alerts.buttons["Done"].firstMatch
+        XCTAssertTrue(confirm.waitForExistence(timeout: 4))
+        confirm.tap()
+        XCTAssertTrue(app.alerts.firstMatch.waitForNonExistence(timeout: 4))
         tap("markup.finish")
         snap(44,"text","markup.save")
         drag(canvas,CGVector(dx:0.5,dy:0.5),CGVector(dx:0.5,dy:0.2))

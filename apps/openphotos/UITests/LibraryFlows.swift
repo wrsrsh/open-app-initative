@@ -172,10 +172,12 @@ extension OpenPhotosUITests {
         app.terminate();open(reset:false)
         tab("Collections")
         snap(113,"pinned-first","pins.edit")
+        let standardWidth = require("pin.Favorites").frame.width
         tap("collections.more")
-        snap(114,"layout","Compact")
-        tap("Compact")
+        snap(114,"layout","layout.Compact")
+        tap("layout.Compact")
         snap(115,"compact","pins.edit")
+        XCTAssertLessThan(require("pin.Favorites").frame.width,standardWidth)
     }
     func testPhotoPinManagement(){
         open(portrait:true,small:true)

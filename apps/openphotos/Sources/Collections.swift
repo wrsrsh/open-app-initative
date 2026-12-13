@@ -66,13 +66,11 @@ struct CollectionsScreen: View {
 
     private var menu: some View {
         Menu {
-            Picker("Layout", selection: Binding(get: { library.state.collectionColumns }, set: { next in
-                library.change { $0.collectionColumns = next }
-            })) {
-                Label("Standard", systemImage: "rectangle.grid.1x2.fill").tag(3)
-                Label("Compact", systemImage: "square.grid.3x3.fill").tag(4)
-                Label("Large", systemImage: "square.grid.2x2.fill").tag(2)
-            }.pickerStyle(.palette)
+            ControlGroup {
+                layoutChoice("Standard", symbol: "rectangle.grid.1x2.fill", columns: 3)
+                layoutChoice("Compact", symbol: "square.grid.3x3.fill", columns: 4)
+                layoutChoice("Large", symbol: "square.grid.2x2.fill", columns: 2)
+            }
             Section {
                 Button("Show All") { withAnimation { _ = library.change { $0.collapsed = [] } } }
                 Button("Collapse All") { withAnimation { _ = library.change { $0.collapsed = Set(Shelf.allCases) } } }
@@ -86,6 +84,18 @@ struct CollectionsScreen: View {
                 .frame(width: 44, height: 44).glassEffect(.regular.interactive(), in: .circle)
         }
         .buttonStyle(.plain).accessibilityLabel("Customize Collections").accessibilityIdentifier("collections.more")
+    }
+
+    private func layoutChoice(_ name: String, symbol: String, columns: Int) -> some View {
+        let chosen = library.state.collectionColumns == columns
+        return Button {
+            library.change { $0.collectionColumns = columns }
+        } label: {
+            Label(name, systemImage: chosen ? "checkmark.circle.fill" : symbol)
+        }
+        .accessibilityLabel(name)
+        .accessibilityIdentifier("layout." + name)
+        .accessibilityAddTraits(chosen ? .isSelected : [])
     }
 
     private func title(_ shelf: Shelf) -> some View {
@@ -373,7 +383,9 @@ private struct EditPins: View {
             List {
                 Section {
                     ForEach(library.state.pins) { folder in
-                        pinRow(folder,pinned:true).accessibilityIdentifier("pinned."+folder.rawValue)
+                        pinRow(folder,pinned:true)
+                            .accessibilityElement(children:.combine)
+                            .accessibilityIdentifier("pinned."+folder.rawValue)
                     }
                     .onMove { offsets, destination in library.change { $0.pins.move(fromOffsets: offsets, toOffset: destination) } }
                     .onDelete { offsets in library.change { $0.pins.remove(atOffsets:offsets) } }
@@ -400,7 +412,8 @@ private struct EditPins: View {
         HStack(spacing: 16) {
             if !pinned {Image(systemName:"plus.circle.fill").foregroundStyle(.green)}
             Text(folder.rawValue).font(.headline).foregroundStyle(Color.primary)
-        }.frame(minHeight: 34).listRowSeparator(.hidden)
+        }.frame(maxWidth:.infinity,minHeight: 44,alignment:.leading)
+            .contentShape(.rect).listRowSeparator(.hidden)
     }
 }
 

@@ -116,7 +116,8 @@ final class OpenPhotosUITests: XCTestCase {
         require("Discard Changes")
         record("cancel")
         tap("Discard Changes")
-
+        XCTAssertTrue(element("edit.cancel").waitForNonExistence(timeout: 5))
+        XCTAssertTrue(require("action.delete").wait(for: \.isHittable, toEqual: true, timeout: 5))
         tap("action.delete")
         require("Delete Photo")
         record("delete")

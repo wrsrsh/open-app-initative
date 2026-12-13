@@ -230,16 +230,8 @@ struct MoreMenu: View {
                 }
             }
             Section {
-                Menu("Add To", systemImage: "rectangle.stack.badge.plus") {
-                    Button("Add to Album", systemImage: "photo.on.rectangle") { actions.present(.add, for: items) }
-                    Button("New Album", systemImage: "plus") { actions.present(.create, for: items) }
-                    if !library.albums.isEmpty {
-                        Section("Albums") {
-                            ForEach(library.albums) { album in
-                                Button(album.name) { library.add(items.map(\.id), to: album.id) }
-                            }
-                        }
-                    }
+                Button("Add to Album", systemImage: "photo.on.rectangle") {
+                    actions.present(.add, for: items)
                 }
                 Menu("Adjust Info", systemImage: "info.circle") {
                     Button("Adjust Date & Time", systemImage: "calendar") { actions.present(.time, for: items) }
