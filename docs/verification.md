@@ -34,7 +34,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenPhotos · Builds and verification
 
-The ten-test suite passed. The expanded run adds subject extraction, markup, albums, folder copies and voice search. Its results will be recorded separately. The library uses a local catalog with original sample media.
+The expanded suite passed 22 of 29 tests. It reached 103 distinct Mobbin screens and completed 38 of 52 ordered flows. Seven tests stopped early. Follow-up changes are awaiting a full retest.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176)
 
@@ -45,15 +45,18 @@ The ten-test suite passed. The expanded run adds subject extraction, markup, alb
 | photos-01 · retest | 0/1 | 27/27 | 74.32 | 0/128 | 0/52 |
 | photos-02 | 7/10 | 70/70 | 62.67 | 38/128 | 9/52 |
 | photos-03 | 10/10 | 72/72 | 62.76 | 39/128 | 10/52 |
+| photos-04 | 22/29 | 153/156 | 70.63 | 103/128 | 38/52 |
 
 ### What changed
 
+- **photos-04** The run includes 156 screenshots. The 25 Apple runtime pairs averaged 78.92 and 128 Mobbin pairs averaged 69.01. Three tests could not reach Add to Album. The other failures involved deleting after an edit, switching layout, finishing markup and finding a new pin. Apple Photos runtime 78.92 over 25 · Mobbin 69.01 over 128.
 - **photos-03** All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently. Apple Photos runtime 78.36 over 33 · Mobbin 49.56 over 39.
 - **photos-02** Timeline scrolling and restoring a sample after a privacy or deletion transition required further work. Apple Photos runtime 79.65 over 32 · Mobbin 48.37 over 38.
 - **photos-01** The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.
 
 ### Source milestones
 
+- `2367b68` Revised the album menu, layout selector and accessibility of pins. Added waits for dismissals and confirmation controls.
 - `6055e89` Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.
 
 ### How to read these results
@@ -94,7 +97,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenHeadspace · Builds and verification
 
-The full suite had two failures. Both passed in a focused rerun. A full passing suite and additional voice, sleep and settings states are still outstanding. The care workflow uses a local demonstration.
+Two failures from the original suite passed in the targeted rerun. The opt-in sleep controls passed the iOS type check and nine clock tests. Full UI verification is pending. Care remains an independent local example.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231)
 
@@ -112,6 +115,7 @@ The full suite had two failures. Both passed in a focused rerun. A full passing 
 
 ### Source milestones
 
+- `d4b59b8` Added a sleep-based wind-down suggestion and a separate time review. Disconnect, logout and reset cancel the corresponding reminders.
 - `d8f7ff7` Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.
 
 ### How to read these results

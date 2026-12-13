@@ -13,14 +13,16 @@
   },
   "openphotos": {
     "issue": "HUG-176",
-    "status": "The ten-test suite passed. The expanded run adds subject extraction, markup, albums, folder copies and voice search. Its results will be recorded separately. The library uses a local catalog with original sample media.",
+    "status": "The expanded suite passed 22 of 29 tests. It reached 103 distinct Mobbin screens and completed 38 of 52 ordered flows. Seven tests stopped early. Follow-up changes are awaiting a full retest.",
     "runs": {
       "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
       "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
-      "photos-03": "All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently."
+      "photos-03": "All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently.",
+      "photos-04": "The run includes 156 screenshots. The 25 Apple runtime pairs averaged 78.92 and 128 Mobbin pairs averaged 69.01. Three tests could not reach Add to Album. The other failures involved deleting after an edit, switching layout, finishing markup and finding a new pin."
     },
     "commits": {
-      "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests."
+      "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.",
+      "2367b68": "Revised the album menu, layout selector and accessibility of pins. Added waits for dismissals and confirmation controls."
     }
   },
   "openapplebooks": {
@@ -37,13 +39,14 @@
   },
   "openheadspace": {
     "issue": "HUG-231",
-    "status": "The full suite had two failures. Both passed in a focused rerun. A full passing suite and additional voice, sleep and settings states are still outstanding. The care workflow uses a local demonstration.",
+    "status": "Two failures from the original suite passed in the targeted rerun. The opt-in sleep controls passed the iOS type check and nine clock tests. Full UI verification is pending. Care remains an independent local example.",
     "runs": {
       "headspace-01": "Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.",
       "headspace-02": "Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset."
     },
     "commits": {
-      "d8f7ff7": "Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide."
+      "d8f7ff7": "Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.",
+      "d4b59b8": "Added a sleep-based wind-down suggestion and a separate time review. Disconnect, logout and reset cancel the corresponding reminders."
     }
   },
   "openflo": {
