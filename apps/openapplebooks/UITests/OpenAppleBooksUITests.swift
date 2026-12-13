@@ -568,25 +568,78 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     func testSearchHistory() {
+        // Build history explicitly. A fresh launch must retain both the text
+        // query and the edition, even though Search itself starts unfocused.
         start()
-        XCTContext.runActivity(named: "Search history and series") { _ in
-            guard tab("Search") else { return }
-            let field = app.searchFields.firstMatch
-            guard field.waitForExistence(timeout: 4) else { XCTFail("Missing catalog search field"); return }
-            field.tap()
-            field.typeText("Pride and Prejudice\n")
-            guard tap("filter.Series") else { return }
-            capture("books-249-series-search")
-        }
+        XCTAssertTrue(tab("Search"))
+        let field = app.searchFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        field.tap()
+        field.typeText("Pride and Prejudice\n")
+        expect("filter.Series")
+        tap("row.prideAudio")
+        expect("books.get")
+        choose("Close")
+        app.terminate()
 
         start(clean: false)
-        XCTContext.runActivity(named: "Search history on relaunch") { _ in
-            guard tab("Search") else { return }
-            let field = app.searchFields.firstMatch
-            guard field.waitForExistence(timeout: 4) else { XCTFail("Missing search field"); return }
-            field.tap()
-            capture("books-246-search-history")
-        }
+        snap(7, "home-before-search", "home.picks.0")
+        XCTAssertTrue(tab("Search"))
+        snap(245, "discover-books", "row.styles")
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        XCTAssertEqual(expect("history.0").label, "Pride and Prejudice")
+        snap(246, "recent-queries", "row.prideAudio")
+        field.typeText("Pride")
+        let suggested = expect("suggestion.0")
+        XCTAssertEqual(suggested.label, "pride and prejudice")
+        snap(247, "completion", "row.pride")
+        suggested.tap()
+        expect("filter.Series")
+        XCTAssertTrue(element("row.pride").exists && element("row.prideAudio").exists)
+        snap(248, "all-editions")
+        tap("filter.Series")
+        XCTAssertTrue(expect("filter.Series").isSelected)
+        expect("search.series")
+        capture("books-249-series-search")
+        tap("search.series")
+        expect("series.heading")
+        bookBack()
+        expect("search.series")
+        app.terminate()
+
+        start(clean: false)
+        XCTAssertTrue(tab("Search"))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        XCTAssertEqual(expect("history.0").label, "pride and prejudice")
+        XCTAssertFalse(element("history.1").exists)
+        capture("books-246-search-history")
+        tap("search.clear.Recently Searched")
+        XCTAssertTrue(element("history.0").waitForNonExistence(timeout: 5))
+        expect("row.prideAudio")
+        tap("search.clear.Recently Viewed")
+        XCTAssertTrue(element("row.prideAudio").waitForNonExistence(timeout: 5))
+        expect("row.styles")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(tab("Search"))
+        XCTAssertTrue(field.waitForExistence(timeout: 5))
+        field.tap()
+        expect("row.styles")
+        XCTAssertFalse(element("history.0").exists || element("search.clear.Recently Viewed").exists)
+    }
+
+    func testProfileFromEmptyHome() {
+        start(empty: true)
+        snap(4, "before-profile", "explore.fiction")
+        tap("books.account")
+        snap(250, "account-overview", "account.books")
+        reach("account.leave")
+        app.swipeUp(velocity: .slow)
+        snap(251, "account-lower", "account.settings")
+        choose("Close")
+        expect("explore.nonfiction")
     }
 
     func testAccountLibrary() {

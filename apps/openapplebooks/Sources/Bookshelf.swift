@@ -459,7 +459,8 @@ final class Bookshelf {
     func recordQuery(_ text: String) {
         let query = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !query.isEmpty else { return }
-        data.searches = Array(([query] + data.searches.filter { $0 != query }).prefix(8))
+        let older = data.searches.filter { $0.caseInsensitiveCompare(query) != .orderedSame }
+        data.searches = Array(([query] + older).prefix(8))
     }
 
     func chooseTheme(_ theme: ReaderTheme) {

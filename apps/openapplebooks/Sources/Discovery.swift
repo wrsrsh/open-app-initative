@@ -82,7 +82,7 @@ struct SearchView: View {
     private var trimmed: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var searching: Bool { !trimmed.isEmpty }
     private var showingResults: Bool { searching && submitted == trimmed }
-    private var discover: [Book] { shelf.books(["styles", "walden", "dalloway"]) }
+    private var discover: [Book] { Array(shelf.visibleBooks(["styles", "walden", "dalloway", "garden", "dorian"]).prefix(3)) }
 
     private var matches: [Book] {
         shelf.all.filter { book in
@@ -148,7 +148,7 @@ struct SearchView: View {
                                     Spacer()
                                     Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
                                 }.padding(.vertical, 12)
-                            }.buttonStyle(.plain)
+                            }.buttonStyle(.plain).accessibilityIdentifier("search.series")
                         } else { ContentUnavailableView.search(text: trimmed) }
                     } else if matches.isEmpty {
                         ContentUnavailableView.search(text: trimmed)
@@ -159,6 +159,7 @@ struct SearchView: View {
         .navigationTitle(focused || searching ? "" : "Search")
         .toolbarTitleDisplayMode(focused || searching ? .inline : .inlineLarge)
         .searchable(text: $query, prompt: "Open Books")
+        .autocorrectionDisabled().textInputAutocapitalization(.never)
         .searchFocused($focused)
         .onSubmit(of: .search) { submit(trimmed) }
         .onChange(of: query) { _, new in
@@ -169,8 +170,10 @@ struct SearchView: View {
 
     private var discovery: some View {
         Group {
-            heading("Discover")
-            forBooks(discover)
+            if !discover.isEmpty {
+                heading("Discover")
+                forBooks(discover)
+            }
             heading("Trending")
             forTerms(["jane austen", "the great gatsby", "sherlock holmes", "mary shelley", "the secret garden", "edgar allan poe", "horror", "short stories"])
             heading("Browse Categories")
@@ -201,14 +204,18 @@ struct SearchView: View {
             HStack {
                 Text(title).bookHeading()
                 Spacer()
-                if let clear { Button("Clear", action: clear).font(.subheadline).accessibilityLabel("Clear \(title)") }
+                if let clear {
+                    Button("Clear", action: clear).font(.subheadline)
+                        .accessibilityLabel("Clear \(title)")
+                        .accessibilityIdentifier("search.clear." + title)
+                }
             }
             Divider()
         }.padding(.top, 27)
     }
 
     private func forTerms(_ items: [String]) -> some View {
-        ForEach(items, id: \.self) { term in
+        ForEach(Array(items.enumerated()), id: \.element) { index, term in
             Button { submit(term) } label: {
                 HStack(spacing: 7) {
                     Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
@@ -220,9 +227,12 @@ struct SearchView: View {
                     Spacer()
                 }.frame(minHeight: 51).contentShape(Rectangle()).padding(.leading, 7)
             }.buttonStyle(.plain)
+                .accessibilityLabel(term)
+                .accessibilityIdentifier((searching ? "suggestion." : focused ? "history." : "trending.") + String(index))
             Divider()
         }
     }
+
     private func forBooks(_ books: [Book]) -> some View {
         ForEach(books) { book in
             CatalogRow(book: book, query: trimmed)

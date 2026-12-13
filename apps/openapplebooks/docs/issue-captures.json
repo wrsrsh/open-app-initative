@@ -62,6 +62,13 @@
     "books-261-hidden-opening",
     "books-262-hidden-empty"
   ],
+  "Find titles, people and series from Search": [
+    "books-245-discover-books",
+    "books-246-recent-queries",
+    "books-247-completion",
+    "books-248-all-editions",
+    "books-249-series-search"
+  ],
   "Validate widget sizes and return paths": [
     "books-273-widget-gallery",
     "reading-widget-privacy"
