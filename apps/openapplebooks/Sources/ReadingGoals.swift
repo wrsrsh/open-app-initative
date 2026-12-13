@@ -74,6 +74,8 @@ struct GoalsSummary: View {
                     }.offset(y: 8)
                 }.aspectRatio(2, contentMode: .fit).padding(.horizontal, 10).padding(.top, 29)
             }.buttonStyle(.plain).accessibilityIdentifier("books.dailyGoal")
+                .accessibilityLabel("Today’s Reading")
+                .accessibilityValue("\(shelf.today / 60) of \(shelf.data.minutesGoal) minutes")
             if progress >= 1 {
                 Button("Adjust Goal") { editing = .minutes }.font(.subheadline.weight(.medium)).padding(.top, 17)
                     .accessibilityIdentifier("books.adjustGoal")
@@ -116,6 +118,7 @@ struct GoalsSummary: View {
                     Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
                 }
             }.padding(.top, 12).accessibilityIdentifier("books.streak")
+                .accessibilityValue("\(streak)")
             Text("Read for \(shelf.data.minutesGoal) minutes a day.").foregroundStyle(.secondary).font(.subheadline)
             Divider().padding(.vertical, 26)
             Text("Books Read This Year").font(.system(.headline, design: .serif))
@@ -143,8 +146,9 @@ struct GoalsSummary: View {
         .frame(maxWidth: .infinity).padding(.horizontal, 31)
         .sheet(item: $editing) { goal in
             @Bindable var shelf = shelf
+            let daily = Binding<Int>(get: { shelf.data.minutesGoal }, set: { shelf.updateDailyGoal($0) })
             GoalPicker(minutes: goal == .minutes,
-                       selected: goal == .minutes ? $shelf.data.minutesGoal : $shelf.data.booksGoal)
+                       selected: goal == .minutes ? daily : $shelf.data.booksGoal)
         }
         .sheet(isPresented: $streakInfo) {
             AchievementPage(streak: shelf.longestStreak, minutes: shelf.today / 60)

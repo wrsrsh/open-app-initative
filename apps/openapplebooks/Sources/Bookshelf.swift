@@ -247,6 +247,20 @@ final class Bookshelf {
             data = initial
         }
         if testing && arguments.contains("-SkipWelcome") { data.welcomed = true }
+        #if DEBUG
+        if testing, arguments.contains("-FreshLibrary"),
+           arguments.contains("-NearGoal") || arguments.contains("-CompletedGoal") {
+            let now = Date()
+            let seconds = data.minutesGoal * 60
+            let today = dayKey(now)
+            data.dailyTime[today] = seconds - (arguments.contains("-NearGoal") ? 7 : 0)
+            if let previous = Calendar.current.date(byAdding: .day, value: -1, to: now) {
+                let yesterday = dayKey(previous)
+                data.dailyTime[yesterday] = seconds
+                data.historicalGoals = [yesterday: data.minutesGoal, today: data.minutesGoal]
+            }
+        }
+        #endif
         player.shelf = self
         // One clock owns both media. A full-screen reader may hide its presenting tab view.
         Task { [weak self] in
@@ -492,6 +506,17 @@ final class Bookshelf {
             return Calendar.current.isDate(date, equalTo: .now, toGranularity: .year) && state($0).hidden != true
         }
     }
+    func updateDailyGoal(_ value: Int) {
+        let minutes = max(1, min(180, value))
+        let key = dayKey(.now)
+        var updated = data
+        updated.minutesGoal = minutes
+        var targets = updated.historicalGoals ?? [:]
+        targets[key] = minutes
+        updated.historicalGoals = targets
+        data = updated
+    }
+
     func tick() {
         let key = dayKey(.now)
         data.dailyTime[key, default: 0] += 1

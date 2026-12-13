@@ -10,11 +10,14 @@ final class OpenAppleBooksUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false) {
+    enum GoalState: String { case near = "-NearGoal", completed = "-CompletedGoal" }
+
+    func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         if empty { app.launchArguments.append("-EmptyLibrary") }
+        if let goal { app.launchArguments.append(goal.rawValue) }
         app.launch()
     }
 
@@ -546,20 +549,48 @@ final class OpenAppleBooksUITests: XCTestCase {
         }
     }
 
+    func testReachReadingGoal() {
+        start(goal: .near)
+        XCTAssertTrue(reading())
+        snap(72, "before-goal", "reader.title")
+        let heading = expect("reader.title")
+        XCTAssertTrue(heading.wait(for: \.label, toEqual: "✓ Today’s reading goal achieved", timeout: 12))
+        snap(73, "goal-confirmation", delay: 0.08)
+        tap("reader.close")
+        app.terminate()
+        start(clean: false)
+        tap("books.goals")
+        snap(179, "earned-goal", "books.adjustGoal")
+        XCTAssertEqual(expect("books.streak").value as? String, "2")
+        tap("books.dailyGoal")
+        snap(180, "daily-achievement", "Daily Goal Achieved")
+        choose("ADJUST GOAL")
+        XCTAssertTrue(app.pickerWheels.firstMatch.waitForExistence(timeout: 5))
+    }
+
     func testGoalPicker() {
-        start()
+        start(goal: .completed)
         XCTContext.runActivity(named: "Reading goals") { _ in
             guard tap("books.goals") else { return }
-            capture("books-012-reading-goal")
-            guard tap("books.dailyGoal") else { return }
+            snap(179, "goal-overview", "books.adjustGoal")
+            guard tap("books.adjustGoal") else { return }
             let goal = app.pickerWheels.firstMatch
             guard goal.waitForExistence(timeout: 5) else { XCTFail("No goal picker"); return }
             goal.adjust(toPickerWheelValue: "2 minutes")
             capture("books-181-two-minutes")
             goal.adjust(toPickerWheelValue: "1 minute")
             capture("books-182-minute")
-            guard choose("Done"), tap("books.streak") else { return }
-            capture("books-184-streak")
+            guard choose("Done") else { return }
+            XCTAssertTrue(goal.waitForNonExistence(timeout: 5))
+            XCTAssertEqual(expect("books.dailyGoal").value as? String, "5 of 1 minutes")
+            snap(183, "updated-target")
+            XCTAssertEqual(expect("books.streak").value as? String, "2")
+            tap("books.streak")
+            snap(184, "longest-streak", "Longest Reading Streak")
+            app.terminate()
+            start(clean: false)
+            tap("books.goals")
+            XCTAssertEqual(expect("books.dailyGoal").value as? String, "5 of 1 minutes")
         }
     }
 

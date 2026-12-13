@@ -167,7 +167,8 @@ struct ReaderView: View {
         .onChange(of: mark) { _, _ in updateActivity() }
         .onChange(of: shelf.today) { before, after in
             if before < shelf.data.minutesGoal * 60, after == shelf.data.minutesGoal * 60 {
-                flash("✓ Today’s reading goal achieved")
+                flash("✓ Today’s reading goal achieved", duration: .seconds(4))
+                UIAccessibility.post(notification: .announcement, argument: "Today’s reading goal achieved")
             }
         }
         .sheet(item: $panel) { panel in
@@ -274,6 +275,7 @@ struct ReaderView: View {
                 Button(titleMessage ?? heading) { chapterProgress.toggle() }
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.72)
                     .padding(.horizontal, 68).accessibilityHint("Switch between title and chapter progress")
+                    .accessibilityIdentifier("reader.title")
                 HStack {
                     if let previous {
                         Button { go(previous, keepPrevious: true) } label: {
@@ -454,9 +456,12 @@ struct ReaderView: View {
         }
         flash(orientationLocked ? "Portrait Orientation Lock On" : "Portrait Orientation Lock Off")
     }
-    private func flash(_ message: String) {
+    private func flash(_ message: String, duration: Duration = .seconds(2)) {
         titleMessage = message
-        Task { try? await Task.sleep(for: .seconds(2)); if titleMessage == message { titleMessage = nil } }
+        Task {
+            try? await Task.sleep(for: duration)
+            if titleMessage == message { titleMessage = nil }
+        }
     }
 }
 
