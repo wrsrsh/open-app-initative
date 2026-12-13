@@ -7,8 +7,6 @@ from pathlib import Path
 from urllib.parse import urlparse
 import zipfile
 
-import httpx
-
 from linear_sync import ROOT, call, uid, collect, hashed
 
 TYPES = {".png": "image/png", ".jpeg": "image/jpeg", ".jpg": "image/jpeg", ".mp4": "video/mp4",
@@ -35,6 +33,7 @@ async def stream(path):
 
 
 async def send(prepared, path):
+    import httpx  # Only the authenticated transfer client needs the HTTP dependency.
     req = prepared["uploadRequest"]
     target = urlparse(req["url"])
     asset = urlparse(prepared["assetUrl"])
@@ -72,9 +71,27 @@ def approve_path(file):
     if path.name.startswith("diagnostic-") or not path.is_file():
         raise ValueError("Unreviewed diagnostics")
     if path.suffix == ".zip":
-        with zipfile.ZipFile(path, "r") as z:
-            if any(not (f in {"index.html", "comparison.json", "capture.json", "screens.csv", "flows.csv", "motion.csv", "flow.mp4"}
-                        or (f.startswith("screens/") and Path(f).suffix in (".png", ".jpg") and ".." not in f)) for f in z.namelist()):
+        with zipfile.ZipFile(path) as z:
+            allowed = {"index.html", "comparison.json", "capture.json", "screens.csv", "flows.csv", "motion.csv", "flow.mp4"}
+            names = z.namelist()
+            if len(names) != len(set(names)):
+                raise ValueError("Duplicate evidence entry")
+            if "capture-original.json" in names:
+                aligned = json.loads(z.read("capture.json"))
+                raw_bytes = z.read("capture-original.json")
+                raw = json.loads(raw_bytes)
+                recorded = aligned.get("alignment", {}).get("rawManifestSHA256")
+                def originals(data):
+                    return [(row["name"], row["file"], row["sha256"], row["timestamp"], row["test"])
+                            for row in data["captures"] if row.get("origin") != "recording"]
+                if (hashlib.sha256(raw_bytes).hexdigest() != recorded or raw.get("alignment") or
+                        any(raw.get(k) != aligned.get(k) for k in ("name", "scheme", "device", "video", "diagnostics")) or
+                        not set(raw).issubset(set(aligned)) or originals(raw) != originals(aligned)):
+                    raise ValueError("Original manifest disagrees with the reviewed capture")
+                allowed.add("capture-original.json")
+            if any(not (f in allowed or (Path(f).parent == Path("screens") and Path(f).suffix in (".png", ".jpg")
+                                         and ".." not in f and chr(92) not in f and not Path(f).name.startswith("diagnostic-")))
+                   for f in names):
                 raise ValueError("ZIP contains other material")
     return path
 
