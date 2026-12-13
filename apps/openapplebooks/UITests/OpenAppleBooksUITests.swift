@@ -28,11 +28,18 @@ final class OpenAppleBooksUITests: XCTestCase {
     @discardableResult
     func tap(_ id: String, timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let target = element(id)
-        guard target.waitForExistence(timeout: timeout) else {
+        guard target.exists || target.waitForExistence(timeout: timeout) else {
             XCTFail("Missing control \(id)", file: file, line: line)
             return false
         }
-        if !target.isHittable { app.swipeUp() }
+        if !target.isHittable {
+            if target.frame.midY < app.frame.minY { app.swipeDown() }
+            else if target.frame.midY > app.frame.maxY { app.swipeUp() }
+            else if !target.wait(for: \.isHittable, toEqual: true, timeout: 1) {
+                if target.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+                else { app.swipeUp(velocity: .slow) }
+            }
+        }
         guard target.isHittable else {
             XCTFail("Control is off screen \(id)", file: file, line: line)
             return false
@@ -44,7 +51,7 @@ final class OpenAppleBooksUITests: XCTestCase {
     func enableSwitch(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let toggle = app.switches[id].firstMatch
         for _ in 0..<3 {
-            if toggle.waitForExistence(timeout: 2) && toggle.isHittable {
+            if (toggle.exists || toggle.waitForExistence(timeout: 2)) && toggle.isHittable {
                 if (toggle.value as? String) != "1" {
                     toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
                 }
@@ -61,9 +68,9 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     func tab(_ name: String) -> Bool {
         let tab = app.tabBars.buttons[name].firstMatch
-        if tab.waitForExistence(timeout: 4), tab.isHittable { tab.tap(); return true }
+        if tab.exists || tab.waitForExistence(timeout: 4), tab.isHittable { tab.tap(); return true }
         let button = app.buttons[name].firstMatch
-        if button.waitForExistence(timeout: 2), button.isHittable { button.tap(); return true }
+        if button.exists || button.waitForExistence(timeout: 2), button.isHittable { button.tap(); return true }
         XCTFail("Missing tab \(name)")
         return false
     }
@@ -105,7 +112,7 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     func bookBack() {
         let button = app.navigationBars.buttons.firstMatch
-        XCTAssertTrue(button.waitForExistence(timeout: 4))
+        XCTAssertTrue(button.exists || button.waitForExistence(timeout: 4))
         button.tap()
     }
 
@@ -232,7 +239,7 @@ final class OpenAppleBooksUITests: XCTestCase {
     @discardableResult
     func choose(_ label: String, timeout: TimeInterval = 4, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let candidates = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
-        guard candidates.firstMatch.waitForExistence(timeout: timeout) else {
+        guard candidates.firstMatch.exists || candidates.firstMatch.waitForExistence(timeout: timeout) else {
             XCTFail("Missing choice \(label)", file: file, line: line)
             return false
         }
