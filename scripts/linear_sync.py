@@ -23,21 +23,30 @@ def plan(slug):
     data=PROJECTS[slug]
     app=ROOT/"apps"/slug
     refs=app/"references"
-    store=json.loads((refs/"listing.json").read_text())
-    links=[{"title":"App Store","url":store["trackViewUrl"].split("?")[0]}]
+    original=data.get("original",False)
+    links=[]
+    if original:
+        credit=data["creator"]+" · Original Rust game"
+        evidence="Run the playable build on obl with a known seed or saved course. Keep the build revision, viewport, actions, recording and actual results. Record behavior checks separately from visual changes."
+    else:
+        store=json.loads((refs/"listing.json").read_text())
+        links.append({"title":"App Store","url":store["trackViewUrl"].split("?")[0]})
+        credit=f"{data['creator']} · US App Store release {store['version']}"
+        evidence=BASELINE
     if (refs/"screens.json").is_file():
         screens=json.loads((refs/"screens.json").read_text())
         flows=json.loads((refs/"flows.json").read_text())
         links+=[{"title":"Mobbin screens","url":screens['url']},{"title":"Mobbin flows","url":flows['url']}]
         baseline=f"Index all {screens['count']} screens and {flows['count']} flows from the selected iOS release. Keep direct links to both the screen and its place in each flow. Distinguish changes of content, navigation, permission state and motion."
     else:
-        links.append({"title":"Mobbin gallery","url":data["mobbin"]})
+        if data.get("mobbin"):
+            links.append({"title":"Mobbin gallery","url":data["mobbin"]})
         baseline=data['baseline']
     links.extend(dict(title=name,url=url) for name,url in data["sources"])
     research=" · ".join(f"[{x['title']}]({x['url']})" for x in links)
     description=f"""## {data['reference']}
 
-{data['creator']} · US App Store release {store['version']}
+{credit}
 
 {research}
 
@@ -57,7 +66,7 @@ def plan(slug):
 
 ## Evidence
 
-{BASELINE}"""
+{evidence}"""
     path=app/"docs/issues.json"
     issues=json.loads(path.read_text()) if path.is_file() else []
     assert len({i["title"] for i in issues})==len(issues)
@@ -65,7 +74,7 @@ def plan(slug):
         assert issue["milestone"] and issue["title"] and issue["description"]
         assert urlparse(issue["reference"]).scheme=="https"
     return dict(name=data["name"],summary=MARKER+data["summary"],description=description,
-                color=data["color"],links=links,issues=issues)
+                color=data["color"],links=links,issues=issues,evidence=evidence)
 
 def atomic_json(path,data):
     path.parent.mkdir(exist_ok=True,parents=True)
@@ -187,7 +196,7 @@ class Sync:
             if m not in existing:
                 if m in milestones:raise ValueError("Previously linked milestone absent")
                 scope='\n'.join("- "+i["title"] for i in p["issues"] if i["milestone"]==m)
-                existing[m]=await call(self.session,"save_milestone",project=pid,name=m,description=f"{scope}\n\n{BASELINE}")
+                existing[m]=await call(self.session,"save_milestone",project=pid,name=m,description=f"{scope}\n\n{p['evidence']}")
             if not existing[m].get("id"): raise ValueError('Milestone did not save')
             milestones[m]=uid(existing[m])
             self.save()

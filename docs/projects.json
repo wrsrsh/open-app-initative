@@ -128,5 +128,350 @@
         "https://flo.health/anonymous-mode"
       ]
     ]
+  },
+  "openthings": {
+    "name": "OpenThings",
+    "reference": "Things 3",
+    "creator": "Cultured Code GmbH & Co. KG",
+    "summary": "Capture a thought in the Inbox, plan it in Today and finish a project without losing its context.",
+    "color": "#2187fc",
+    "purpose": "Let people capture an unfinished thought quickly. Separate the day to start work from the last day it can be done. Let an area hold ongoing responsibilities while a project can reach an end.",
+    "experience": "A restrained white list uses small colored list symbols, circular progress, generous leading and one floating blue add button. The editor expands around the task so its context remains visible.",
+    "method": "Use local tasks, dates, headings, checklists and tags. Test midnight, relative dates, reopening completed work, cancellation and gestures that reorder or move tasks.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/screens/bcd03423-41dd-4fca-b89f-0f0ed388c32e",
+    "sources": [
+      [
+        "Planning lists",
+        "https://culturedcode.com/things/support/articles/4001304/"
+      ],
+      [
+        "Gestures",
+        "https://culturedcode.com/things/support/articles/2803582/"
+      ],
+      [
+        "Scheduling",
+        "https://culturedcode.com/things/support/articles/2803579/"
+      ]
+    ]
+  },
+  "openiawriter": {
+    "name": "OpenIAWriter",
+    "reference": "iA Writer",
+    "creator": "Information Architects AG",
+    "summary": "Write plain-text Markdown with a library, focus tools, live document preview and export.",
+    "color": "#209ddd",
+    "purpose": "Keep words at the center. The library retrieves a file, the editor preserves its source and the preview shows how it reads when typeset. A short fragment must stay a useful file outside the app.",
+    "experience": "Restrained monochrome typography, a bright insertion point, short toolbars and a broad writing column. Focused text stays crisp while surrounding lines recede.",
+    "method": "Use real text files and reversible edits. Check headings, links, punctuation, sentence boundaries, autosave, on-device files, sharing and a clean return to the cursor.",
+    "baseline": "A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.",
+    "sources": [
+      [
+        "Quick tour",
+        "https://ia.net/writer/how-to/quick-tour"
+      ],
+      [
+        "Syntax highlighting",
+        "https://ia.net/writer/support/editor/syntax-highlight?platform=iphone"
+      ],
+      [
+        "Export",
+        "https://ia.net/writer/support/preview/export-share-print?platform=iphone"
+      ]
+    ]
+  },
+  "openroam": {
+    "name": "OpenRoam",
+    "reference": "Roam Research · Roam Mobile",
+    "creator": "Roam Research, Inc.",
+    "summary": "Take notes on a daily page, connect blocks and rediscover them through backlinks.",
+    "color": "#61788b",
+    "purpose": "Capture observations before deciding what they belong to. Link a phrase to a page, follow its mentions and jump back to the exact paragraph without duplicating the source.",
+    "experience": "Nested bullet lines, muted indentation guides, blue links and compact page titles make the hierarchy legible. Focus a bullet to work in a smaller outline.",
+    "method": "Give blocks durable identifiers. Index references from actual content. Check indent, split, merge, collapse, date navigation, page renaming and links after relaunch using a separate example graph.",
+    "baseline": "A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.",
+    "sources": [
+      [
+        "Roam Research",
+        "https://roamresearch.com/"
+      ],
+      [
+        "Help and demonstrations",
+        "https://roamresearch.com/#/app/help/page/2h9V-FtAO"
+      ]
+    ]
+  },
+  "opentolan": {
+    "name": "OpenTolan",
+    "reference": "Tolan",
+    "creator": "Portola · AQP, Inc.",
+    "summary": "A personal companion for spoken or typed check-ins, memories and reflection.",
+    "color": "#9869d7",
+    "purpose": "Make it comfortable to return to a conversation. Let people decide which details to remember, inspect them later and remove a detail without clearing an entire conversation.",
+    "experience": "A soft illustrated landscape puts an original animated companion above a short prompt. Minimal controls separate listening, responding, typing and reflection.",
+    "method": "Keep local memories editable and deletable. Use an original character, visible audio controls and a clearly identified offline practice mode. Verify denial of microphone access, interruption and clearing a session.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891",
+    "sources": [
+      [
+        "Guide",
+        "https://www.tolans.com/about-tolan"
+      ],
+      [
+        "Product FAQ",
+        "https://www.tolans.com/faq"
+      ]
+    ]
+  },
+  "openduolingo": {
+    "name": "OpenDuolingo",
+    "reference": "Duolingo",
+    "creator": "Duolingo, Inc.",
+    "summary": "Follow a structured language course through short lessons, corrections, review and daily goals.",
+    "color": "#58b80d",
+    "purpose": "Alternate recognition, recall and listening. Bring missed material back deliberately. A correct answer should advance the course exactly once and explain the learner’s next action.",
+    "experience": "A winding path connects saturated unit headers and raised lesson buttons. Compact counters, a persistent progress bar and a bottom feedback area keep each exercise legible.",
+    "method": "Create original lessons, illustrations and practice audio. Persist attempts, due reviews, XP and streaks. Check normalization of accents and punctuation, retries, interrupted sessions and unit unlocks.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/flows/0acc27c7-4e01-481c-83b2-99f8d741bef1",
+    "sources": [
+      [
+        "Course design",
+        "https://blog.duolingo.com/new-duolingo-home-screen-design/"
+      ],
+      [
+        "Learning research",
+        "https://blog.duolingo.com/how-well-does-duolingo-work/"
+      ]
+    ]
+  },
+  "openclaude": {
+    "name": "OpenClaude",
+    "reference": "Claude by Anthropic",
+    "creator": "Anthropic PBC",
+    "summary": "Draft a message, organize conversations and read rich responses in a native chat client.",
+    "color": "#c96748",
+    "purpose": "Let a person ask a question in one step, then keep the source, answer and follow-up in one thread. Make drafts, stopping and retry states recoverable.",
+    "experience": "Warm ivory paper and restrained rust accents frame a generous serif greeting, rounded composer, sidebar history, code blocks and a quiet attachment strip.",
+    "method": "Separate local conversation storage from the model provider. Use clearly labeled test responses for deterministic tests. Check unfinished input, failures, search, attachment removal, interrupted output and deletion.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/screens/a5867a0e-b5be-4dbe-a264-b1171573e66d",
+    "sources": [
+      [
+        "Product overview",
+        "https://support.claude.com/en/articles/18694317-get-started-with-the-new-look-in-claude"
+      ],
+      [
+        "Downloads",
+        "https://claude.com/download"
+      ]
+    ]
+  },
+  "openchantlings": {
+    "name": "OpenChantlings",
+    "reference": "Chantlings",
+    "creator": "IORAMA AB",
+    "summary": "Explore harmony by listening, singing and arranging an original ensemble.",
+    "color": "#7468d1",
+    "purpose": "Let sound itself explain the interface. A single pitch should invite a response. The player can add or quiet a voice, record a phrase and listen again.",
+    "experience": "A painterly stage, distinct silhouettes and gentle motion communicate pitch and volume. The performance stays visible when controls open.",
+    "method": "Use original voices and creatures, on-device pitch estimation, local audio playback and a permission-free input alternative. Test known tones, silence, microphone denial, recording, playback and deletion.",
+    "baseline": "A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.",
+    "sources": [
+      [
+        "Harmony playground",
+        "https://www.iorama.studio/chantlings"
+      ],
+      [
+        "Publisher media",
+        "https://www.iorama.studio/press/chantlings"
+      ]
+    ]
+  },
+  "openweather": {
+    "name": "OpenWeather",
+    "reference": "(Not Boring) Weather",
+    "creator": "Not Boring Software LLC",
+    "summary": "Read the weather at a glance, scrub through the forecast and personalize the scene.",
+    "color": "#ed8934",
+    "purpose": "Lead with the condition a person steps outside into. Reveal timing, chances of precipitation and details as they scrub or scroll. Preserve the selected place and units.",
+    "experience": "An oversized dimensional symbol reacts to time and conditions. Expressive lettering, an hourly track and tactile transitions distinguish the forecast from settings.",
+    "method": "Render original scenes from structured observations. Keep sample weather clearly marked. Check location permission, manually saved places, units, motion settings, nighttime and unavailable data.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/screens/8263a736-3629-4b69-932d-5fb08c19d22a",
+    "sources": [
+      [
+        "Changing a skin",
+        "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+      ],
+      [
+        "Weather options",
+        "https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328"
+      ]
+    ]
+  },
+  "openprocreate": {
+    "name": "OpenProcreate",
+    "reference": "Procreate",
+    "creator": "Savage Interactive Pty Ltd",
+    "summary": "Build layered artwork with natural brush strokes, editable canvases and export.",
+    "color": "#d54acf",
+    "purpose": "Let an artist move from the gallery to the first mark quickly. Keep adjustments reversible, distinguish the active layer and protect unfinished work when switching canvases.",
+    "experience": "A dark workspace surrounds the paper. A slim tool row, side sliders, a current color well and anchored popovers keep the drawing surface large.",
+    "method": "Use actual stroke samples, composited layers and reversible edits. Check stylus and touch paths, opacity, layer order, gallery recovery and exported pixel dimensions. Use the iPad artwork as the primary reference.",
+    "baseline": "A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.",
+    "sources": [
+      [
+        "Interface",
+        "https://help.procreate.com/procreate/handbook/interface-gestures/interface"
+      ],
+      [
+        "Layers",
+        "https://help.procreate.com/procreate/handbook/layers"
+      ]
+    ]
+  },
+  "openpinterest": {
+    "name": "OpenPinterest",
+    "reference": "Pinterest",
+    "creator": "Pinterest, Inc.",
+    "summary": "Explore a visual feed and save ideas to searchable boards and sections.",
+    "color": "#e60023",
+    "purpose": "Start from an image and build a collection over several visits. A save has a specific destination, a visible result and an undo path.",
+    "experience": "A dense two-column grid preserves varied image ratios. Rounded imagery, dark type and one high-contrast red action keep attention on the photograph or artwork.",
+    "method": "Use an original or licensed image catalog. Search by text or subject, follow related images and verify creating boards, moving pins, removing a save, sharing and preserving feed position.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/flows/2925f408-9a22-43bc-a279-617e7cd35d80",
+    "sources": [
+      [
+        "Saving pins",
+        "https://help.pinterest.com/en/article/save-pins-on-pinterest"
+      ],
+      [
+        "Boards",
+        "https://help.pinterest.com/en/article/boards"
+      ],
+      [
+        "Moving pins",
+        "https://help.pinterest.com/en/article/move-pins-to-another-board"
+      ]
+    ]
+  },
+  "openmuse": {
+    "name": "OpenMuse",
+    "reference": "Muse · now Allume",
+    "creator": "Milestone Made, LLC",
+    "summary": "Think spatially with cards, nested boards, ink and related material.",
+    "color": "#d88834",
+    "purpose": "Put fragments next to one another before settling on a structure. Zoom into a board, rearrange its contents and come back to the same position on its parent.",
+    "experience": "A warm background, light card shadows and sparse controls leave space for material. Scale and movement should preserve the sense of place across nested boards.",
+    "method": "Persist board transforms and card identities. Exercise dragging under zoom, text editing, ink, links, nested navigation and recovery. Separate historical Muse behavior from the current Allume release.",
+    "baseline": "A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.",
+    "sources": [
+      [
+        "Muse 2.0",
+        "https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/"
+      ],
+      [
+        "Allume",
+        "https://allume.com/"
+      ],
+      [
+        "Release history",
+        "https://allume.com/updates/"
+      ]
+    ]
+  },
+  "openmercury": {
+    "name": "OpenMercury",
+    "reference": "Mercury",
+    "creator": "Mercury Technologies, Inc.",
+    "summary": "Explore a simulated business account, inspect activity and manage demonstration cards and transfers.",
+    "color": "#5046d7",
+    "purpose": "Give an operator an understandable balance, a traceable transaction and a clear review step. A canceled draft must leave the ledger untouched.",
+    "experience": "Soft neutral sections frame precise currency figures, small account icons and indigo actions. A list opens to a receipt with status, participants and dates.",
+    "method": "Use fictional accounts and an offline double-entry ledger with integer cents. Disable real money movement and credential collection. Check validation, cancellation, duplicate submission, local card state and balance reconciliation.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/screens/468197c1-4631-4ee1-9f6f-778890c97c03",
+    "sources": [
+      [
+        "Mobile features",
+        "https://mercury.com/blog/android"
+      ],
+      [
+        "Card policies",
+        "https://support.mercury.com/hc/en-us/articles/31052888124692-Managing-card-spend-policies"
+      ]
+    ]
+  },
+  "openlinear": {
+    "name": "OpenLinear",
+    "reference": "Linear Mobile",
+    "creator": "Linear Orbit, Inc.",
+    "summary": "Triage a local inbox, create issues and track progress across projects.",
+    "color": "#6264db",
+    "purpose": "A notification should lead to the work that prompted it. Keep assignment, priority, project, discussion and recent changes in one accessible issue.",
+    "experience": "Fine dividers, restrained typography, colored status glyphs and compact action sheets make a dense list readable on a phone.",
+    "method": "Use a fictional workspace isolated from the Hug project tracker. Check issue identifiers, status changes, filtering, local comments, inbox actions, drafts and restoration after relaunch.",
+    "baseline": "The public Mobbin entries are a partial reference set. Link each observed screen to its page, retain flow order and report missing states separately. App Store artwork supplies context only.",
+    "mobbin": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661",
+    "sources": [
+      [
+        "Inbox",
+        "https://linear.app/docs/inbox"
+      ],
+      [
+        "Creating issues",
+        "https://linear.app/docs/creating-issues"
+      ],
+      [
+        "Mobile client",
+        "https://linear.app/download"
+      ]
+    ]
+  },
+  "openvoxel": {
+    "name": "Duskvale",
+    "reference": "Duskvale · original voxel exploration game",
+    "creator": "Open Apps Initiative",
+    "summary": "An original Rust wilderness sandbox with procedural terrain, gathering, building and persistent worlds.",
+    "color": "#25825f",
+    "purpose": "Give the player a horizon worth crossing. Finding useful resources should change what the player can build and how they return to a site.",
+    "experience": "A coherent landscape, distinct material silhouettes and changing light lead the eye. Small contextual controls leave room for exploration.",
+    "method": "Create original terrain, art, interaction rules and environments. Run the Rust engine with WebGL rendering. Check world seeds, collision, edits, inventory and saves. Review playable sessions and frame timing.",
+    "baseline": "Use original playtest checkpoints with deterministic levels, inputs and saved state. Record frame timing and motion, verify behaviors and flag regressions against earlier project builds.",
+    "original": true,
+    "sources": [
+      [
+        "Rust and WebAssembly",
+        "https://rustwasm.github.io/docs/book/"
+      ],
+      [
+        "WebGL",
+        "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+      ]
+    ]
+  },
+  "openplay": {
+    "name": "Kiteyard",
+    "reference": "Kiteyard · original world builder",
+    "creator": "Open Apps Initiative",
+    "summary": "Design and play colorful 3D obstacle courses in an original Rust construction sandbox.",
+    "color": "#e58540",
+    "purpose": "Let players alternate between shaping a course and playing it. A change should be easy to test, revise and share without disturbing an earlier version.",
+    "experience": "Bright sculptural pieces, legible platforms, landmarks and a compact builder tray establish a visual language of their own. The active tool and test mode stay clear.",
+    "method": "Build an original Rust course editor and play runtime. Check placement, undo, jumping, checkpoints, respawn, finishing, save and load. Capture the editor and the playable course in one session.",
+    "baseline": "Use original playtest checkpoints with deterministic levels, inputs and saved state. Record frame timing and motion, verify behaviors and flag regressions against earlier project builds.",
+    "original": true,
+    "sources": [
+      [
+        "Rust and WebAssembly",
+        "https://rustwasm.github.io/docs/book/"
+      ],
+      [
+        "Canvas input",
+        "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+      ]
+    ]
   }
 }
