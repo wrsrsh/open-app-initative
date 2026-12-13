@@ -31,14 +31,17 @@
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The initial reading tour passed. The supplementary tour reached the custom audiobook timer and stopped before finishing. The revised timer still needs an AWS run.",
+    "status": "The third walkthrough covered 114 of 273 reference screens and completed 9 of 82 ordered paths. The new account, first-launch and reading card flows pass Xcode type checks. Their simulator recordings and the custom timer retest are pending.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
       "books-03": "The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified."
     },
     "commits": {
-      "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation."
+      "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.",
+      "2c272c1": "Isolated the guest library from the saved reader and added checks for switching back after a relaunch. Device authentication stays with iOS.",
+      "59dcb9b": "Added shareable reading cards for free catalog editions. The simulator uses an example card. Camera scanning still needs hardware verification.",
+      "037f8eb": "New libraries begin empty. Readers can browse two categories or add a starter set. The test checks notification choices without changing the system’s permission and verifies the starter books after relaunch."
     }
   },
   "openheadspace": {
