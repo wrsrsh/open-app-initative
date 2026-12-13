@@ -238,7 +238,7 @@ struct ViewerScreen: View {
                 let frame = try await PhotoRenderer.still(url, second: second)
                 guard library.storeFrame(frame, from: item), focused == item.id else { return }
                 showFrameSaved = true
-                try? await Task.sleep(for: .seconds(1.25))
+                try? await Task.sleep(for: .seconds(2))
                 showFrameSaved = false
             } catch { actions.alert = "Unable to save this frame. Try a different point in the video." }
         }
