@@ -145,6 +145,7 @@ struct BooksTabs: View {
                 case .author(let name): AuthorPage(name: name)
                 case .reviews(let book): ReviewPage(book: book)
                 case .charts(let audio): ChartsPage(audio: audio)
+                case .rankings(let audio, let selection): ChartsPage(audio: audio, selection: selection)
                 case .bestsellers: BestsellersPage()
                 case .feature(let feature): FeaturePage(feature: feature)
                 }

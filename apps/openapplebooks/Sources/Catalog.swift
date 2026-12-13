@@ -263,9 +263,7 @@ struct BookStore: View {
     @State private var terms = false
     private var all: [Book] { audio ? shelf.audio : shelf.ebooks }
     private var genres: [String] { Array(Set(all.map(\.genre))).sorted() }
-    private var ranked: [Book] {
-        all.sorted { shelf.state($0).rating > shelf.state($1).rating }
-    }
+    private var ranked: [Book] { shelf.chartTitles(audio: audio) }
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {

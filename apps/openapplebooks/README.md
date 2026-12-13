@@ -30,6 +30,12 @@ The app embeds the `OpenAppleBooksWidgets` extension. Open Account → Reading W
 
 Run `swiftc Sources/ReadingWidgetModel.swift Tests/WidgetChecks.swift -o /tmp/openbooks-widget-checks && /tmp/openbooks-widget-checks` to check weekly boundaries, daylight saving time and link validation with Swift.
 
+## Charts
+
+Book Store and Audiobooks each include a ranked overview, a full list and genre shelves. Top Free uses the order of the bundled catalog. Highest Rated uses the reader’s own ratings and keeps catalog order for ties. Recently Read follows the active profile’s reading history. A hidden title or private import never contributes to a chart.
+
+Run `swiftc Sources/ChartSelection.swift Tests/ChartChecks.swift -o /tmp/openbooks-charts && /tmp/openbooks-charts` in the app directory to check rankings, filtering and privacy cases.
+
 ## Scope
 
 The catalog, editorial lists and reading-club prompts use independent content. Reviews are private with a local revision history. Hidden titles are a reversible organizational preference. Advanced publisher styles, interactive or protected EPUBs, commercial storefront data, iCloud synchronization, Apple ID authentication and gift redemption remain outside this build. Local guest switching and book cards for free titles use separate data. The atlas documents those reference paths so their status stays explicit.
