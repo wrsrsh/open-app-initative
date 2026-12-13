@@ -166,85 +166,151 @@ struct WeeklyPreview:View {
         let p=journal.prefs
         return (p.pregnancyAnchor ?? journal.today).advanced(by:(week-(p.pregnancyWeek ?? 1))*7)
     }
+    private var savedKey:String {"week-\(week)"}
+    private var saved:Bool {journal.prefs.saved.contains(savedKey)}
+    private var bookmark:some View {
+        Button {
+            if saved {journal.book.profile.saved.remove(savedKey)}
+            else {journal.book.profile.saved.insert(savedKey)}
+        } label:{
+            Image(systemName:saved ? "bookmark.fill":"bookmark")
+                .font(.title3).frame(width:44,height:44)
+        }.accessibilityLabel("Bookmark week").selectedTrait(saved)
+    }
+
+    private var weeklyReading:some View {
+        VStack(spacing:0) {
+            Button {withAnimation(.snappy){expanded=false}} label:{
+                Capsule().fill(Color.secondary.opacity(0.32)).frame(width:43,height:5)
+                    .frame(maxWidth:.infinity,minHeight:34).contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityLabel("Collapse week")
+                .simultaneousGesture(DragGesture(minimumDistance:20).onEnded { move in
+                    if move.translation.height>44 {withAnimation{expanded=false}}
+                })
+            ScrollView {
+                VStack(alignment:.leading,spacing:17) {
+                    Text("What happens at \(week) \(week==1 ? "week":"weeks")?")
+                        .floHeading(28).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("weekly-topic")
+                    HStack(spacing:12) {
+                        Image(systemName:"calendar").foregroundStyle(Color.raspberry)
+                            .frame(width:40,height:40).background(Color.rose.opacity(0.1),in:Circle())
+                        VStack(alignment:.leading,spacing:3) {
+                            Text("Your pregnancy journal").font(.subheadline.bold())
+                            Text("Starting \(target.formatted("MMMM d, yyyy")) · Based on your selection")
+                                .font(.footnote).foregroundStyle(.secondary)
+                        }
+                    }
+                    ZStack {
+                        Ellipse().fill(Color(rose:0xffe1cd)).frame(width:233,height:129).rotationEffect(.degrees(-9))
+                        Bloom(shade:Color(rose:0xdb704e),petals:5+week/7)
+                            .frame(width:130,height:130).rotationEffect(.degrees(Double(week)*4.6))
+                        Bloom(shade:Color(rose:0x973948),petals:6).frame(width:55,height:55).offset(x:76,y:40)
+                    }.frame(maxWidth:.infinity,minHeight:155).accessibilityHidden(true)
+                    if week==42 {
+                        Text("Decisions about birth").font(.headline)
+                        Text("If you’re still pregnant at 42 weeks, talk with your maternity team about your options. They can explain what it would mean for you to wait or have labour started medically. This is called induction.")
+                        Text("What monitoring can tell you").font(.headline)
+                        Text("In the UK, NICE advises discussing extra checks from 42 weeks if you choose to wait. A check can tell you about your baby at the time of the appointment. It can’t predict changes after you leave.")
+                        Text("Questions for your next conversation").font(.headline)
+                        Text("What are the benefits and risks of each option for me? When will we speak again? Who can I call between appointments?")
+                        Text("Based on UK guidance from NICE and the NHS. Care differs by location and individual circumstances.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else {
+                        Text("A moment for you").font(.headline)
+                        Text(["Is there anything you want to ask at your next visit?","What support would you like this week?","What is one thing you’d like to remember?"][(week-1)%3])
+                        Text("Your week at a glance").font(.headline)
+                        ForEach((0..<7).map{target.advanced(by:$0)}) {day in
+                            HStack {
+                                Text(day.formatted("EEEE, MMM d"))
+                                Spacer()
+                                if !journal.book.answer(day).isEmpty {Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.lagoon)}
+                            }
+                            Divider()
+                        }
+                    }
+                    Text("This week comes from your journal settings. Ask your maternity team about your own dates and care.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    DisclosureGroup("References",isExpanded:$source) {
+                        VStack(alignment:.leading,spacing:16) {
+                            if week==42 {
+                                Link("NICE · Inducing labour, recommendations 1.2.6–1.2.7",destination:URL(string:"https://www.nice.org.uk/guidance/NG207/chapter/recommendations")!)
+                                Link("NHS · Inducing labour",destination:URL(string:"https://www.nhs.uk/pregnancy/labour-and-birth/inducing-labour/")!)
+                            }
+                            Link("NHS · Week-by-week guide",destination:URL(string:JournalSources.pregnancy)!)
+                        }.frame(maxWidth:.infinity,alignment:.leading).padding(.vertical)
+                    }.font(.subheadline.weight(.semibold)).accessibilityIdentifier("week-references")
+                }.lineSpacing(3).padding(.horizontal,25).padding(.bottom,24)
+            }.accessibilityIdentifier("weekly-reading")
+            Divider()
+            HStack {
+                if target<=journal.today {
+                    FloAction("Add a note",id:"weekly-note"){
+                        journal.selected=min(target.advanced(by:6),journal.today);writing=true
+                    }
+                } else {Spacer()}
+                bookmark
+            }.padding(.horizontal,16).padding(.vertical,4)
+        }.frame(maxWidth:.infinity,maxHeight:.infinity)
+            .background(Color.paper,in:.rect(topLeadingRadius:22,topTrailingRadius:22))
+            .transition(.move(edge:.bottom))
+    }
     var body:some View {
         ZStack(alignment:.bottom) {
             RadialGradient(colors:[Color(rose:0xffefc7),Color(rose:0xe29165),Color(rose:0x793f40)],center:.center,startRadius:62,endRadius:530)
                 .ignoresSafeArea()
-            VStack(spacing:15) {
-                HStack {
-                    CloseFlo()
+            if expanded {
+                weeklyReading
+            } else {
+                VStack(spacing:15) {
+                    HStack {
+                        CloseFlo()
+                        Spacer()
+                        Text("Pregnancy journal").font(.headline)
+                        Spacer()
+                        bookmark
+                    }.foregroundStyle(.white)
                     Spacer()
-                    Text("Pregnancy journal").font(.headline)
-                    Spacer()
-                    let key="week-\(week)"
-                    Button {
-                        if journal.prefs.saved.contains(key) {journal.book.profile.saved.remove(key)}
-                        else {journal.book.profile.saved.insert(key)}
-                    } label:{Image(systemName:journal.prefs.saved.contains(key) ? "bookmark.fill":"bookmark").frame(width:44,height:44)}
-                        .accessibilityLabel("Bookmark week")
-                }.foregroundStyle(.white)
-                Spacer()
-                if !expanded {
-                    Bloom(shade:Color(rose:0xcd5a39),petals:5+(week/7)).frame(width:93+CGFloat(week)*3.7)
-                        .rotationEffect(.degrees(Double(week)*4.6))
-                        .shadow(color:.brown.opacity(0.41),radius:19,x:6,y:12)
-                        .accessibilityHidden(true)
-                    Spacer()
-                }
-                ScrollViewReader {proxy in
-                    ScrollView(.horizontal) {
-                        HStack(spacing:9) {
-                            ForEach(1...42,id:\.self){n in
-                                Button {withAnimation{week=n}} label:{
-                                    Text("Week \(n)").font(.subheadline.bold()).padding(.horizontal,17).padding(.vertical,10)
-                                        .foregroundStyle(week==n ? Color.black:Color.white)
-                                        .background(.white.opacity(week==n ? 1:0.2),in:Capsule())
-                                }.buttonStyle(.plain).selectedTrait(week==n).id(n).accessibilityIdentifier("weekly-\(n)")
-                            }
-                        }.padding(.horizontal,12)
-                    }.scrollIndicators(.hidden).accessibilityIdentifier("week-strip")
-                        .onChange(of:week,initial:true){_,new in proxy.scrollTo(new,anchor:.center)}
-                }
-                VStack(alignment:.leading,spacing:15) {
-                    Button {withAnimation{expanded.toggle()}} label:{
-                        VStack {
-                            Capsule().fill(Color.secondary.opacity(0.34)).frame(width:41,height:5).padding(.bottom,7)
-                            HStack {
-                                Text("Your week \(week)").floHeading(25)
-                                Spacer()
-                                Image(systemName:expanded ? "chevron.down":"chevron.up")
-                            }
-                        }.contentShape(.rect)
-                    }.buttonStyle(.plain).accessibilityIdentifier("week-more")
-                    Text("Starting \(target.formatted("MMMM d, yyyy")) · Based on your selected week").font(.subheadline).foregroundStyle(.secondary)
-                    if expanded {
-                        ScrollView {
-                            VStack(alignment:.leading,spacing:19) {
-                                Text("A moment for you").floHeading(21)
-                                Text(["Is there anything you want to ask at your next visit?","What support would you like this week?","What is one thing you’d like to remember?"][(week-1)%3])
-                                Label("Week \(week) is a journal label. The illustration is decorative.",systemImage:"info.circle")
-                                    .font(.subheadline)
-                                let days=(0..<7).map{target.advanced(by:$0)}
-                                ForEach(days) {day in
-                                    HStack {
-                                        Text(day.formatted("EEEE, MMM d"))
-                                        Spacer()
-                                        if !journal.book.answer(day).isEmpty {Image(systemName:"checkmark.circle.fill").foregroundStyle(Color.lagoon)}
-                                    }
-                                    Divider()
+                    Group {
+                        Bloom(shade:Color(rose:0xcd5a39),petals:5+(week/7)).frame(width:93+CGFloat(week)*3.7)
+                            .rotationEffect(.degrees(Double(week)*4.6))
+                            .shadow(color:.brown.opacity(0.41),radius:19,x:6,y:12)
+                            .accessibilityHidden(true)
+                        Spacer()
+                    }
+                    ScrollViewReader {proxy in
+                        ScrollView(.horizontal) {
+                            HStack(spacing:9) {
+                                ForEach(1...42,id:\.self){n in
+                                    Button {withAnimation{week=n}} label:{
+                                        Text("Week \(n)").font(.subheadline.bold()).padding(.horizontal,17).padding(.vertical,10)
+                                            .foregroundStyle(week==n ? Color.black:Color.white)
+                                            .background(.white.opacity(week==n ? 1:0.2),in:Capsule())
+                                    }.buttonStyle(.plain).selectedTrait(week==n).id(n).accessibilityIdentifier("weekly-\(n)")
                                 }
-                                DisclosureGroup("References",isExpanded:$source) {
-                                    Link("NHS week-by-week guide to pregnancy",destination:URL(string:JournalSources.pregnancy)!).padding(.vertical)
+                            }.padding(.horizontal,12)
+                        }.scrollIndicators(.hidden).accessibilityIdentifier("week-strip")
+                            .onChange(of:week,initial:true){_,new in proxy.scrollTo(new,anchor:.center)}
+                    }
+                    VStack(alignment:.leading,spacing:15) {
+                        Button {source=false;withAnimation(.snappy){expanded=true}} label:{
+                            VStack {
+                                Capsule().fill(Color.secondary.opacity(0.34)).frame(width:41,height:5).padding(.bottom,7)
+                                HStack {
+                                    Text("Your week \(week)").floHeading(25)
+                                    Spacer()
+                                    Image(systemName:expanded ? "chevron.down":"chevron.up")
                                 }
+                            }.contentShape(.rect)
+                        }.buttonStyle(.plain).accessibilityIdentifier("week-more")
+                        Text("Starting \(target.formatted("MMMM d, yyyy")) · Based on your selected week").font(.subheadline).foregroundStyle(.secondary)
+                        if target<=journal.today {
+                            FloAction("Add a note",id:"weekly-note"){
+                                journal.selected=min(target.advanced(by:6),journal.today);writing=true
                             }
                         }
-                    }
-                    if target<=journal.today {
-                        FloAction("Add a note",id:"weekly-note"){
-                            journal.selected=min(target.advanced(by:6),journal.today);writing=true
-                        }
-                    }
-                }.padding(20).background(Color.paper,in:.rect(topLeadingRadius:19,topTrailingRadius:19))
+                    }.padding(20).background(Color.paper,in:.rect(topLeadingRadius:19,topTrailingRadius:19))
+                }
             }
         }.onAppear{week=journal.prefs.week(on:journal.selected)}
             .sheet(isPresented:$writing){EntryEditor(initialGroup:"Notes")}

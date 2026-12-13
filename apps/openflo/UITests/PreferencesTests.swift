@@ -61,9 +61,15 @@ extension OpenFloUITests {
         }
         XCTAssertTrue(strip.frame.intersects(lastWeek.frame))
         tap("weekly-42");shot(292,"last-week");tap("week-more")
-        shot(293,"week-topic","weekly-note")
-        app.swipeUp(velocity:.slow);shot(294,"week-end")
+        shot(293,"week-topic","weekly-topic")
+        XCTAssertFalse(find("weekly-note").exists)
+        need("weekly-reading").swipeUp(velocity:.slow)
+        visible("week-references");shot(294,"week-end")
         tap("Bookmark week")
+        XCTAssertTrue(need("Bookmark week").isSelected)
+        tap("Collapse week")
+        tap("week-more")
+        XCTAssertTrue(need("Bookmark week").isSelected)
     }
     func testReport(){
         launch()
