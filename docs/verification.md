@@ -4,7 +4,7 @@ This page collects the release notes from the five Hug projects. Each recording 
 
 ## OpenFlighty · Builds and verification
 
-The last full run passed all five UI tests. Five captures have comparable source images. Flighty has no complete verified Mobbin collection, so the flow and full screen coverage remain unknown.
+All five tests in the last full run passed. We aligned the recording with all 36 captures and verified clips and stills on 21 of 28 feature issues. Only five screenshots have comparable sources. We have no verified complete Mobbin collection for Flighty, so the total screen and flow coverage is unknown.
 
 [Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
@@ -24,6 +24,7 @@ The last full run passed all five UI tests. Five captures have comparable source
 
 ### Source milestones
 
+- [4ff2fef](https://github.com/wrsrsh/open-app-initative/commit/4ff2fef) Link video intervals to specific actions. The remaining seven topics are offline recovery, departure planning, itinerary sharing, system surfaces, empty Passport, calendar import and CSV import. A clip demonstrates the recorded steps only.
 - [ae373c0](https://github.com/wrsrsh/open-app-initative/commit/ae373c0) Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.
 
 ### How to read these results
@@ -60,6 +61,10 @@ On the AWS Mac, 27 of 29 tests passed. The latest run covered 127 of 128 Mobbin 
 
 ### Source milestones
 
+- [f18e0d7](https://github.com/wrsrsh/open-app-initative/commit/f18e0d7) Carry a visible date between the day grid and Months or Years, choose covers and verify that hidden or filtered items cannot supply a cover. The AWS type checks passed. A simulator run is pending.
+- [1768aba](https://github.com/wrsrsh/open-app-initative/commit/1768aba) Preview combinations of music and looks on swipeable cards. Listen, adjust the look, reset and either apply the combination or discard the draft.
+- [8f06c27](https://github.com/wrsrsh/open-app-initative/commit/8f06c27) Play slides full screen with a thumbnail strip, centered transport and a grid for adding, reordering and removing items. Cancel preserves the previous sequence.
+- [f0c90d4](https://github.com/wrsrsh/open-app-initative/commit/f0c90d4) Keep the entire starting set in Show Selected while editing its checkmarks. The single-photo review brings all 34 native reference screens into the test plan.
 - [e033ceb](https://github.com/wrsrsh/open-app-initative/commit/e033ceb) Label example trip locations and test saved categories, trip membership and resetting featured suggestions. Use action-specific recordings for the five review issues.
 - [d99381d](https://github.com/wrsrsh/open-app-initative/commit/d99381d) Offer optional on-device category suggestions in Info. A person can correct a suggestion or remove it. Saved corrections override future suggestions and the original image is unchanged.
 - [cf4de52](https://github.com/wrsrsh/open-app-initative/commit/cf4de52) Test both viewer neighbors, filmstrip scrubbing, pan and zoom. Verify caption, star rating, keywords and VoiceOver description separately and after a restart.
@@ -84,7 +89,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenAppleBooks · Builds and verification
 
-The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The revised suite defines 151 distinct screens and 22 continuous routes so far. The app, tests and widget extension pass Xcode type checks. The new workflows still need a simulator run. Pinning a widget and scanning a physical code require separate checks.
+The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The fourth run is underway on the rented Mac. Its 25 tests plan 151 distinct screens and 22 ordered routes. The app, tests and widget extension passed Xcode type checks. Pinning the widget and scanning a physical code still need verification.
 
 [Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
@@ -104,6 +109,7 @@ The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered 
 
 ### Source milestones
 
+- [1adf087](https://github.com/wrsrsh/open-app-initative/commit/1adf087) Use visible controls immediately, wait for transitions and scroll toward offscreen buttons. The AWS simulator is running this revision.
 - [f174671](https://github.com/wrsrsh/open-app-initative/commit/f174671) Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data.
 - [fa3b465](https://github.com/wrsrsh/open-app-initative/commit/fa3b465) Checked date rollover and validated widget links against the shared catalog list on obl.
 - [50f10c9](https://github.com/wrsrsh/open-app-initative/commit/50f10c9) Connected the Home shelves to free editions, category pages and the reading summary.

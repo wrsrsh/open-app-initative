@@ -1,14 +1,15 @@
 {
   "openflighty": {
     "issue": "HUG-300",
-    "status": "The last full run passed all five UI tests. Five captures have comparable source images. Flighty has no complete verified Mobbin collection, so the flow and full screen coverage remain unknown.",
+    "status": "All five tests in the last full run passed. We aligned the recording with all 36 captures and verified clips and stills on 21 of 28 feature issues. Only five screenshots have comparable sources. We have no verified complete Mobbin collection for Flighty, so the total screen and flow coverage is unknown.",
     "runs": {
       "flighty-01": "The airport favorite control and the friends list failed during the first walkthrough.",
       "flighty-02": "Both paths passed on retry, including the trip through Passport.",
       "flighty-03": "All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references."
     },
     "commits": {
-      "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport."
+      "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.",
+      "4ff2fef": "Link video intervals to specific actions. The remaining seven topics are offline recovery, departure planning, itinerary sharing, system surfaces, empty Passport, calendar import and CSV import. A clip demonstrates the recorded steps only."
     }
   },
   "openphotos": {
@@ -37,12 +38,16 @@
       "eaabd07": "Add pin destinations for Albums, Trips, Memories and Media Types. Correct the tap for the native removal control and check pin persistence after restarting.",
       "cf4de52": "Test both viewer neighbors, filmstrip scrubbing, pan and zoom. Verify caption, star rating, keywords and VoiceOver description separately and after a restart.",
       "d99381d": "Offer optional on-device category suggestions in Info. A person can correct a suggestion or remove it. Saved corrections override future suggestions and the original image is unchanged.",
-      "e033ceb": "Label example trip locations and test saved categories, trip membership and resetting featured suggestions. Use action-specific recordings for the five review issues."
+      "e033ceb": "Label example trip locations and test saved categories, trip membership and resetting featured suggestions. Use action-specific recordings for the five review issues.",
+      "f0c90d4": "Keep the entire starting set in Show Selected while editing its checkmarks. The single-photo review brings all 34 native reference screens into the test plan.",
+      "8f06c27": "Play slides full screen with a thumbnail strip, centered transport and a grid for adding, reordering and removing items. Cancel preserves the previous sequence.",
+      "1768aba": "Preview combinations of music and looks on swipeable cards. Listen, adjust the look, reset and either apply the combination or discard the draft.",
+      "f18e0d7": "Carry a visible date between the day grid and Months or Years, choose covers and verify that hidden or filtered items cannot supply a cover. The AWS type checks passed. A simulator run is pending."
     }
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The revised suite defines 151 distinct screens and 22 continuous routes so far. The app, tests and widget extension pass Xcode type checks. The new workflows still need a simulator run. Pinning a widget and scanning a physical code require separate checks.",
+    "status": "The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The fourth run is underway on the rented Mac. Its 25 tests plan 151 distinct screens and 22 ordered routes. The app, tests and widget extension passed Xcode type checks. Pinning the widget and scanning a physical code still need verification.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
@@ -57,7 +62,8 @@
       "00fed02": "Added a time-based goal test and preserved historical daily targets when changing today’s goal.",
       "50f10c9": "Connected the Home shelves to free editions, category pages and the reading summary.",
       "fa3b465": "Checked date rollover and validated widget links against the shared catalog list on obl.",
-      "f174671": "Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data."
+      "f174671": "Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data.",
+      "1adf087": "Use visible controls immediately, wait for transitions and scroll toward offscreen buttons. The AWS simulator is running this revision."
     }
   },
   "openheadspace": {
