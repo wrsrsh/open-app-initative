@@ -1,0 +1,60 @@
+import XCTest
+
+extension OpenPhotosUITests {
+    /// Exercise only the isolated sample library. The production album still uses LocalAuthentication.
+    func testFrameFromHiddenVideoStaysHidden() {
+        open(sampleUnlock: true)
+        tap(movie)
+        tap("viewer.more")
+        tap("Hide")
+        tap("Hide Video")
+        tap("viewer.back")
+        XCTAssertFalse(element(movie).exists)
+        tab("Collections")
+        require("pins.edit")
+        let hidden = element("folder.Hidden")
+        for _ in 0..<7 where !hidden.isHittable { app.swipeUp() }
+        XCTAssertTrue(hidden.isHittable)
+        hidden.tap()
+        tap("private.open")
+        require("Cancel")
+        record("private-cancel")
+        tap("Cancel")
+        require("private.open")
+        XCTAssertFalse(element(movie).exists)
+        record("private-still-locked")
+        tap("private.open")
+        tap("Show Examples")
+        require(movie)
+        let cells = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'photo.'"))
+        let before = cells.count
+        XCTAssertEqual(before, 1)
+        record("private-source")
+        tap(movie)
+        tap("movie.play")
+        tap("viewer.more")
+        let save = require("movie.frame")
+        XCTAssertEqual(save.label, "Save Frame to Hidden")
+        record("private-frame-menu")
+        save.tap()
+        require("movie.frame-saved")
+        record("private-frame-saved", settle: 0.12)
+        tap("viewer.back")
+        require(movie)
+        XCTAssertEqual(cells.count, before + 1)
+        let saved = cells.allElementsBoundByIndex.map(\.identifier).first { $0 != movie }
+        XCTAssertNotNil(saved)
+        record("private-source-and-copy")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 6) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        require("private.open")
+        XCTAssertFalse(element(movie).exists)
+        record("private-locked-again")
+        open(reset: false)
+        require(pier)
+        XCTAssertFalse(element(movie).exists)
+        if let saved { XCTAssertFalse(element(saved).exists) }
+        record("private-library-after-relaunch")
+    }
+}

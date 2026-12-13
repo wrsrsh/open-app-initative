@@ -71,7 +71,8 @@ struct ViewerScreen: View {
                         .transition(.opacity)
                     }
                     if showFrameSaved {
-                        Label("Frame Saved", systemImage: "checkmark").font(.subheadline.bold())
+                        Label(item.hidden ? "Frame Saved to Hidden" : "Frame Saved", systemImage: "checkmark")
+                            .font(.subheadline.bold()).accessibilityIdentifier("movie.frame-saved")
                             .padding(12).glassEffect()
                     }
                 }
@@ -165,7 +166,8 @@ struct ViewerScreen: View {
                         .accessibilityIdentifier("viewer.lift")
                 }
                 if item.isVideo && item.deletedAt == nil {
-                    Button("Save Frame", systemImage: "photo") { saveFrame(item) }
+                    Button(item.hidden ? "Save Frame to Hidden" : "Save Frame", systemImage: "photo") { saveFrame(item) }
+                        .accessibilityIdentifier("movie.frame")
                     Menu("Playback Speed", systemImage: "speedometer") {
                         ForEach([0.5, 1, 1.5, 2] as [Float], id: \.self) { speed in
                             Button("\(String(format: "%g", speed))×") { movie.rate = speed; movie.play() }
@@ -220,6 +222,7 @@ struct ViewerScreen: View {
         withAnimation(movement) { immersive.toggle() }
     }
     private func visit() {
+        showFrameSaved = false
         zooming = false
         movie.stop()
         guard let item = library.photo(focused) else { return }
@@ -228,10 +231,12 @@ struct ViewerScreen: View {
     }
     private func saveFrame(_ item: Photo) {
         movie.pause()
+        let url = library.mediaURL(item)
+        let second = min(movie.position, max(0, movie.duration - 0.05))
         Task {
             do {
-                let frame = try await PhotoRenderer.still(library.mediaURL(item), second: min(movie.position, max(0, movie.duration - 0.05)))
-                library.storeFrame(frame, from: item)
+                let frame = try await PhotoRenderer.still(url, second: second)
+                guard library.storeFrame(frame, from: item), focused == item.id else { return }
                 showFrameSaved = true
                 try? await Task.sleep(for: .seconds(1.25))
                 showFrameSaved = false

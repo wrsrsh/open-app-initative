@@ -459,15 +459,26 @@ final class Library {
         if failed > 0 { message = "\(failed) of \(choices.count) items couldn’t be imported. Check that the originals are available and try again." }
     }
 
-    func storeFrame(_ image: UIImage, from movie: Photo) {
+    func storeFrame(_ image: UIImage, from movie: Photo) -> Bool {
+        // Capture can finish after the source is hidden, removed or moved to Recently Deleted.
+        guard let current = photo(movie.id), current.isVideo, current.deletedAt == nil else {
+            message = MediaError.unavailable.localizedDescription
+            return false
+        }
         let key = UUID().uuidString + ".jpg"
         do {
             guard let data = image.jpegData(compressionQuality: 0.98) else { throw MediaError.failedToExport }
             try data.write(to: root.appendingPathComponent(key), options: [.atomic, .completeFileProtection])
-            let frame = Photo(file: key, originalName: "Frame \(movie.originalName).jpg", captured: .now,
+            var frame = Photo(file: key, originalName: "Frame \(movie.originalName).jpg", captured: .now,
                               added: .now, width: Int(image.size.width), height: Int(image.size.height))
-            if !change({ $0.photos.append(frame) }) { removeUnused(key) }
-        } catch { message = error.localizedDescription }
+            frame.hidden = current.hidden || movie.hidden
+            guard change({ $0.photos.append(frame) }) else { removeUnused(key); return false }
+            return true
+        } catch {
+            removeUnused(key)
+            message = error.localizedDescription
+            return false
+        }
     }
 }
 
