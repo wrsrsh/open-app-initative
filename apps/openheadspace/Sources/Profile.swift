@@ -81,7 +81,7 @@ struct ProfileView: View {
                             .frame(width: 40, height: 40).background(.white, in: .rect(cornerRadius: 8))
                         Text("Apple Health").font(.display(15))
                         Spacer()
-                        Text("Details").font(.display(14)).padding(.horizontal, 15).padding(.vertical, 9)
+                        Text(journal.sleepNudges == true ? "Manage" : "Connect").font(.display(14)).padding(.horizontal, 15).padding(.vertical, 9)
                             .background(.white, in: Capsule())
                     }.padding(13).background(Color.milk, in: .rect(cornerRadius: 14))
                 }.buttonStyle(.plain).accessibilityIdentifier("profile-devices")

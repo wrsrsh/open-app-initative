@@ -2,7 +2,7 @@
 
 ## Product and source record
 
-This is an independent iPhone implementation of the navigation, interaction patterns and visual language observed in the Headspace iOS archive. It uses original drawings, a local catalog and synthetic narration. It has no Headspace account access, subscription connection, therapist service, live support, hosted conversation model or Apple Health entitlement.
+This is an independent iPhone implementation of the navigation, interaction patterns and visual language observed in the Headspace iOS archive. It uses original drawings, a local catalog and synthetic narration. It has no Headspace account access, subscription connection, therapist service, live support, or hosted conversation model.
 
 | Item | Record |
 |---|---|
@@ -94,7 +94,11 @@ Headspace describes its original Ebb service in its [product help article](https
 
 [Profile.swift](../Sources/Profile.swift) derives average length, minutes, completed-session count, a day-based streak, a recent list and a date-grouped history. Seeking advances the playback position but does not add skipped seconds to listening time. Completing a practice by seeking to the end does produce a completion record. This behavior is intentionally exercised by the accelerated UI test, so its resulting minutes should be interpreted separately from the reference duration.
 
-The progress card offers two personal check-in forms, with seven or ten original questions. The chart visualizes the latest answer pattern in each local month. A separate mood note accepts an optional text entry. The forms do not reproduce a clinical test or issue diagnostic interpretations. [Settings.swift](../Sources/Settings.swift) covers name and avatar editing, goal selection, notification scheduling, navigation language, downloads, accessibility, privacy information and local logout. Only navigation and selected interface labels are translated. Apple Health remains disconnected. The optional share action presents an original breathing practice and makes no commercial referral.
+The progress card offers two personal check-in forms, with seven or ten original questions. The chart visualizes the latest answer pattern in each local month. A separate mood note accepts an optional text entry. The forms do not reproduce a clinical test or issue diagnostic interpretations. [Settings.swift](../Sources/Settings.swift) covers name and avatar editing, goal selection, notification scheduling, navigation language, downloads, accessibility, privacy information and local logout. Only navigation and selected interface labels are translated. The optional share action presents an original breathing practice and makes no commercial referral.
+
+[Sleep Nudges](../Sources/SleepNudges.swift) requests read-only access to sleep analysis when the switch is on and Save is tapped. The [clock calculation](../Sources/SleepWindow.swift) reads the past seven days once, combines overlaps, tolerates up to 45 minutes between segments and picks the longest qualifying episode in each noon-to-noon window. It ignores episodes with less than 90 minutes of sleep and suggests half an hour before the median start, rounded to a five-minute mark. These are interface design choices. No clinical interpretation is offered.
+
+The user reviews or edits the time before authorizing a local reminder. Only the chosen time and reminder preference persist. Missing or unreadable data leaves existing reminders untouched. Disconnect cancels the wind-down reminder. Permission is managed separately in the Health app. Logout cancels all reminders. The test build substitutes a labeled clock example or an empty result and suppresses real permission prompts. A signed device is still needed to verify authorization, delivery and revocation. See [Apple’s authorization guidance](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data).
 
 [Journal.swift](../Sources/Journal.swift) persists the local journal atomically in Application Support, with iOS file protection until first authentication and exclusion from device backups. Logout retains local information and is not a security lock. Clearing the profile requires confirmation and resets local state. The debug-only UI test journal is separate from the normal one. No production credentials are required to capture these flows.
 
@@ -125,14 +129,14 @@ The following appendix is generated from [individually written screen notes](../
 
 ## Capture inventory
 
-The archive contains **240 frames across 59 named flows**. The UI suite defines **205 comparison attachments** for 205 distinct frames and 5 additional local-only captures. Only exported results establish which tests ran or passed.
+The archive contains **240 frames across 59 named flows**. The UI suite defines **213 comparison attachments** for 212 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
 
 | Classification | Screen notes | Meaning |
 |---|---:|---|
 | Native | 81 | The control and corresponding behavior exist in the local implementation. |
-| Adapted | 69 | An original asset, different transition or limited data source changes the behavior or presentation. |
+| Adapted | 74 | An original asset, different transition or limited data source changes the behavior or presentation. |
 | Preview | 68 | A fictional local process demonstrates the interaction with no service transaction. |
-| Reference | 22 | The captured state is documented without a corresponding live feature. |
+| Reference | 17 | The captured state is documented without a corresponding live feature. |
 
 These classifications describe source coverage. They make no claim about pixel similarity or service parity.
 
@@ -149,10 +153,11 @@ These classifications describe source coverage. They make no claim about pixel s
 | testLocalPlanAndLogout | [210](#screen-210) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) | — |
 | testOfflineSupportAndAttachment | [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [187](#screen-187) · [188](#screen-188) · [189](#screen-189) | — |
 | testOnboarding | [001](#screen-001) · [002](#screen-002) · [003](#screen-003) · [004](#screen-004) · [008](#screen-008) · [011](#screen-011) · [012](#screen-012) · [013](#screen-013) · [014](#screen-014) · [015](#screen-015) · [016](#screen-016) · [017](#screen-017) · [018](#screen-018) · [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [021](#screen-021) | — |
-| testPersonalCheckIn | [190](#screen-190) · [191](#screen-191) · [192](#screen-192) · [198](#screen-198) · [199](#screen-199) · [201](#screen-201) · [200](#screen-200) · [202](#screen-202) · [195](#screen-195) · [193](#screen-193) · [194](#screen-194) · [197](#screen-197) | — |
-| testProfileSettings | [209](#screen-209) · [213](#screen-213) · [214](#screen-214) · [215](#screen-215) · [216](#screen-216) · [223](#screen-223) · [224](#screen-224) · [225](#screen-225) · [226](#screen-226) · [228](#screen-228) · [229](#screen-229) · [230](#screen-230) · [231](#screen-231) · [232](#screen-232) · [233](#screen-233) · [234](#screen-234) | — |
+| testPersonalCheckIn | [190](#screen-190) · [191](#screen-191) · [192](#screen-192) · [198](#screen-198) · [199](#screen-199) · [201](#screen-201) · [200](#screen-200) · [202](#screen-202) · [195](#screen-195) · [193](#screen-193) · [194](#screen-194) · [196](#screen-196) · [203](#screen-203) · [204](#screen-204) · [205](#screen-205) · [206](#screen-206) · [207](#screen-207) · [197](#screen-197) | `sleep-suggestion` |
+| testProfileSettings | [211](#screen-211) · [209](#screen-209) · [213](#screen-213) · [214](#screen-214) · [215](#screen-215) · [216](#screen-216) · [223](#screen-223) · [224](#screen-224) · [225](#screen-225) · [226](#screen-226) · [227](#screen-227) · [228](#screen-228) · [229](#screen-229) · [230](#screen-230) · [231](#screen-231) · [232](#screen-232) · [233](#screen-233) · [234](#screen-234) | — |
 | testReflection | [090](#screen-090) · [091](#screen-091) · [095](#screen-095) · [096](#screen-096) · [097](#screen-097) · [098](#screen-098) · [093](#screen-093) · [092](#screen-092) · [094](#screen-094) · [104](#screen-104) · [105](#screen-105) · [111](#screen-111) · [112](#screen-112) · [113](#screen-113) · [106](#screen-106) · [107](#screen-107) · [108](#screen-108) · [109](#screen-109) · [110](#screen-110) | — |
 | testSleep | — | `sleep-library`, `sleep-harbor`, `sleep-player`, `sleep-timer`, `sleep-mixer` |
+| testSleepControls | — | `sleep-no-readings`, `sleep-disconnected` |
 | testTodayAndPractice | [026](#screen-026) · [034](#screen-034) · [036](#screen-036) · [037](#screen-037) · [039](#screen-039) · [040](#screen-040) · [041](#screen-041) · [042](#screen-042) · [044](#screen-044) · [056](#screen-056) · [057](#screen-057) · [058](#screen-058) · [045](#screen-045) · [046](#screen-046) · [048](#screen-048) · [049](#screen-049) · [035](#screen-035) · [033](#screen-033) | — |
 
 ### Flow replay order
@@ -2551,9 +2556,11 @@ Checkpoint `headspace-195-trends` in `testPersonalCheckIn`.
 
 A health integration row with a compact action sits above the three most recent completed sessions and an outlined history link.
 
-**Adapted** · Health details explain the disconnected state. Completed local activities are playable from each row.
+**Adapted** · The Health row opens an optional, read-only sleep suggestion. Completed local activities are playable from each row.
 
 [Mobbin screen](https://mobbin.com/screens/db452ac3-2cc4-4d25-843c-b5810df3186e) · [Local PNG](../references/mobbin/screens/196.png) · [Flow 42](https://mobbin.com/flows/7f99d0a3-2c3c-4a3c-86a2-f00d800a96cd) · [Flow 44](https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76)
+
+Checkpoint `headspace-196-connection` in `testPersonalCheckIn`.
 
 Checkpoint `headspace-196-profile-activity` in `testDailyActivitiesAndCompletion`.
 
@@ -2635,9 +2642,11 @@ Checkpoint `headspace-202-last-answer` in `testPersonalCheckIn`.
 
 A purple alarm illustration, title and short explanation lead to an off switch with Save and defer actions. The screen introduces optional data-based notifications.
 
-**Reference** · The build keeps Apple Health disconnected and does not request access to health information.
+**Adapted** · This screen opens before any permission request. Close and Maybe later both defer access.
 
 [Mobbin screen](https://mobbin.com/screens/f4d4386a-2307-47d1-8fb7-a0999c8d7a9b) · [Local PNG](../references/mobbin/screens/203.png) · [Flow 44](https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76)
+
+Checkpoint `headspace-203-sleep-off` in `testPersonalCheckIn`.
 
 <a id="screen-204"></a>
 
@@ -2645,9 +2654,11 @@ A purple alarm illustration, title and short explanation lead to an off switch w
 
 A single blue switch is the main visual difference from the preceding frame. The rest of the introduction stays identical.
 
-**Reference** · No mock authorization or health-data toggle is exposed.
+**Adapted** · Saving requests sleep analysis for a single on-device calculation. Missing data leaves the reminder unchanged. Review the proposed time before scheduling.
 
 [Mobbin screen](https://mobbin.com/screens/a71ae72f-d14a-48ae-8a58-6a673e319ed5) · [Local PNG](../references/mobbin/screens/204.png) · [Flow 44](https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76)
+
+Checkpoint `headspace-204-sleep-on` in `testPersonalCheckIn`.
 
 <a id="screen-205"></a>
 
@@ -2655,9 +2666,11 @@ A single blue switch is the main visual difference from the preceding frame. The
 
 A connected-apps screen shows green status text beneath the health row and a temporary dark confirmation strip at the bottom.
 
-**Reference** · The local details screen describes the unavailable integration without inventing a connection.
+**Adapted** · A temporary banner confirms the reminder. The automated walkthrough uses a labeled example without requesting Health or notification access.
 
 [Mobbin screen](https://mobbin.com/screens/f566aeb8-bcf3-4aff-a998-b5b072944682) · [Local PNG](../references/mobbin/screens/205.png) · [Flow 44](https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76)
+
+Checkpoint `headspace-205-sleep-feedback` in `testPersonalCheckIn`.
 
 <a id="screen-206"></a>
 
@@ -2665,9 +2678,11 @@ A connected-apps screen shows green status text beneath the health row and a tem
 
 The temporary confirmation disappears, exposing a red disconnect action. A short explanation describes where settings are managed.
 
-**Reference** · There is no health connection to disconnect. Reminder preferences remain independently editable.
+**Adapted** · The active row shows the chosen daily reminder. Disconnect cancels it. Revoke Health permissions separately in Health.
 
 [Mobbin screen](https://mobbin.com/screens/d88f4ef4-d044-4bb3-857a-38706f5eef91) · [Local PNG](../references/mobbin/screens/206.png) · [Flow 44](https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76)
+
+Checkpoint `headspace-206-sleep-active` in `testPersonalCheckIn`.
 
 <a id="screen-207"></a>
 
@@ -2678,6 +2693,8 @@ A previous profile design places the recent activity list immediately under a ch
 **Adapted** · The latest profile layout keeps the activity list and full-history route below the integration row.
 
 [Mobbin screen](https://mobbin.com/screens/7530ec27-3823-4780-b013-fec59c1b513a) · [Local PNG](../references/mobbin/screens/207.png) · [Flow 45](https://mobbin.com/flows/820b2df9-73a3-4b48-ba2c-eaade2d9b1b0)
+
+Checkpoint `headspace-207-older-activity` in `testPersonalCheckIn`.
 
 <a id="screen-208"></a>
 
@@ -2723,9 +2740,11 @@ Checkpoint `headspace-210-guest-pass` in `testLocalPlanAndLogout`.
 
 An older revision places the gear on the opposite side, uses simpler standalone stat rows and brings a guest invitation above the fold.
 
-**Reference** · The current profile arrangement from 190 is canonical. The earlier design anchors an archived settings entry.
+**Adapted** · The current layout keeps the gear on the right. This pairing measures the entry to Settings against an earlier revision.
 
 [Mobbin screen](https://mobbin.com/screens/9aa70f7b-071a-4879-8c2e-f8dcc3d8ef0a) · [Local PNG](../references/mobbin/screens/211.png) · [Flow 47](https://mobbin.com/flows/3495b308-5ebf-4d6d-b901-06b79a4ad46f)
+
+Checkpoint `headspace-211-profile-settings` in `testProfileSettings`.
 
 <a id="screen-212"></a>
 
@@ -2918,6 +2937,8 @@ Both switches are enabled and the midnight background remains unchanged. Times s
 **Native** · Each reminder has an independent notification request identifier. Check actual delivery separately from screenshot comparison.
 
 [Mobbin screen](https://mobbin.com/screens/046e6e13-fa43-4d69-96a3-58fa7b8e42b8) · [Local PNG](../references/mobbin/screens/227.png) · [Flow 54](https://mobbin.com/flows/6cfeb1e4-1d65-4e45-bed6-f6204dca2fb2) · [Flow 55](https://mobbin.com/flows/f98ba7d9-75a9-4874-b3eb-c3fea02272d4)
+
+Checkpoint `headspace-227-both-active` in `testProfileSettings`.
 
 <a id="screen-228"></a>
 

@@ -151,6 +151,7 @@ struct Journal: Codable {
     var daily = Reminder(hour: 8, minute: 0)
     var bedtime = Reminder(hour: 23, minute: 0)
     var windDown = Reminder(hour: 22, minute: 30)
+    var sleepNudges: Bool?
     var joined = Date()
 
     func translated(_ english: String) -> String {
@@ -225,7 +226,8 @@ final class PracticeStore: ObservableObject {
     @Published var showingPlayer = false
     let player = PracticePlayer()
     private var file: URL
-    private let isTest: Bool
+    let isTest: Bool
+    private var reminderGeneration = UUID()
     private let reminderIDs = ["openheadspace.daily", "openheadspace.bedtime", "openheadspace.winddown"]
 
     init() {
@@ -305,31 +307,70 @@ final class PracticeStore: ObservableObject {
         showingPlayer = true
     }
 
+    private func stopReminders() {
+        reminderGeneration = UUID()
+        guard !isTest else { return }
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: reminderIDs)
+        center.removeDeliveredNotifications(withIdentifiers: reminderIDs)
+    }
+
+    func logOut() {
+        player.stop()
+        showingPlayer = false
+        stopReminders()
+        choose(.today)
+        var profile = journal
+        profile.daily.enabled = false
+        profile.bedtime.enabled = false
+        profile.windDown.enabled = false
+        profile.sleepNudges = false
+        profile.loggedOut = true
+        journal = profile
+    }
+
     func resetProfile() {
         player.stop()
         showingPlayer = false
-        if !isTest { UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: reminderIDs) }
+        stopReminders()
         path = []
         tab = .today
         unreadable = false
         journal = Journal()
     }
 
-    func schedule(_ value: Reminder, night: Bool, windDown: Bool = false) async throws -> Bool {
+    func schedule(_ value: Reminder, night: Bool, windDown: Bool = false, usingSleep: Bool = false) async throws -> Bool {
+        guard !journal.loggedOut else { return false }
+        let generation = reminderGeneration
         let center = UNUserNotificationCenter.current()
         let id = reminderIDs[windDown ? 2 : night ? 1 : 0]
-        if value.enabled {
-            guard try await center.requestAuthorization(options: [.alert, .sound]) else { return false }
+        if value.enabled && !isTest {
+            guard try await center.requestAuthorization(options: [.alert, .sound]),
+                  reminderGeneration == generation else { return false }
             let content = UNMutableNotificationContent()
             content.title = "OpenHeadspace"
             content.body = windDown ? "Ready to wind down for the evening?" : night ? "It’s time to settle in for the night." : "A moment for yourself is waiting."
             content.sound = .default
             let trigger = UNCalendarNotificationTrigger(dateMatching: DateComponents(hour: value.hour, minute: value.minute), repeats: true)
             try await center.add(UNNotificationRequest(identifier: id, content: content, trigger: trigger))
-        } else {
+            guard reminderGeneration == generation else {
+                center.removePendingNotificationRequests(withIdentifiers: [id])
+                return false
+            }
+        } else if !isTest {
             center.removePendingNotificationRequests(withIdentifiers: [id])
+            center.removeDeliveredNotifications(withIdentifiers: [id])
         }
-        if windDown { journal.windDown = value } else if night { journal.bedtime = value } else { journal.daily = value }
+        if windDown {
+            var profile = journal
+            profile.windDown = value
+            profile.sleepNudges = usingSleep && value.enabled
+            journal = profile
+        } else if night {
+            journal.bedtime = value
+        } else {
+            journal.daily = value
+        }
         return true
     }
 }

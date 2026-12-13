@@ -6,12 +6,13 @@ import XCTest
 final class OpenHeadspaceUITests: XCTestCase {
     private lazy var app = XCUIApplication()
 
-    private func launch(home: Bool = true, reset: Bool = true, splash: Bool = false) {
+    private func launch(home: Bool = true, reset: Bool = true, splash: Bool = false, emptySleep: Bool = false) {
         continueAfterFailure = false
         app.launchArguments = ["-headspace-test", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if reset { app.launchArguments.append("-headspace-reset") }
         if home { app.launchArguments.append("-headspace-home") }
         if splash { app.launchArguments.append("-headspace-splash") }
+        if emptySleep { app.launchArguments.append("-headspace-empty-sleep") }
         app.launch()
         if home { _ = required("today-favorites") }
     }
@@ -557,8 +558,55 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("checkin-done")
         visible("profile-checkin")
         shot("headspace-194-stress-chart")
+        visible("profile-devices")
+        shot("headspace-196-connection")
+        tap("profile-devices")
+        shot("headspace-203-sleep-off", awaiting: "nudge-toggle")
+        XCTAssertFalse(required("nudge-save").isEnabled)
+        toggle("nudge-toggle")
+        shot("headspace-204-sleep-on")
+        tap("nudge-save")
+        shot("sleep-suggestion", awaiting: "nudge-confirm")
+        tap("nudge-confirm")
+        shot("headspace-205-sleep-feedback", awaiting: "health-saved")
+        XCTAssertTrue(element("health-saved").waitForNonExistence(timeout: 9))
+        shot("headspace-206-sleep-active", awaiting: "disconnect-health")
+        tap("back")
+        visible("profile-history")
+        shot("headspace-207-older-activity")
         visible("profile-pass")
         shot("headspace-197-profile-invitation")
+    }
+
+    func testSleepControls() {
+        launch(emptySleep: true)
+        settings()
+        tap("settings-devices")
+        toggle("nudge-toggle")
+        tap("nudge-save")
+        shot("sleep-no-readings", awaiting: "nudge-explanation")
+        XCTAssertFalse(element("nudge-confirm").exists)
+        tap("nudge-defer")
+        required("health-settings")
+        XCTAssertFalse(element("disconnect-health").exists)
+        launch()
+        settings()
+        tap("settings-devices")
+        toggle("nudge-toggle")
+        tap("nudge-save")
+        tap("nudge-confirm")
+        required("health-saved")
+        launch(reset: false)
+        settings()
+        tap("settings-devices")
+        tap("disconnect-health")
+        tap("Disconnect and stop reminder")
+        XCTAssertTrue(element("disconnect-health").waitForNonExistence(timeout: 5))
+        shot("sleep-disconnected", awaiting: "health-settings")
+        tap("back")
+        tap("settings-notifications")
+        tap("bedtime-reminders")
+        XCTAssertEqual(required("toggle-winddown").value as? String, "0")
     }
 
     func testDailyRecommendations() {
@@ -637,8 +685,10 @@ final class OpenHeadspaceUITests: XCTestCase {
 
     func testProfileSettings() {
         launch()
-        settings()
-        shot("headspace-209-settings")
+        tap("tab-Profile")
+        shot("headspace-211-profile-settings", awaiting: "profile-settings")
+        tap("profile-settings")
+        shot("headspace-209-settings", awaiting: "settings-account")
         tap("settings-account")
         shot("headspace-213-account", awaiting: "account-Last name")
         tap("account-Last name")
@@ -657,6 +707,9 @@ final class OpenHeadspaceUITests: XCTestCase {
         tap("back")
         tap("bedtime-reminders")
         shot("headspace-226-bedtime", awaiting: "bedtime-edit")
+        toggle("toggle-winddown")
+        toggle("toggle-bedtime")
+        shot("headspace-227-both-active")
         tap("bedtime-edit")
         shot("headspace-228-edit-times", awaiting: "edit-winddown")
         tap("edit-winddown")

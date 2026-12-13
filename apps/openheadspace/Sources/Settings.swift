@@ -57,9 +57,7 @@ struct SettingsView: View {
         }
         .confirmationDialog("Return to the welcome screen?", isPresented: $confirmLogout, titleVisibility: .visible) {
             Button("Log out", role: .destructive) {
-                store.player.stop()
-                store.choose(.today)
-                store.journal.loggedOut = true
+                store.logOut()
             }
         } message: {
             Text("Your local activity will stay on this device. Anyone who can unlock the device can reopen your profile.")
@@ -367,6 +365,7 @@ struct BedtimeReminders: View {
                         changed.enabled = yes
                         update(changed, wind: wind)
                     })).labelsHidden().disabled(saving)
+                        .accessibilityIdentifier(wind ? "toggle-winddown" : "toggle-bedtime")
                 }
             }.padding(.horizontal, 24).frame(minHeight: 89)
             Text(subtitle).font(.display(14, weight: .regular)).foregroundStyle(.white.opacity(0.75))
@@ -385,24 +384,6 @@ struct BedtimeReminders: View {
     }
 }
 
-struct DevicesView: View {
-    var body: some View {
-        VStack(spacing: 0) {
-            TopBar(title: "Connected Apps & Devices")
-            Divider()
-            HStack(spacing: 13) {
-                Image(systemName: "heart.fill").foregroundStyle(.pink)
-                Text("Apple Health").font(.display(16))
-                Spacer()
-                Text("Not connected").font(.display(13, weight: .medium)).foregroundStyle(.secondary)
-            }.padding(19).background(Color.milk, in: .rect(cornerRadius: 14)).padding(24)
-            Text("This version keeps activity on this device and has no HealthKit entitlement. It can’t read sleep data or write mindfulness minutes.")
-                .font(.display(15, weight: .regular)).multilineTextAlignment(.center).lineSpacing(5).padding(.horizontal, 24)
-            Spacer()
-        }
-    }
-}
-
 struct AboutView: View {
     var body: some View {
         Page("Privacy & credits") {
@@ -411,6 +392,7 @@ struct AboutView: View {
             SectionHeading("Your data")
             Text("Your local profile, activity, searches, and submitted reflections are saved in the app’s private storage. No account is required. To clear everything, choose Delete local profile under Account & Subscription.")
             Text("Voice input is opt-in. It requires local English transcription support. The app keeps the words you choose to submit and never saves a microphone recording.")
+            Text("Sleep Nudges reads one week of sleep locally when you request a suggestion. Only your chosen reminder time and preference are saved. Disconnecting turns off its reminder. You can separately remove access in the Health app.")
             SectionHeading("Audio and type")
             Text("The sessions use original scripts and synthesized soundscapes. The English narration uses Piper with the LJ Speech and Norman voices. DM Sans is licensed under the SIL Open Font License.")
             if let url = Bundle.main.url(forResource: "OFL", withExtension: "txt"),

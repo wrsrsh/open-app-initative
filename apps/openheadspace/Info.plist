@@ -18,6 +18,8 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Suggest a wind-down time from the last seven days of sleep when you enable Sleep Nudges.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Speak a reflection when you choose Talk.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
