@@ -1,0 +1,31 @@
+{
+  "Restore Continue and editorial rails on Home": [
+    "books-007-home",
+    "books-133-player",
+    "books-143-track-five",
+    "books-006-mini",
+    "books-007-top-picks",
+    "books-008-month-and-staff",
+    "books-009-club",
+    "books-010-audio-and-free",
+    "books-011-genres",
+    "books-012-reading-goal",
+    "books-013-home-goal-earned"
+  ],
+  "Build the Book Store, sections and nested genres": [
+    "books-219-store",
+    "books-229-sections",
+    "books-224-charts"
+  ],
+  "Protect hidden titles and define hosted-service boundaries": [
+    "books-250-profile-hidden",
+    "books-259-hidden-access",
+    "books-260-hidden-choice",
+    "books-261-hidden-opening",
+    "books-262-hidden-empty"
+  ],
+  "Validate widget sizes and return paths": [
+    "books-273-widget-gallery",
+    "reading-widget-privacy"
+  ]
+}
