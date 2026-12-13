@@ -378,24 +378,43 @@ private struct PinnedGrid: View {
 private struct EditPins: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
+    private var suggestions: [Folder] {
+        let highlighted: [Folder] = [.people, .featured, .portraits, .photos]
+        return (highlighted + Folder.allCases.filter { !highlighted.contains($0) })
+            .filter { !library.state.pins.contains($0) && ($0 != .hidden || library.state.showHidden) }
+    }
     var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    ForEach(library.state.pins) { folder in
-                        pinRow(folder,pinned:true)
-                            .accessibilityElement(children:.combine)
-                            .accessibilityIdentifier("pinned."+folder.rawValue)
+            ScrollViewReader { proxy in
+                List {
+                    Section {
+                        ForEach(library.state.pins) { folder in
+                            pinRow(folder,pinned:true)
+                                .accessibilityElement(children:.ignore)
+                                .accessibilityLabel(folder.rawValue)
+                                .accessibilityIdentifier("pinned."+folder.rawValue)
+                                .id("pinned."+folder.rawValue)
+                        }
+                        .onMove { offsets, destination in library.change { $0.pins.move(fromOffsets: offsets, toOffset: destination) } }
+                        .onDelete { offsets in library.change { $0.pins.remove(atOffsets:offsets) } }
                     }
-                    .onMove { offsets, destination in library.change { $0.pins.move(fromOffsets: offsets, toOffset: destination) } }
-                    .onDelete { offsets in library.change { $0.pins.remove(atOffsets:offsets) } }
+                    Section("Suggestions") {
+                        ForEach(suggestions) { folder in
+                            Button {
+                                _ = withAnimation {
+                                    library.change { state in
+                                        guard !state.pins.contains(folder) else { return }
+                                        state.pins.append(folder)
+                                    }
+                                }
+                            } label: { pinRow(folder, pinned: false) }
+                            .accessibilityIdentifier("suggest."+folder.rawValue)
+                        }
+                    }
                 }
-                Section("Suggestions") {
-                    ForEach(Folder.allCases.filter { !library.state.pins.contains($0) && ($0 != .hidden || library.state.showHidden) }) { folder in
-                        Button {
-                            _ = withAnimation { library.change { $0.pins.append(folder) } }
-                        } label: { pinRow(folder, pinned: false) }.accessibilityIdentifier("suggest."+folder.rawValue)
-                    }
+                .onChange(of: library.state.pins) { old, new in
+                    guard new.count > old.count, let added = new.last else { return }
+                    withAnimation(.snappy) { proxy.scrollTo("pinned."+added.rawValue, anchor: .center) }
                 }
             }
             .listStyle(.plain)
@@ -412,7 +431,7 @@ private struct EditPins: View {
         HStack(spacing: 16) {
             if !pinned {Image(systemName:"plus.circle.fill").foregroundStyle(.green)}
             Text(folder.rawValue).font(.headline).foregroundStyle(Color.primary)
-        }.frame(maxWidth:.infinity,minHeight: 44,alignment:.leading)
+        }.frame(maxWidth:.infinity,minHeight: 38,alignment:.leading)
             .contentShape(.rect).listRowSeparator(.hidden)
     }
 }

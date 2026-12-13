@@ -89,11 +89,18 @@ extension OpenPhotosUITests {
         tap("album.save");require("viewer.info")
         tap("viewer.more");tap("Add to Album")
         snap(74,"existing-album","album.add.Portrait")
-        tap("album.add.Portrait")
+        let chosen = require("album.add.Portrait")
+        chosen.tap()
+        XCTAssertTrue(chosen.waitForNonExistence(timeout:5))
+        let back = require("viewer.back")
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 5))
         snap(5,"after-album","viewer.info")
-        tap("viewer.back");tab("Collections");tap("collection.Albums")
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout:5))
+        tab("Collections");scrollTo("collection.Albums").tap()
         tap("albums.item.Portrait")
         require("photo.Portrait")
+        XCTAssertEqual(app.descendants(matching:.any).matching(identifier:"photo.Portrait").count,1)
     }
     func testPhotoSharedAlbumDraft(){
         portrait()
@@ -174,8 +181,12 @@ extension OpenPhotosUITests {
         snap(113,"pinned-first","pins.edit")
         let standardWidth = require("pin.Favorites").frame.width
         tap("collections.more")
-        snap(114,"layout","layout.Compact")
-        tap("layout.Compact")
+        // In an iOS menu, the system exposes the compact grid by its symbol description.
+        let compact=app.buttons.matching(NSPredicate(format:"identifier == %@ OR label IN %@",
+            "layout.Compact",["Small Grid","Compact"])).firstMatch
+        XCTAssertTrue(compact.waitForExistence(timeout:5))
+        snap(114,"layout")
+        compact.tap()
         snap(115,"compact","pins.edit")
         XCTAssertLessThan(require("pin.Favorites").frame.width,standardWidth)
     }
@@ -186,13 +197,15 @@ extension OpenPhotosUITests {
         tap("pins.edit")
         snap(94,"pinned-list","pins.close")
         scrollTo("suggest.Featured Photos").tap()
-        let target=scrollTo("pinned.Featured Photos")
+        let target=require("pinned.Featured Photos")
+        XCTAssertTrue(target.wait(for: \.isHittable,toEqual:true,timeout:5))
         snap(95,"pin-added")
         point(0,0).withOffset(CGVector(dx:41,dy:target.frame.midY)).tap()
         snap(96,"unpin","Delete")
         tap("Delete")
         snap(94,"pin-removed","pins.close")
-        XCTAssertFalse(element("pinned.Featured Photos").exists)
+        XCTAssertTrue(target.waitForNonExistence(timeout:5))
+        require("suggest.Featured Photos")
         tap("pins.close")
     }
     func testPhotoSearchCategories(){
