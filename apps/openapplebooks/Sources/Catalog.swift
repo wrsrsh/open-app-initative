@@ -25,7 +25,9 @@ struct HomeView: View {
                     CoverShelf(title: "Want to Read", books: shelf.wants, destination: .shelf(.want),
                                subtitle: "Books you would like to read next.")
                 }
-                if !shelf.recent.isEmpty || !shelf.wants.isEmpty {
+                // A single unfinished title gets a Continue card. Start
+                // recommendations when the reader has expressed another interest.
+                if shelf.recent.count >= 2 || !shelf.wants.isEmpty {
                     Text("Top Picks").bookHeading().padding(.horizontal, 32).padding(.top, 14)
                     ScrollView(.horizontal) {
                         HStack(spacing: 16) {

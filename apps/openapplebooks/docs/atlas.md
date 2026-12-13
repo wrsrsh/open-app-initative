@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **258 paired captures** for **213 of 273 screens**. The planned order covers **43 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **260 paired captures** for **213 of 273 screens**. The planned order covers **44 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [73](#f73), [74](#f74).
+Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [73](#f73), [74](#f74).
 
 Additional unscored evidence includes `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -265,6 +265,8 @@ Additional unscored evidence includes `reading-widget-privacy`, `chart-no-rating
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-005-bestsellers-before-listen` | [005](#s005) | [Mobbin](https://mobbin.com/screens/93c66e7d-caed-4847-a786-022f830a7170) |
+| `books-006-first-listen` | [006](#s006) | [Mobbin](https://mobbin.com/screens/1d647c3c-d9f1-4f50-a79f-3bd59dfca50a) |
 | `books-007-top-picks` | [007](#s007) | [Mobbin](https://mobbin.com/screens/55584e59-48c8-4587-9c69-9099a12d8957) |
 | `books-008-month-and-staff` | [008](#s008) | [Mobbin](https://mobbin.com/screens/192a12ff-b52e-4c61-941e-aa746813e0f4) |
 | `books-009-club` | [009](#s009) | [Mobbin](https://mobbin.com/screens/5b339e8b-c5a2-436b-a652-bbcbbe47a41f) |

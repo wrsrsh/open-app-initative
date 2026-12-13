@@ -42,8 +42,8 @@ extension OpenAppleBooksUITests {
         return card
     }
 
-    func addFirstBooks() {
-        start(empty: true)
+    func addFirstBooks(goal: GoalState? = nil) {
+        start(empty: true, goal: goal)
         XCTAssertTrue(tab("Library"))
         tap("library.starters")
         expect("library.gatsby")
@@ -66,7 +66,24 @@ extension OpenAppleBooksUITests {
     }
 
     func testHomeDiscovery() {
-        start()
+        addFirstBooks(goal: .near)
+        snap(5, "bestsellers-before-listen", "current.frankenstein")
+        XCTAssertTrue(tab("Audiobooks"))
+        position("store.charts")
+        let first = expect("action.prideAudio")
+        XCTAssertEqual(first.label, "Get Pride and Prejudice")
+        first.tap()
+        XCTAssertTrue(first.wait(for: \.label, toEqual: "Listen Pride and Prejudice", timeout: 5))
+        first.tap()
+        expect("audio.toggle")
+        tap("audio.minimize")
+        XCTAssertTrue(tab("Home"))
+        expect("continue.prideAudio")
+        XCTAssertFalse(element("home.picks.0").exists)
+        snap(6, "first-listen", "audio.mini")
+        tap("current.frankenstein")
+        tap("books.want")
+        choose("Close")
         snap(7, "top-picks", "home.picks.0")
         showPick("New This Month")
         snap(8, "month-and-staff")
@@ -81,8 +98,13 @@ extension OpenAppleBooksUITests {
         tap("home.terms")
         expect("Standard Ebooks")
         choose("Close")
-        app.terminate()
-        start(goal: .completed)
+        // Keep the same reader and library while the last seven seconds accrue.
+        XCTAssertTrue(tab("Library"))
+        reach("library.gatsby").tap()
+        let heading = expect("reader.title", timeout: 35)
+        XCTAssertTrue(heading.wait(for: \.label, toEqual: "✓ Today’s reading goal achieved", timeout: 14))
+        tap("reader.close")
+        XCTAssertTrue(tab("Home"))
         position("books.dailyGoal", near: 0.55)
         snap(13, "home-goal-earned", "books.adjustGoal")
         tap("home.allGoals")
