@@ -91,10 +91,11 @@ async def publish(sync, slug):
     title, body = report(slug, plan, project)
     sync.verify(await call(sync.session, "get_project", query=pid), project["name"])
     issue = await linear_media.check_issue(sync, slug, plan["issue"])
-    ids = {a["id"] for a in issue.get("attachments") or []}
     for run in plan["runs"]:
-        headline = f"{plan['issue']}/{project['name']} · {run} · Walkthrough"
-        if project["attachments"][headline]["id"] not in ids:
+        label = f"{project['name']} · {run} · Walkthrough"
+        headline = f"{plan['issue']}/{label}"
+        matches = await linear_media.attachment_matches(sync, slug, issue, label)
+        if len(matches) != 1 or project["attachments"][headline]["id"] != matches[0]["id"]:
             raise ValueError("Recording missing from review issue")
     docs = await collect(sync.session, "list_documents", projectId=pid, limit=50, fields=["id", "title", "url"])
     matched = [row for row in docs if row["title"] == title]

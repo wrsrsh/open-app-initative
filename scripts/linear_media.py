@@ -26,6 +26,27 @@ async def check_issue(sync, app, identifier):
     return issue
 
 
+async def attachment_matches(sync, app, issue, title):
+    """Resolve an earlier verified upload beyond the issue's fifty most recent attachments."""
+    identifier = issue["id"]
+    visible = issue.get("attachments") or []
+    matches = [row for row in visible if row.get("title") == title]
+    receipt = sync.ledger[app].get("attachments", {}).get(f"{identifier}/{title}")
+    known = receipt and receipt.get("id")
+    if matches:
+        if known and (len(matches) != 1 or matches[0]["id"] != known):
+            raise ValueError("Stored attachment identity changed")
+        return matches
+    if len(visible) < 50 or not known:
+        return []
+    # The issue was checked against the project and team before this lookup.
+    # Use the recorded attachment ID only. Do not download files or log their URLs.
+    older = await call(sync.session, "get_attachment", id=known, format="url")
+    if older.get("id") != known or older.get("title") != title:
+        raise ValueError("Archived attachment identity changed")
+    return [older]
+
+
 async def stream(path):
     with path.open("rb") as f:
         while block := f.read(1024 * 256):
@@ -103,7 +124,7 @@ async def attach(sync, app, identifier, file, title, subtitle="", filename=None)
     issue = await check_issue(sync, app, identifier)
     key = f"{identifier}/{title}"
     log = sync.ledger[app].setdefault("attachments", {})
-    matches = [r for r in issue.get("attachments") or [] if r.get("title") == title]
+    matches = await attachment_matches(sync, app, issue, title)
     if matches:
         if key not in log or log[key]["sha256"] != digest or len(matches) != 1:
             raise ValueError("Unverified title collision, preserve earlier uploads")
