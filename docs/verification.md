@@ -58,6 +58,8 @@ The sixth walkthrough is running against the three failures from photos-05. That
 
 ### Source milestones
 
+- [d33d0da](https://github.com/wrsrsh/open-app-initative/commit/d33d0da) Give album rows a full-width hit area and mark existing membership. Repeated adds preserve one copy. The chooser stays open after a failed write. The new code passes Xcode type checks and awaits a simulator retest.
+- [2fdd9ec](https://github.com/wrsrsh/open-app-initative/commit/2fdd9ec) Add a separate 12-second time-lapse with original music to the debug sample catalog for audio and trimming checks. HUG-168 includes the input clip.
 - [21da17c](https://github.com/wrsrsh/open-app-initative/commit/21da17c) Keep frames saved from hidden videos in Hidden. Check for deletion or a failed write before confirming the save. The new privacy test uses only bundled examples and checks the library again after relaunch.
 - [85b2192](https://github.com/wrsrsh/open-app-initative/commit/85b2192) Capture the initial picture before hiding and the empty form before creating a shared collection in one continuous journey.
 - [1e06f10](https://github.com/wrsrsh/open-app-initative/commit/1e06f10) Bind each review exclusion to a run, a specific image hash and its intended reference. Display the reason in the report and preserve the original image.
@@ -111,7 +113,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenHeadspace · Builds and verification
 
-All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 reference screens and 54 of 59 ordered journeys. Mean visual similarity was 75.85 out of 100 across 272 paired stills. The guide film and continuous checks for course details, Explore, All sessions and Downloads are next.
+All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 reference screens and 54 of 59 ordered journeys. Mean visual similarity was 75.85 out of 100 across 272 paired stills. The expanded walkthrough now names all 240 screens and 59 journeys. Verifying these in sequence and testing the movie player on iOS are next.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openheadspace)
 
@@ -131,6 +133,7 @@ All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 re
 
 ### Source milestones
 
+- [42ecf55](https://github.com/wrsrsh/open-app-initative/commit/42ecf55) Add an original narrated evening film and poster to the sleep program, with captions, seeking, a transcript and a path into practice. Verified all 200 video frames and both speech cues. HUG-218 holds the source media. Expanded the course, care, search and download checks.
 - [e3d2609](https://github.com/wrsrsh/open-app-initative/commit/e3d2609) Verified clips and paired screenshots on all 25 feature tickets. Named actions now take priority over broad topic links, so the sleep ticket opens the timer and mixer.
 - [0a0d8b0](https://github.com/wrsrsh/open-app-initative/commit/0a0d8b0) Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.
 - [f52ae84](https://github.com/wrsrsh/open-app-initative/commit/f52ae84) Added a pending microphone indicator and feedback while connecting. A new recording is required to verify video continuity.
@@ -150,7 +153,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenFlo · Builds and verification
 
-The fourth run passed 42 of 43 tests. Posting, voting, scrolling a chart and reading a future week now pass. After visiting Partner in dark mode, the Today profile button appeared but did not accept taps. The fix passes Xcode type checks and is waiting for a repeat run.
+The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 reference screens with a mean similarity of 73.66 out of 100. All 70 routes have evidence and 60 are complete in order. All 40 feature issues have reviewed clips and image pairs. The return from the Partner tab and the ten mistimed captures need another run.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflo)
 
@@ -161,15 +164,19 @@ The fourth run passed 42 of 43 tests. Posting, voting, scrolling a chart and rea
 | flo-01 | 11/14 | 121/123 | 77.46 | 121/358 | 5/70 |
 | flo-02 | 34/43 | 311/325 | 74.49 | 311/358 | 22/70 |
 | flo-03 | 39/43 | 388/402 | 73.79 | 344/358 | 64/70 |
+| flo-04 | 42/43 | 392/416 | 73.66 | 349/358 | 60/70 |
 
 ### What changed
 
+- **flo-04** Verified 415 screenshots and a held category from the recording. Posting a poll, voting, chart scrolling and reading the week 42 entry passed. In dark mode the profile button did not accept taps after returning from Partner. Ten captures still show an earlier screen, an obstructing sheet or a moving picker. Each retains its hash and rejection reason. Four additional screenshots lack a reliable video timestamp. The review excludes them from motion comparisons. Two of three motion references have an interval, and the final check-in still needs an endpoint.
 - **flo-03** Captured 401 XCTest stills and one verified frame of a held category. The recorder skipped time during calendar setup. Matching the app’s own screenshots against the video reduced mean grayscale error from 37.59 to 2.88 out of 255. Eleven stills with uncertain timing keep their screenshot scores and are excluded from clips and motion measurements.
 - **flo-02** The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.
 - **flo-01** The update banner and water reminder end time interrupted three tests.
 
 ### Source milestones
 
+- [8f256ef](https://github.com/wrsrsh/open-app-initative/commit/8f256ef) Use the annual grid, selected month and day entry for the calendar navigation clip on HUG-239.
+- [5795bff](https://github.com/wrsrsh/open-app-initative/commit/5795bff) Wait for navigation animations and actual wheel selections before taking screenshots. Preserve immediate captures of temporary loading states. Record all ten exceptions from the fourth run by image hash.
 - [c9c725a](https://github.com/wrsrsh/open-app-initative/commit/c9c725a) Correct stalled recordings only between reliable screenshots in the same test. Preserve the original timeline, flag clock jumps and omit unreliable clips.
 - [5ebc06b](https://github.com/wrsrsh/open-app-initative/commit/5ebc06b) Put the selected tab in front of inactive navigation stacks. Check that the Today profile accepts a tap and that dark mode and the metric setting survive a restart.
 - [9644b23](https://github.com/wrsrsh/open-app-initative/commit/9644b23) Added a week 42 reading with links to NHS and NICE guidance. Future weeks remain read-only. The test checks bookmarking and reopening the article.
