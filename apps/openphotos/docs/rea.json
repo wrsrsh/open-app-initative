@@ -1,0 +1,141 @@
+{
+  "purpose": "Static inventory of the installed Mac edition. The graph describes package structure and gives no evidence of iPhone runtime behavior. No photo library or account was read.",
+  "tool": "rea-agents 6.4.0",
+  "operations": [
+    {
+      "operation": "inspect_artifact",
+      "evidence_id": "ev_d2423333756d2e3760d9139bc234ef4afd00082b52a0f21d850cbab756bc8ba9",
+      "subject": {
+        "name": "Photos.app",
+        "digest": {
+          "sha256": "fa5b61199e9a22c5b07cbad2efff42d156325440cdf1793b8a49d01a065205ab"
+        },
+        "format": "directory",
+        "architecture": null,
+        "local_path": "/System/Applications/Photos.app"
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    },
+    {
+      "operation": "project_apple_application_graph",
+      "evidence_id": "ev_d9628fd46f4aeb1bda752be9071196b0b44e6fe761b5a0bb6039771c68f9de2e",
+      "subject": {
+        "name": "Photos.app",
+        "digest": {
+          "sha256": "fa5b61199e9a22c5b07cbad2efff42d156325440cdf1793b8a49d01a065205ab"
+        },
+        "format": "directory",
+        "architecture": null,
+        "local_path": "/System/Applications/Photos.app"
+      },
+      "provider": {
+        "id": "rea-apple-application",
+        "name": "REA Apple application workflows",
+        "version": "1"
+      }
+    }
+  ],
+  "manifest": "agm_5b3d8af311c190e492c235973ec16ed8c7b04230c59d91694e2f86f036cd7297",
+  "projection": "aap_15b5b37d7250ffda5c080e8e0d4b45917b0fd5f6b62ad2fd547629ca87d37158",
+  "coverage": {
+    "status": "complete-within-inventory",
+    "inventory_complete": true
+  },
+  "bundles": [
+    {
+      "path": ".",
+      "role": "application"
+    },
+    {
+      "path": "Contents/PlugIns/PhotosFileProvider.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/PhotosMacMusicPickerExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/PhotosReliveWidget.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/PhotosStorageExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/XPCServices/com.apple.Photos.librarychooserservice.xpc",
+      "role": "xpc-service"
+    }
+  ],
+  "bundle": {
+    "identifier": "com.apple.Photos",
+    "executable": "Photos",
+    "name": "Photos",
+    "version": "920.12.210",
+    "short_version": "12.0"
+  },
+  "document_types": [
+    {
+      "type": "Photos Library",
+      "content_types": [
+        "com.apple.photos.library"
+      ]
+    },
+    {
+      "type": "AllFiles",
+      "content_types": []
+    },
+    {
+      "type": "Slow Motion Video Sidecar",
+      "content_types": []
+    },
+    {
+      "type": "XMP Sidecar",
+      "content_types": []
+    },
+    {
+      "type": "AAE Sidecar",
+      "content_types": []
+    },
+    {
+      "type": "Photo Library",
+      "content_types": [
+        "com.apple.photo.library"
+      ]
+    },
+    {
+      "type": "Aperture Library",
+      "content_types": [
+        "com.apple.aperture.library"
+      ]
+    },
+    {
+      "type": "Migrated Photo Library",
+      "content_types": [
+        "com.apple.migratedphotolibrary"
+      ]
+    },
+    {
+      "type": "Migrated Aperture Library",
+      "content_types": [
+        "com.apple.migratedaplibrary"
+      ]
+    },
+    {
+      "type": "Private Live Photo Bundle",
+      "content_types": [
+        "com.apple.private.live-photo-bundle"
+      ]
+    },
+    {
+      "type": "Photos Asset Bundle",
+      "content_types": [
+        "com.apple.photos.asset-bundle"
+      ]
+    }
+  ]
+}

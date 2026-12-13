@@ -1,0 +1,48 @@
+{
+  "trackName": "Photos",
+  "trackId": 1584215428,
+  "bundleId": "com.apple.mobileslideshow",
+  "artistName": "Apple",
+  "sellerName": "Apple Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/photos/id1584215428?uo=4",
+  "version": "3.6",
+  "currentVersionReleaseDate": "2026-10-19T20:46:11Z",
+  "minimumOsVersion": "10.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d8/34/92/d8349221-cd2f-ad27-ff77-6dc24b52459f/58c7ea32-0f4a-47e5-b359-c70253f461e9_1.PNG/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "001.jpg",
+      "sha256": "fa3cdb446153fe044bbfd890d6250d5dd4c8cde4407fdbe4943ea530c9fa8b0e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/d5/e7/d9/d5e7d966-a484-9f84-f0f9-fa3fd4ff9a80/31947024-fa49-4089-bd9e-350f136d7b6d_2.PNG/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "002.jpg",
+      "sha256": "0952ffa39fc1a6ad2bc5b809c600ae61dda508159cec6c11c4cba46203a007ce"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/58/a5/91/58a591b7-2a38-da2b-e2f6-fe4522a24821/8e349295-a376-47db-a14d-ebbb554fcb1b_3.PNG/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "003.jpg",
+      "sha256": "4aaca6ea51353a1ed7069be48d8f813317d51d3eae2326b8d61a718138abe5b4"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/4e/8b/fc/4e8bfcfe-94dd-9471-a28c-69c31627426b/c01642bb-463c-4b4f-a554-da1acb12c5b3_4.PNG/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "004.jpg",
+      "sha256": "6625129d0ea754e4b5632d205ef8a839bfe6bcfd3de5ce9908bfebb2eaed6e22"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/66/c0/59/66c059b8-bddf-ef2a-509f-1f08fa2601ff/60c6f375-fcdb-4766-8ba5-8c27a37b74f1_5.PNG/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "005.jpg",
+      "sha256": "c69d50a184e4efab1c598b9f778f67518ed3a1c9e332b6ac8883c9fa20562e43"
+    }
+  ]
+}

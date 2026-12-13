@@ -1,0 +1,86 @@
+{
+  "017": {
+    "durationSeconds": 5.7167,
+    "frames": [
+      {
+        "file": "000.png",
+        "seconds": 0
+      },
+      {
+        "file": "001.png",
+        "seconds": 0.5627
+      },
+      {
+        "file": "002.png",
+        "seconds": 1.1253
+      },
+      {
+        "file": "003.png",
+        "seconds": 1.688
+      },
+      {
+        "file": "004.png",
+        "seconds": 2.2507
+      },
+      {
+        "file": "005.png",
+        "seconds": 2.8133
+      },
+      {
+        "file": "006.png",
+        "seconds": 3.376
+      },
+      {
+        "file": "007.png",
+        "seconds": 3.9387
+      },
+      {
+        "file": "008.png",
+        "seconds": 4.5013
+      },
+      {
+        "file": "009.png",
+        "seconds": 5.064
+      },
+      {
+        "file": "010.png",
+        "seconds": 5.6267
+      }
+    ],
+    "height": 1560,
+    "url": "https://mobbin.com/screens/39508827-52db-483c-8aec-1289ea0e3744",
+    "width": 720
+  },
+  "127": {
+    "durationSeconds": 2.9167,
+    "frames": [
+      {
+        "file": "000.png",
+        "seconds": 0
+      },
+      {
+        "file": "001.png",
+        "seconds": 0.5653
+      },
+      {
+        "file": "002.png",
+        "seconds": 1.1307
+      },
+      {
+        "file": "003.png",
+        "seconds": 1.696
+      },
+      {
+        "file": "004.png",
+        "seconds": 2.2613
+      },
+      {
+        "file": "005.png",
+        "seconds": 2.8267
+      }
+    ],
+    "height": 1560,
+    "url": "https://mobbin.com/screens/67df3f5f-13cc-42da-b38d-88663c9a3d15",
+    "width": 720
+  }
+}

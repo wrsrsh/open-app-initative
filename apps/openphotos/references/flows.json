@@ -1,0 +1,319 @@
+{
+  "app": "openphotos",
+  "url": "https://mobbin.com/apps/apple-photos-ios-d94c6b5e-d7b1-4cfe-9eed-acb0f33f8add/ac2b940d-d0d5-4755-9c01-1dc24e792ee0/flows",
+  "count": 52,
+  "flows": [
+    {
+      "number": 1,
+      "url": "https://mobbin.com/flows/20451a7a-5e55-476e-aa07-0a0e074ad1b5",
+      "name": "Library",
+      "count": 3
+    },
+    {
+      "number": 2,
+      "url": "https://mobbin.com/flows/e70414a5-02a5-46ed-8e56-1d4b277e446f",
+      "name": "Photo detail",
+      "count": 3
+    },
+    {
+      "number": 3,
+      "url": "https://mobbin.com/flows/f57eeca3-3bcc-4c39-a37d-840a8fb915f1",
+      "name": "Photo information",
+      "count": 2
+    },
+    {
+      "number": 4,
+      "url": "https://mobbin.com/flows/ffa6fad3-9c9b-489e-9af1-96e6e2dfe223",
+      "name": "Adding a caption",
+      "count": 2
+    },
+    {
+      "number": 5,
+      "url": "https://mobbin.com/flows/1432aed1-3e11-4850-9a0f-5469846862ef",
+      "name": "Editing date & time",
+      "count": 7
+    },
+    {
+      "number": 6,
+      "url": "https://mobbin.com/flows/7b94e6d2-0323-4779-80b0-5e2a0ff13c55",
+      "name": "Adding a location",
+      "count": 4
+    },
+    {
+      "number": 7,
+      "url": "https://mobbin.com/flows/3bff5356-4916-488c-97bb-34080ab5a7dc",
+      "name": "Adding a photo as stickers",
+      "count": 4
+    },
+    {
+      "number": 8,
+      "url": "https://mobbin.com/flows/a2687ec1-8bc1-45aa-a6fe-994aa227b44d",
+      "name": "Share a photo",
+      "count": 2
+    },
+    {
+      "number": 9,
+      "url": "https://mobbin.com/flows/27600534-3073-4159-b0da-535967ffd512",
+      "name": "Adding a photo to favorites",
+      "count": 2
+    },
+    {
+      "number": 10,
+      "url": "https://mobbin.com/flows/da47b2da-f094-46b9-9760-90bc109d948e",
+      "name": "Editing a photo",
+      "count": 11
+    },
+    {
+      "number": 11,
+      "url": "https://mobbin.com/flows/f62d4f41-762b-46a2-9b57-667cc1447bea",
+      "name": "Adding a markup",
+      "count": 4
+    },
+    {
+      "number": 12,
+      "url": "https://mobbin.com/flows/f10ba1c1-7d8a-429b-906b-14b539788e26",
+      "name": "Changing pencil colors",
+      "count": 4
+    },
+    {
+      "number": 13,
+      "url": "https://mobbin.com/flows/5f2229a2-2dc7-4a81-aa7e-a40c2c9c8242",
+      "name": "Adding an image description",
+      "count": 5
+    },
+    {
+      "number": 14,
+      "url": "https://mobbin.com/flows/d330c6a5-a6b0-405b-95fc-44a4476a42c4",
+      "name": "Adding a sticker",
+      "count": 3
+    },
+    {
+      "number": 15,
+      "url": "https://mobbin.com/flows/181e79bb-a5bc-4d73-9e83-84305a7d607d",
+      "name": "Adding a text",
+      "count": 2
+    },
+    {
+      "number": 16,
+      "url": "https://mobbin.com/flows/0a4bd652-6e25-45f5-8edb-2cab693085de",
+      "name": "Adding a signature",
+      "count": 3
+    },
+    {
+      "number": 17,
+      "url": "https://mobbin.com/flows/f635cfc8-b9ce-445c-96e2-358bc35cb322",
+      "name": "Adding a shape",
+      "count": 2
+    },
+    {
+      "number": 18,
+      "url": "https://mobbin.com/flows/36497b64-00a6-446a-8217-62d02c2e136a",
+      "name": "Adding a loupe",
+      "count": 2
+    },
+    {
+      "number": 19,
+      "url": "https://mobbin.com/flows/56c70fe8-6f36-4fee-ad38-620d0ba00e87",
+      "name": "Copying edits",
+      "count": 4
+    },
+    {
+      "number": 20,
+      "url": "https://mobbin.com/flows/67f173f3-b2b8-4e92-aa3c-2ac38438b99b",
+      "name": "Saving a photo as duplicate",
+      "count": 2
+    },
+    {
+      "number": 21,
+      "url": "https://mobbin.com/flows/485eb154-3efa-4007-aed3-d8b62219efb5",
+      "name": "Switching to dark mode",
+      "count": 3
+    },
+    {
+      "number": 22,
+      "url": "https://mobbin.com/flows/a24f4a68-8a0f-4cf0-a4dd-9fe5a71ebcae",
+      "name": "Detecting red eye",
+      "count": 3
+    },
+    {
+      "number": 23,
+      "url": "https://mobbin.com/flows/06539339-730d-46e9-a5fc-3842fa9a2011",
+      "name": "Changing aspect ratio",
+      "count": 4
+    },
+    {
+      "number": 24,
+      "url": "https://mobbin.com/flows/8c05ad1b-1bb6-4857-b8c9-fd9cc390256c",
+      "name": "Hiding a photo",
+      "count": 4
+    },
+    {
+      "number": 25,
+      "url": "https://mobbin.com/flows/cb485c5e-626e-4d24-98c2-a710d1689708",
+      "name": "Playing a photo as slideshow",
+      "count": 2
+    },
+    {
+      "number": 26,
+      "url": "https://mobbin.com/flows/44bd28db-32f9-4fe3-8cac-f32b004c5e7a",
+      "name": "Memory mixes",
+      "count": 3
+    },
+    {
+      "number": 27,
+      "url": "https://mobbin.com/flows/45d887fb-d530-4432-982a-a97e88436687",
+      "name": "Changing memory looks",
+      "count": 4
+    },
+    {
+      "number": 28,
+      "url": "https://mobbin.com/flows/1c66bf9d-fb61-4863-92b7-492358f757e4",
+      "name": "Slideshow preview",
+      "count": 2
+    },
+    {
+      "number": 29,
+      "url": "https://mobbin.com/flows/349deb2d-bdd8-45b2-8978-a9e79515bc91",
+      "name": "Muting sound",
+      "count": 2
+    },
+    {
+      "number": 30,
+      "url": "https://mobbin.com/flows/b7daa6f7-5669-4450-8e89-306828d3f7ff",
+      "name": "Playing a slideshow on loop",
+      "count": 3
+    },
+    {
+      "number": 31,
+      "url": "https://mobbin.com/flows/dac21d72-f726-4387-aa88-685cafdc13a9",
+      "name": "Adding a photo to album",
+      "count": 4
+    },
+    {
+      "number": 32,
+      "url": "https://mobbin.com/flows/2af3e5d4-b70e-4c71-817c-140b7dd5812e",
+      "name": "Creating an album",
+      "count": 4
+    },
+    {
+      "number": 33,
+      "url": "https://mobbin.com/flows/f7c51f65-431a-48eb-b298-973d9e23dc36",
+      "name": "Filtering photos",
+      "count": 4
+    },
+    {
+      "number": 34,
+      "url": "https://mobbin.com/flows/1dbf59e9-f687-4387-9207-f3b4ac9a5c68",
+      "name": "Zooming in",
+      "count": 3
+    },
+    {
+      "number": 35,
+      "url": "https://mobbin.com/flows/a1c8f668-84b4-406c-a036-0c41bc8a1d60",
+      "name": "Zooming out",
+      "count": 2
+    },
+    {
+      "number": 36,
+      "url": "https://mobbin.com/flows/beaecf3c-c8db-49f3-9e90-7134144fd0ba",
+      "name": "Switching to aspect ratio grid view",
+      "count": 2
+    },
+    {
+      "number": 37,
+      "url": "https://mobbin.com/flows/188a2131-c1b2-45ac-a90e-9e8576318b9e",
+      "name": "Hiding screenshots",
+      "count": 2
+    },
+    {
+      "number": 38,
+      "url": "https://mobbin.com/flows/a1457eff-649a-4a0f-9aaf-0dc0df311730",
+      "name": "Deleting photos",
+      "count": 5
+    },
+    {
+      "number": 39,
+      "url": "https://mobbin.com/flows/08c2f3ed-cc47-4128-bc4c-a0227537bbde",
+      "name": "Collections",
+      "count": 6
+    },
+    {
+      "number": 40,
+      "url": "https://mobbin.com/flows/a6d19d02-8f23-47c8-a884-36bb4b021bb4",
+      "name": "Adding a pin",
+      "count": 3
+    },
+    {
+      "number": 41,
+      "url": "https://mobbin.com/flows/dd8780d5-18ed-4c26-8220-7aa93f5682b6",
+      "name": "Deleting a pin",
+      "count": 3
+    },
+    {
+      "number": 42,
+      "url": "https://mobbin.com/flows/2454a37d-645c-4824-8079-911cb9ff8e4e",
+      "name": "Albums detail",
+      "count": 5
+    },
+    {
+      "number": 43,
+      "url": "https://mobbin.com/flows/84a121ca-e1c5-4251-9cf5-f3c5db2a4f78",
+      "name": "Creating a shared album",
+      "count": 4
+    },
+    {
+      "number": 44,
+      "url": "https://mobbin.com/flows/fec1c592-a6e9-4686-8e94-c8a078f7fd1a",
+      "name": "Adding participans",
+      "count": 5
+    },
+    {
+      "number": 45,
+      "url": "https://mobbin.com/flows/be2d0d3c-460a-485f-beba-3dca1289480d",
+      "name": "Showing hidden photo",
+      "count": 3
+    },
+    {
+      "number": 46,
+      "url": "https://mobbin.com/flows/30fb4c96-4f5b-41f3-ac56-8940c1100c6a",
+      "name": "Reordering collections",
+      "count": 5
+    },
+    {
+      "number": 47,
+      "url": "https://mobbin.com/flows/e6f213d3-b543-4a81-b9a5-26240288be5a",
+      "name": "Switching collections view",
+      "count": 3
+    },
+    {
+      "number": 48,
+      "url": "https://mobbin.com/flows/569234c7-268e-439a-b762-98dc758a637d",
+      "name": "Profile",
+      "count": 4
+    },
+    {
+      "number": 49,
+      "url": "https://mobbin.com/flows/1bec8c4c-e8ee-4193-aa40-76802d59d8f0",
+      "name": "Pausing sync items to iCloud",
+      "count": 3
+    },
+    {
+      "number": 50,
+      "url": "https://mobbin.com/flows/252e3966-5681-4681-8ead-793494eaf410",
+      "name": "Resetting suggested memories",
+      "count": 3
+    },
+    {
+      "number": 51,
+      "url": "https://mobbin.com/flows/703b5cfb-4d03-42ed-a5de-6f63e34b42cc",
+      "name": "Searching Apple Photos",
+      "count": 5
+    },
+    {
+      "number": 52,
+      "url": "https://mobbin.com/flows/86d62253-50ca-48af-a140-39b7fdbeb340",
+      "name": "Searching a photo (voice)",
+      "count": 3
+    }
+  ]
+}

@@ -1,0 +1,1199 @@
+{
+  "20451a7a-5e55-476e-aa07-0a0e074ad1b5": [
+    {
+      "screen": 1,
+      "mae": 1.37,
+      "margin": 11.746,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 2,
+      "mae": 2.035,
+      "margin": 0.096,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 3,
+      "mae": 3.712,
+      "margin": 17.123,
+      "identity": "thumbnail"
+    }
+  ],
+  "e70414a5-02a5-46ed-8e56-1d4b277e446f": [
+    {
+      "screen": 2,
+      "mae": 2.035,
+      "margin": 0.096,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 4,
+      "mae": 3.13,
+      "margin": 0.524,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    }
+  ],
+  "f57eeca3-3bcc-4c39-a37d-840a8fb915f1": [
+    {
+      "screen": 4,
+      "mae": 3.13,
+      "margin": 0.524,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 6,
+      "mae": 3.071,
+      "margin": 1.082,
+      "identity": "thumbnail"
+    }
+  ],
+  "ffa6fad3-9c9b-489e-9af1-96e6e2dfe223": [
+    {
+      "screen": 6,
+      "mae": 3.071,
+      "margin": 1.082,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 7,
+      "mae": 3.443,
+      "margin": 5.7,
+      "identity": "thumbnail"
+    }
+  ],
+  "1432aed1-3e11-4850-9a0f-5469846862ef": [
+    {
+      "screen": 6,
+      "mae": 3.071,
+      "margin": 1.082,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 8,
+      "mae": 2.757,
+      "margin": 0.376,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 9,
+      "mae": 2.816,
+      "margin": 0.17,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 10,
+      "mae": 2.589,
+      "margin": 0.186,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 11,
+      "mae": 2.609,
+      "margin": 0.141,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 12,
+      "mae": 2.821,
+      "margin": 0.122,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 13,
+      "mae": 3.088,
+      "margin": 1.075,
+      "identity": "thumbnail"
+    }
+  ],
+  "7b94e6d2-0323-4779-80b0-5e2a0ff13c55": [
+    {
+      "screen": 6,
+      "mae": 3.071,
+      "margin": 1.082,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 14,
+      "mae": 2.475,
+      "margin": 5.15,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 15,
+      "mae": 3.507,
+      "margin": 4.131,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 16,
+      "mae": 3.27,
+      "margin": 29.77,
+      "identity": "thumbnail"
+    }
+  ],
+  "3bff5356-4916-488c-97bb-34080ab5a7dc": [
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 17,
+      "mae": 3.552,
+      "margin": 1.479,
+      "identity": "visually-matched"
+    },
+    {
+      "screen": 18,
+      "mae": 4.125,
+      "margin": 7.532,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 19,
+      "mae": 3.133,
+      "margin": 7.773,
+      "identity": "thumbnail"
+    }
+  ],
+  "a2687ec1-8bc1-45aa-a6fe-994aa227b44d": [
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 20,
+      "mae": 3.885,
+      "margin": 16.43,
+      "identity": "thumbnail"
+    }
+  ],
+  "27600534-3073-4159-b0da-535967ffd512": [
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 21,
+      "mae": 3.367,
+      "margin": 0.009,
+      "identity": "thumbnail"
+    }
+  ],
+  "da47b2da-f094-46b9-9760-90bc109d948e": [
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 22,
+      "mae": 2.589,
+      "margin": 1.038,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 23,
+      "mae": 2.746,
+      "margin": 3.405,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 24,
+      "mae": 3.381,
+      "margin": 2.984,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 25,
+      "mae": 2.764,
+      "margin": 2.384,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 26,
+      "mae": 3.09,
+      "margin": 2.308,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 27,
+      "mae": 3.512,
+      "margin": 11.679,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 28,
+      "mae": 2.563,
+      "margin": 12.949,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 29,
+      "mae": 4.161,
+      "margin": 17.161,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 30,
+      "mae": 4.908,
+      "margin": 14.653,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 31,
+      "mae": 4.174,
+      "margin": 38.154,
+      "identity": "thumbnail"
+    }
+  ],
+  "f62d4f41-762b-46a2-9b57-667cc1447bea": [
+    {
+      "screen": 22,
+      "mae": 2.589,
+      "margin": 1.038,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 32,
+      "mae": 2.725,
+      "margin": 0.308,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 33,
+      "mae": 2.815,
+      "margin": 0.795,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 34,
+      "mae": 2.824,
+      "margin": 1.078,
+      "identity": "thumbnail"
+    }
+  ],
+  "f10ba1c1-7d8a-429b-906b-14b539788e26": [
+    {
+      "screen": 33,
+      "mae": 2.815,
+      "margin": 0.795,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 35,
+      "mae": 4.39,
+      "margin": 11.989,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 36,
+      "mae": 4.805,
+      "margin": 11.5,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 37,
+      "mae": 3.023,
+      "margin": 0.706,
+      "identity": "thumbnail"
+    }
+  ],
+  "5f2229a2-2dc7-4a81-aa7e-a40c2c9c8242": [
+    {
+      "screen": 33,
+      "mae": 2.815,
+      "margin": 0.795,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 39,
+      "mae": 2.033,
+      "margin": 0.215,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 40,
+      "mae": 2.078,
+      "margin": 0.14,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 41,
+      "mae": 2.718,
+      "margin": 0.33,
+      "identity": "thumbnail"
+    }
+  ],
+  "d330c6a5-a6b0-405b-95fc-44a4476a42c4": [
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 42,
+      "mae": 2.599,
+      "margin": 8.419,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 43,
+      "mae": 2.902,
+      "margin": 0.087,
+      "identity": "thumbnail"
+    }
+  ],
+  "181e79bb-a5bc-4d73-9e83-84305a7d607d": [
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 44,
+      "mae": 2.928,
+      "margin": 0.063,
+      "identity": "thumbnail"
+    }
+  ],
+  "0a4bd652-6e25-45f5-8edb-2cab693085de": [
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 45,
+      "mae": 3.155,
+      "margin": 7.628,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 46,
+      "mae": 2.924,
+      "margin": 0.666,
+      "identity": "thumbnail"
+    }
+  ],
+  "f635cfc8-b9ce-445c-96e2-358bc35cb322": [
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 47,
+      "mae": 3.269,
+      "margin": 5.006,
+      "identity": "thumbnail"
+    }
+  ],
+  "36497b64-00a6-446a-8217-62d02c2e136a": [
+    {
+      "screen": 38,
+      "mae": 3.399,
+      "margin": 7.385,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 48,
+      "mae": 3.206,
+      "margin": 3.239,
+      "identity": "thumbnail"
+    }
+  ],
+  "56c70fe8-6f36-4fee-ad38-620d0ba00e87": [
+    {
+      "screen": 22,
+      "mae": 2.589,
+      "margin": 1.038,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 49,
+      "mae": 3.388,
+      "margin": 7.927,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 50,
+      "mae": 2.573,
+      "margin": 8.559,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 51,
+      "mae": 2.783,
+      "margin": 4.296,
+      "identity": "thumbnail"
+    }
+  ],
+  "67f173f3-b2b8-4e92-aa3c-2ac38438b99b": [
+    {
+      "screen": 49,
+      "mae": 3.388,
+      "margin": 7.927,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 52,
+      "mae": 3.23,
+      "margin": 4.195,
+      "identity": "thumbnail"
+    }
+  ],
+  "485eb154-3efa-4007-aed3-d8b62219efb5": [
+    {
+      "screen": 49,
+      "mae": 3.388,
+      "margin": 7.927,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 53,
+      "mae": 3.083,
+      "margin": 7.93,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 54,
+      "mae": 2.36,
+      "margin": 40.847,
+      "identity": "thumbnail"
+    }
+  ],
+  "a24f4a68-8a0f-4cf0-a4dd-9fe5a71ebcae": [
+    {
+      "screen": 49,
+      "mae": 3.388,
+      "margin": 7.927,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 55,
+      "mae": 2.36,
+      "margin": 0.752,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 56,
+      "mae": 2.493,
+      "margin": 0.664,
+      "identity": "thumbnail"
+    }
+  ],
+  "06539339-730d-46e9-a5fc-3842fa9a2011": [
+    {
+      "screen": 30,
+      "mae": 4.908,
+      "margin": 14.653,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 57,
+      "mae": 3.792,
+      "margin": 15.928,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 58,
+      "mae": 4.129,
+      "margin": 8.19,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 59,
+      "mae": 4.646,
+      "margin": 8.241,
+      "identity": "thumbnail"
+    }
+  ],
+  "8c05ad1b-1bb6-4857-b8c9-fd9cc390256c": [
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 60,
+      "mae": 3.684,
+      "margin": 10.242,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 61,
+      "mae": 3.903,
+      "margin": 9.699,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 62,
+      "mae": 3.354,
+      "margin": 49.299,
+      "identity": "thumbnail"
+    }
+  ],
+  "cb485c5e-626e-4d24-98c2-a710d1689708": [
+    {
+      "screen": 60,
+      "mae": 3.684,
+      "margin": 10.242,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 63,
+      "mae": 3.465,
+      "margin": 5.301,
+      "identity": "thumbnail"
+    }
+  ],
+  "44bd28db-32f9-4fe3-8cac-f32b004c5e7a": [
+    {
+      "screen": 63,
+      "mae": 3.465,
+      "margin": 5.301,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 64,
+      "mae": 3.436,
+      "margin": 11.933,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 65,
+      "mae": 4.198,
+      "margin": 9.825,
+      "identity": "thumbnail"
+    }
+  ],
+  "45d887fb-d530-4432-982a-a97e88436687": [
+    {
+      "screen": 64,
+      "mae": 3.436,
+      "margin": 11.933,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 66,
+      "mae": 11.312,
+      "margin": 0.383,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 67,
+      "mae": 11.312,
+      "margin": 0.364,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 68,
+      "mae": 3.392,
+      "margin": 27.648,
+      "identity": "thumbnail"
+    }
+  ],
+  "1c66bf9d-fb61-4863-92b7-492358f757e4": [
+    {
+      "screen": 63,
+      "mae": 3.465,
+      "margin": 5.301,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 69,
+      "mae": 7.329,
+      "margin": 51.597,
+      "identity": "thumbnail"
+    }
+  ],
+  "349deb2d-bdd8-45b2-8978-a9e79515bc91": [
+    {
+      "screen": 63,
+      "mae": 3.465,
+      "margin": 5.301,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 70,
+      "mae": 2.66,
+      "margin": 6.946,
+      "identity": "thumbnail"
+    }
+  ],
+  "b7daa6f7-5669-4450-8e89-306828d3f7ff": [
+    {
+      "screen": 63,
+      "mae": 3.465,
+      "margin": 5.301,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 71,
+      "mae": 3.936,
+      "margin": 26.101,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 72,
+      "mae": 2.879,
+      "margin": 27.092,
+      "identity": "thumbnail"
+    }
+  ],
+  "dac21d72-f726-4387-aa88-685cafdc13a9": [
+    {
+      "screen": 60,
+      "mae": 3.684,
+      "margin": 10.242,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 73,
+      "mae": 1.057,
+      "margin": 7.622,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 74,
+      "mae": 1.317,
+      "margin": 7.154,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 5,
+      "mae": 3.311,
+      "margin": 0.167,
+      "identity": "thumbnail"
+    }
+  ],
+  "2af3e5d4-b70e-4c71-817c-140b7dd5812e": [
+    {
+      "screen": 73,
+      "mae": 1.057,
+      "margin": 7.622,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 75,
+      "mae": 3.349,
+      "margin": 0.237,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 76,
+      "mae": 3.435,
+      "margin": 0.067,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 74,
+      "mae": 1.317,
+      "margin": 7.154,
+      "identity": "thumbnail"
+    }
+  ],
+  "f7c51f65-431a-48eb-b298-973d9e23dc36": [
+    {
+      "screen": 2,
+      "mae": 2.035,
+      "margin": 0.096,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 77,
+      "mae": 2.855,
+      "margin": 13.087,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 78,
+      "mae": 3.454,
+      "margin": 12.541,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 79,
+      "mae": 2.135,
+      "margin": 0.32,
+      "identity": "thumbnail"
+    }
+  ],
+  "1dbf59e9-f687-4387-9207-f3b4ac9a5c68": [
+    {
+      "screen": 77,
+      "mae": 2.855,
+      "margin": 13.087,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 80,
+      "mae": 8.65,
+      "margin": 54.578,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 81,
+      "mae": 4.019,
+      "margin": 57.182,
+      "identity": "thumbnail"
+    }
+  ],
+  "a1c8f668-84b4-406c-a036-0c41bc8a1d60": [
+    {
+      "screen": 80,
+      "mae": 8.65,
+      "margin": 54.578,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 82,
+      "mae": 4.896,
+      "margin": 29.445,
+      "identity": "thumbnail"
+    }
+  ],
+  "beaecf3c-c8db-49f3-9e90-7134144fd0ba": [
+    {
+      "screen": 80,
+      "mae": 8.65,
+      "margin": 54.578,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 83,
+      "mae": 7.817,
+      "margin": 47.595,
+      "identity": "thumbnail"
+    }
+  ],
+  "188a2131-c1b2-45ac-a90e-9e8576318b9e": [
+    {
+      "screen": 80,
+      "mae": 8.65,
+      "margin": 54.578,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 84,
+      "mae": 2.053,
+      "margin": 0.046,
+      "identity": "thumbnail"
+    }
+  ],
+  "a1457eff-649a-4a0f-9aaf-0dc0df311730": [
+    {
+      "screen": 3,
+      "mae": 3.712,
+      "margin": 17.123,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 85,
+      "mae": 10.16,
+      "margin": 7.21,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 86,
+      "mae": 10.173,
+      "margin": 7.432,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 87,
+      "mae": 9.392,
+      "margin": 15.327,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 88,
+      "mae": 10.814,
+      "margin": 43.491,
+      "identity": "thumbnail"
+    }
+  ],
+  "08c2f3ed-cc47-4128-bc4c-a0227537bbde": [
+    {
+      "screen": 2,
+      "mae": 2.035,
+      "margin": 0.096,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 89,
+      "mae": 3.727,
+      "margin": 5.566,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 90,
+      "mae": 3.365,
+      "margin": 5.724,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 91,
+      "mae": 2.635,
+      "margin": 8.237,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 92,
+      "mae": 3.292,
+      "margin": 1.311,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 93,
+      "mae": 3.062,
+      "margin": 1.513,
+      "identity": "thumbnail"
+    }
+  ],
+  "a6d19d02-8f23-47c8-a884-36bb4b021bb4": [
+    {
+      "screen": 89,
+      "mae": 3.727,
+      "margin": 5.566,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 94,
+      "mae": 3.118,
+      "margin": 2.475,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 95,
+      "mae": 3.084,
+      "margin": 1.881,
+      "identity": "thumbnail"
+    }
+  ],
+  "dd8780d5-18ed-4c26-8220-7aa93f5682b6": [
+    {
+      "screen": 95,
+      "mae": 3.084,
+      "margin": 1.881,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 96,
+      "mae": 3.302,
+      "margin": 2.159,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 94,
+      "mae": 3.118,
+      "margin": 2.475,
+      "identity": "thumbnail"
+    }
+  ],
+  "2454a37d-645c-4824-8079-911cb9ff8e4e": [
+    {
+      "screen": 89,
+      "mae": 3.727,
+      "margin": 5.566,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 97,
+      "mae": 1.949,
+      "margin": 12.284,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 98,
+      "mae": 1.824,
+      "margin": 3.114,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 99,
+      "mae": 1.144,
+      "margin": 1.171,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 100,
+      "mae": 1.104,
+      "margin": 1.241,
+      "identity": "thumbnail"
+    }
+  ],
+  "84a121ca-e1c5-4251-9cf5-f3c5db2a4f78": [
+    {
+      "screen": 98,
+      "mae": 1.824,
+      "margin": 3.114,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 101,
+      "mae": 2.217,
+      "margin": 1.21,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 102,
+      "mae": 2.401,
+      "margin": 0.972,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 103,
+      "mae": 2.961,
+      "margin": 10.015,
+      "identity": "thumbnail"
+    }
+  ],
+  "fec1c592-a6e9-4686-8e94-c8a078f7fd1a": [
+    {
+      "screen": 102,
+      "mae": 2.401,
+      "margin": 0.972,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 104,
+      "mae": 2.021,
+      "margin": 0.45,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 105,
+      "mae": 2.242,
+      "margin": 0.739,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 106,
+      "mae": 2.078,
+      "margin": 0.35,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 107,
+      "mae": 2.8,
+      "margin": 4.617,
+      "identity": "thumbnail"
+    }
+  ],
+  "be2d0d3c-460a-485f-beba-3dca1289480d": [
+    {
+      "screen": 92,
+      "mae": 3.292,
+      "margin": 1.311,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 108,
+      "mae": 1.707,
+      "margin": 6.983,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 109,
+      "mae": 1.227,
+      "margin": 8.515,
+      "identity": "thumbnail"
+    }
+  ],
+  "30fb4c96-4f5b-41f3-ac56-8940c1100c6a": [
+    {
+      "screen": 92,
+      "mae": 3.292,
+      "margin": 1.311,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 110,
+      "mae": 3.204,
+      "margin": 7.679,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 111,
+      "mae": 3.643,
+      "margin": 1.399,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 112,
+      "mae": 3.45,
+      "margin": 1.54,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 113,
+      "mae": 5.063,
+      "margin": 18.388,
+      "identity": "thumbnail"
+    }
+  ],
+  "e6f213d3-b543-4a81-b9a5-26240288be5a": [
+    {
+      "screen": 89,
+      "mae": 3.727,
+      "margin": 5.566,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 114,
+      "mae": 4.49,
+      "margin": 18.577,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 115,
+      "mae": 4.117,
+      "margin": 18.394,
+      "identity": "thumbnail"
+    }
+  ],
+  "569234c7-268e-439a-b762-98dc758a637d": [
+    {
+      "screen": 89,
+      "mae": 3.727,
+      "margin": 5.566,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 116,
+      "mae": 2.918,
+      "margin": 0.182,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 117,
+      "mae": 2.816,
+      "margin": 6.548,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 118,
+      "mae": 3.089,
+      "margin": 0.0,
+      "identity": "duplicate-resolved-by-order"
+    }
+  ],
+  "1bec8c4c-e8ee-4193-aa40-76802d59d8f0": [
+    {
+      "screen": 116,
+      "mae": 2.918,
+      "margin": 0.182,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 119,
+      "mae": 3.256,
+      "margin": 2.941,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 120,
+      "mae": 2.986,
+      "margin": 0.06,
+      "identity": "thumbnail"
+    }
+  ],
+  "252e3966-5681-4681-8ead-793494eaf410": [
+    {
+      "screen": 118,
+      "mae": 3.089,
+      "margin": 0.0,
+      "identity": "reused-duplicate"
+    },
+    {
+      "screen": 121,
+      "mae": 3.649,
+      "margin": 4.52,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 122,
+      "mae": 3.089,
+      "margin": 0.0,
+      "visualNearest": 118,
+      "identity": "duplicate-resolved-by-order"
+    }
+  ],
+  "703b5cfb-4d03-42ed-a5de-6f63e34b42cc": [
+    {
+      "screen": 2,
+      "mae": 2.035,
+      "margin": 0.096,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 123,
+      "mae": 2.825,
+      "margin": 8.174,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 124,
+      "mae": 3.16,
+      "margin": 4.223,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 125,
+      "mae": 1.778,
+      "margin": 8.001,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 126,
+      "mae": 1.593,
+      "margin": 5.988,
+      "identity": "thumbnail"
+    }
+  ],
+  "86d62253-50ca-48af-a140-39b7fdbeb340": [
+    {
+      "screen": 123,
+      "mae": 2.825,
+      "margin": 8.174,
+      "identity": "thumbnail"
+    },
+    {
+      "screen": 127,
+      "mae": 2.033,
+      "margin": 9.564,
+      "identity": "visually-matched"
+    },
+    {
+      "screen": 128,
+      "mae": 3.278,
+      "margin": 3.71,
+      "identity": "thumbnail"
+    }
+  ]
+}

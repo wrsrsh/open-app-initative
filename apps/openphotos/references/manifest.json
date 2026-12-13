@@ -1,0 +1,191 @@
+{
+  "product": "Apple Photos",
+  "bundle": "com.apple.mobileslideshow",
+  "kind": "Observed runtime screenshots using simctl and AXe",
+  "device": "iPhone 17 Pro",
+  "os": "iOS 27.2",
+  "build": "24B8117",
+  "width": 1206,
+  "height": 2622,
+  "logicalPoints": [
+    402,
+    874
+  ],
+  "date": "2026-12-13",
+  "source": "Fresh simulator. Built-in samples hidden. No account, contacts, notification access, or user-owned media.",
+  "fixture": "../Sources/Resources/sample-library.json",
+  "locale": "English",
+  "notes": "Shots use system time override 9:41. The sample motion excerpt may display a different time label if its embedded offset shifts. Adjust and Filters lost the stock simulator’s large preview. A missing preview is a known reference fault.",
+  "screens": [
+    {
+      "id": "adjust",
+      "path": "adjust.png",
+      "sha256": "71db65c7a06cc8cbefb8f262a22cafda24a5051b8a2cb09b534837d42e9e60c8"
+    },
+    {
+      "id": "back-library",
+      "path": "back-library.png",
+      "sha256": "776b78a0dd08c0fd9ceabd5a8423fa44662d044136318e5950a7755994c1b691"
+    },
+    {
+      "id": "calendar",
+      "path": "calendar.png",
+      "sha256": "979502d6a5e28bc7f8b916da1623c5ddb68c0fc2b0dc2513ee9b9c39bd60a940"
+    },
+    {
+      "id": "cancel",
+      "path": "cancel.png",
+      "sha256": "c294f58478f3ba24468c27af4869971b65d3ee9d554c13c41b9a1b6b4eae21c2"
+    },
+    {
+      "id": "collections-more",
+      "path": "collections-more.png",
+      "sha256": "08dca57914da6ff1d3d8183f3511a1f60a5ff4aab33d6493f89549d13f0cbd35"
+    },
+    {
+      "id": "collections",
+      "path": "collections.png",
+      "sha256": "3653a01217d739255a32f7fcae5c5970893ed552d7eb7c3ccfc0251be1154d77"
+    },
+    {
+      "id": "delete",
+      "path": "delete.png",
+      "sha256": "b250835df2245b823a797995da7e6afc82969fa6ead57cbbe0ff1a9c73725784"
+    },
+    {
+      "id": "edit",
+      "path": "edit.png",
+      "sha256": "493782f9e3d200c5837f449bab3e0478de3eddd078883199acc990f9dc1c03a6"
+    },
+    {
+      "id": "empty",
+      "path": "empty.png",
+      "sha256": "c44b3694d12c75b6505c8a5add005d30a8bc09732192b302203b846250d5e4bf"
+    },
+    {
+      "id": "favorite",
+      "path": "favorite.png",
+      "sha256": "61fbc2f77c2d341aaf1ec04d6e15fb18e8f1955dcc7e386ee8fa75308e95f0bb"
+    },
+    {
+      "id": "favorites",
+      "path": "favorites.png",
+      "sha256": "d8ac48a957b43ec6703667f6bd2aca04f409e5c98f484d7c97107f2a4f31cc6d"
+    },
+    {
+      "id": "filter-preview",
+      "path": "filter-preview.png",
+      "sha256": "643ac52bc834607974c4b8be59f1f930a2498239104faa96a7158cafb90d8382"
+    },
+    {
+      "id": "filter",
+      "path": "filter.png",
+      "sha256": "433b9dc3f069efc6d130844c0638c9659bca6d97d21206bf0b81d6b5cfd35f43"
+    },
+    {
+      "id": "filtered",
+      "path": "filtered.png",
+      "sha256": "a34b667dc0812cbfdda0cbf3913d9c3263d1c162491a6f1446a639349b00134e"
+    },
+    {
+      "id": "filters",
+      "path": "filters.png",
+      "sha256": "d9af2060cb6a31480512d3d039cad07b4fae388679ff22744f86fe53a25a284c"
+    },
+    {
+      "id": "first-launch",
+      "path": "first-launch.png",
+      "sha256": "f19b4b05380e0b089236699e35cab469093021cd5da446c115edc744532ae3a0"
+    },
+    {
+      "id": "immersive",
+      "path": "immersive.png",
+      "sha256": "5c498327df0ee2b5663dae3269cd5c839ff8fa06c7f3d57656e219d75aa4c72e"
+    },
+    {
+      "id": "info",
+      "path": "info.png",
+      "sha256": "9a9f4c12ef10310580a0778b6dc0b4c42b8107d2b766935f8923bca793c0fcdc"
+    },
+    {
+      "id": "library",
+      "path": "library.png",
+      "sha256": "d166e733721b7e8233ff9b15f55785fcbb3430d0c852e03148668556e62749b8"
+    },
+    {
+      "id": "months",
+      "path": "months.png",
+      "sha256": "be15e249663a1b22b20a41e7e8663ac155c7a12d6cecf19b47bd143a90c26657"
+    },
+    {
+      "id": "new-album",
+      "path": "new-album.png",
+      "sha256": "fd9b1d7a7a8451351f26cb1e35f2ff1a88e6c943f97e8120a4ebfeb7a78181e4"
+    },
+    {
+      "id": "pinned",
+      "path": "pinned.png",
+      "sha256": "c844535778d893c6a8f9cc416c5f0c607b0405832579074bf5ffb839aadcf8df"
+    },
+    {
+      "id": "search-results",
+      "path": "search-results.png",
+      "sha256": "e61ad2b41db385d0a59c863476c7728a1240e71faf9cce59e035a8b8a9a84762"
+    },
+    {
+      "id": "search",
+      "path": "search.png",
+      "sha256": "87a2ab1da5808b1a7f853b333851688ec4b037f5d32dad08108435ae68027345"
+    },
+    {
+      "id": "select",
+      "path": "select.png",
+      "sha256": "363935c8925c14e8b8bb290fe301be0fb2c71f56e666dfd079c17965f53af92d"
+    },
+    {
+      "id": "selection-more",
+      "path": "selection-more.png",
+      "sha256": "dd09b01621749bd86609e5cf5be2aab522cbe71a704844cad241110272a30196"
+    },
+    {
+      "id": "selection-viewer",
+      "path": "selection-viewer.png",
+      "sha256": "282566e3bb6bed7afd181d1f6cd99d40abcb0fb14851d201e70120c3b4b073bd"
+    },
+    {
+      "id": "selection",
+      "path": "selection.png",
+      "sha256": "02d9fd8f01e58ab69c8805b50cccb0ef7e549564e94a92ede35d9b38c7463c89"
+    },
+    {
+      "id": "show-selected",
+      "path": "show-selected.png",
+      "sha256": "e5b50583cd06b35e53a18cdc570673bcdb4d02f8a97d91953af2050fe98adb17"
+    },
+    {
+      "id": "sort",
+      "path": "sort.png",
+      "sha256": "200acf219e4f57d9d8f2524776274c3fd5e0e78ec9c313f3e4c451240c878356"
+    },
+    {
+      "id": "video",
+      "path": "video.png",
+      "sha256": "ff5525535d26dea036f20e1f0ee241f1474cc63e4d6f81eb19439100534b82bc"
+    },
+    {
+      "id": "viewer-more",
+      "path": "viewer-more.png",
+      "sha256": "6c2f1645615d091c110ddae0484c6532fcb66d9162a2e9996f45c2d21cf49288"
+    },
+    {
+      "id": "viewer",
+      "path": "viewer.png",
+      "sha256": "310be8f21d7992db6be47bf87a4416057199e20715ce52e9d98ad1515873f0a3"
+    },
+    {
+      "id": "years",
+      "path": "years.png",
+      "sha256": "2e2305b698127b969a6738c03f257c6c4fbb567f5a0fc6f620d6f04de084770c"
+    }
+  ]
+}
