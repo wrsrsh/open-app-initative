@@ -125,6 +125,7 @@ struct PlayerSurface: UIViewRepresentable {
 
 struct MovieControls: View {
     let movie: MoviePlayer
+    var controlID = "movie"
     @State private var wasPlaying = false
     @State private var scrubbing = false
     var body: some View {
@@ -134,7 +135,7 @@ struct MovieControls: View {
             } label: {
                 Image(systemName: movie.playing ? "pause.fill" : "play.fill").frame(width: 32, height: 44)
             }
-            .accessibilityLabel(movie.playing ? "Pause" : "Play").accessibilityIdentifier("movie.play")
+            .accessibilityLabel(movie.playing ? "Pause" : "Play").accessibilityIdentifier(controlID + ".play")
             GeometryReader { geo in
                 let elapsed = movie.position - movie.selection.start
                 let progress = elapsed / max(0.001, movie.selection.length)
@@ -159,14 +160,14 @@ struct MovieControls: View {
                     if wasPlaying { movie.play() }
                 })
                 .accessibilityElement()
-                .accessibilityLabel("Playback Position").accessibilityIdentifier("movie.seek")
+                .accessibilityLabel("Playback Position").accessibilityIdentifier(controlID + ".seek")
                 .accessibilityValue(elapsed.playbackLabel + " / " + movie.selection.length.playbackLabel)
                 .accessibilityAdjustableAction { direction in movie.seek(movie.position + (direction == .increment ? 1 : -1)) }
             }.frame(height: 42)
             Button { movie.toggleMuted() } label: {
                 Image(systemName: movie.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .frame(width: 32, height: 44)
-            }.accessibilityLabel(movie.muted ? "Unmute" : "Mute").accessibilityIdentifier("movie.mute")
+            }.accessibilityLabel(movie.muted ? "Unmute" : "Mute").accessibilityIdentifier(controlID + ".mute")
         }
         .font(.system(size: 18, weight: .medium)).buttonStyle(.plain)
         .padding(.horizontal, 9).frame(height: 48).glassEffect(.regular, in: .capsule)
@@ -212,7 +213,7 @@ struct MovieEditor: View {
                 PlayerSurface(player: movie.player)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                     .background(.black)
-                MovieControls(movie: movie).disabled(!playable)
+                MovieControls(movie: movie, controlID: "trim").disabled(!playable)
                 controls.padding(.horizontal, 20).padding(.bottom, 10)
             }
             .navigationTitle("Trim Video").navigationBarTitleDisplayMode(.inline)
