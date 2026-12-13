@@ -14,12 +14,7 @@ The shared [XcodeGen specification](../../project.yml) defines the `OpenAppleBoo
 
 From this directory, run the repository-only validation with `python3 verify.py`. Add `--require-images` when the complete local Mobbin archive is available. This checks all media hashes, EPUB spine structure, the 61-track table, app icon format, screen and flow links, issue coverage and exact screenshot attachment names. No device is required.
 
-Use the designated AWS Mac for simulator runs. Keep a separate result bundle for each method and retain failures alongside successful screenshots.
-
-| XCTest method inside `OpenAppleBooksUITests` | Mapping | Planned captures |
-| --- | --- | --- |
-| `testCheckpoints` | [pairs.json](docs/pairs.json) | 33 |
-| `testSupplementaryCheckpoints` | [extra-pairs.json](docs/extra-pairs.json) | 83 |
+Use the designated AWS Mac for simulator runs. Run the entire `OpenAppleBooksUITests` class, then use individual methods to investigate failures. Keep each result bundle, including failed steps. The [capture index](docs/atlas.md#capture-index) lists every method, checkpoint name and reference. The verifier checks the [baseline pairs](docs/pairs.json), [direct captures](docs/extra-pairs.json) and [numbered checkpoints](docs/study-pairs.json). Run `python3 verify.py --refresh-index` after editing named checkpoints and verify the generated changes.
 
 The test harness uses an isolated preference suite and the bundled media. It never enters a real Apple ID or makes a purchase. The assertions check actions and persisted state. Pixel comparisons and the number of attachments actually captured must come from the resulting AWS evidence.
 
@@ -27,8 +22,14 @@ The test harness uses an isolated preference suite and the bundled media. It nev
 
 Open a book in the Book Store to sample it or add the included edition with Get. In a book, tap the center to show controls, tap a margin or swipe to turn pages, and open the lower-right menu for contents, bookmarks, search and themes. Selecting text offers annotation actions. The Library overflow can import an unprotected EPUB, plain text, PDF or playable local audio file. Imports create a private copy. Removing one never deletes the source file.
 
-Continue opens the included Pride and Prejudice narration. Chapters 1, 2 and 5 are bundled for offline use. Additional chapters come from the Internet Archive when selected or reached during playback. Three short stories are available entirely offline. Account → Offline Chapters manages the downloaded extras.
+The library starts empty. Use Add Starter Books for three free editions or browse the Book Store and Audiobooks tabs. Opening an acquired book or recording adds it to Continue. The included Pride and Prejudice narration has 61 chapters. Chapters 1, 2 and 5 are bundled for offline use. Additional chapters come from the Internet Archive when selected or reached during playback. Three short stories are available entirely offline. Account → Offline Chapters manages the downloaded extras.
+
+## Reading widgets
+
+The app embeds the `OpenAppleBooksWidgets` extension. Open Account → Reading Widgets for previews and progress settings. Progress sharing starts off. A signed device build requires the same app group on both targets. The gallery exercises the layout with sample books. A physical device is needed to check the signed installation, refresh schedule and links from pinned widgets.
+
+Run `swiftc Sources/ReadingWidgetModel.swift Tests/WidgetChecks.swift -o /tmp/openbooks-widget-checks && /tmp/openbooks-widget-checks` to check weekly boundaries, daylight saving time and link validation with Swift.
 
 ## Scope
 
-The catalog, editorial lists and reading-club prompts use independent content. Reviews are private with a local revision history. Hidden titles are a reversible organizational preference. Advanced publisher styles, interactive or protected EPUBs, commercial storefront data, iCloud synchronization, identity, gift redemption and a widget extension remain outside this build. The atlas documents those reference paths so their status stays explicit.
+The catalog, editorial lists and reading-club prompts use independent content. Reviews are private with a local revision history. Hidden titles are a reversible organizational preference. Advanced publisher styles, interactive or protected EPUBs, commercial storefront data, iCloud synchronization, Apple ID authentication and gift redemption remain outside this build. Local guest switching and book cards for free titles use separate data. The atlas documents those reference paths so their status stays explicit.

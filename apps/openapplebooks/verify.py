@@ -145,31 +145,103 @@ def inspect_references(require_images):
             'frame_placements': placements, 'issues': len(issues)}
 
 
-def inspect_test_mappings():
-    tests = (ROOT / 'UITests' / 'OpenAppleBooksUITests.swift').read_text()
-    require('image.lifetime = .keepAlways' in tests, 'Attachments must survive successful tests')
-    suites = [('testCheckpoints', 'pairs.json'), ('testSupplementaryCheckpoints', 'extra-pairs.json')]
-    names = set()
-    targets = set()
-    totals = {}
-    for method, filename in suites:
-        expected = read_json(DOCS / filename)
-        body = tests.split(f'func {method}()', 1)[1].split('\n    }', 1)[0]
-        calls = re.findall(r'capture\("([^"]+)"\)', body)
-        require(len(calls) == len(set(calls)) and set(calls) == set(expected), f"Test and {filename} disagree")
-        require(not names.intersection(calls), f"Duplicate attachment in {filename}")
-        names.update(calls)
-        for name, index in expected.items():
-            require(name.startswith(f'books-{index}-') and 1 <= int(index) <= 273, f"Invalid mapping {name}")
-            targets.add(index)
-        totals[method] = len(calls)
-    totals['unique_planned_screens'] = len(targets)
-    return totals
+def planned_captures():
+    """Read direct and numbered attachment calls from every XCTest extension."""
+    primary = ROOT / 'UITests' / 'OpenAppleBooksUITests.swift'
+    require('image.lifetime = .keepAlways' in primary.read_text(), 'Attachments must survive successful tests')
+    paths = sorted((ROOT / 'UITests').glob('*.swift'))
+    ordered, declared, generated, extras = {}, {}, {}, []
+    method = re.compile(r'(?m)^    (?:private )?func (test\w+)\(\)[^{]*\{(.*?)^    \}', re.S)
+    shot = re.compile(r'\b(?:capture\(\s*"([A-Za-z0-9_-]+)"|snap\(\s*(\d+)\s*,\s*"([A-Za-z0-9_-]+)")')
+    for path in paths:
+        source = path.read_text()
+        calls = 0
+        for name, body in method.findall(source):
+            require(name not in ordered, f'Duplicate test {name}')
+            ordered[name] = []
+            for direct, number, slug in shot.findall(body):
+                calls += 1
+                key = direct or f'books-{int(number):03}-{slug}'
+                require(key not in declared and key not in extras, f'Repeated screenshot {key}')
+                if not key.startswith('books-'):
+                    extras.append(key)
+                    continue
+                index = key.split('-', 2)[1]
+                require(re.fullmatch(r'[0-9]{3}', index) and 1 <= int(index) <= 273, f'Invalid screen {key}')
+                if number:
+                    generated[key] = index
+                declared[key] = index
+                ordered[name].append(key)
+        require(calls == len(shot.findall(source)), f'Found a capture outside a test method in {path.name}')
+    return ordered, declared, generated, extras
+
+
+def planned_flows(ordered, pairs):
+    """A flow only fits if its entire reference order occurs within one test."""
+    frames = read_json(REFS / 'flow-frames.json')
+    paths = {method: [pairs[k] for k in names] for method, names in ordered.items()}
+    missing = []
+    for flow in read_json(REFS / 'flows.json')['flows']:
+        route = frames[flow['url'].split('/')[-1]]
+        expected = [f"{step['screen']:03}" for step in route]
+        for path in paths.values():
+            remaining = iter(path)
+            if all(key in remaining for key in expected):
+                break
+        else:
+            missing.append(flow['number'])
+    return missing
+
+
+def inspect_test_mappings(refresh=False):
+    ordered, declared, generated, extras = planned_captures()
+    mapped = {}
+    for filename in ('pairs.json', 'extra-pairs.json', 'study-pairs.json'):
+        table = generated if refresh and filename == 'study-pairs.json' else read_json(DOCS / filename)
+        require(not mapped.keys() & table.keys(), f'Duplicate key in {filename}')
+        mapped.update(table)
+    require(mapped == declared, 'Unmatched attachment declarations: ' + str(sorted(mapped.items() ^ declared.items())[:12]))
+    targets = set(declared.values())
+    missing = planned_flows(ordered, declared)
+    screens = {s['number']: s['url'] for s in read_json(REFS / 'screens.json')['screens']}
+    start, stop = '## Capture index\n', '## Flow index\n'
+    atlas = (DOCS / 'atlas.md').read_text()
+    require(atlas.count(start) == atlas.count(stop) == 1, 'Missing capture section boundaries')
+    section = [start.rstrip(), '',
+               f'The UI suite declares **{len(declared)} paired captures** for **{len(targets)} of 273 screens**. '
+               f'The planned order covers **{82-len(missing)} of 82 flows** inside a single test per flow. '
+               'These counts come from source code. The verification journal records the actual iOS results.', '',
+               '[Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · '
+               '[Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)', '',
+               'Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. '
+               'Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.', '']
+    if missing:
+        section += ['Flows that still need a continuous test in reference order include '
+                    + ', '.join(f'[{i}](#f{i})' for i in missing) + '.', '']
+    if extras:
+        section += ['Additional unscored evidence includes ' + ', '.join('`'+x+'`' for x in extras) + '.', '']
+    for name in sorted(ordered, key=lambda n: (n != 'testCheckpoints', n)):
+        if not ordered[name]:
+            continue
+        section += ['### ' + name, '', '| Attachment | Screen | Reference |', '| --- | --- | --- |']
+        for label in ordered[name]:
+            key = declared[label]
+            section.append(f'| `{label}` | [{key}](#s{key}) | [Mobbin]({screens[int(key)]}) |')
+        section.append('')
+    updated = atlas.split(start)[0] + '\n'.join(section) + '\n' + stop + atlas.split(stop)[1]
+    if refresh:
+        (DOCS / 'study-pairs.json').write_text(json.dumps(generated, indent=2, sort_keys=True) + '\n')
+        (DOCS / 'atlas.md').write_text(updated)
+    else:
+        require(updated == atlas, 'Update the capture index with --refresh-index')
+    return dict(methods=len(ordered), paired=len(declared), unique_planned_screens=len(targets),
+                ordered_flows=82-len(missing), unscored=len(extras))
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--require-images', action='store_true', help='Require the local Mobbin PNG archive')
+    parser.add_argument('--refresh-index', action='store_true', help='Refresh the numbered pairs and capture section only')
     args = parser.parse_args()
     print(json.dumps({'media': inspect_media(), 'references': inspect_references(args.require_images),
-                      'test_mappings': inspect_test_mappings()}, indent=2))
+                      'test_mappings': inspect_test_mappings(args.refresh_index)}, indent=2))
