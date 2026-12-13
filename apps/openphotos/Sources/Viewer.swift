@@ -249,6 +249,16 @@ struct Filmstrip: View {
     let items: [Photo]
     @Binding var focused: String
     @State private var start: Int?
+    @GestureState private var scrubbing = false
+
+    private func scrub(_ translation: CGFloat) {
+        if start == nil { start = items.firstIndex { $0.id == focused } }
+        guard let start, !items.isEmpty else { return }
+        let offset = Int((translation / 23).rounded())
+        let target = min(max(0, start + offset), items.count - 1)
+        if focused != items[target].id { focused = items[target].id }
+    }
+
     var body: some View {
         GeometryReader { geometry in
             ScrollViewReader { reader in
@@ -275,11 +285,19 @@ struct Filmstrip: View {
                 .scrollIndicators(.hidden)
                 .onAppear { reader.scrollTo(focused, anchor: .center) }
                 .onChange(of: focused) { _, id in reader.scrollTo(id, anchor: .center) }
-                .simultaneousGesture(DragGesture(minimumDistance: 10).onChanged { value in
-                    if start == nil { start = items.firstIndex(where: { $0.id == focused }) }
-                    let target = (start ?? 0) + Int((value.translation.width / 22).rounded())
-                    if items.indices.contains(target) { focused = items[target].id }
-                }.onEnded { _ in start = nil })
+                .contentShape(Rectangle())
+                // A one-frame scrub can finish inside the selected thumbnail's
+                // hit area. Cancel the tap once movement becomes a drag.
+                .highPriorityGesture(
+                    DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                        .updating($scrubbing) { _, active, _ in active = true }
+                        .onChanged { scrub($0.translation.width) }
+                        .onEnded {
+                            scrub($0.translation.width)
+                            start = nil
+                        }
+                )
+                .onChange(of: scrubbing) { _, active in if !active { start = nil } }
             }
         }
         .frame(height: 30)
