@@ -4,16 +4,7 @@ import PDFKit
 import AVFoundation
 import UniformTypeIdentifiers
 
-struct Chapter: Sendable {
-    let title: String
-    let text: String
-}
-
-struct Publication: Sendable {
-    var chapters: [Chapter]
-    var title: String?
-    var author: String?
-
+extension Publication {
     static func read(_ url: URL) throws -> Publication {
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
         switch url.pathExtension.lowercased() {
