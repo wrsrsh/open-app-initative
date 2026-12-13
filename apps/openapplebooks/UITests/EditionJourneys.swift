@@ -1,0 +1,81 @@
+import XCTest
+
+extension OpenAppleBooksUITests {
+    func bestseller(_ id: String) {
+        position("shelf.Current Bestsellers", near: 0.19)
+        tap("current." + id)
+        expect("books.get")
+    }
+
+    func testBookAndCompanion() {
+        start(empty: true)
+        position("shelf.Current Bestsellers", near: 0.19)
+        snap(5, "before-editions", "current.frankenstein")
+        tap("current.frankenstein")
+        snap(16, "first-selection", "books.sample")
+        choose("Close")
+        tap("current.pride")
+        snap(17, "classics", "books.sample")
+        tap("books.get")
+        XCTAssertEqual(expect("books.get").label, "Read")
+        snap(18, "classics-acquired")
+        position("books.companion", near: 0.70)
+        XCTAssertEqual(expect("books.companionAction").label, "Get Audiobook")
+        snap(19, "other-format")
+        position("books.publisher", near: 0.25)
+        snap(20, "details-and-reviews", "books.reviews")
+        reach("books.companion").tap()
+        position("books.listenersNote", near: 0.37)
+        snap(21, "listening-guide", "books.publisher")
+        choose("Close")
+        position("shelf.Other Books in This Series")
+        snap(22, "others-in-series")
+        position("shelf.More Audiobooks by Jane Austen")
+        snap(23, "related-books", "shelf.More Like This")
+        position("books.editionTerms", near: 0.77)
+        snap(24, "requirements", "books.editionDetails")
+        tap("books.editionTerms")
+        expect("Standard Ebooks")
+        choose("Close")
+    }
+
+    func testCompanionAcquisition() {
+        start(empty: true)
+        bestseller("pride")
+        position("books.companion", near: 0.70)
+        snap(19, "before-companion")
+        tap("books.companion")
+        snap(131, "audiobook-preview", "books.sample")
+        XCTAssertEqual(expect("books.get").label, "Get")
+        tap("books.get")
+        XCTAssertEqual(expect("books.get").label, "Listen")
+        snap(132, "audiobook-acquired")
+        choose("Close")
+        XCTAssertEqual(expect("books.get").label, "Get")
+        XCTAssertEqual(expect("books.companionAction").label, "Listen Audiobook")
+        tap("books.companionAction")
+        expect("audio.toggle")
+        tap("audio.minimize")
+        expect("audio.mini")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(tab("Library"))
+        expect("library.prideAudio")
+        XCTAssertFalse(element("library.pride").exists)
+    }
+
+    func testPublisherDescription() {
+        start()
+        XCTAssertTrue(edition())
+        position("books.publisher", near: 0.24)
+        snap(145, "description-preview")
+        tap("books.publisher")
+        snap(146, "full-description", "books.publisherText")
+        app.swipeUp(velocity: .slow)
+        let credit = expect("books.publisherCredit")
+        XCTAssertTrue(visibleCenter(credit))
+        snap(147, "publisher-credit")
+        choose("Close")
+        expect("books.publisher")
+    }
+}

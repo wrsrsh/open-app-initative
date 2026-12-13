@@ -179,11 +179,12 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("feature.pride") else { return }
             XCTAssertTrue(element("books.sample").waitForExistence(timeout: 5))
             capture("books-035-detail")
+            position("books.publisher", near: 0.37)
             guard tap("books.publisher") else { return }
             capture("books-146-publisher")
             let close = app.buttons["Close"].firstMatch
             if close.exists { close.tap() } else { app.swipeDown() }
-            guard tap("books.sample") else { return }
+            reach("books.sample").tap()
             guard element("reader.menu").waitForExistence(timeout: 30) else { XCTFail("Sample did not load"); return }
             capture("books-058-sample")
             guard tap("reader.get"), tap("reader.close") else { return }
@@ -276,7 +277,9 @@ final class OpenAppleBooksUITests: XCTestCase {
     func testSupplementaryCheckpoints() {
         start()
         XCTContext.runActivity(named: "Edition information") { _ in
-            guard edition(), tap("books.editionInfo") else { return }
+            guard edition() else { return }
+            snap(35, "before-information", "books.editionInfo")
+            guard tap("books.editionInfo") else { return }
             capture("books-053-information")
             guard tap("books.editionAccessibility") else { return }
             capture("books-054-accessibility")
@@ -286,7 +289,9 @@ final class OpenAppleBooksUITests: XCTestCase {
     func testAuthor() {
         start()
         XCTContext.runActivity(named: "Works by the same author") { _ in
-            guard edition(), tap("books.author") else { return }
+            bestseller("pride")
+            snap(17, "before-author", "books.author")
+            guard tap("books.author") else { return }
             capture("books-034-author")
         }
     }
