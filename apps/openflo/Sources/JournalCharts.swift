@@ -38,12 +38,17 @@ struct SeriesPlot: View {
         } else {
             GeometryReader { box in
                 let region = CGRect(x:47,y:18,width:max(1,box.size.width-65),height:max(1,box.size.height-48))
+                let highlight: (CGFloat) -> Void = { x in
+                    let fraction=min(1,max(0,(x-region.minX)/region.width))
+                    highlighted=Int((fraction*Double(points.count-1)).rounded())
+                }
                 plot(in:region)
                     .frame(width:box.size.width,height:box.size.height,alignment:.topLeading)
                     .contentShape(Rectangle())
-                    .gesture(DragGesture(minimumDistance:0).onChanged { event in
-                        let f=min(1,max(0,(event.location.x-region.minX)/region.width))
-                        highlighted=Int((f*Double(points.count-1)).rounded())
+                    .onTapGesture(coordinateSpace:.local) { point in highlight(point.x) }
+                    .simultaneousGesture(DragGesture(minimumDistance:16).onChanged { event in
+                        guard abs(event.translation.width)>abs(event.translation.height) else {return}
+                        highlight(event.location.x)
                     })
             }
             .accessibilityElement(children:.ignore)

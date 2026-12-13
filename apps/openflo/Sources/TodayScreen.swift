@@ -408,7 +408,11 @@ struct TodayScreen: View {
     private var patterns: some View {
         let tag = journal.selectedEntry.tags.sorted().first ?? "Fatigue"
         return JournalCard {
-            Text("My symptom patterns").font(.headline)
+            HStack {
+                Text("My symptom patterns").font(.headline)
+                Spacer()
+                Button("See all"){present(.graphs)}.accessibilityIdentifier("patterns-directory")
+            }
             Label(tag,systemImage:"waveform.path.ecg").font(.headline)
             Text("You recorded this on \(journal.book.entries.values.filter{$0.tags.contains(tag)}.count) days in your journal.")
             ForEach(Array(history.runs.reversed().prefix(3))) { run in
@@ -422,7 +426,10 @@ struct TodayScreen: View {
                     }.frame(height:16)
                 }
             }
-            Button("See your observations") {present(.battery(false))}.accessibilityIdentifier("view-battery")
+            Button {present(.battery(false))} label:{
+                Text("See your observations").font(.subheadline.bold())
+                    .frame(maxWidth:.infinity,minHeight:47).background(Color.quiet,in:Capsule())
+            }.buttonStyle(.plain).accessibilityIdentifier("view-battery")
         }
     }
     private var footer: some View {

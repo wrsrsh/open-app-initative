@@ -252,8 +252,12 @@ struct FeedCard:View {
             HStack(spacing:7) {
                 Text(StudyCommunity.icon(post.topic)).font(.title2)
                 Text(post.topic).font(.system(size:14,weight:.semibold)).lineLimit(2)
-                Button(following ? "Following":"Follow") { journal.follow(post.topic) }
-                    .font(.system(size:13,weight:.medium)).foregroundStyle(following ? Color.secondary:Color.rose)
+                Button { journal.follow(post.topic) } label:{
+                    Text(following ? "Following":"Follow")
+                        .font(.system(size:13,weight:.medium))
+                        .foregroundStyle(following ? Color.secondary:Color.rose)
+                        .frame(minWidth:44,minHeight:44).contentShape(.rect)
+                }.buttonStyle(.plain).selectedTrait(following)
                     .accessibilityIdentifier("follow-"+post.id)
                 Spacer()
                 if let menu {CircleButton("ellipsis","More options",id:"more-"+post.id,action:menu)}

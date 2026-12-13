@@ -22,6 +22,7 @@ extension OpenFloUITests {
         visible("sleep-report");shot(70,"sleep-section")
         visible("open-graphs");shot(71,"trends")
         visible("view-battery");shot(72,"pattern-summary")
+        tap("view-battery");need("battery-tabs")
     }
     func testBatteryAndChat(){
         launch(period:true)

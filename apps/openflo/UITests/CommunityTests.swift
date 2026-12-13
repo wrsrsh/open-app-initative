@@ -43,9 +43,19 @@ extension OpenFloUITests {
 
     func testPollAndReplies(){
         community(slow:true)
-        visible("follow-poll");shot(179,"before-follow")
-        tap("follow-poll");XCTAssertEqual(need("follow-poll").label,"Following")
-        visible("vote-poll-1");shot(188,"voting");tap("vote-poll-1");shot(189,"poll-result")
+        visible("vote-poll-3")
+        // The sample subscribes to Periods. Exercise both directions before voting.
+        XCTAssertTrue(visible("follow-poll").isSelected)
+        tap("follow-poll")
+        XCTAssertEqual(need("follow-poll").label,"Follow")
+        XCTAssertFalse(need("follow-poll").isSelected)
+        shot(179,"before-follow")
+        tap("follow-poll")
+        XCTAssertTrue(need("follow-poll").isSelected)
+        XCTAssertEqual(need("follow-poll").label,"Following")
+        visible("vote-poll-1");shot(188,"voting");tap("vote-poll-1")
+        XCTAssertTrue(need("vote-poll-1").isSelected)
+        shot(189,"poll-result")
         tap("replies-poll");shot(190,"opening-thread","discussion-loading")
         tap("reply-text");shot(191,"new-reply")
         need("reply-text").typeText("Keeping a record each month helps me notice what changed. I also use the calendar to save questions for my next visit.")
