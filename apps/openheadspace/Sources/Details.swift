@@ -78,7 +78,7 @@ struct DetailView: View {
                             GuideChoices(selection: $guide, dark: dark).padding(.top, 13)
                             OutlineButton("About our guides") { showAbout = true }.padding(.top, 26)
                         }
-                        PinButton(id: practice.id, bytes: practice.bytes, count: 1, dark: dark).padding(.top, 22)
+                        PinButton(id: practice.id, files: Set(practice.files), count: 1, dark: dark).padding(.top, 22)
                         Button { presentLength = true } label: {
                             HStack {
                                 Label("Length", systemImage: "clock").font(.display(16))
@@ -135,34 +135,63 @@ struct DetailView: View {
 
 struct PinButton: View {
     let id: String
-    let bytes: Int64
+    let files: Set<String>
     let count: Int
+    @State private var checking = false
+    @State private var failed = false
+    private var bytes: Int64 {
+        files.compactMap(Library.audio).compactMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }
+            .reduce(Int64(0)) { $0 + Int64($1) }
+    }
     var dark = false
     @EnvironmentObject private var store: PracticeStore
     private var pinned: Bool { store.journal.pinned.contains(id) }
 
     var body: some View {
-        Button { store.journal.togglePin(id) } label: {
+        Button {
+            if pinned { store.journal.togglePin(id) }
+            else { checking = true }
+        } label: {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(pinned ? "Downloaded" : "Download").font(.display(16))
+                    Text(checking ? "Checking audio…" : pinned ? "Downloaded" : "Download").font(.display(16))
                     let label = count == 1 ? "1 session" : "\(count) sessions"
                     Text("\(label) • \(ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)) included")
                         .font(.display(13, weight: .regular)).foregroundStyle(.secondary)
                         .multilineTextAlignment(.leading)
                 }
                 Spacer()
-                Image(systemName: pinned ? "checkmark.icloud" : "icloud.and.arrow.down").font(.system(size: 18, weight: .semibold))
+                if checking {
+                    ProgressView().frame(width: 43, height: 43).accessibilityLabel("Checking included audio")
+                } else {
+                    Image(systemName: pinned ? "checkmark.icloud" : "icloud.and.arrow.down").font(.system(size: 18, weight: .semibold))
                     .foregroundStyle(pinned ? .white : dark ? Color.white : .ink)
                     .frame(width: 43, height: 43)
                     .background(pinned ? Color(hex: 0x328842) : dark ? .midnight : .white, in: Circle())
-                    .overlay(Circle().stroke(.primary.opacity(0.1)))
+                        .overlay(Circle().stroke(.primary.opacity(0.1)))
+                }
             }
             .padding(18)
             .background(dark ? Color.indigoCard : .milk, in: .rect(cornerRadius: 10))
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("detail-download")
+        .disabled(checking)
+        .accessibilityIdentifier(checking ? "download-checking" : "detail-download")
+        .accessibilityValue(checking ? "Checking" : pinned ? "Available" : "Not saved")
+        .task(id: checking) {
+            guard checking else { return }
+            let success = await AudioIntegrity.verified(files)
+            // Hold this transient state for the UI test camera only.
+            if store.isTest { try? await Task.sleep(for: .seconds(3)) }
+            guard !Task.isCancelled else { return }
+            checking = false
+            if success {
+                if !pinned { store.journal.togglePin(id) }
+            } else { failed = true }
+        }
+        .alert("Audio couldn’t be verified", isPresented: $failed) {
+            Button("OK") {}
+        } message: { Text("A track is missing or damaged. This item hasn’t been added to Downloads.") }
         .accessibilityHint(pinned ? "Remove from Downloads" : "Keep in Downloads for quick offline access")
     }
 }
@@ -172,22 +201,26 @@ struct LengthPicker: View {
     let values: [Int]
     @Binding var selected: Int
     var dark = false
+    @State private var pending: Int?
 
     var body: some View {
         ScrollView {
             VStack(spacing: 12) {
                 Text("Choose a length").font(.display(22)).padding(.bottom, 8)
                 ForEach(values, id: \.self) { value in
-                    ChoiceRow(title: "\(value) min", selected: selected == value, dark: dark) {
-                        selected = value
-                        dismiss()
+                    ChoiceRow(title: "\(value) min", selected: (pending ?? selected) == value, dark: dark) {
+                        pending = value
                     }.accessibilityIdentifier("duration-" + String(value))
                 }
+                PrimaryButton("Apply") {
+                    if let pending { selected = pending }
+                    dismiss()
+                }.accessibilityIdentifier("duration-apply")
             }.padding(.horizontal, 24).padding(.top, 35).padding(.bottom, 22)
         }
         .foregroundStyle(dark ? .white : Color.ink)
         .presentationDragIndicator(.visible)
-        .presentationDetents([.height(CGFloat(104 + 72 * values.count)), .large])
+        .presentationDetents([.height(CGFloat(169 + 72 * values.count)), .large])
         .presentationBackground(dark ? Color(hex: 0x11143e) : .white)
     }
 }
@@ -296,9 +329,7 @@ struct CourseView: View {
                                     .accessibilityIdentifier("session-" + practice.id)
                             }
                         }.padding(21).background(Color.milk, in: .rect(cornerRadius: 12))
-                        PinButton(id: course.id, bytes: Set(course.practices.flatMap(\.files)).compactMap(Library.audio)
-                            .compactMap { try? $0.resourceValues(forKeys: [.fileSizeKey]).fileSize }
-                            .reduce(Int64(0)) { $0 + Int64($1) }, count: course.sessions.count)
+                        PinButton(id: course.id, files: Set(course.practices.flatMap(\.files)), count: course.sessions.count)
                         SectionHeading("Sessions")
                         ForEach(Array(course.practices.enumerated()), id: \.element.id) { index, practice in
                             Button {

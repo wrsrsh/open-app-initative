@@ -234,8 +234,7 @@ struct EpisodeList: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 17) {
-                PodcastCover().frame(height: 230).clipShape(.rect(cornerRadius: 17))
-                    .overlay(alignment: .topLeading) { BackButton().padding(9) }.padding(.horizontal, -16)
+                PodcastCover().frame(height: 230).clipShape(.rect(cornerRadius: 17)).padding(.horizontal, -16)
                 Text("Open Radio").font(.display(31))
                 Label("Podcast", systemImage: "waveform").font(.display(14, weight: .regular))
                 Text("Short stories about the quieter parts of everyday life.").lineSpacing(4)
@@ -253,14 +252,16 @@ struct EpisodeList: View {
                         }.padding(18).background(Color.milk, in: .rect(cornerRadius: 16))
                     }.buttonStyle(.plain).multilineTextAlignment(.leading).accessibilityIdentifier("episode-" + item.id)
                 }
-            }.padding(.horizontal, 24).padding(.bottom, 25)
+            }.padding(.horizontal, 24).padding(.bottom, 150)
         }
+        .overlay(alignment: .topLeading) { BackButton().padding(17) }
     }
 }
 
 /// An offline FAQ. A user-selected image is held only as a small, in-memory
 /// preview. There is no network transport, attachment persistence or recipient.
 struct SupportView: View {
+    @EnvironmentObject private var store: PracticeStore
     private enum Preview { case example, photo(UIImage) }
     private struct Message: Identifiable {
         let id = UUID()
@@ -293,12 +294,16 @@ struct SupportView: View {
                         bubble(Message(text: "Hi! This is an offline FAQ. Ask about a saved session, reminders, playback, or your profile. Text and image previews stay on this screen.", sent: false))
                         ForEach(messages) { item in bubble(item).id(item.id) }
                         if waiting {
-                            ProgressView().padding(12).background(Color.milk, in: .rect(cornerRadius: 11))
-                                .accessibilityIdentifier("support-progress")
+                            HStack(spacing: 6) {
+                                ForEach(0..<3) { _ in Circle().fill(.secondary).frame(width: 7, height: 7) }
+                            }.padding(16).background(Color.milk, in: .rect(cornerRadius: 11))
+                                .accessibilityElement(children: .ignore).accessibilityLabel("Finding an offline answer")
+                                .accessibilityIdentifier("support-progress").id("support-progress")
                         }
                     }.padding(20)
                 }.onChange(of: messages.count) { _, _ in
-                    if let last = messages.last { reader.scrollTo(last.id, anchor: .bottom) }
+                    if waiting { reader.scrollTo("support-progress", anchor: .bottom) }
+                    else if let last = messages.last { reader.scrollTo(last.id, anchor: .bottom) }
                 }.scrollDismissesKeyboard(.interactively)
             }
             if let draft {
@@ -385,7 +390,7 @@ struct SupportView: View {
         else if query.contains("sound") || query.contains("play") { answer = "Check guidance and volume in the player’s sound controls. If you see a gear, open it first to find Sound." }
         else { answer = "I can help with saved sessions, reminders, playback, or your profile. Try typing one of those topics." }
         Task {
-            try? await Task.sleep(for: .milliseconds(680))
+            try? await Task.sleep(for: .milliseconds(store.isTest ? 3800 : 680))
             messages.append(Message(text: answer, sent: false))
             waiting = false
         }
