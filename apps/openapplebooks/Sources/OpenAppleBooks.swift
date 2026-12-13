@@ -61,22 +61,7 @@ struct BooksTabs: View {
         }
         .modifier(MiniPlayerAccessory(book: shelf.player.book))
         .overlay(alignment: .center) {
-            if let notification = shelf.notification {
-                VStack(spacing: 14) {
-                    Image(systemName: "checkmark.circle.fill").font(.system(size: 42)).foregroundStyle(.secondary)
-                    Text(notification).font(.system(.headline, design: .serif)).multilineTextAlignment(.center)
-                }
-                .padding(28).frame(maxWidth: 224)
-                .background(.regularMaterial, in: .rect(cornerRadius: 28))
-                .shadow(color: .black.opacity(0.1), radius: 12, y: 3)
-                .allowsHitTesting(false)
-                .transition(.opacity.combined(with: .scale(scale: 0.94)))
-                .task(id: notification) {
-                    UIAccessibility.post(notification: .announcement, argument: notification)
-                    do { try await Task.sleep(for: .seconds(1.4)) } catch { return }
-                    withAnimation { shelf.notification = nil }
-                }
-            }
+            if let notice = shelf.notification { ShelfNoticeView(notice: notice) }
         }
         .sheet(isPresented: Binding(get: { !shelf.data.welcomed }, set: { if !$0 { shelf.data.welcomed = true } })) {
             Welcome()
@@ -438,10 +423,10 @@ struct BookMenu: View {
             Divider()
             Button(status.preference == 1 ? "Undo Suggest More" : "Suggest More", systemImage: status.preference == 1 ? "hand.thumbsup.fill" : "hand.thumbsup") {
                 shelf.suggest(book, value: status.preference == 1 ? 0 : 1)
-            }
+            }.accessibilityIdentifier("record.moreLike")
             Button(status.preference == -1 ? "Undo Suggest Less" : "Suggest Less", systemImage: status.preference == -1 ? "hand.thumbsdown.fill" : "hand.thumbsdown") {
                 shelf.suggest(book, value: status.preference == -1 ? 0 : -1)
-            }
+            }.accessibilityIdentifier("record.lessLike")
         }
         if shelf.data.recent.contains(book.id) {
             Button("Remove from Continue", systemImage: "minus.circle") {

@@ -220,7 +220,7 @@ final class Bookshelf {
     var removing: Book?
     var editingDate: Book?
     var reviewing: Book?
-    var notification: String?
+    var notification: ShelfNotice?
     var alert: String?
     var noteLocation: Int?
     let player = ListeningSession()
@@ -370,7 +370,7 @@ final class Bookshelf {
     func toggleWant(_ book: Book) {
         if state(book).hidden == true { setHidden(book, false) }
         if data.want.contains(book.id) { data.want.removeAll { $0 == book.id } }
-        else { data.want.insert(book.id, at: 0); notification = "Added to Want to Read" }
+        else { data.want.insert(book.id, at: 0); notification = .added }
     }
 
     func toggleFinished(_ book: Book) {
@@ -387,7 +387,7 @@ final class Bookshelf {
     func setHidden(_ book: Book, _ hidden: Bool) {
         if hidden && player.book == book { player.close() }
         data.reads[book.id, default: ReadingState()].hidden = hidden
-        if hidden { notification = "Hidden from Library" }
+        if hidden { notification = ShelfNotice(title: "Hidden from Library") }
     }
 
     func viewed(_ book: Book) {
@@ -398,7 +398,7 @@ final class Bookshelf {
 
     func suggest(_ book: Book, value: Int) {
         data.reads[book.id, default: ReadingState()].preference = value
-        notification = value > 0 ? "More like this in Home" : value < 0 ? "Fewer like this in Home" : "Preference removed"
+        notification = .suggestions(value)
     }
 
     func open(_ book: Book, sample: Bool = false, anchor: Int? = nil) {

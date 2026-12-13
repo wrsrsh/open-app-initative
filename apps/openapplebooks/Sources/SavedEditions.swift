@@ -21,7 +21,7 @@ extension Bookshelf {
             try copy.remove()
             data.reads[book.id, default: ReadingState()].copyRemoved = true
             data.recent.removeAll { $0 == book.id }
-            notification = "Removed Reading Copy"
+            notification = ShelfNotice(title: "Removed Reading Copy")
         } catch { alert = error.localizedDescription }
     }
 }

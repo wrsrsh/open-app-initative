@@ -375,7 +375,7 @@ struct CollectionChooser: View {
                         guard let index = shelf.data.collections.firstIndex(where: { $0.id == item.id }) else { return }
                         if contained { shelf.data.collections[index].members.removeAll { ids.contains($0) } }
                         else { shelf.data.collections[index].members += ids.filter { !item.members.contains($0) } }
-                        shelf.notification = contained ? "Removed from \(item.name)" : "Added to \(item.name)"
+                        shelf.notification = ShelfNotice(title: contained ? "Removed from \(item.name)" : "Added to \(item.name)")
                         dismiss()
                     } label: {
                         HStack {
