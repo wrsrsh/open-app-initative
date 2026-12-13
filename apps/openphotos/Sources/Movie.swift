@@ -5,44 +5,77 @@ import AVFoundation
 final class MoviePlayer {
     let player = AVPlayer()
     private var observer: Any?
-    var position = 0.0
-    var duration = 0.0
-    var playing = false
+    private var status: NSKeyValueObservation?
+    private var generation = UUID()
+    private(set) var position = 0.0
+    private(set) var selection = MovieSelection(duration: 0)
+    private(set) var playing = false
+    var duration: Double { selection.duration }
     var muted = true
     var rate: Float = 1
 
     func open(_ url: URL, duration: Double, autoplay: Bool = true) {
         stop()
-        self.duration = duration
-        position = 0
+        selection = MovieSelection(duration: duration)
+        guard selection.length > 0 else { return }
         player.replaceCurrentItem(with: AVPlayerItem(url: url))
         player.isMuted = muted
-        observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] time in
+        let session = generation
+        status = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                guard let self, time.seconds.isFinite else { return }
-                self.position = min(self.duration, max(0, time.seconds))
-                if self.position >= self.duration - 0.04 { self.pause() }
+                guard let self, self.generation == session else { return }
+                // AVPlayer pauses automatically when an audio route disappears.
+                self.playing = self.player.timeControlStatus != .paused
+            }
+        }
+        observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.generation == session else { return }
+                let seconds = self.player.currentTime().seconds
+                guard seconds.isFinite else { return }
+                self.position = self.selection.constrain(seconds)
+                if self.playing && seconds >= self.selection.end { self.pause() }
             }
         }
         if autoplay { play() }
     }
+
+    func select(_ newValue: MovieSelection, at second: Double) {
+        guard newValue.duration == duration else { return }
+        pause()
+        selection = newValue
+        player.currentItem?.forwardPlaybackEndTime = newValue.end == duration
+            ? .invalid : CMTime(seconds: newValue.end, preferredTimescale: 600)
+        seek(second)
+    }
+
     func play() {
-        if position >= duration - 0.04 { seek(0) }
+        guard player.currentItem != nil, selection.length > 0 else { return }
+        let from = selection.playPosition(from: position)
+        if from != position { seek(from) }
         player.playImmediately(atRate: rate)
         playing = true
     }
+
     func pause() { player.pause(); playing = false }
+
     func seek(_ value: Double) {
-        position = min(duration, max(0, value))
+        position = selection.constrain(value)
         player.seek(to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
+
     func stop() {
+        generation = UUID()
+        status?.invalidate()
+        status = nil
         pause()
         if let observer { player.removeTimeObserver(observer) }
         observer = nil
         player.replaceCurrentItem(with: nil)
         position = 0
+        selection = MovieSelection(duration: 0)
     }
+
     func toggleMuted() {
         muted.toggle()
         player.isMuted = muted
@@ -77,7 +110,8 @@ struct MovieControls: View {
             }
             .accessibilityLabel(movie.playing ? "Pause" : "Play").accessibilityIdentifier("movie.play")
             GeometryReader { geo in
-                let progress = movie.position / max(0.01, movie.duration)
+                let elapsed = movie.position - movie.selection.start
+                let progress = elapsed / max(0.001, movie.selection.length)
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.secondary.opacity(0.15))
                     Capsule().fill(Color.secondary).frame(width: max(0, geo.size.width * progress))
@@ -86,30 +120,38 @@ struct MovieControls: View {
                 .frame(height: 42)
                 .overlay(alignment: .top) {
                     if scrubbing {
-                        Text(movie.position.playbackLabel + " / " + movie.duration.playbackLabel)
+                        Text(elapsed.playbackLabel + " / " + movie.selection.length.playbackLabel)
                             .font(.caption.monospacedDigit()).padding(6).glassEffect().offset(y: -34)
                     }
                 }
                 .contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 0).onChanged { drag in
                     if !scrubbing { wasPlaying = movie.playing; movie.pause(); scrubbing = true }
-                    movie.seek(movie.duration * (drag.location.x / max(1, geo.size.width)))
+                    movie.seek(movie.selection.sourcePosition(fraction: drag.location.x / max(1, geo.size.width)))
                 }.onEnded { _ in
                     scrubbing = false
                     if wasPlaying { movie.play() }
                 })
                 .accessibilityElement()
-                .accessibilityLabel("Playback Position").accessibilityValue(movie.position.playbackLabel)
+                .accessibilityLabel("Playback Position").accessibilityIdentifier("movie.seek")
+                .accessibilityValue(elapsed.playbackLabel + " / " + movie.selection.length.playbackLabel)
                 .accessibilityAdjustableAction { direction in movie.seek(movie.position + (direction == .increment ? 1 : -1)) }
             }.frame(height: 42)
             Button { movie.toggleMuted() } label: {
                 Image(systemName: movie.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
                     .frame(width: 32, height: 44)
-            }.accessibilityLabel(movie.muted ? "Unmute" : "Mute")
+            }.accessibilityLabel(movie.muted ? "Unmute" : "Mute").accessibilityIdentifier("movie.mute")
         }
         .font(.system(size: 18, weight: .medium)).buttonStyle(.plain)
         .padding(.horizontal, 9).frame(height: 48).glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 28)
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            if let raw = note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+               AVAudioSession.InterruptionType(rawValue: raw) == .began {
+                wasPlaying = false
+                movie.pause()
+            }
+        }
     }
 }
 
