@@ -135,6 +135,9 @@ final class OpenFloUITests:XCTestCase {
     }
     func testReturnAndRecovery(){
         intro()
+        tap("consent-all");tap("setup-next");tap("setup-skip")
+        tap("setup-self");tap("setup-skip");tap("setup-next")
+        shot(14,"return-start","interest-2")
         tap("setup-login")
         shot(350,"return","example-address")
         tap("example-address");shot(351,"return-address")
@@ -144,7 +147,8 @@ final class OpenFloUITests:XCTestCase {
         tap("account-fail");proof("failed-account",waiting:"account-failed")
         tap("account-recovery");tap("Reset example")
         tap("example-address");tap("account-next");tap("example-passphrase");shot(353,"return-ready")
-        tap("account-next");shot(354,"return-opening","account-opening");need("profile")
+        tap("account-next");shot(354,"return-opening","account-opening")
+        shot(65,"return-home","battery-open")
     }
     func testExamplePartnerAndPlan(){
         intro()
@@ -155,10 +159,13 @@ final class OpenFloUITests:XCTestCase {
         for _ in 0..<3 {tap("setup-next")}
         tap("setup-skip");tap("setup-next");tap("setup-skip")
         for _ in 0..<3 {tap("setup-next")}
-        tap("setup-dates");tap("unknown-date");tap("setup-skip")
+        tap("setup-dates");tap("setup-previous-month");tap("date-2026-09-12")
+        tap("setup-confirm");tap("setup-next");tap("setup-next");tap("setup-skip")
+        shot(35,"invitation-start","setup-invite")
         tap("setup-invite");shot(45,"invitation","setup-invite-send");tap("setup-invite-send")
         shot(46,"invitation-sent","setup-invite-finish");tap("setup-invite-finish")
         tap("setup-skip");tap("setup-next");tap("setup-skip");tap("setup-next");tap("setup-next");tap("pledge-alternate")
+        shot(44,"subscription-start","plan-list")
         tap("plan-list");shot(47,"plan-list","offer-0");tap("offer-0");shot(48,"trial")
         tap("plan-back");tap("plan-continue");shot(49,"pending","plan-cancel")
         tap("plan-cancel");tap("plan-continue");tap("plan-fail")
@@ -170,6 +177,6 @@ final class OpenFloUITests:XCTestCase {
         shot(58,"register","signup-email");tap("signup-email");shot(59,"account","example-address")
         tap("example-address");shot(60,"example-address");tap("account-next")
         shot(61,"rules","example-passphrase");tap("example-passphrase");shot(62,"passphrase")
-        tap("account-next");need("profile")
+        tap("account-next");shot(63,"registered-today","cycle-info")
     }
 }

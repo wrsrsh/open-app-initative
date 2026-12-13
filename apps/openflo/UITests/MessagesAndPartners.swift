@@ -3,6 +3,7 @@ import XCTest
 extension OpenFloUITests {
     func testMessages(){
         launch(mid:true)
+        shot(133,"before-messages","today-title")
         tap("tab-Messages");shot(218,"messages","thread-Digestive health")
         tap("thread-Digestive health");shot(219,"digestive","thread-ok")
         tap("flo-close");tap("new-chat");shot(233,"directory","start-chat-Cramps")
@@ -30,7 +31,8 @@ extension OpenFloUITests {
     }
 
     func testPartnerTour(){
-        launch()
+        launch(period:true)
+        shot(65,"before-partner","battery-open")
         tap("tab-Partner");shot(237,"partner-home","partner-link")
         tap("Their view");app.swipeUp(velocity:.slow);shot(238,"partner-preview")
         visible("partner-faq-0");shot(239,"partner-faqs")

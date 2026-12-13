@@ -5,9 +5,9 @@ extension OpenFloUITests {
         launch()
         shot(63,"today","cycle-info")
         tap("cycle-info")
-        shot(72,"cycle-explanation","flo-close")
+        shot(73,"cycle-explanation","flo-close")
         app.swipeUp(velocity:.slow)
-        shot(73,"cycle-links","guide-cycle")
+        shot(74,"cycle-links","guide-cycle")
         tap("flo-close")
         tap("period-log");shot(75,"log-period","period-save");tap("period-save")
         shot(76,"updating","updating");shot(77,"updated","updated")
@@ -21,10 +21,11 @@ extension OpenFloUITests {
         visible("history");shot(69,"history-section")
         visible("sleep-report");shot(70,"sleep-section")
         visible("open-graphs");shot(71,"trends")
-        app.swipeUp();shot(74,"bottom")
+        visible("view-battery");shot(72,"pattern-summary")
     }
     func testBatteryAndChat(){
         launch(period:true)
+        shot(65,"before-battery","battery-open")
         tap("battery-open");shot(79,"battery","battery-tabs")
         app.swipeUp(velocity:.slow);shot(80,"battery-detail")
         tap("Chat");shot(81,"battery-chat","energy-boost");visible("energy-boost")
@@ -34,8 +35,12 @@ extension OpenFloUITests {
         need("battery-open")
     }
     func testNoRatingPeriod(){
-        launch(period:true,extra:["-blank-today"])
+        launch(extra:["-blank-today"])
+        shot(63,"before-first-day","period-log")
+        tap("period-log");shot(75,"select-first-day","period-save");tap("period-save")
+        shot(76,"saving-first-day","updating");shot(77,"saved-first-day","updated")
         shot(78,"day-one","cycle-info")
+        XCTAssertFalse(find("battery-open").exists)
     }
     func testEditDailyEntry(){
         launch(mid:true,extra:["-blank-today"])
@@ -110,25 +115,33 @@ extension OpenFloUITests {
     func testMeasurementCharts(){
         launch(mid:true)
         tap("rail-log")
+        visible("chart-Weight");shot(115,"before-weight")
         tap("chart-Weight");shot(122,"weight-chart","trend-graph")
         tap("flo-close")
+        visible("chart-Temperature");shot(115,"before-temperature")
         tap("chart-Temperature");shot(123,"temperature-chart","trend-graph")
         tap("flo-close");tap("entry-close")
     }
     func testTwoCardCheckIn(){
         launch(period:true)
+        shot(65,"before-checkin","checkin")
         tap("checkin");shot(124,"snack","checkin-yes");tap("checkin-yes")
         shot(125,"cramps","checkin-no");tap("checkin-no");shot(126,"checkin-complete","checkin-done");tap("checkin-done")
     }
     func testDailyStory(){
         launch(period:true)
-        tap("story-period");shot(127,"story","story-menu");tap("story-next")
-        shot(128,"story-second");tap("story-menu");shot(129,"story-menu","story-bookmark")
+        shot(65,"before-story","story-period")
+        tap("story-period");shot(127,"story","story-menu")
+        tap("story-menu");shot(129,"story-menu","story-bookmark")
         tap("story-bookmark")
+        tap("story-next");shot(128,"story-second","story-menu")
+        tap("story-menu");XCTAssertEqual(need("story-bookmark").label,"Remove bookmark")
     }
     func testCycleHistoryAndSleep(){
         launch(period:true)
+        visible("history");shot(69,"history-start")
         tap("history");shot(130,"cycle-history","flo-close");tap("flo-close")
+        visible("sleep-report");shot(70,"sleep-start")
         tap("sleep-report");shot(131,"night-report","sleep-next");tap("sleep-next")
         shot(132,"night-report-details","sleep-back");tap("sleep-next")
     }

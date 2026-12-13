@@ -162,7 +162,7 @@ struct SetupJourney:View {
         }
         .sheet(isPresented:$pair){SetupPairCode{pair=false;go(.year)}}
         .sheet(isPresented:$legal){NavigationStack{PrivacyAnswers().toolbar{ToolbarItem(placement:.cancellationAction){CloseFlo()}}}}
-        .sheet(isPresented:$replay){ExampleSignIn(registering:false){replay=false;journal.showExamples()}}
+        .sheet(isPresented:$replay){ExampleSignIn(registering:false){replay=false;journal.showExamples(periodToday:true)}}
         .alert("Use an example journal?",isPresented:$sampleNotice) {
             Button("Open example"){journal.showExamples()}
             Button("Cancel",role:.cancel){}
@@ -184,7 +184,10 @@ struct SetupJourney:View {
                         CircleButton("chevron.left","Back",id:"setup-back",action:back)
                     }
                     Spacer()
-                    if page.optional {
+                    if page == .interests {
+                        Button("Log in"){replay=true}.font(.callout).frame(minHeight:40).accessibilityIdentifier("setup-login")
+                        Button("Skip",action:skip).font(.callout).foregroundStyle(.secondary).frame(minHeight:40).accessibilityIdentifier("setup-skip")
+                    } else if page.optional {
                         Button("Skip",action:skip).font(.callout).foregroundStyle(.secondary).frame(minHeight:40).accessibilityIdentifier("setup-skip")
                     } else if page == .consent {
                         Button("Log in"){replay=true}.font(.callout).frame(minHeight:40).accessibilityIdentifier("setup-login")

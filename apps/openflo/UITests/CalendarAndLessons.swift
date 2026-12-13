@@ -26,14 +26,17 @@ extension OpenFloUITests {
 
     func testCategoryOrder(){
         launch(mid:true)
-        tap("calendar");tap("date-2024-03-03");tap("calendar-entry");tap("tag-Medium");tap("edit-categories")
+        tap("calendar");tap("date-2024-03-03")
+        shot(142,"category-date","calendar-entry")
+        tap("calendar-entry");tap("tag-Medium")
+        shot(143,"category-start","edit-categories");tap("edit-categories")
         shot(144,"category-list","suggested-toggle");toggle("suggested-toggle")
         shot(145,"manual-categories","category-Mood")
         let a=visible("category-Mood")
         let previous=visible("category-Intimacy")
         let x=app.frame.width-39
-        let from=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:a.frame.midY))
-        let to=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:previous.frame.minY+3))
+        let from=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:previous.frame.midY))
+        let to=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:a.frame.midY+8))
         proof("reorder-begin")
         from.press(forDuration:0.7,thenDragTo:to,withVelocity:.slow,thenHoldForDuration:0.85)
         shot(147,"reordered")
@@ -48,7 +51,8 @@ extension OpenFloUITests {
     }
 
     func testInsightsAndPlanning(){
-        launch(mid:true,extra:["-slow-materials"])
+        launch(period:true,extra:["-slow-materials"])
+        shot(65,"before-insights","battery-open")
         tap("tab-Insights");shot(152,"insights","insights-search")
         app.swipeUp(velocity:.slow);shot(153,"insights-next")
         app.swipeUp();shot(154,"insights-more")
@@ -64,6 +68,8 @@ extension OpenFloUITests {
     func testCoursePlayback(){
         launch(mid:true,extra:["-slow-materials"])
         tap("tab-Insights")
+        shot(155,"before-syllabus","shortcut-plans")
+        visible("lesson-method")
         shot(162,"course-card","lesson-method")
         tap("lesson-method")
         XCTAssertTrue(find("reading-loading").waitForNonExistence(timeout:6))
@@ -88,12 +94,15 @@ extension OpenFloUITests {
 
     func testReadingSaveAndRules(){
         launch(mid:true)
-        tap("tab-Insights");tap("lesson-irregular")
+        tap("tab-Insights");visible("lesson-irregular");shot(154,"before-article")
+        tap("lesson-irregular")
         shot(169,"irregular","article-save");tap("article-save")
         tap("read-article");shot(170,"article")
-        back();tap("flo-close");tap("bookmarks")
+        back();tap("flo-close");tap("tab-Insights")
+        shot(155,"before-bookmarks","shortcut-plans");tap("bookmarks")
         shot(171,"saved","lesson-irregular")
-        tap("flo-close");tap("insights-inbox");shot(172,"notices","notice-rules")
+        tap("flo-close");shot(155,"before-inbox","insights-inbox")
+        tap("insights-inbox");shot(172,"notices","notice-rules")
         tap("notice-rules");shot(173,"rules")
         app.swipeUp(velocity:.fast);shot(174,"rules-more")
     }

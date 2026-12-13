@@ -2,13 +2,15 @@ import XCTest
 
 extension OpenFloUITests {
     func community(slow:Bool=false){
-        launch(extra:slow ? ["-slow-materials"]:[])
+        launch(mid:true,extra:slow ? ["-slow-materials"]:[])
         tap("tab-Secret Chats")
         need("community-search")
     }
 
     func testCommunityWalk(){
-        community()
+        launch(mid:true)
+        shot(133,"before-community","today-title")
+        tap("tab-Secret Chats");need("community-search")
         shot(175,"community","discussion-archive")
         app.swipeUp(velocity:.slow);shot(176,"discussion-preview")
         visible("discussion-cycle");shot(177,"interests-strip")
@@ -20,6 +22,7 @@ extension OpenFloUITests {
 
     func testComposeAndReview(){
         community()
+        shot(180,"before-draft","new-post")
         tap("new-post");shot(181,"new-post","draft-text")
         XCTAssertFalse(need("draft-post").isEnabled)
         enter("draft-text","On day one I want to stay home and read.")
@@ -39,6 +42,8 @@ extension OpenFloUITests {
 
     func testPollAndReplies(){
         community(slow:true)
+        visible("follow-poll");shot(179,"before-follow")
+        tap("follow-poll");XCTAssertEqual(need("follow-poll").label,"Following")
         visible("vote-poll-1");shot(188,"voting");tap("vote-poll-1");shot(189,"poll-result")
         tap("replies-poll");shot(190,"opening-thread","discussion-loading")
         tap("reply-text");shot(191,"new-reply")
@@ -53,6 +58,7 @@ extension OpenFloUITests {
 
     func testInterests(){
         community()
+        shot(175,"before-interests","more-archive")
         tap("more-archive");shot(195,"options","Manage your interests")
         tap("Manage your interests");shot(196,"interests","interest-All")
         visible("subscribe-Health");shot(197,"interest-health")
@@ -69,6 +75,7 @@ extension OpenFloUITests {
 
     func testReadOnlyAndReport(){
         community()
+        shot(175,"before-archive","discussion-archive")
         tap("discussion-archive");shot(205,"archive","reply-sort-Top")
         XCTAssertFalse(find("reply-send").exists)
         visible("reply-menu-0");shot(206,"archive-comments")
@@ -79,6 +86,7 @@ extension OpenFloUITests {
 
     func testSearchConversation(){
         community()
+        shot(175,"before-search","community-search")
         tap("community-search");shot(209,"community-search","chat-query")
         enter("chat-query","pre mens");shot(210,"auto-complete","search-hint")
         tap("search-hint");shot(211,"results","search-post-skin")

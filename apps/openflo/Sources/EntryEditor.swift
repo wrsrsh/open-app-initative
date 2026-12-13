@@ -339,11 +339,8 @@ struct CategoryEditor: View {
                         .accessibilityIdentifier("suggested-toggle")
                         .onChange(of:journal.prefs.suggestedCategories) { _,on in edit = on ? .inactive : .active }
                 } header: {
-                    Text("Add, remove and rearrange categories. Customizing the list keeps existing entries.")
-                        .font(.subheadline).textCase(nil).padding(.bottom,6)
-                }
-                if journal.book.periods.contains(journal.selected.id) {
-                    Section {Label("Menstrual flow",systemImage:"pin.fill").foregroundStyle(.secondary)}
+                    Text("Add, remove and rearrange categories. Your entries stay in your journal when you hide a category.")
+                        .font(.footnote).textCase(nil).padding(.bottom,6)
                 }
                 Section {
                     if journal.prefs.suggestedCategories {
@@ -369,6 +366,12 @@ struct CategoryEditor: View {
                                 Label(TagShelf.find(id)?.label ?? id,systemImage:"plus.circle.fill")
                             }.tint(Color.lagoon)
                         }
+                    }
+                }
+                if journal.book.periods.contains(journal.selected.id) {
+                    Section {
+                        Label("Menstrual flow stays at the top on period days.",systemImage:"pin.fill")
+                            .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
             }

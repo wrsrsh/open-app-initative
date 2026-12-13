@@ -196,9 +196,11 @@ final class Journal: ObservableObject {
             }
         } catch { message = "The profile photo could not be updated." }
     }
-    func showExamples() {
+    func showExamples(periodToday: Bool = false) {
         guard !hasData else { return }
-        book = .examples(today: today)
+        var sample = CycleBook.examples(today: today)
+        if periodToday { sample.periods.insert(today.ordinal) }
+        book = sample
     }
     func closeJournal() {
         if book.ready && canLock { locked = true }

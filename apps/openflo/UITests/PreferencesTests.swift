@@ -3,6 +3,7 @@ import XCTest
 extension OpenFloUITests {
     func testSettingsWalk(){
         launch()
+        shot(63,"before-settings","profile")
         settings();shot(259,"settings","settings-profile")
         app.swipeUp(velocity:.slow);shot(260,"settings-scrolled")
         visible("settings-manage");shot(261,"settings-end")
@@ -24,7 +25,8 @@ extension OpenFloUITests {
     }
     func testPlanning(){
         launch(mid:true)
-        settings();tap("mode-Get pregnant");shot(273,"new-mode","Yes")
+        settings();shot(262,"before-planning","mode-Get pregnant")
+        tap("mode-Get pregnant");shot(273,"new-mode","Yes")
         tap("Yes");shot(274,"how-long","goal-Just getting started")
         tap("goal-Just getting started");shot(275,"choice")
         tap("goal-next");tap("goal-Week by week");shot(276,"frequency")
@@ -34,7 +36,8 @@ extension OpenFloUITests {
     }
     func testPregnancyJournal(){
         launch(mid:true)
-        settings();tap("mode-Track pregnancy");tap("Yes")
+        settings();shot(278,"before-pregnancy","mode-Track pregnancy")
+        tap("mode-Track pregnancy");tap("Yes")
         shot(279,"pregnancy","goal-next");tap("goal-next")
         shot(280,"choose-week","pick-week");tap("pick-week")
         shot(281,"week-picker","pregnancy-week")
@@ -64,13 +67,15 @@ extension OpenFloUITests {
     }
     func testReport(){
         launch()
-        settings("report");shot(295,"report","report-pdf")
+        settings();shot(262,"before-report","settings-profile")
+        tap("settings-report");shot(295,"report","report-pdf")
         app.swipeUp(velocity:.slow);shot(296,"report-2")
         tap("report-share");need("Choose where to share");proof("report-warning")
     }
     func testCommunityProfile(){
         launch()
-        settings("social");shot(297,"social","edit-alias")
+        settings();visible("settings-social");shot(260,"before-social")
+        tap("settings-social");shot(297,"social","edit-alias")
         tap("edit-alias");shot(298,"edit-alias","alias-background")
         tap("alias-background");shot(299,"background","alias-art-0")
         tap("alias-art-1");shot(300,"background-picked");tap("art-done")
@@ -98,7 +103,8 @@ extension OpenFloUITests {
     }
     func testAppearanceAcrossTabs(){
         launch(mid:true)
-        settings("app");shot(317,"app-settings","appearance")
+        settings();visible("settings-app");shot(309,"before-appearance")
+        tap("settings-app");shot(317,"app-settings","appearance")
         tap("appearance");tap("style-Light");shot(318,"light")
         tap("style-Dark");shot(319,"dark")
         XCTAssertTrue(need("style-Dark").isSelected)
@@ -112,7 +118,7 @@ extension OpenFloUITests {
     }
     func testHealthExample(){
         launch()
-        settings("app");tap("health-connection")
+        settings("app");shot(317,"before-health","health-connection");tap("health-connection")
         shot(326,"health","health-toggle")
         toggle("health-toggle");tap("Cancel")
         XCTAssertFalse(find("health-save").exists)
@@ -129,14 +135,15 @@ extension OpenFloUITests {
     }
     func testLanguage(){
         launch()
-        settings("app");tap("language")
+        settings("app");shot(317,"before-language","language");tap("language")
         tap("English (US)");shot(328,"languages")
         app.swipeUp();shot(329,"language-list")
         tap("Tiếng Việt");need("Translation unavailable");tap("OK")
     }
     func testEraseExample(){
         launch()
-        settings("manage");shot(330,"manage","delete-journal")
+        settings("profile");visible("profile-manage");shot(264,"before-erase")
+        tap("profile-manage");shot(330,"manage","delete-journal")
         tap("delete-journal");shot(331,"delete-warning","Delete journal")
         app.alerts.buttons["Cancel"].tap();need("delete-journal")
         tap("delete-journal");app.alerts.buttons["Delete journal"].tap()
@@ -150,7 +157,8 @@ extension OpenFloUITests {
     }
     func testSecureJournal(){
         launch()
-        settings("lock")
+        settings();visible("settings-lock");shot(309,"before-lock")
+        tap("settings-lock")
         shot(334,"access","secure-access")
         toggle("secure-access");shot(335,"enter-code","code-prompt")
         let digits=(0..<4).map{_ in Int.random(in:0...9)}
@@ -173,19 +181,22 @@ extension OpenFloUITests {
     }
     func testAllReminders(){
         launch()
-        settings("reminders");shot(338,"reminders","reminder-period")
+        settings();visible("settings-reminders");shot(309,"before-reminders")
+        tap("settings-reminders");shot(338,"reminders","reminder-period")
         app.swipeUp(velocity:.slow);shot(339,"reminders-end","new-reminder")
         tap("new-reminder");toggle("reminder-switch");tap("reminder-done")
         need("reminder-period")
     }
     func testHelpAndPrivacy(){
         launch(extra:["-slow-materials"])
-        settings("help");shot(340,"help-loading","help-loading")
+        settings();visible("settings-help");shot(309,"before-help")
+        tap("settings-help");shot(340,"help-loading","help-loading")
         shot(341,"help","help-search")
         app.swipeUp(velocity:.slow);shot(342,"help-categories")
         app.swipeUp();shot(343,"help-footer")
         tap("help-contact");proof("support",waiting:"flo-close");tap("flo-close")
-        back();tap("settings-about");shot(344,"about","about-0")
+        back();visible("settings-about");shot(309,"before-about")
+        tap("settings-about");shot(344,"about","about-0")
         visible("about-3");shot(345,"about-bottom")
         tap("about-0");shot(346,"mission-article")
         back();tap("about-2");shot(347,"privacy","privacy-answer-0")
