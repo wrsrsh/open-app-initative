@@ -245,7 +245,7 @@ struct ViewerScreen: View {
     }
 }
 
-private struct Filmstrip: View {
+struct Filmstrip: View {
     let items: [Photo]
     @Binding var focused: String
     @State private var start: Int?

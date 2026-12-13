@@ -122,6 +122,7 @@ struct SelectionControls: View {
     @Environment(Library.self) private var library
     @Bindable var actions: PhotoActions
     let rows: [Photo]
+    @State private var reviewed = Set<String>()
     var body: some View {
         let selected = rows.filter { actions.chosen.contains($0.id) }
         HStack {
@@ -139,7 +140,10 @@ struct SelectionControls: View {
                     .disabled(selected.isEmpty)
                 Spacer()
                 Button {
-                    if !selected.isEmpty { actions.showSelected = true }
+                    if !selected.isEmpty {
+                        reviewed = Set(selected.map(\.id))
+                        actions.showSelected = true
+                    }
                 } label: {
                     Text(selected.isEmpty ? "Select Items" : "Show Selected (\(selected.count))")
                         .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
@@ -154,7 +158,7 @@ struct SelectionControls: View {
         }
         .padding(.horizontal, 28).padding(.bottom, 7)
         .sheet(isPresented: $actions.showSelected) {
-            SelectionReview(items: selected, chosen: $actions.chosen)
+            SelectionReview(items: rows.filter { reviewed.contains($0.id) }, chosen: $actions.chosen)
         }
     }
 }
@@ -169,16 +173,29 @@ struct SelectionReview: View {
         NavigationStack {
             Group {
                 if preview {
-                    TabView(selection: $focused) {
-                        ForEach(items) { item in
-                            Thumbnail(item: item, size: 1600, mode: .fit).tag(item.id)
-                                .overlay(alignment: .bottomTrailing) {
-                                    Image(systemName: chosen.contains(item.id) ? "checkmark.circle.fill" : "circle")
-                                        .font(.title2).foregroundStyle(.blue).padding()
+                    ZStack(alignment: .bottom) {
+                        TabView(selection: $focused) {
+                            ForEach(items) { item in
+                                Button { toggle(item.id) } label: {
+                                    Color.clear
+                                        .aspectRatio(CGFloat(item.width) / CGFloat(max(1, item.height)), contentMode: .fit)
+                                        .overlay { Thumbnail(item: item, size: 1600, mode: .fit) }
+                                        .overlay(alignment: .bottomTrailing) {
+                                            Image(systemName: chosen.contains(item.id) ? "checkmark.circle.fill" : "circle")
+                                                .symbolRenderingMode(.palette).foregroundStyle(.white, .blue)
+                                                .font(.title2).shadow(radius: 2).padding(10)
+                                        }
+                                        .contentShape(Rectangle())
                                 }
-                                .contentShape(Rectangle()).onTapGesture { toggle(item.id) }
-                        }
-                    }.tabViewStyle(.page(indexDisplayMode: .never))
+                                .buttonStyle(.plain)
+                                .accessibilityLabel(item.title)
+                                .accessibilityAddTraits(chosen.contains(item.id) ? .isSelected : [])
+                                .accessibilityIdentifier("review.preview." + item.id)
+                                .tag(item.id)
+                            }
+                        }.tabViewStyle(.page(indexDisplayMode: .never))
+                        Filmstrip(items: items, focused: $focused).padding(.bottom, 15)
+                    }
                 } else {
                     ScrollView {
                         LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 1.6), count: 3), spacing: 1.6) {
@@ -191,13 +208,22 @@ struct SelectionReview: View {
                     }
                 }
             }
-            .navigationTitle("\(items.filter { chosen.contains($0.id) }.summary) Selected")
+            .navigationTitle(preview ? "" : "\(items.filter { chosen.contains($0.id) }.summary) Selected")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(preview ? "Grid" : "Preview", systemImage: preview ? "chevron.left" : "rectangle.grid.1x2") {
-                        focused = items.first?.id ?? ""
+                        if !items.contains(where: { $0.id == focused }) { focused = items.first?.id ?? "" }
                         preview.toggle()
+                    }.accessibilityIdentifier("review.mode")
+                }
+                if preview, let selected = items.first(where: { $0.id == focused }) {
+                    ToolbarItem(placement: .principal) {
+                        VStack(spacing: 1) {
+                            Text(selected.dateLabel).font(.subheadline.weight(.semibold))
+                            Text(selected.clockTime).font(.caption)
+                        }.frame(minWidth: 150).padding(.vertical, 4)
+                            .glassEffect(.regular, in: .capsule)
                     }
                 }
                 ToolbarItem(placement: .confirmationAction) {
@@ -206,7 +232,7 @@ struct SelectionReview: View {
                 ToolbarItem(placement: .bottomBar) {
                     Button(chosen.isEmpty ? "Select All" : "Deselect All") {
                         chosen = chosen.isEmpty ? Set(items.map(\.id)) : []
-                    }
+                    }.accessibilityIdentifier("review.all")
                 }
             }
         }

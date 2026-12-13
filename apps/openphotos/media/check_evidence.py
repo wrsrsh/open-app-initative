@@ -82,6 +82,7 @@ labels = re.findall(r'\brecord\("([^"]+)"', test)
 verify(len(labels) == len(set(labels)) == len(pairs), "Duplicate or missing screenshot label")
 verify(list(pairs) == labels, "Pair keys are out of order or differ from UI attachments")
 native = {item["path"] for item in local}
+verify(native.issubset(pairs.values()), "Every Apple runtime screen needs a named test step")
 archive = {f"{item['number']:03d}" for item in screens}
 verify(all(value in native | archive for value in pairs.values()), "Unknown screenshot target")
 cache = references / "mobbin" / "screens"
