@@ -14,13 +14,10 @@ struct Slideshow: View {
     @State private var title: String
     @State private var titleDialog = false
     @State private var save = false
-    @State private var chooser = false
-    @State private var draftLook = Look.original
+    private let appearance: ColorScheme
     @State private var picker = false
     @State private var deleting = false
     @State private var musicPicker = false
-    @State private var previewTrack = Music.none
-    @State private var selectedTrack = Music.none
     @State private var audio = MusicPlayer()
     @State private var playbackLoop = 0
     @State private var loadedMovie: String?
@@ -29,7 +26,8 @@ struct Slideshow: View {
     @State private var image: UIImage?
     @State private var sharing = false
 
-    init(items: [Photo], memory: Album?) {
+    init(items: [Photo], memory: Album?, appearance: ColorScheme) {
+        self.appearance = appearance
         _photos = State(initialValue: items)
         _memory = State(initialValue: memory)
         _title = State(initialValue: memory?.name ?? items.last?.dateLabel ?? "Slideshow")
@@ -37,7 +35,7 @@ struct Slideshow: View {
     }
 
     private var running: Bool {
-        playing && phase == .active && !chooser && !titleDialog && !picker && !sharing && !musicPicker && !deleting
+        playing && phase == .active && !titleDialog && !picker && !sharing && !musicPicker && !deleting
     }
     private struct MusicState: Equatable {
         var track: Music
@@ -45,7 +43,6 @@ struct Slideshow: View {
         var active: Bool
     }
     private var musicState: MusicState {
-        if musicPicker { return MusicState(track: previewTrack, muted: false, active: phase == .active) }
         return MusicState(track: settings.music, muted: settings.muted, active: running)
     }
     private var look: Look { settings.look }
@@ -117,13 +114,17 @@ struct Slideshow: View {
             loadedMovie = nil
             audio.stop()
         }
-        .sheet(isPresented: $musicPicker, onDismiss: {
-            if selectedTrack != previewTrack {
-                settings.music = previewTrack
-                settings.muted = false
+        .fullScreenCover(isPresented: $musicPicker) {
+            if photos.indices.contains(index) {
+                let item = photos[index]
+                let preview = item.isVideo ? photos.first(where: { !$0.isVideo }) ?? item : item
+                MemoryMixer(photo: preview, song: settings.music, look: settings.look, appearance: appearance) { song, look in
+                    if settings.music != song && song != .none { settings.muted = false }
+                    settings.music = song
+                    settings.look = look
+                }
             }
-        }) { SoundtrackPicker(song: $previewTrack) }
-        .sheet(isPresented: $chooser) { looks }
+        }
         .fullScreenCover(isPresented: $picker) {
             SlideOrder(photos: photos) { ordered in
                 if ordered.first?.id != photos[index].id { image = nil }
@@ -207,15 +208,8 @@ struct Slideshow: View {
                     }
                 }
                 HStack {
-                    CircleControl("Memory Mixes", "music.note.list", size: 50) {
-                        selectedTrack = settings.music
-                        previewTrack = selectedTrack
-                        musicPicker = true
-                    }.accessibilityIdentifier("slideshow.music")
-                    CircleControl("Memory Looks", "camera.filters", size: 50) {
-                        draftLook = look
-                        chooser = true
-                    }.disabled(!photos.contains { !$0.isVideo }).accessibilityIdentifier("slideshow.looks")
+                    CircleControl("Memory Mixes", "music.note.list", size: 50) { musicPicker = true }
+                        .accessibilityIdentifier("slideshow.music")
                     Spacer()
                     CircleControl("Manage Photos", "square.grid.2x2.fill", size: 50) { picker = true }
                         .accessibilityIdentifier("slideshow.manage")
@@ -256,42 +250,6 @@ struct Slideshow: View {
         } label: {
             Image(systemName: "ellipsis").frame(width: 48, height: 44).contentShape(Rectangle())
         }.accessibilityLabel("More").accessibilityIdentifier("slideshow.more")
-    }
-    private var looks: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 95))]) {
-                    ForEach(Look.allCases) { style in
-                        Button {
-                            draftLook = style
-                        } label: {
-                            VStack {
-                                if let first = photos.first(where: { !$0.isVideo }) {
-                                    let preview = styled(first, look: style)
-                                    Thumbnail(item: preview, size: 330).frame(width: 100, height: 100).clipShape(.rect(cornerRadius: 12))
-                                        .overlay(alignment: .bottomTrailing) {
-                                            if draftLook == style {
-                                                Image(systemName: "checkmark.circle.fill").symbolRenderingMode(.palette)
-                                                    .foregroundStyle(.white, .blue).padding(5)
-                                            }
-                                        }
-                                }
-                                Text(style.rawValue).font(.caption.bold()).foregroundStyle(draftLook == style ? .yellow : .white)
-                            }
-                        }.accessibilityIdentifier("look.\(style.rawValue)")
-                            .accessibilityAddTraits(draftLook == style ? .isSelected : [])
-                    }
-                }.padding(16)
-            }
-            .navigationTitle("Memory Looks").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { chooser = false } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { settings.look = draftLook; chooser = false }
-                        .accessibilityIdentifier("look.save")
-                }
-            }
-        }.presentationDetents([.medium, .large])
     }
     private func styled(_ photo: Photo, look: Look) -> Photo {
         var output = photo

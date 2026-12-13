@@ -113,6 +113,7 @@ struct ViewerRequest: Identifiable {
 }
 
 private struct PresentationHost: ViewModifier {
+    @Environment(\.colorScheme) private var appearance
     @Environment(Library.self) var library
     @Bindable var actions: PhotoActions
     let namespace: Namespace.ID
@@ -141,7 +142,7 @@ private struct PresentationHost: ViewModifier {
                 .presentationDetents([.medium, .large])
             }
             .fullScreenCover(isPresented: playing) {
-                Slideshow(items: actions.pending, memory: actions.memory)
+                Slideshow(items: actions.pending, memory: actions.memory, appearance: appearance)
             }
             .sheet(item: sheet) { route in
                 switch route {
