@@ -132,6 +132,8 @@ struct BooksTabs: View {
             content().navigationDestination(for: Destination.self) { destination in
                 switch destination {
                 case .details(let book): BookDetail(book: book)
+                case .grid(let title, let books): CatalogGridPage(title: title, books: books)
+                case .storeGenre(let name, let audio): StoreGenrePage(genre: name, audio: audio)
                 case .bestseller(let book): BookDetail(book: book, classics: true)
                 case .list(let title, let books): BookList(title: title, books: books)
                 case .genre(let genre): BookList(title: genre, books: Book.catalog.filter { $0.genre == genre })

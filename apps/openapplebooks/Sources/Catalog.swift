@@ -284,7 +284,8 @@ struct BookStore: View {
                 .contentMargins(.horizontal, 32, for: .scrollContent).scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden).background(shelfGradient)
                 VStack(alignment: .leading, spacing: 0) {
-                    sectionLink("New & Trending", .list("New & Trending", all)).padding(.horizontal, 32)
+                    sectionLink("New & Trending", .grid("New & Trending", all))
+                        .accessibilityIdentifier("store.trending").padding(.horizontal, 32)
                     Text(audio ? "Notable audiobooks from LibriVox." : "Notable books from the collection.")
                         .font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 32).padding(.top, 3)
                     ScrollView(.horizontal) {
@@ -301,6 +302,7 @@ struct BookStore: View {
                 }.padding(.top, 28).background(shelfGradient)
                 VStack(alignment: .leading, spacing: 14) {
                     sectionLink(audio ? "Top Audiobooks" : "Top Charts", .charts(audio))
+                        .accessibilityIdentifier("store.charts")
                     ForEach(Array(ranked.prefix(3).enumerated()), id: \.element.id) { position, book in
                         CatalogRow(book: book, rank: position + 1)
                     }
@@ -308,14 +310,35 @@ struct BookStore: View {
                 Text("More to Explore").bookHeading().padding(.horizontal, 32).padding(.top, 26)
                 ScrollView(.horizontal) {
                     HStack(spacing: 16) {
-                        ForEach(audio ? [Feature.listen, .club] : [.staff, .month, .club], id: \.self) { feature in FeatureCard(feature: feature) }
+                        ExploreBanner(audio: audio)
+                        if audio {
+                            NavigationLink(value: Destination.feature(.listen)) {
+                                Text("Books You’ve Always Meant to Read").font(.system(.title2, design: .serif, weight: .bold))
+                                    .frame(width: 232, height: 166).padding(.horizontal, 18)
+                                    .background(Feature.listen.ink, in: .rect(cornerRadius: 15)).foregroundStyle(.black)
+                            }.accessibilityIdentifier("store.audioFeature")
+                        } else {
+                            ForEach([Feature.staff, .month, .club], id: \.self) { item in
+                                NavigationLink(value: Destination.feature(item)) {
+                                    Text(item.rawValue).font(.title2.bold()).frame(width: 242, height: 166)
+                                        .background(item.ink, in: .rect(cornerRadius: 15)).foregroundStyle(.black)
+                                }
+                            }
+                        }
                     }.padding(.vertical, 22).scrollTargetLayout()
                 }
                 .scrollIndicators(.hidden).scrollTargetBehavior(.viewAligned)
                 .contentMargins(.horizontal, 32, for: .scrollContent).background(shelfGradient)
                 if audio {
-                    CoverShelf(title: "Audiobooks We Love", books: all)
-                    CoverShelf(title: "Short Stories", books: all.filter { $0.id != "prideAudio" })
+                    StoreRibbon(title: "Audiobooks We Love", note: "Discover a familiar story in a new voice.",
+                                books: all, background: 0x415263)
+                    Text("Listen by Genre").bookHeading().padding(.horizontal, 30).padding(.top, 24)
+                    ForEach(genres, id: \.self) { name in
+                        CoverShelf(title: name, books: all.filter { $0.genre == name },
+                                   destination: .storeGenre(name, true), jacketWidth: 80)
+                    }
+                    CoverShelf(title: "Under Four Minutes", books: all.filter { $0.genre == "Poetry" },
+                               destination: .grid("Under Four Minutes", all.filter { $0.genre == "Poetry" }))
                 } else {
                     CoverShelf(title: "Top Free", books: Array(all.prefix(7)))
                     CoverShelf(title: "Mysteries & Thrillers", books: all.filter { ["holmes", "styles", "dracula"].contains($0.id) })
@@ -323,9 +346,9 @@ struct BookStore: View {
                     CoverShelf(title: "Non-Fiction", books: all.filter { $0.genre == "Non-Fiction" })
                 }
                 VStack(alignment: .leading, spacing: 0) {
-                    Text("Genres").bookHeading().padding(.bottom, 11)
+                    Text("Genres").bookHeading().padding(.bottom, 11).accessibilityIdentifier("store.genres")
                     ForEach(genres, id: \.self) { genre in
-                        NavigationLink(value: Destination.list(genre, all.filter { $0.genre == genre })) {
+                        NavigationLink(value: Destination.storeGenre(genre, audio)) {
                             HStack {
                                 Label(genre, systemImage: "books.vertical")
                                 Spacer()
@@ -340,7 +363,7 @@ struct BookStore: View {
                         Text("Terms and Conditions")
                         Image(systemName: "chevron.right").font(.footnote)
                     }
-                }.foregroundStyle(.secondary).padding(30)
+                }.foregroundStyle(.secondary).padding(30).accessibilityIdentifier("store.terms")
             }
         }
         .navigationTitle(audio ? "Audiobooks" : "Book Store").toolbarTitleDisplayMode(.inlineLarge)
@@ -350,15 +373,25 @@ struct BookStore: View {
                     Section("Book Store Sections") {
                         NavigationLink("Top Charts", value: Destination.charts(audio))
                         NavigationLink("Open Books Classics", value: Destination.series(audio))
-                        NavigationLink("Book Clubs", value: Destination.feature(.club))
-                        NavigationLink("Staff Picks", value: Destination.feature(.staff))
-                        NavigationLink("Free Books", value: Destination.list("Free Books", all))
-                        NavigationLink("New & Trending", value: Destination.list("New & Trending", all))
-                        NavigationLink("Books We Love", value: Destination.list("Books We Love", Array(all.reversed())))
+                        if audio {
+                            NavigationLink(Feature.listen.rawValue, value: Destination.feature(.listen))
+                                .accessibilityIdentifier("store.audioPicks")
+                        } else {
+                            NavigationLink("Book Clubs", value: Destination.feature(.club))
+                            NavigationLink("Staff Picks", value: Destination.feature(.staff))
+                        }
+                        NavigationLink(audio ? "Free Audiobooks" : "Free Books", value: Destination.grid("Free Classics", all))
+                        NavigationLink("New & Trending", value: Destination.grid("New & Trending", all))
                     }
                     Section("Genres") {
-                        ForEach(genres, id: \.self) { genre in
-                            NavigationLink(genre, value: Destination.list(genre, all.filter { $0.genre == genre }))
+                        Menu("All Genres") {
+                            ForEach(genres, id: \.self) { genre in
+                                NavigationLink(genre, value: Destination.storeGenre(genre, audio))
+                                    .accessibilityIdentifier("genre.option." + genre)
+                            }
+                        }.accessibilityIdentifier("store.allGenres")
+                        ForEach(genres.prefix(3), id: \.self) { genre in
+                            NavigationLink(genre, value: Destination.storeGenre(genre, audio))
                         }
                     }
                 }.accessibilityIdentifier("store.sections")

@@ -176,26 +176,6 @@ struct FeaturePage: View {
     }
 
     private func grid(_ books: [Book]) -> some View {
-        LazyVGrid(columns: [.init(.flexible(), alignment: .top), .init(.flexible(), alignment: .top)], spacing: 24) {
-            ForEach(books) { book in
-                VStack(alignment: .leading, spacing: 4) {
-                    NavigationLink(value: Destination.details(book)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Cover(book: book, width: 137)
-                            Text(book.title).font(.subheadline.bold()).lineLimit(2).padding(.top, 5)
-                            Text(book.author).font(.caption).foregroundStyle(.secondary)
-                        }.multilineTextAlignment(.leading)
-                    }.buttonStyle(.plain).accessibilityIdentifier("editorial.book.\(book.id)")
-                    Button {
-                        if shelf.owns(book) { shelf.open(book) }
-                        else { shelf.acquire(book) }
-                    } label: {
-                        Text(shelf.owns(book) ? book.button.uppercased() : "GET")
-                            .font(.caption.bold()).padding(.horizontal, 14).padding(.vertical, 5)
-                            .overlay(Capsule().stroke(.tertiary)).frame(minHeight: 44)
-                    }.buttonStyle(.plain).accessibilityIdentifier("editorial.get.\(book.id)")
-                }.contextMenu { BookMenu(book: book) }
-            }
-        }.padding(.horizontal, 23)
+        EditionGrid(books: books.filter { shelf.state($0).hidden != true })
     }
 }

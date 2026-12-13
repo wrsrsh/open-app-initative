@@ -165,6 +165,7 @@ enum BookSort: String, CaseIterable, Codable {
 }
 
 enum Destination: Hashable {
+    case grid(String, [Book]), storeGenre(String, Bool)
     case bestseller(Book)
     case details(Book), list(String, [Book]), genre(String), collections, collection(UUID), shelf(Shelf), goals
     case series(Bool), author(String), reviews(Book), charts(Bool), feature(Feature), bestsellers
