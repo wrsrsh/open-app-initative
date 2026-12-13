@@ -130,7 +130,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenFlo · Builds and verification
 
-The newest AWS walkthrough completed 39 of 43 tests. Four journeys stopped early. The latest recording is awaiting verification and comparative scoring on obl. Older results are listed below.
+On the AWS Mac, 39 of 43 tests passed. We recorded 344 of 358 reference screens and 64 of 70 ordered flows. The next run will check post composition, voting, scrolling across a chart and reading a future week.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301)
 
@@ -140,14 +140,19 @@ The newest AWS walkthrough completed 39 of 43 tests. Four journeys stopped early
 | --- | --- | --- | --- | --- | --- |
 | flo-01 | 11/14 | 121/123 | 77.46 | 121/358 | 5/70 |
 | flo-02 | 34/43 | 311/325 | 74.49 | 311/358 | 22/70 |
+| flo-03 | 39/43 | 388/402 | 73.79 | 344/358 | 64/70 |
 
 ### What changed
 
+- **flo-03** Captured 401 XCTest stills and one verified frame of a held category. The recorder skipped time during calendar setup. Matching the app’s own screenshots against the video reduced mean grayscale error from 37.59 to 2.88 out of 255. Eleven stills with uncertain timing keep their screenshot scores and are excluded from clips and motion measurements.
 - **flo-02** The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.
 - **flo-01** The update banner and water reminder end time interrupted three tests.
 
 ### Source milestones
 
+- `9644b23` Added a week 42 reading with links to NHS and NICE guidance. Future weeks remain read-only. The test checks bookmarking and reopening the article.
+- `e5ef676` Restored vertical scrolling over the chart and tested leaving and following an existing sample topic before voting.
+- `b8b67bf` Preserved raw capture times and corrected recorder drift against XCTest stills before comparing references. Added tests for jumps, mismatched files and repeatability.
 - `85ca0ac` Added keyboard navigation and focused-field scrolling for a poll draft. This change followed the latest test build.
 - `cd80dff` Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
 - `d613b20` Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
