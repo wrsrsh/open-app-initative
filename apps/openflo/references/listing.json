@@ -1,0 +1,69 @@
+{
+  "trackName": "Flo Cycle & Period Tracker",
+  "trackId": 1038369065,
+  "bundleId": "org.iggymedia.periodtracker",
+  "artistName": "FLO HEALTH UK LIMITED",
+  "sellerName": "FLO HEALTH UK LIMITED",
+  "trackViewUrl": "https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065?uo=4",
+  "version": "10.12.0",
+  "currentVersionReleaseDate": "2026-12-02T14:16:08Z",
+  "minimumOsVersion": "17.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/af/b2/35/afb2357f-67c2-674a-ebdd-3b8e841f0827/dc2385c1-7289-4611-8b0c-d4c40433351b_EN_0424_ios_SET068_v1-2_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "001.jpg",
+      "sha256": "a8bd3251be5d34c026b63018481e2bf5cc74d3d8ca38a2e4a9bf550bf8a9f624"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7c/37/8b/7c378bdc-a4f4-c6d2-4dbc-4ed72c7b8fca/e24a5239-9e85-4d7b-9e21-5d2ffb349588_EN_1223_ios_SET068_v1-3_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "002.jpg",
+      "sha256": "1bbe30e1b9f16219e72e99e92760ef2d30cf6a36d655abefafb95b314b302d63"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/84/63/8e/84638e27-2657-296a-dc34-1f8f8cfc8c29/c00c8e2c-404c-4fb8-aa23-8fb4e5aed259_EN_0324_ios_SET068_v1-4_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "003.jpg",
+      "sha256": "bee9f15db1ccd55a3ece8e5a7ecc656f5f57e1f0ec815b7105657e722c2a6cc3"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0c/21/e8/0c21e83d-6f74-dbd7-401c-aaaa2631ec9d/7a13b68d-330e-424b-9590-46fe67bc3ce6_EN_1223_ios_SET068_v1-5_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "004.jpg",
+      "sha256": "5d6f1bb30a918b81ea60d2fe48f4ccb3e9edf081437e86c25ebc81aa0a4aa6ec"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/e4/8c/69e48ce6-cd18-9108-2ad9-aa51caf5ebc4/46850bf9-fe40-411e-8c2e-5d202f5ea954_EN_1223_ios_SET068_v1-6_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "005.jpg",
+      "sha256": "585ae35a6c86255b81882e3d96d7d941179806b512a93cbfb8fe4e7bd1fa45b6"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e5/6d/9e/e56d9e82-0f34-da0d-ece4-307744719793/2395fa66-924f-4d0d-b6e7-7a9e5c8519d4_EN_1223_ios_SET068_v1-7_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "006.jpg",
+      "sha256": "c008cfc92aab9c97e4e19eefd3212d0564665133b388899169a9ad2af645366e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/28/e1/40/28e1401c-5877-499a-d2f7-ba98f06cf237/5109cf23-f7cc-417d-ab9a-4b2ab3168846_EN_1223_ios_SET068_v1-8_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "007.jpg",
+      "sha256": "99e88d357e5b1fc8116438601e43a9bf8a8ff7570e24ed0e9e3aef9f759bca4e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/9a/b2/28/9ab228f9-813a-7b9e-51db-21c52e9c23ae/0024cc0c-e105-4984-8284-681f502d58bb_EN_0424_ios_SET068_v1-9_1242x2208_screenshot.jpg/392x696bb.jpg",
+      "width": 392,
+      "height": 696,
+      "file": "008.jpg",
+      "sha256": "4b63ccc48baa18e329f1f45d1c1ec6280bc9cecddee3b3448164559292907a80"
+    }
+  ]
+}

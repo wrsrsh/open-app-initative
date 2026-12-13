@@ -1,0 +1,427 @@
+{
+  "app": "openflo",
+  "url": "https://mobbin.com/apps/flo-ios-026021f8-2f86-402e-b111-59e4bec52110/95cac923-b441-430a-a684-387b119a5815/flows",
+  "count": 70,
+  "flows": [
+    {
+      "number": 1,
+      "url": "https://mobbin.com/flows/3e01b864-f475-4a6f-bc48-6574d6c170a0",
+      "name": "Onboarding",
+      "count": 19
+    },
+    {
+      "number": 2,
+      "url": "https://mobbin.com/flows/0223522f-775d-4f5e-92d5-67473763e19e",
+      "name": "Completing account setup",
+      "count": 26
+    },
+    {
+      "number": 3,
+      "url": "https://mobbin.com/flows/2a9667b2-0fcc-4b09-b6a6-4016f65225b0",
+      "name": "Inviting a partner",
+      "count": 3
+    },
+    {
+      "number": 4,
+      "url": "https://mobbin.com/flows/fca0777d-751e-4255-b891-b69a8cd8f4fa",
+      "name": "Subscribing to Flo premium",
+      "count": 13
+    },
+    {
+      "number": 5,
+      "url": "https://mobbin.com/flows/0a18c787-8027-4838-84eb-fd7e2301b2ed",
+      "name": "Creating an account",
+      "count": 6
+    },
+    {
+      "number": 6,
+      "url": "https://mobbin.com/flows/7cb82647-5822-4c81-bbc6-9fae6a7b5ce3",
+      "name": "Today",
+      "count": 10
+    },
+    {
+      "number": 7,
+      "url": "https://mobbin.com/flows/e1e98cc5-339a-4af1-9b40-debc5e44a7c8",
+      "name": "Cycle information",
+      "count": 3
+    },
+    {
+      "number": 8,
+      "url": "https://mobbin.com/flows/4fd3dc50-a056-4b32-bb5c-3f156759a645",
+      "name": "Logging a period",
+      "count": 5
+    },
+    {
+      "number": 9,
+      "url": "https://mobbin.com/flows/c10093ee-8ea5-4ce6-aea7-7d718e74a1ab",
+      "name": "Well-being battery",
+      "count": 3
+    },
+    {
+      "number": 10,
+      "url": "https://mobbin.com/flows/32b69c85-5b18-44a5-be86-61fe0ded5d40",
+      "name": "Chatting with Flori",
+      "count": 5
+    },
+    {
+      "number": 11,
+      "url": "https://mobbin.com/flows/22df520b-6764-4b62-833c-186ab412ac03",
+      "name": "Logging symptoms",
+      "count": 17
+    },
+    {
+      "number": 12,
+      "url": "https://mobbin.com/flows/ef1486a2-2c49-4e74-ae39-b03ca87aabcc",
+      "name": "Logging an ovulation test",
+      "count": 7
+    },
+    {
+      "number": 13,
+      "url": "https://mobbin.com/flows/1cc0ba40-e029-47a6-afae-5df7bdcdc67a",
+      "name": "Setting a reminder (pills)",
+      "count": 6
+    },
+    {
+      "number": 14,
+      "url": "https://mobbin.com/flows/ef396d2a-b556-4a6f-8bc2-7498aac68e49",
+      "name": "Setting a reminder (water intake)",
+      "count": 7
+    },
+    {
+      "number": 15,
+      "url": "https://mobbin.com/flows/659f2fa9-6944-4326-a2c8-f72d803802f7",
+      "name": "Weight chart",
+      "count": 2
+    },
+    {
+      "number": 16,
+      "url": "https://mobbin.com/flows/5a669a0f-668b-4cd3-a31c-2c8923c9c30c",
+      "name": "Basal temperature chart",
+      "count": 2
+    },
+    {
+      "number": 17,
+      "url": "https://mobbin.com/flows/8e99cb02-3376-4ad5-8070-432b4a559f5c",
+      "name": "Checking in",
+      "count": 4
+    },
+    {
+      "number": 18,
+      "url": "https://mobbin.com/flows/f1e99054-50ae-4d90-80ac-79192c6b3cf5",
+      "name": "Daily insights",
+      "count": 3
+    },
+    {
+      "number": 19,
+      "url": "https://mobbin.com/flows/bc550935-e114-45ec-adb5-01022632453b",
+      "name": "Saving a story",
+      "count": 3
+    },
+    {
+      "number": 20,
+      "url": "https://mobbin.com/flows/a97eccdf-d641-424a-abff-516c37234863",
+      "name": "Cycle history",
+      "count": 2
+    },
+    {
+      "number": 21,
+      "url": "https://mobbin.com/flows/a3452d9f-ce23-4e2d-9b2d-3c44d27d220f",
+      "name": "Sleep report",
+      "count": 3
+    },
+    {
+      "number": 22,
+      "url": "https://mobbin.com/flows/079a350d-bf59-4f8a-b7eb-b47bc8cd99a7",
+      "name": "Editing period dates",
+      "count": 8
+    },
+    {
+      "number": 23,
+      "url": "https://mobbin.com/flows/cc2bbddd-e3a6-4921-a5ce-c14a3b67f4b2",
+      "name": "Switching to yearly view",
+      "count": 2
+    },
+    {
+      "number": 24,
+      "url": "https://mobbin.com/flows/1d9ff17d-2ebd-41e2-80ec-440cab9785d2",
+      "name": "Editing categories",
+      "count": 10
+    },
+    {
+      "number": 25,
+      "url": "https://mobbin.com/flows/556073da-3c0e-49f6-8936-115edd89b678",
+      "name": "Insights",
+      "count": 4
+    },
+    {
+      "number": 26,
+      "url": "https://mobbin.com/flows/23a1a7b5-ccb6-4fd7-9d66-fd387d57d7cf",
+      "name": "Topic detail",
+      "count": 7
+    },
+    {
+      "number": 27,
+      "url": "https://mobbin.com/flows/9ab0cc59-1505-43e6-a186-efbc33a64efc",
+      "name": "Watching a video course",
+      "count": 8
+    },
+    {
+      "number": 28,
+      "url": "https://mobbin.com/flows/82b69b96-b3c8-4d27-b591-37dca6bbeae5",
+      "name": "Article detail",
+      "count": 3
+    },
+    {
+      "number": 29,
+      "url": "https://mobbin.com/flows/abae14aa-c811-4f04-bbe0-3197bd24b186",
+      "name": "Bookmarks",
+      "count": 2
+    },
+    {
+      "number": 30,
+      "url": "https://mobbin.com/flows/19a1c705-aaaf-4141-a6fe-7f6c9d32de3b",
+      "name": "Notifications",
+      "count": 4
+    },
+    {
+      "number": 31,
+      "url": "https://mobbin.com/flows/6c60fc35-1bc7-4b96-b603-e845068da8b5",
+      "name": "Secret chats",
+      "count": 6
+    },
+    {
+      "number": 32,
+      "url": "https://mobbin.com/flows/c53c8d70-4366-42b0-86f8-f17b2f60ef65",
+      "name": "Creating a post",
+      "count": 7
+    },
+    {
+      "number": 33,
+      "url": "https://mobbin.com/flows/74e5b1b6-f64d-4d8a-a4d3-1c413e73b125",
+      "name": "Adding a poll",
+      "count": 3
+    },
+    {
+      "number": 34,
+      "url": "https://mobbin.com/flows/d5111e7b-6140-4494-a9ec-a6d25075a2ee",
+      "name": "Following a topic",
+      "count": 3
+    },
+    {
+      "number": 35,
+      "url": "https://mobbin.com/flows/fe7d7764-c847-487b-b550-d4bbf0b9f955",
+      "name": "Commenting on a post",
+      "count": 6
+    },
+    {
+      "number": 36,
+      "url": "https://mobbin.com/flows/9e1d68fc-c823-4f91-bd4f-dcc7c11191dd",
+      "name": "Managing interests",
+      "count": 9
+    },
+    {
+      "number": 37,
+      "url": "https://mobbin.com/flows/5773bcf2-aa1e-4852-b94d-35bf5d0e9b50",
+      "name": "Hiding a topic",
+      "count": 2
+    },
+    {
+      "number": 38,
+      "url": "https://mobbin.com/flows/cd549f05-89e6-4a17-ad4b-27e6c8b68053",
+      "name": "Reporting a comment",
+      "count": 5
+    },
+    {
+      "number": 39,
+      "url": "https://mobbin.com/flows/e8bf3355-b202-431c-ada2-5ce3d5a2ce65",
+      "name": "Searching a chat",
+      "count": 7
+    },
+    {
+      "number": 40,
+      "url": "https://mobbin.com/flows/9345f36b-dfaf-4972-9dce-3e20362027fa",
+      "name": "Saving a chat",
+      "count": 3
+    },
+    {
+      "number": 41,
+      "url": "https://mobbin.com/flows/dcb2e278-ee70-465c-b19a-4a93872d5769",
+      "name": "Liking a comment",
+      "count": 2
+    },
+    {
+      "number": 42,
+      "url": "https://mobbin.com/flows/d944ce1b-8b62-42e5-abde-4a9613eaa934",
+      "name": "Messages",
+      "count": 3
+    },
+    {
+      "number": 43,
+      "url": "https://mobbin.com/flows/747a2069-a6d4-4c0a-b044-38e71b6a5c6a",
+      "name": "Chatting with Flo Health Assistant",
+      "count": 13
+    },
+    {
+      "number": 44,
+      "url": "https://mobbin.com/flows/2fd4ac09-0eee-4a24-82d4-3c74900aeb73",
+      "name": "Flo Health Assistant information",
+      "count": 5
+    },
+    {
+      "number": 45,
+      "url": "https://mobbin.com/flows/1254fe86-1a6b-45bd-b405-a165cefde6d1",
+      "name": "Partner",
+      "count": 9
+    },
+    {
+      "number": 46,
+      "url": "https://mobbin.com/flows/0eec4d57-5aee-4176-a5a3-b59b61ddbc5a",
+      "name": "Linking a partner",
+      "count": 9
+    },
+    {
+      "number": 47,
+      "url": "https://mobbin.com/flows/7c2fceff-624a-4c3f-a7af-0cf710ec76b8",
+      "name": "Stop sharing with a partner",
+      "count": 6
+    },
+    {
+      "number": 48,
+      "url": "https://mobbin.com/flows/237e1721-df6d-4158-a785-9d7e5bfff81b",
+      "name": "Settings",
+      "count": 4
+    },
+    {
+      "number": 49,
+      "url": "https://mobbin.com/flows/4b4a29ac-b150-4558-a0f4-30ddc8f76daf",
+      "name": "Updating profile picture",
+      "count": 8
+    },
+    {
+      "number": 50,
+      "url": "https://mobbin.com/flows/fc244787-62d0-497a-84a1-2134b8871b20",
+      "name": "Lifestyle settings",
+      "count": 2
+    },
+    {
+      "number": 51,
+      "url": "https://mobbin.com/flows/b3c69fe1-6e00-4ab7-bbcc-9f243d3b800e",
+      "name": "Logging out",
+      "count": 3
+    },
+    {
+      "number": 52,
+      "url": "https://mobbin.com/flows/e90a7f74-85a2-4183-a838-79751bfad75f",
+      "name": "Switching to get pregnant mode",
+      "count": 6
+    },
+    {
+      "number": 53,
+      "url": "https://mobbin.com/flows/f5d3a180-7a49-4e6d-9357-6b91bdb0bbdd",
+      "name": "Switching to track pregnancy mode",
+      "count": 17
+    },
+    {
+      "number": 54,
+      "url": "https://mobbin.com/flows/b19ab6a7-ebd5-40e5-be64-5d1ce1b9483a",
+      "name": "Report",
+      "count": 3
+    },
+    {
+      "number": 55,
+      "url": "https://mobbin.com/flows/3ba416ab-a7c4-462f-ad6b-500ea2fef9ba",
+      "name": "Editing Secret Chats profile",
+      "count": 13
+    },
+    {
+      "number": 56,
+      "url": "https://mobbin.com/flows/3833c9af-e57e-4275-9f0d-1870048b425a",
+      "name": "Graphs & reports",
+      "count": 6
+    },
+    {
+      "number": 57,
+      "url": "https://mobbin.com/flows/149c65a5-1729-4826-ba50-883a68147d1b",
+      "name": "Cycle and ovulation",
+      "count": 3
+    },
+    {
+      "number": 58,
+      "url": "https://mobbin.com/flows/c888ca2f-2249-4bf3-81bd-9ceba411f6c8",
+      "name": "Switching to dark mode",
+      "count": 10
+    },
+    {
+      "number": 59,
+      "url": "https://mobbin.com/flows/e87e4444-792f-4d37-88c8-07583cce5b5a",
+      "name": "Connecting to Health app",
+      "count": 3
+    },
+    {
+      "number": 60,
+      "url": "https://mobbin.com/flows/537c64ea-bd65-4661-95be-10ee353469af",
+      "name": "Change language",
+      "count": 3
+    },
+    {
+      "number": 61,
+      "url": "https://mobbin.com/flows/cf18d334-2bab-4dcb-83ea-758b5031c073",
+      "name": "Deleting an account",
+      "count": 5
+    },
+    {
+      "number": 62,
+      "url": "https://mobbin.com/flows/47ce3d45-2e1b-4463-a671-5e16e5a70adf",
+      "name": "Access code",
+      "count": 5
+    },
+    {
+      "number": 63,
+      "url": "https://mobbin.com/flows/4042d78e-1495-44ad-a52c-db0dfe1a2fa4",
+      "name": "Reminders",
+      "count": 3
+    },
+    {
+      "number": 64,
+      "url": "https://mobbin.com/flows/843b045d-de52-4c66-8727-bb2e315b0e0d",
+      "name": "Help",
+      "count": 5
+    },
+    {
+      "number": 65,
+      "url": "https://mobbin.com/flows/e42a2ca5-c11a-4457-8f32-bcddea32a010",
+      "name": "About Flo",
+      "count": 4
+    },
+    {
+      "number": 66,
+      "url": "https://mobbin.com/flows/7b90ff68-c1a8-4506-9861-52cc65ac60dc",
+      "name": "Privacy & security",
+      "count": 4
+    },
+    {
+      "number": 67,
+      "url": "https://mobbin.com/flows/99c6f163-e6da-41d4-8d3b-4009cfe5cf3a",
+      "name": "Logging in",
+      "count": 7
+    },
+    {
+      "number": 68,
+      "url": "https://mobbin.com/flows/5b14475c-f16e-4572-a5a5-e748f3415888",
+      "name": "Live Activities",
+      "count": 1
+    },
+    {
+      "number": 69,
+      "url": "https://mobbin.com/flows/7f2015ef-cf27-41ac-aa20-7f0a5a13c8ae",
+      "name": "Dynamic Island",
+      "count": 2
+    },
+    {
+      "number": 70,
+      "url": "https://mobbin.com/flows/95ff02e5-b2be-406d-a814-975fc2ee8952",
+      "name": "Widgets",
+      "count": 1
+    }
+  ]
+}

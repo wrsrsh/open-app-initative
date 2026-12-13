@@ -1,0 +1,92 @@
+[
+  {
+    "id": "field-notes-1",
+    "title": "Start with a question",
+    "seconds": 24,
+    "heads": [
+      "Your priorities",
+      "Your timeline",
+      "Your questions"
+    ],
+    "lines": [
+      "Think about what you’d like to ask about contraception.",
+      "Collect questions about your daily routine or future plans.",
+      "You can bring your list to a healthcare professional."
+    ]
+  },
+  {
+    "id": "field-notes-2",
+    "title": "Reading the calendar",
+    "seconds": 24,
+    "heads": [
+      "Day one",
+      "The next start",
+      "One estimate"
+    ],
+    "lines": [
+      "The first day of your period is the first day of a cycle.",
+      "A cycle ends just before your next period starts.",
+      "Calendar estimates cannot be used as contraception."
+    ]
+  },
+  {
+    "id": "field-notes-3",
+    "title": "Record an observation",
+    "seconds": 24,
+    "heads": [
+      "Mark the date",
+      "Choose a tag",
+      "Write a note"
+    ],
+    "lines": [
+      "Choose the date of an event you want to remember.",
+      "A tag makes it easier to find similar entries later.",
+      "A note can keep the details that matter to you."
+    ]
+  },
+  {
+    "id": "field-notes-4",
+    "title": "Review a pattern",
+    "seconds": 24,
+    "heads": [
+      "Check the gaps",
+      "Review the dates",
+      "Ask why"
+    ],
+    "lines": [
+      "An empty day means there is no record.",
+      "Check for dates you might have forgotten to log.",
+      "A pattern alone cannot explain symptoms. Ask a professional."
+    ]
+  },
+  {
+    "id": "field-notes-5",
+    "title": "Find reliable information",
+    "seconds": 24,
+    "heads": [
+      "Who wrote it?",
+      "When was it reviewed?",
+      "Which sources?"
+    ],
+    "lines": [
+      "Look for an identifiable health service or qualified writer.",
+      "Find a review date and check that the guidance is up to date.",
+      "Use the source links in this guide to read more."
+    ]
+  },
+  {
+    "id": "field-notes-6",
+    "title": "Before a visit",
+    "seconds": 24,
+    "heads": [
+      "Pick a question",
+      "Collect dates",
+      "Choose what to share"
+    ],
+    "lines": [
+      "Put the question you most want answered first.",
+      "Check the dates on your report while you prepare.",
+      "Read both pages before deciding to show or send a copy."
+    ]
+  }
+]

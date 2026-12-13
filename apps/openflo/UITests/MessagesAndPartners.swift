@@ -1,0 +1,68 @@
+import XCTest
+
+extension OpenFloUITests {
+    func testMessages(){
+        launch(mid:true)
+        tap("tab-Messages");shot(218,"messages","thread-Digestive health")
+        tap("thread-Digestive health");shot(219,"digestive","thread-ok")
+        tap("flo-close");tap("new-chat");shot(233,"directory","start-chat-Cramps")
+        visible("how-assistant-works");shot(234,"directory-end");tap("how-assistant-works")
+        shot(235,"assistant-info");app.swipeUp(velocity:.slow);shot(236,"assistant-info-end")
+    }
+
+    func testJournalAssistant(){
+        launch(mid:true,extra:["-slow-materials"])
+        shot(220,"prompt-today","rail-log")
+        tap("rail-log");tap("tag-Cramps");tap("entry-apply")
+        shot(221,"prompt","start-assistant");tap("start-assistant")
+        shot(222,"opening","chat-opening");shot(223,"assistant","thread-ok")
+        tap("thread-ok");shot(224,"consent-form","about-thread")
+        tap("about-thread");shot(225,"about","flo-close")
+        app.swipeUp(velocity:.slow);shot(226,"about-end")
+        tap("flo-close");tap("accept-thread")
+        shot(227,"address","send-location");tap("location-Middle");shot(228,"selected-location")
+        tap("send-location");tap("choice-Lower back");shot(229,"choices")
+        tap("send-details");shot(230,"review","review-done")
+        tap("review-done");tap("rate-5");shot(231,"rating")
+        tap("send-rating");shot(232,"finished","finish-chat")
+        tap("finish-chat");tap("tab-Messages");tap("thread-Symptoms");need("finish-chat")
+        tap("chat-menu");tap("Clear conversation");tap("Clear");need("thread-ok")
+    }
+
+    func testPartnerTour(){
+        launch()
+        tap("tab-Partner");shot(237,"partner-home","partner-link")
+        tap("Their view");app.swipeUp(velocity:.slow);shot(238,"partner-preview")
+        visible("partner-faq-0");shot(239,"partner-faqs")
+        tap("partner-faq-0");shot(240,"partner-answer")
+        app.swipeUp(velocity:.slow);shot(241,"partner-quote")
+        app.swipeUp(velocity:.slow);shot(242,"partner-steps")
+        visible("partner-faq-4");shot(243,"partner-more")
+        tap("partner-link");shot(244,"partner-code","partner-invite")
+        tap("flo-close")
+        tap("partner-faq-6");shot(245,"partner-details")
+        tap("partner-link");tap("expire-invite");proof("expired",waiting:"expired-code")
+        tap("new-code");shot(246,"creating-code","creating-invite")
+        shot(247,"new-code","partner-invite");tap("partner-invite")
+        shot(248,"pending","partner-accept")
+        tap("partner-accept")
+        enter("enter-code","000000");tap("accept-invite");need("fill-code")
+        proof("invalid-code")
+        tap("fill-code");tap("accept-invite")
+        shot(249,"partner-linked","partner-stop")
+        toggle("share-Reminders");app.swipeUp(velocity:.slow);shot(250,"partner-data")
+        visible("lesson-cycle");shot(251,"partner-ideas")
+        app.swipeUp(velocity:.slow);shot(252,"partner-reminder")
+        visible("Privacy and support");shot(253,"partner-support")
+        tap("partner-stop");shot(254,"stop-sharing","stop-step-0")
+        app.swipeUp(velocity:.slow);shot(255,"stop-terms")
+        tap("stop-step-0");shot(256,"stop-confirm","stop-step-1")
+        tap("keep-sharing");need("partner-stop")
+        tap("partner-stop");tap("stop-step-0");tap("stop-step-1")
+        shot(257,"stopping","stopping");shot(258,"stopped","stop-complete")
+        tap("stop-complete");need("partner-link")
+        app.terminate()
+        launch(sample:false,reset:false);tap("tab-Partner");need("partner-link")
+        XCTAssertFalse(find("partner-stop").exists)
+    }
+}

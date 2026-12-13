@@ -1,0 +1,146 @@
+{
+  "observed_utc_date": "2026-12-13",
+  "status": "No mobile binary with verifiable original provenance was acquired from the sources checked. The captured artifact is a first-party web entry page with its directly referenced public JavaScript and CSS.",
+  "mobile_binary_obtained": false,
+  "android_package": "org.iggymedia.periodtracker",
+  "ios_listing": {
+    "url": "https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065",
+    "version": "10.12.0",
+    "bundle_id": "org.iggymedia.periodtracker",
+    "release_utc": "2026-12-02T14:16:08Z",
+    "publisher": "FLO HEALTH UK LIMITED",
+    "evidence": "Listing metadata only. No iOS executable was inspected."
+  },
+  "mobile_checks": [
+    {
+      "source": "https://play.google.com/store/apps/details?id=org.iggymedia.periodtracker",
+      "observation": "Google Play confirms the Android package. The public listing did not provide a standalone APK."
+    },
+    {
+      "source": "https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065",
+      "observation": "The App Store listing provides iOS metadata. No signed mobile build was acquired."
+    },
+    {
+      "source": "https://ws75.aptoide.com/api/7/app/get/package_name=org.iggymedia.periodtracker",
+      "observation": "The project acquisition check returned HTTP 404 for this package."
+    },
+    {
+      "source": "https://www.apkzilla.app/en/download/org.iggymedia.periodtracker",
+      "observation": "The saved response was an HTML redirect page for APKPure. The project encountered a human verification challenge at APKPure and stopped there."
+    },
+    {
+      "source": "https://apvoxa.com/en/apps/flo",
+      "observation": "This catalog directs visitors to Google Play and says it hosts no package."
+    },
+    {
+      "source": "https://apploko.com/en/product/flo-ovulation-and-period-tracker",
+      "observation": "Excluded because the catalog describes a repackaged build signed with its own key."
+    }
+  ],
+  "web_capture": {
+    "origin": "https://app.flo.health/",
+    "official_context": "https://help.flo.health/hc/en-us/articles/4406832317076-How-do-I-activate-my-web-subscription-in-the-app",
+    "role": "Flo documents this domain for its web subscription journey and explains activation separately in the mobile app.",
+    "next_build_id": "DSn450jQLECyBHOQTumT5",
+    "build_id_source": "Entry page __NEXT_DATA__.buildId and the two matching public manifest paths.",
+    "method": "Anonymous HTTPS GET of the entry HTML and each directly referenced same-origin static JavaScript or CSS resource. The files were read as bytes without running scripts.",
+    "counts": {
+      "entry_page": 1,
+      "javascript": 9,
+      "stylesheet": 1
+    },
+    "total_source_bytes": 2386347,
+    "files": [
+      {
+        "kind": "entry_page",
+        "url": "https://app.flo.health/",
+        "archive_path": "index.html",
+        "bytes": 136680,
+        "sha256": "f5fa12be86bc101d6a24b97b939e033cee73b7f1f3c7d0e3c7a1b18f4b9e06bc"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/DSn450jQLECyBHOQTumT5/_buildManifest.js",
+        "archive_path": "_next/static/DSn450jQLECyBHOQTumT5/_buildManifest.js",
+        "bytes": 14033,
+        "sha256": "14e990096ad93ed3e601b5ddfe6ca905bbed328eeeb454457ae51015ee5d27e7"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/DSn450jQLECyBHOQTumT5/_ssgManifest.js",
+        "archive_path": "_next/static/DSn450jQLECyBHOQTumT5/_ssgManifest.js",
+        "bytes": 77,
+        "sha256": "6f5b4aa00d2f8d6aed9935b471806bf7acef464d0c1d390260e5fe27f800c67e"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/49222-fb7d9568bc701162.js",
+        "archive_path": "_next/static/chunks/49222-fb7d9568bc701162.js",
+        "bytes": 18158,
+        "sha256": "e2bfbf8406cd3497da142b650ce962ede40228977cf14eea38f91daddd30e669"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/framework-9ec088b10fe75ea7.js",
+        "archive_path": "_next/static/chunks/framework-9ec088b10fe75ea7.js",
+        "bytes": 140276,
+        "sha256": "b516a6b0f8b7930a328372c5cfcea65903e467132f17930b7fc70a71cfc8d139"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/main-f42a6833e680945f.js",
+        "archive_path": "_next/static/chunks/main-f42a6833e680945f.js",
+        "bytes": 139737,
+        "sha256": "4ae7035679dc20339820edee29235ae15aa477bf7302e3b2e4085ec027c68914"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/pages/_app-d9ca93d2ebbd6aa9.js",
+        "archive_path": "_next/static/chunks/pages/_app-d9ca93d2ebbd6aa9.js",
+        "bytes": 1627095,
+        "sha256": "ed198be3c8b5dab364fe748abdce618da0c014502185d2fd29d82d5f6d9e3838"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/pages/index-9fd6b1dc983660d0.js",
+        "archive_path": "_next/static/chunks/pages/index-9fd6b1dc983660d0.js",
+        "bytes": 11805,
+        "sha256": "43302fc230661deac74f2222c6b595c8e3e84695ccaa775b86ea707e4e74be89"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/polyfills-42372ed130431b0a.js",
+        "archive_path": "_next/static/chunks/polyfills-42372ed130431b0a.js",
+        "bytes": 112594,
+        "sha256": "0973c1d64c88adc8e3c950410cb58b288f72118d5965b78049438deb8f2f9683"
+      },
+      {
+        "kind": "javascript",
+        "url": "https://app.flo.health/_next/static/chunks/webpack-b9865311f2b851ca.js",
+        "archive_path": "_next/static/chunks/webpack-b9865311f2b851ca.js",
+        "bytes": 35466,
+        "sha256": "071cc5826be87cd0b40e2863ce6eb68aa78904e735469274bd4d046dc4dead9b"
+      },
+      {
+        "kind": "stylesheet",
+        "url": "https://app.flo.health/_next/static/css/58de884f17188256.css",
+        "archive_path": "_next/static/css/58de884f17188256.css",
+        "bytes": 150426,
+        "sha256": "9faefe52ec4fd85fd5348ea9e52e4b55a7a4fca2b0a09f3ee3d44d050149acce"
+      }
+    ]
+  },
+  "local_archive": {
+    "name": "web-client.zip",
+    "bytes": 2388173,
+    "sha256": "00cb3bdf2803aee225506a4e8c44f8d1a760dfb74bd1970da90b4581bc09f4ed",
+    "origin": "Locally packaged for static inspection. Flo served the individual resources.",
+    "packing": "Lexicographic paths, ZIP stored entries, fixed 1980-01-01 00:00:00 timestamps and Unix mode 100644.",
+    "rea_evidence_id": "ev_3a6898f894cbc12fadefbab7febf4e7cb9369047944751137631824f887a299a"
+  },
+  "limitations": [
+    "Mobile package identity and code cannot be verified from the web build. The iOS version is from the storefront only.",
+    "This snapshot covers one public entry route. It excludes dynamically loaded chunks, third-party scripts, authenticated content, API responses and subscription states.",
+    "No runtime behavior, calendar calculations, data handling or mobile feature parity can be inferred from the file inventory."
+  ]
+}

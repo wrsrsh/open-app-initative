@@ -1,0 +1,318 @@
+import SwiftUI
+
+struct InsightsHome: View {
+    @EnvironmentObject private var journal:Journal
+    @State private var query=""
+    @State private var panel:FloPanel?
+    @State private var saved=false
+    @State private var messages=false
+    private var results:[JournalLesson] {
+        JournalLesson.all.filter { ($0.title+" "+$0.summary+" "+$0.topic).localizedCaseInsensitiveContains(query) }
+    }
+    private func view(_ name:String) { panel = .article(name) }
+    var body:some View {
+        VStack(spacing:0) {
+            HStack(spacing:6) {
+                Button {panel = .settings} label:{Avatar()}.accessibilityIdentifier("insights-profile")
+                InlineSearch(query:$query,id:"insights-search")
+                CircleButton("bookmark","Bookmarks",id:"bookmarks"){saved=true}.frame(width:32)
+                CircleButton("bell","Notifications",id:"insights-inbox"){messages=true}
+                    .overlay(alignment:.topTrailing) {
+                        if !journal.prefs.read.contains("rules") {
+                            Text("1").font(.system(size:10,weight:.bold)).foregroundStyle(.white)
+                                .frame(width:15,height:15).background(Color.rose,in:.circle)
+                        }
+                    }
+            }.padding(.horizontal,14).padding(.vertical,8).background(.thinMaterial)
+            ScrollView {
+                LazyVStack(alignment:.leading,spacing:26) {
+                    if query.isEmpty {
+                        if let d=journal.history.nthDay(journal.selected) {
+                            VStack(alignment:.leading,spacing:5){
+                                Text(journal.prefs.goal == .pregnancy ? "Your pregnancy journal":"Your cycle today").floHeading(24)
+                                Text("\(journal.selected.formatted("MMMM d")) · Cycle day \(d)").foregroundStyle(.secondary)
+                            }
+                        }
+                        HStack(alignment:.top) {
+                            shortcut("testing","Pregnancy tests")
+                            shortcut("cycle","Cycle dates")
+                            shortcut("plans","Planning for pregnancy")
+                        }
+                        rail("Reproductive health 101",["method","cycle","testing","plans"])
+                        rail("Your cycle",["irregular","estimate","patterns","visit"])
+                        rail("Frequently asked questions",["plans","estimate","irregular","privacy"])
+                        rail("A moment to yourself",["rest","sleep","diary"])
+                        rail("Popular in OpenFlo",["patterns","privacy","visit","diary"])
+                        rail("OpenFlo recommends",["irregular","plans","cycle"])
+                        rail("Keep track of changes",["cycle","testing","patterns","diary"])
+                    } else if results.isEmpty {
+                        ContentUnavailableView.search(text:query)
+                    } else {
+                        Text("Search results").floHeading(24)
+                        ForEach(results) { item in
+                            Button {view(item.id)} label:{LessonLine(item:item)}.buttonStyle(.plain)
+                                .accessibilityIdentifier("result-"+item.id)
+                        }
+                    }
+                }.padding(.leading,16).padding(.trailing,8).padding(.top,7).padding(.bottom,32)
+            }.scrollDismissesKeyboard(.interactively)
+        }.background(Color.paper)
+            .fullScreenCover(item:$panel){PanelContent(panel:$0)}
+            .fullScreenCover(isPresented:$saved){BookmarkLibrary()}
+            .fullScreenCover(isPresented:$messages){JournalNotices()}
+    }
+    private func shortcut(_ id:String,_ name:String) -> some View {
+        Button {view(id)} label:{
+            VStack(spacing:7) {
+                Image(systemName:JournalLesson.get(id).icon).font(.system(size:29,weight:.regular))
+                Text(name).font(.system(size:13,weight:.semibold)).minimumScaleFactor(0.8).lineLimit(2).multilineTextAlignment(.center)
+            }.frame(maxWidth:.infinity)
+        }.buttonStyle(.plain).accessibilityIdentifier("shortcut-"+id)
+    }
+    private func rail(_ title:String,_ ids:[String])->some View {
+        VStack(alignment:.leading,spacing:10) {
+            Text(title).floHeading(19)
+            ReadingRail(ids:ids,show:view)
+        }
+    }
+}
+
+struct LessonLine:View {
+    let item:JournalLesson
+    var body:some View {
+        HStack(alignment:.top,spacing:14) {
+            JournalCover(item:item).frame(width:82,height:79).clipShape(.rect(cornerRadius:10))
+            VStack(alignment:.leading,spacing:6) {
+                Text(item.title).font(.headline)
+                Text(item.summary).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+            }.multilineTextAlignment(.leading)
+            Spacer()
+        }.contentShape(.rect)
+    }
+}
+
+struct BookmarkLibrary:View {
+    @EnvironmentObject private var journal:Journal
+    @State private var panel:FloPanel?
+    private var items:[JournalLesson] {JournalLesson.all.filter{journal.prefs.saved.contains($0.id)}}
+    private var stories:[JournalStory] {JournalStory.all.filter{journal.prefs.saved.contains("story-"+$0.id)}}
+    var body:some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:18) {
+                    if items.isEmpty && stories.isEmpty {
+                        ContentUnavailableView("Nothing saved yet",systemImage:"bookmark",description:Text("Bookmark an insight or a daily story to find it here."))
+                    }
+                    if !stories.isEmpty {
+                        Text("Stories").floHeading(20)
+                        ScrollView(.horizontal) {
+                            HStack {
+                                ForEach(stories){story in
+                                    Button {panel = .story(story.id)} label:{
+                                        VStack {Image(systemName:story.icon).font(.title);Text(story.title).font(.headline)}
+                                            .foregroundStyle(.black).frame(width:107,height:148).padding(5)
+                                            .background(story.color,in:.rect(cornerRadius:14))
+                                    }.accessibilityIdentifier("saved-story-"+story.id)
+                                }
+                            }
+                        }
+                    }
+                    if !items.isEmpty {
+                        Text("Topics").floHeading(20)
+                        ReadingRail(ids:items.map(\.id)){panel = .article($0)}
+                    }
+                }.frame(maxWidth:.infinity,alignment:.leading).padding()
+            }.navigationTitle("Bookmarks")
+                .toolbar{ToolbarItem(placement:.cancellationAction){CloseFlo()}}
+        }.fullScreenCover(item:$panel){PanelContent(panel:$0)}
+    }
+}
+
+struct JournalNotices:View {
+    @EnvironmentObject var journal:Journal
+    var body:some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment:.leading,spacing:12) {
+                    Text(journal.prefs.read.contains("rules") ? "Earlier":"New").font(.caption.bold()).foregroundStyle(.secondary)
+                    NavigationLink {CommunityRules()} label:{
+                        HStack(alignment:.top) {
+                            SoftIcon(symbol:"pin.fill")
+                            VStack(alignment:.leading,spacing:5) {
+                                Text("Secret Chats rules").font(.headline)
+                                Text("A quick guide to the sample conversations and local profile.").font(.subheadline)
+                                Text("Take a look ›").foregroundStyle(Color.rose).bold()
+                            }
+                            Spacer()
+                        }.multilineTextAlignment(.leading).padding(16)
+                            .background(Color.rose.opacity(journal.prefs.read.contains("rules") ? 0.04:0.1),in:.rect(cornerRadius:14))
+                    }.buttonStyle(.plain).accessibilityIdentifier("notice-rules")
+                }.padding(16)
+            }.navigationTitle("Notifications").navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement:.cancellationAction){CloseFlo()}
+                    ToolbarItem(placement:.primaryAction) {
+                        NavigationLink {RemindersScreen()} label:{Image(systemName:"gearshape")}
+                            .accessibilityLabel("Notification settings")
+                    }
+                }
+        }
+    }
+}
+
+struct ReadingRoom:View {
+    @EnvironmentObject private var journal:Journal
+    let articleID:String
+    @State private var focusIndex:Int?
+    @State private var query=""
+    @State private var related:JournalLesson?
+    @State private var playing:JournalEpisode?
+    @State private var article=false
+    @State private var loading=true
+    private var content:JournalLesson {JournalLesson.get(articleID)}
+    private var saved:Bool {journal.prefs.saved.contains(articleID)}
+    private var course:Bool {articleID=="method"}
+    private var topic:Bool {articleID=="plans" || articleID=="irregular"}
+    private var matches:[Int] {
+        content.sections.indices.filter{i in
+            query.isEmpty || (content.sections[i].0+" "+content.sections[i].1).localizedCaseInsensitiveContains(query)
+        }
+    }
+    var body:some View {
+        ScrollView {
+            VStack(alignment:.leading,spacing:0) {
+                if JournalLesson.all.contains(where:{$0.id==articleID}) {
+                    hero
+                    VStack(alignment:.leading,spacing:21) {
+                        if course { syllabus }
+                        else if topic {
+                            topicContents
+                        } else {
+                            longRead
+                        }
+                        if let source=content.source,let url=URL(string:source){
+                            Link(destination:url) {
+                                Label("Read the NHS source",systemImage:"arrow.up.right.square").font(.subheadline.bold())
+                            }
+                        }
+                        Text("Written for OpenFlo. Educational notes only. Discuss personal medical questions with a healthcare professional.")
+                            .font(.caption).foregroundStyle(.secondary)
+                        Text("Explore more").floHeading(20)
+                        ReadingRail(ids:["diary","cycle","patterns","visit","privacy"].filter{$0 != articleID}) {related=JournalLesson.get($0)}
+                    }.padding(.horizontal,17).padding(.vertical,22)
+                } else {ContentUnavailableView("Article unavailable",systemImage:"book.closed")}
+            }
+        }.scrollDismissesKeyboard(.interactively)
+            .overlay {
+                if loading {
+                    VStack(alignment:.leading,spacing:17){
+                        ForEach([0,1,2,3,4,5,6],id:\.self) { index in
+                            RoundedRectangle(cornerRadius:11).fill(Color.quiet)
+                                .frame(maxWidth:index.isMultiple(of:3) ? 142:.infinity)
+                                .frame(height:index==3 || index==5 ? 141:24)
+                        }
+                        Spacer()
+                    }.padding(15).background(Color.paper)
+                        .accessibilityElement(children:.ignore).accessibilityLabel("Opening lesson")
+                        .accessibilityIdentifier("reading-loading")
+                }
+            }
+            .background(topic ? Color.cloud:Color.paper)
+            .navigationTitle(content.title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {ToolbarItem(placement:.primaryAction){
+                Button {
+                    if saved {journal.book.profile.saved.remove(articleID)}
+                    else {journal.book.profile.saved.insert(articleID)}
+                } label:{Image(systemName:saved ? "bookmark.fill":"bookmark")}
+                    .accessibilityIdentifier("article-save").accessibilityLabel(saved ? "Remove bookmark":"Bookmark")
+            }}
+            .task {
+                if journal.testing && ProcessInfo.processInfo.arguments.contains("-slow-materials") {
+                    try? await Task.sleep(for:.seconds(2.3))
+                }
+                guard !Task.isCancelled else{return}
+                journal.book.profile.read.insert("article-"+articleID)
+                loading=false
+            }
+            .sheet(item:$related) { item in PanelContent(panel:.article(item.id)) }
+            .fullScreenCover(item:$playing){EpisodePlayer(episode:$0)}
+            .navigationDestination(isPresented:$article){
+                ScrollView {VStack(alignment:.leading,spacing:20){
+                    Text(content.title).floHeading(30)
+                    Label("OpenFlo reading guide",systemImage:"book.closed").font(.footnote)
+                    JournalCover(item:content).frame(height:212).clipShape(.rect(cornerRadius:13))
+                    longRead
+                    if let source=content.source,let url=URL(string:source) {Link("NHS source",destination:url)}
+                }.padding()}.navigationTitle("Insights")
+            }
+    }
+    private var hero:some View {
+        VStack(alignment:.leading,spacing:12) {
+            JournalCover(item:content).frame(height:course ? 209:148)
+            VStack(alignment:.leading,spacing:10) {
+                Text(content.title).floHeading(32)
+                Text(content.summary).font(.callout).lineSpacing(4)
+                if topic {
+                    InlineSearch(query:$query,id:"topic-query").background(Color.paper,in:.capsule)
+                }
+            }.padding(.horizontal,17).padding(.bottom,20)
+        }.foregroundStyle(.black).background(Color(rose:content.palette[0]))
+            .accessibilityIdentifier("reading-hero")
+    }
+    @ViewBuilder private var topicContents:some View {
+        ScrollView(.horizontal) {
+            HStack(alignment:.top,spacing:9) {
+                ForEach(["cycle","estimate","testing","visit","diary"],id:\.self) {name in
+                    let detail=JournalLesson.get(name)
+                    Button {related=detail} label:{
+                        VStack(alignment:.leading,spacing:10) {
+                            Image(systemName:detail.icon).font(.title2)
+                            Text(detail.title).font(.callout.bold()).multilineTextAlignment(.leading).lineLimit(3)
+                        }.frame(width:126,height:106,alignment:.topLeading).padding(11)
+                            .background(Color.raisedPaper,in:.rect(cornerRadius:12))
+                    }.buttonStyle(.plain).accessibilityIdentifier("related-"+name)
+                }
+            }
+        }.scrollIndicators(.hidden)
+        JournalCard {
+            Text("Common questions answered").font(.headline)
+            if matches.isEmpty {Text("No matching questions.").foregroundStyle(.secondary)}
+            ForEach(matches,id:\.self){i in
+                Divider()
+                DisclosureGroup(isExpanded:Binding(get:{focusIndex==i},set:{active in withAnimation{focusIndex=active ? i:nil}})) {
+                    Text(content.sections[i].1).lineSpacing(4).padding(.vertical,12)
+                } label: {
+                    Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical,7)
+                }.tint(.primary).accessibilityIdentifier("question-\(i)")
+            }
+        }
+        Button {article=true} label:{LessonLine(item:content)}.buttonStyle(.plain).accessibilityIdentifier("read-article")
+        ForEach(["Understanding your cycle","Before your visit","Think about your goals"],id:\.self){name in
+            Text(name).floHeading(20)
+            ReadingRail(ids:name=="Before your visit" ? ["visit","privacy","patterns"]:["testing","estimate","diary"]){related=JournalLesson.get($0)}
+        }
+    }
+    @ViewBuilder private var longRead:some View {
+        ForEach(content.sections.indices,id:\.self){i in
+            Text(content.sections[i].0).floHeading(21)
+            Text(content.sections[i].1).lineSpacing(5)
+        }
+    }
+    @ViewBuilder private var syllabus:some View {
+        if JournalEpisode.catalog.isEmpty {
+            ContentUnavailableView("Course unavailable",systemImage:"film")
+            longRead
+        } else {
+            ForEach(Array(JournalEpisode.catalog.enumerated()),id:\.element.id){i,entry in
+                Button {playing=entry} label:{CourseRow(episode:entry,index:i)}
+                    .buttonStyle(.plain).accessibilityIdentifier("episode-\(i)")
+                if i==0 {
+                    Button {related=JournalLesson.get("estimate")} label:{
+                        MoreRow(title:"Read before you start",icon:"book.fill",color:.rose)
+                    }.buttonStyle(.plain)
+                }
+            }
+            longRead
+        }
+    }
+}

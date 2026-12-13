@@ -1,0 +1,107 @@
+{
+  "purpose": "Record the public Flo web entry point and establish the limits of its use as mobile app evidence.",
+  "observed_utc_date": "2026-12-13",
+  "tool": "reverse-engineer-anything 6.4.0",
+  "scope": "Read-only container inventory and static package metadata. No application code was run.",
+  "operations": [
+    {
+      "operation": "inspect_artifact",
+      "evidence_id": "ev_3a6898f894cbc12fadefbab7febf4e7cb9369047944751137631824f887a299a",
+      "subject": {
+        "name": "web-client.zip",
+        "digest": {
+          "sha256": "00cb3bdf2803aee225506a4e8c44f8d1a760dfb74bd1970da90b4581bc09f4ed"
+        },
+        "format": "zip",
+        "architecture": null
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    },
+    {
+      "operation": "inventory_artifact",
+      "evidence_id": "ev_7128d03fe77587c1e2f84ac39e58b6b666d7ce723df87ab6d282438c5563c51a",
+      "subject": {
+        "name": "web-client.zip",
+        "digest": {
+          "sha256": "00cb3bdf2803aee225506a4e8c44f8d1a760dfb74bd1970da90b4581bc09f4ed"
+        },
+        "format": "zip",
+        "architecture": null
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    }
+  ],
+  "inspection_id": "ai_b7c8b707b697980c7f73f3b80a2763ccc870405f03fa2fad87dad71f71f974cd",
+  "manifest": {
+    "manifest_id": "agm_250b518fca5867e212000715acc9b34e190ae88d7d9967286a8a509dd7b2c6ad",
+    "root_artifact_id": "art_52d1e3bc33d79ae2579ba24c9d2f02bada64011ec77fb95a8e2a4c136ec35435",
+    "root_sha256": "00cb3bdf2803aee225506a4e8c44f8d1a760dfb74bd1970da90b4581bc09f4ed",
+    "root_format": "zip",
+    "graph_sha256": "776f62a367b2f003cbb5aea0b56358c12be48665cc83eca1530f678a18bea061",
+    "node_count": 12,
+    "occurrence_count": 12,
+    "edge_count": 11
+  },
+  "coverage": {
+    "status": "complete-within-substeps",
+    "substeps_completed": 1,
+    "integrity_contradictions": 0,
+    "archive_entries": 11,
+    "archive_bytes": 2388173,
+    "uncompressed_bytes": 2386347,
+    "all_entry_crc_checks_passed": true
+  },
+  "ios_listing": {
+    "url": "https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065",
+    "version": "10.12.0",
+    "bundle_id": "org.iggymedia.periodtracker",
+    "release_utc": "2026-12-02T14:16:08Z",
+    "publisher": "FLO HEALTH UK LIMITED",
+    "evidence": "Listing metadata only. No iOS executable was inspected."
+  },
+  "status": "No mobile binary with verifiable original provenance was acquired from the sources checked. The captured artifact is a first-party web entry page with its directly referenced public JavaScript and CSS.",
+  "mobile_binary_obtained": false,
+  "android_package": "org.iggymedia.periodtracker",
+  "source": {
+    "origin": "https://app.flo.health/",
+    "official_context": "https://help.flo.health/hc/en-us/articles/4406832317076-How-do-I-activate-my-web-subscription-in-the-app",
+    "next_build_id": "DSn450jQLECyBHOQTumT5",
+    "provenance": "apps/openflo/references/binary.json",
+    "archive": "Deterministic local ZIP of the captured files. Each original URL, byte count and SHA-256 is recorded in the provenance file."
+  },
+  "findings": [
+    {
+      "observation": "The entry HTML names a Next.js build ID that also occurs in both linked manifest paths.",
+      "basis": "Entry HTML and static paths",
+      "confidence": "direct"
+    },
+    {
+      "observation": "All 11 captured files match their archived copies byte for byte. The inventory has one additional occurrence for the ZIP container.",
+      "basis": "ev_7128d03fe77587c1e2f84ac39e58b6b666d7ce723df87ab6d282438c5563c51a",
+      "confidence": "direct",
+      "counts": {
+        "entry_page": 1,
+        "javascript": 9,
+        "stylesheet": 1
+      }
+    },
+    {
+      "observation": "The official help center describes a web subscription process that continues in the installed app.",
+      "basis": "https://help.flo.health/hc/en-us/articles/4406832317076-How-do-I-activate-my-web-subscription-in-the-app",
+      "confidence": "documented"
+    }
+  ],
+  "limitations": [
+    "Mobile package identity and code cannot be verified from the web build. The iOS version is from the storefront only.",
+    "This snapshot covers one public entry route. It excludes dynamically loaded chunks, third-party scripts, authenticated content, API responses and subscription states.",
+    "No runtime behavior, calendar calculations, data handling or mobile feature parity can be inferred from the file inventory."
+  ]
+}

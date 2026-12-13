@@ -1,0 +1,98 @@
+import XCTest
+
+extension OpenFloUITests {
+    func testCalendar(){
+        launch(mid:true)
+        shot(133,"current-day","today-title")
+        tap("calendar");shot(134,"month","date-2024-03-15")
+        tap("edit-dates");shot(135,"calendar-edit","period-save")
+        XCTAssertTrue(need("date-2024-03-15").isHittable)
+        app.swipeDown(velocity:.slow)
+        visible("date-2024-02-06");shot(136,"earlier-month")
+        tap("date-2024-02-06");tap("date-2024-02-07")
+        shot(137,"period-edit")
+        tap("period-save")
+        shot(138,"calendar-saving","calendar-update-1")
+        shot(139,"calendar-progress","calendar-update-2")
+        shot(140,"calendar-updated","calendar-update-3")
+        tap("Year");shot(141,"year-view","month-2024-03-01")
+        tap("month-2024-03-01");tap("date-2024-03-03")
+        shot(142,"earlier-date","calendar-entry")
+        tap("calendar-entry");tap("tag-Medium")
+        shot(143,"logged-flow");tap("entry-apply")
+    }
+
+    func testCategoryOrder(){
+        launch(mid:true)
+        tap("calendar");tap("date-2024-03-03");tap("calendar-entry");tap("tag-Medium");tap("edit-categories")
+        shot(144,"category-list","suggested-toggle");toggle("suggested-toggle")
+        shot(145,"manual-categories","category-Mood")
+        let a=visible("category-Mood")
+        let previous=visible("category-Intimacy")
+        let x=app.frame.width-39
+        let from=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:a.frame.midY))
+        let to=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:previous.frame.minY+3))
+        proof("reorder-begin")
+        from.press(forDuration:0.7,thenDragTo:to,withVelocity:.slow,thenHoldForDuration:0.85)
+        shot(147,"reordered")
+        XCTAssertLessThan(a.frame.midY,previous.frame.midY)
+        let pregnancy=visible("category-Pregnancy test")
+        let remove=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:41,dy:pregnancy.frame.midY))
+        remove.tap()
+        shot(148,"delete-option","Delete");tap("Delete")
+        shot(149,"category-hidden");tap("category-done")
+        shot(150,"reordered-entry","tag-Medium")
+        tap("tag-Headache");shot(151,"headache");tap("entry-apply")
+    }
+
+    func testInsightsAndPlanning(){
+        launch(mid:true,extra:["-slow-materials"])
+        tap("tab-Insights");shot(152,"insights","insights-search")
+        app.swipeUp(velocity:.slow);shot(153,"insights-next")
+        app.swipeUp();shot(154,"insights-more")
+        tap("tab-Insights");shot(155,"shortcuts","shortcut-plans")
+        tap("shortcut-plans");shot(156,"loading-article","reading-loading")
+        XCTAssertTrue(find("reading-loading").waitForNonExistence(timeout:6))
+        shot(157,"planning","reading-hero");tap("question-0")
+        shot(158,"question");app.swipeUp(velocity:.slow);shot(159,"expanded")
+        app.swipeUp(velocity:.slow);shot(160,"related")
+        app.swipeUp();shot(161,"reading-end")
+    }
+
+    func testCoursePlayback(){
+        launch(mid:true,extra:["-slow-materials"])
+        tap("tab-Insights")
+        shot(162,"course-card","lesson-method")
+        tap("lesson-method")
+        XCTAssertTrue(find("reading-loading").waitForNonExistence(timeout:6))
+        shot(163,"course","episode-0")
+        visible("episode-4");shot(164,"syllabus")
+        tap("episode-1");shot(165,"lesson-wait","lesson-loading")
+        shot(166,"lesson-video","lesson-toggle")
+        tap("lesson-toggle")
+        shot(167,"lesson-paused","lesson-slider")
+        tap("lesson-mute");tap("lesson-captions");tap("lesson-captions")
+        app.sliders.firstMatch.adjust(toNormalizedSliderPosition:0.5)
+        tap("lesson-text");proof("transcript",waiting:"flo-close");tap("flo-close")
+        tap("lesson-close");shot(168,"lesson-resume","episode-1")
+    }
+
+    func testUnavailableLesson(){
+        launch(mid:true,extra:["-missing-lesson"])
+        tap("tab-Insights");tap("lesson-method");tap("episode-0")
+        proof("offline-fallback",waiting:"lesson-unavailable");tap("lesson-close")
+        need("episode-0")
+    }
+
+    func testReadingSaveAndRules(){
+        launch(mid:true)
+        tap("tab-Insights");tap("lesson-irregular")
+        shot(169,"irregular","article-save");tap("article-save")
+        tap("read-article");shot(170,"article")
+        back();tap("flo-close");tap("bookmarks")
+        shot(171,"saved","lesson-irregular")
+        tap("flo-close");tap("insights-inbox");shot(172,"notices","notice-rules")
+        tap("notice-rules");shot(173,"rules")
+        app.swipeUp(velocity:.fast);shot(174,"rules-more")
+    }
+}
