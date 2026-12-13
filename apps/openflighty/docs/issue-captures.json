@@ -1,0 +1,105 @@
+{
+  "Check the empty library and first-flight offer": [
+    "flighty-001-welcome",
+    "flighty-002-map"
+  ],
+  "Align the itinerary panel and the route map": [
+    "flighty-009-home",
+    "flighty-010-tracking"
+  ],
+  "Exercise map controls and long Pacific routes": [
+    "flighty-001-welcome",
+    "flighty-002-map",
+    "flighty-003-weather",
+    "flighty-009-home",
+    "flighty-010-tracking"
+  ],
+  "Search by flight, route and departure date": [
+    "flighty-004-search",
+    "flighty-005-result",
+    "flighty-006-confirm"
+  ],
+  "Save a flight once and reopen it across launches": [
+    "flighty-005-result",
+    "flighty-006-confirm",
+    "flighty-007-detail",
+    "flighty-008-relaunch"
+  ],
+  "Complete manual entry, corrections and removal": [
+    "flighty-033-manual",
+    "flighty-034-pick",
+    "flighty-035-saved",
+    "flighty-036-delete"
+  ],
+  "Verify the airborne card and local clocks": [
+    "flighty-009-home",
+    "flighty-010-tracking",
+    "flighty-013-expanded"
+  ],
+  "Separate delay, cancellation, diversion and landing states": [
+    "flighty-017-timeline",
+    "flighty-018-delayed"
+  ],
+  "Preserve passenger details through edits and sharing": [
+    "flighty-013-expanded",
+    "flighty-014-editor",
+    "flighty-015-journey"
+  ],
+  "Inspect aircraft assignment and timetable uncertainty": [
+    "flighty-015-journey",
+    "flighty-016-inbound",
+    "flighty-017-timeline"
+  ],
+  "Follow a transfer and test missed-connection boundaries": [
+    "flighty-010-tracking",
+    "flighty-013-expanded"
+  ],
+  "Keep friends’ trips separate and retire completed flights": [
+    "flighty-019-desk",
+    "flighty-020-friends",
+    "flighty-021-filter",
+    "flighty-022-history"
+  ],
+  "Verify reminder tiers, denial and cleanup": [
+    "flighty-010-tracking",
+    "flighty-011-actions",
+    "flighty-012-alerts"
+  ],
+  "Reconcile profile options and archive ownership": [
+    "flighty-031-profile",
+    "flighty-032-privacy"
+  ],
+  "Build a chronological history with repeat-frequency maps": [
+    "flighty-021-filter",
+    "flighty-022-history",
+    "flighty-023-passport"
+  ],
+  "Calibrate the all-time and annual Passport": [
+    "flighty-022-history",
+    "flighty-023-passport",
+    "flighty-024-statistics"
+  ],
+  "Check trends by departure date and weekday": [
+    "flighty-024-statistics",
+    "flighty-025-weekdays"
+  ],
+  "Compare report navigation, aircraft and delays": [
+    "flighty-024-statistics",
+    "flighty-025-weekdays",
+    "flighty-026-aircraft"
+  ],
+  "Search airports and retain favorites": [
+    "flighty-027-airports",
+    "flighty-028-airport-search",
+    "flighty-029-airport",
+    "flighty-030-favorite"
+  ],
+  "Distinguish a saved itinerary from airport-wide conditions": [
+    "flighty-028-airport-search",
+    "flighty-029-airport"
+  ],
+  "Check optional station weather, caching and missing reports": [
+    "flighty-002-map",
+    "flighty-003-weather"
+  ]
+}
