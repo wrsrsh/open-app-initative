@@ -1,6 +1,25 @@
 import SwiftUI
 import Combine
 
+private struct PendingVoiceOrb: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expanding = false
+
+    var body: some View {
+        Circle().fill(LinearGradient(colors: [Color(hex: 0xff817d), Color(hex: 0xff962c)],
+                                     startPoint: .top, endPoint: .bottom))
+            .opacity(expanding ? 0.87 : 0.69)
+            .scaleEffect(reduceMotion || expanding ? 1 : 0.93)
+            .task(id: reduceMotion) {
+                expanding = false
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 1.35).repeatForever(autoreverses: true)) {
+                    expanding = true
+                }
+            }
+    }
+}
+
 struct EbbView: View {
     @EnvironmentObject private var store: PracticeStore
     @Environment(\.scenePhase) private var scenePhase
@@ -141,7 +160,7 @@ struct EbbView: View {
                 Spacer(minLength: 12)
                 ZStack {
                     if audio.connecting {
-                        Circle().fill(Color.zest.opacity(0.40))
+                        PendingVoiceOrb()
                     } else {
                         EbbFace(voice: store.journal.ebbVoice).opacity(audio.muted ? 0.56 : 1)
                             .shadow(color: .orange.opacity(audio.muted ? 0 : 0.61), radius: 19)
@@ -273,12 +292,26 @@ struct EbbView: View {
                             .background(audio.muted ? .red : Color.milk, in: Circle()).frame(width: 44, height: 44)
                     }.buttonStyle(.plain).accessibilityLabel(audio.muted ? "Unmute microphone" : "Mute microphone")
                         .accessibilityIdentifier("voice-mute")
+                } else {
+                    Image(systemName: "mic.slash.fill").font(.body).foregroundStyle(.secondary)
+                        .frame(width: 36, height: 36).background(Color.milk, in: Circle())
+                        .accessibilityLabel("Microphone inactive")
                 }
-                Button(audio.connecting ? "Cancel" : "Stop") {
+                Button {
                     rateVoice = audio.listening
                     audio.stop()
+                } label: {
+                    HStack(spacing: 5) {
+                        if audio.connecting {
+                            ProgressView().controlSize(.small).tint(.primary).accessibilityHidden(true)
+                        } else {
+                            Image(systemName: "waveform").foregroundStyle(Color.zest).accessibilityHidden(true)
+                        }
+                        Text(audio.connecting ? "Cancel" : "Stop")
+                    }
+                    .padding(.horizontal, 12).frame(minHeight: 40).background(Color.milk, in: Capsule())
                 }.buttonStyle(.plain).font(.display(15))
-                    .padding(.horizontal, 16).frame(height: 40).background(Color.milk, in: Capsule())
+                    .accessibilityLabel(audio.connecting ? "Cancel" : "Stop")
                     .accessibilityIdentifier("voice-stop")
             } else if audio.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                 Button { micDialog = true } label: {
