@@ -39,6 +39,9 @@ def public_markdown(text,refdir):
     def rewrite(match):
         title,href=match.groups()
         if href.startswith("https://"):return match[0]
+        if href in ("#capture-index", "#flow-index"):
+            guide = source_url(refdir, "atlas.md")
+            return f"[{title}]({guide}{href})" if guide else title
         if href.startswith("#"):
             m=re.fullmatch(r'#(?:s|screen-)(\d+)',href)
             if m and int(m[1]) in screens:
@@ -68,7 +71,15 @@ def chapters(slug):
     header,sep,body=text.partition('\n## Screen')
     if not sep:
         return [(title+" · Research and interaction guide",public_markdown(text,directory/'references'))]
+    # The Books capture table grows with each UI test. Keep the research
+    # chapter and the full numbered flow list at their existing document URL.
+    before, capture, remaining = header.partition('\n## Capture index')
+    table, flows, after = remaining.partition('\n## Flow index')
+    if capture and flows:
+        header = before + flows + after
     out=[(title+' · Research and flow index',public_markdown(header,directory/'references'))]
+    if capture and flows:
+        out.append((title+' · Capture index',public_markdown(capture+table,directory/'references')))
     # Preserve the screen IDs and section titles in their original order.
     pattern=r'(?m)^(?:(?:<a id="s(\d{3})"></a>)|(?:<a id="screen-(\d{3})"></a>)|(?:\*\*\[(\d{3}) · ))'
     positions=[(int(next(v for v in m.groups() if v)),m.start()) for m in re.finditer(pattern,body)]
