@@ -1,6 +1,28 @@
 import XCTest
 
 extension OpenAppleBooksUITests {
+    func testReadingWidgetPreviews() {
+        start()
+        tap("books.account")
+        reach("account.widgets").tap()
+        expect("widget.large")
+        expect("widget.medium")
+        snap(273, "widget-gallery", "widget.small")
+        tap("widget.settings")
+        let shared = expect("widget.share")
+        XCTAssertEqual(shared.value as? String, "0")
+        XCTAssertTrue(enableSwitch("widget.share"))
+        capture("reading-widget-privacy")
+        app.terminate()
+        start(clean: false)
+        tap("books.account")
+        reach("account.widgets").tap()
+        tap("widget.settings")
+        XCTAssertEqual(expect("widget.share").value as? String, "1")
+        shared.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        XCTAssertEqual(shared.value as? String, "0")
+    }
+
     func testOptionalDiscoveryAlerts() {
         start()
         tap("books.account")

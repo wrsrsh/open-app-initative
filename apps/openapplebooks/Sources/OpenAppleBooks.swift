@@ -31,6 +31,19 @@ struct OpenAppleBooks: App {
     }
 }
 
+struct MiniPlayerAccessory: ViewModifier {
+    let book: Book?
+    @ViewBuilder func body(content: Content) -> some View {
+        if #available(iOS 26.1, *) {
+            content.tabViewBottomAccessory(isEnabled: book != nil) {
+                if let book { MiniPlayer(book: book) }
+            }
+        } else if let book {
+            content.tabViewBottomAccessory { MiniPlayer(book: book) }
+        } else { content }
+    }
+}
+
 struct BooksTabs: View {
     @Environment(Bookshelf.self) private var shelf
     @Environment(\.scenePhase) private var phase
@@ -96,7 +109,9 @@ struct BooksTabs: View {
         .onChange(of: phase, initial: true) { _, new in
             shelf.foreground = new == .active
             if new == .background { shelf.player.persist() }
+            if new == .active { shelf.syncReadingWidget() }
         }
+        .onOpenURL { shelf.openWidgetLink($0) }
     }
 
     private func route<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
@@ -186,6 +201,8 @@ struct AccountView: View {
                 Section {
                     Button("Open a Book Card") { readingCard = true }.accessibilityIdentifier("account.card")
                     NavigationLink("Reading Goals") { GoalsView() }
+                    NavigationLink("Reading Widgets") { ReadingWidgetGallery() }
+                        .accessibilityIdentifier("account.widgets")
                 }
                 Section {
                     NavigationLink("Account Settings") { ReadingProfile() }.accessibilityIdentifier("account.settings")

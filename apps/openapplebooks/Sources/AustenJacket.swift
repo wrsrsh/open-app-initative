@@ -60,15 +60,10 @@ private struct PortraitWindow: Shape {
     }
 }
 
-struct MiniPlayerAccessory: ViewModifier {
-    let book: Book?
-    @ViewBuilder func body(content: Content) -> some View {
-        if #available(iOS 26.1, *) {
-            content.tabViewBottomAccessory(isEnabled: book != nil) {
-                if let book { MiniPlayer(book: book) }
-            }
-        } else if let book {
-            content.tabViewBottomAccessory { MiniPlayer(book: book) }
-        } else { content }
+extension Color {
+    init(rgb: UInt32) {
+        self.init(red: Double((rgb >> 16) & 255) / 255,
+                  green: Double((rgb >> 8) & 255) / 255,
+                  blue: Double(rgb & 255) / 255)
     }
 }

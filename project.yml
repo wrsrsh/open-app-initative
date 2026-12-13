@@ -80,6 +80,13 @@ targets:
         TEST_TARGET_NAME: OpenPhotos
   OpenAppleBooks:
     templates: [iPhone]
+    dependencies:
+      - target: OpenAppleBooksWidgets
+        embed: true
+    entitlements:
+      path: apps/openapplebooks/OpenAppleBooks.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenAppleBooks]
     sources:
       - path: apps/openapplebooks/Sources
         type: syncedFolder
@@ -92,6 +99,34 @@ targets:
         UIBackgroundModes: [audio]
         NSFaceIDUsageDescription: "Confirm a switch to your saved reader or show hidden books on this device."
         NSCameraUsageDescription: "Scan an OpenAppleBooks card to find a free book in the local catalog."
+        CFBundleURLTypes:
+          - CFBundleURLName: org.openapps.OpenAppleBooks
+            CFBundleURLSchemes: [openapplebooks]
+  OpenAppleBooksWidgets:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenAppleBooks.Widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    entitlements:
+      path: apps/openapplebooks/Widgets/OpenAppleBooksWidgets.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenAppleBooks]
+    info:
+      path: apps/openapplebooks/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OpenAppleBooks
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: apps/openapplebooks/Widgets/OpenAppleBooksWidgets.swift
+      - path: apps/openapplebooks/Sources/AustenJacket.swift
+      - path: apps/openapplebooks/Sources/ReadingWidgetModel.swift
+      - path: apps/openapplebooks/Sources/ReadingWidgetFace.swift
+      - path: apps/openapplebooks/Sources/Resources/AustenPortrait.jpg
+        buildPhase: resources
   OpenAppleBooksUITests:
     templates: [ui]
     sources:

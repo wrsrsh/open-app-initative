@@ -155,6 +155,7 @@ struct LibraryData: Codable {
     var displayName: String?
     var congratulated: [String]?
     var historicalGoals: [String: Int]?
+    var shareReadingWidget: Bool?
 }
 
 enum BookSort: String, CaseIterable, Codable {
@@ -203,6 +204,7 @@ final class Bookshelf {
     var data: LibraryData {
         didSet {
             if let encoded = try? JSONEncoder().encode(data) { preferences.set(encoded, forKey: key) }
+            if oldValue.shareReadingWidget == true || data.shareReadingWidget == true { syncReadingWidget() }
         }
     }
     var tab: Tab = .home
@@ -219,6 +221,8 @@ final class Bookshelf {
     let player = ListeningSession()
     @ObservationIgnored var activeReadingID: String?
     @ObservationIgnored var foreground = true
+    @ObservationIgnored var lastWidgetSummary: ReadingWidgetModel?
+    @ObservationIgnored var widgetInitialized = false
 
     init() {
         // Separate assertion fixtures keep test launches away from the reader's real library.
@@ -262,6 +266,7 @@ final class Bookshelf {
         }
         #endif
         player.shelf = self
+        syncReadingWidget()
         // One clock owns both media. A full-screen reader may hide its presenting tab view.
         Task { [weak self] in
             while !Task.isCancelled {
@@ -306,6 +311,7 @@ final class Bookshelf {
         tab = .home
         guest = toGuest
         data = incoming
+        syncReadingWidget()
         preferences.set(toGuest, forKey: Self.selectionKey)
         data.alerts.schedule()
     }
@@ -529,13 +535,5 @@ final class Bookshelf {
             data.congratulated = [key] + Array((data.congratulated ?? []).prefix(30))
             data.alerts.congratulate(minutes: data.minutesGoal)
         }
-    }
-}
-
-extension Color {
-    init(rgb: UInt32) {
-        self.init(red: Double((rgb >> 16) & 255) / 255,
-                  green: Double((rgb >> 8) & 255) / 255,
-                  blue: Double(rgb & 255) / 255)
     }
 }
