@@ -1,0 +1,361 @@
+{
+  "app": "openheadspace",
+  "url": "https://mobbin.com/apps/headspace-ios-28986bf8-81b2-4af0-84df-b5654a8c98f9/baf23bc5-821b-4c23-ab00-b2131518aaf4/flows",
+  "count": 59,
+  "flows": [
+    {
+      "number": 1,
+      "url": "https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc",
+      "name": "Onboarding",
+      "count": 19
+    },
+    {
+      "number": 2,
+      "url": "https://mobbin.com/flows/599f792c-faf5-4850-b6bc-a398a1112d64",
+      "name": "Subscribing to Headspace",
+      "count": 3
+    },
+    {
+      "number": 3,
+      "url": "https://mobbin.com/flows/8bd3ecf8-c13e-4499-af33-36cfd67b0bd6",
+      "name": "Completing an exercise",
+      "count": 5
+    },
+    {
+      "number": 4,
+      "url": "https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1",
+      "name": "Today",
+      "count": 7
+    },
+    {
+      "number": 5,
+      "url": "https://mobbin.com/flows/53b3133c-6bff-4a9d-8811-0c9e74e52b1f",
+      "name": "Recent",
+      "count": 2
+    },
+    {
+      "number": 6,
+      "url": "https://mobbin.com/flows/0b9fb67c-c09f-4043-a142-b9c96ef6bc58",
+      "name": "Favorites",
+      "count": 3
+    },
+    {
+      "number": 7,
+      "url": "https://mobbin.com/flows/e0bf829d-e8d3-4b9f-9c52-750203f1c7c7",
+      "name": "Starting a course",
+      "count": 5
+    },
+    {
+      "number": 8,
+      "url": "https://mobbin.com/flows/0a80e081-563f-40c0-a3c2-49368b7ec123",
+      "name": "Choosing a teacher",
+      "count": 4
+    },
+    {
+      "number": 9,
+      "url": "https://mobbin.com/flows/7d52644c-8977-4f3b-8858-88182a458030",
+      "name": "Choosing a course length",
+      "count": 4
+    },
+    {
+      "number": 10,
+      "url": "https://mobbin.com/flows/5ae153d3-7453-4bc6-97b2-84f509b6ee1c",
+      "name": "Course detail",
+      "count": 9
+    },
+    {
+      "number": 11,
+      "url": "https://mobbin.com/flows/d653f2a7-9a3e-498a-a959-95760e7e9e3f",
+      "name": "Downloading a course",
+      "count": 3
+    },
+    {
+      "number": 12,
+      "url": "https://mobbin.com/flows/4fe51e13-6516-4f41-8c7b-84080af2b5e2",
+      "name": "Adding a course to favorites",
+      "count": 2
+    },
+    {
+      "number": 13,
+      "url": "https://mobbin.com/flows/bf7066bc-ccaf-480c-a67e-439f44674cae",
+      "name": "Turning on closed captions",
+      "count": 4
+    },
+    {
+      "number": 14,
+      "url": "https://mobbin.com/flows/6a761b42-c060-4782-ac8c-89c806480c87",
+      "name": "Completing sessions",
+      "count": 10
+    },
+    {
+      "number": 15,
+      "url": "https://mobbin.com/flows/c1f4c734-34a2-45d4-ac1c-23557c57b4c0",
+      "name": "Explore",
+      "count": 4
+    },
+    {
+      "number": 16,
+      "url": "https://mobbin.com/flows/051e48f5-734d-4f5a-a1bc-60912ef57abf",
+      "name": "Searching Headspace",
+      "count": 4
+    },
+    {
+      "number": 17,
+      "url": "https://mobbin.com/flows/4115412d-f5e4-4b90-899c-e2fb2cf84e25",
+      "name": "Featured collection",
+      "count": 4
+    },
+    {
+      "number": 18,
+      "url": "https://mobbin.com/flows/caa8c518-e636-4131-a14a-c98c76e84384",
+      "name": "Joining a program",
+      "count": 4
+    },
+    {
+      "number": 19,
+      "url": "https://mobbin.com/flows/0546c8a1-12c6-4bdf-a672-0b0adb2799d1",
+      "name": "Watching a program video",
+      "count": 3
+    },
+    {
+      "number": 20,
+      "url": "https://mobbin.com/flows/2b4f5493-d9f5-4a7c-a124-852264a6db92",
+      "name": "Leaving a program",
+      "count": 4
+    },
+    {
+      "number": 21,
+      "url": "https://mobbin.com/flows/4582421d-d77f-4b59-a7d0-35ff2f0bc9d2",
+      "name": "Collection detail",
+      "count": 4
+    },
+    {
+      "number": 22,
+      "url": "https://mobbin.com/flows/47043f3d-042c-49c6-9555-d013b7ecabb9",
+      "name": "Playing a podcast",
+      "count": 4
+    },
+    {
+      "number": 23,
+      "url": "https://mobbin.com/flows/32448534-f9c6-4043-bca9-aea449b3bbed",
+      "name": "Chatting with Ebb",
+      "count": 6
+    },
+    {
+      "number": 24,
+      "url": "https://mobbin.com/flows/9ea260a2-ba34-410f-82f8-1bd547c60379",
+      "name": "Chatting with Ebb (voice chat)",
+      "count": 8
+    },
+    {
+      "number": 25,
+      "url": "https://mobbin.com/flows/58863e07-dc30-4b0d-95e5-9b08d1bc86ad",
+      "name": "Muting a microphone",
+      "count": 2
+    },
+    {
+      "number": 26,
+      "url": "https://mobbin.com/flows/e0f7e485-ddad-4675-afd8-27ffb5e3c7ab",
+      "name": "Giving feedback (voice chat)",
+      "count": 2
+    },
+    {
+      "number": 27,
+      "url": "https://mobbin.com/flows/753b413c-c900-449e-82c3-1e34c7a1605c",
+      "name": "Giving feedback",
+      "count": 2
+    },
+    {
+      "number": 28,
+      "url": "https://mobbin.com/flows/eb3ca1c6-c2c7-4aa1-926d-87033562492b",
+      "name": "Reflection history",
+      "count": 4
+    },
+    {
+      "number": 29,
+      "url": "https://mobbin.com/flows/903d0efd-8625-4dc1-929a-6383acebf43d",
+      "name": "Deleting a conversation",
+      "count": 4
+    },
+    {
+      "number": 30,
+      "url": "https://mobbin.com/flows/9260b606-8a19-4db0-a061-4d3a08ddd475",
+      "name": "Changing Ebb's voice",
+      "count": 4
+    },
+    {
+      "number": 31,
+      "url": "https://mobbin.com/flows/413563aa-0d67-4606-84d7-d2e49cfcee05",
+      "name": "Care",
+      "count": 9
+    },
+    {
+      "number": 32,
+      "url": "https://mobbin.com/flows/27790933-e998-4a21-b1d8-3db75525bbee",
+      "name": "Registering Headspace Therapy",
+      "count": 18
+    },
+    {
+      "number": 33,
+      "url": "https://mobbin.com/flows/b0f34094-82f3-4e99-a7dd-76ce3cfedd38",
+      "name": "Scheduling an appointment",
+      "count": 11
+    },
+    {
+      "number": 34,
+      "url": "https://mobbin.com/flows/67b85453-f894-4cde-ac62-8cafe3341e8a",
+      "name": "Filtering availability",
+      "count": 7
+    },
+    {
+      "number": 35,
+      "url": "https://mobbin.com/flows/e816c790-826b-4964-8451-81225e7bebb8",
+      "name": "Completing personal information",
+      "count": 19
+    },
+    {
+      "number": 36,
+      "url": "https://mobbin.com/flows/0b828145-339a-427d-9b27-2f09236ba128",
+      "name": "Adding a credit card",
+      "count": 5
+    },
+    {
+      "number": 37,
+      "url": "https://mobbin.com/flows/8a2b0fcd-54d3-4c37-8b7a-1cef42fb7bf1",
+      "name": "All sessions",
+      "count": 5
+    },
+    {
+      "number": 38,
+      "url": "https://mobbin.com/flows/ded8ea3e-cd29-4213-bd9d-70bc44c090bf",
+      "name": "Canceling an appointment",
+      "count": 5
+    },
+    {
+      "number": 39,
+      "url": "https://mobbin.com/flows/5c087b96-4b76-4266-84f1-f93dcfc94784",
+      "name": "Adding an appointment to calendar",
+      "count": 3
+    },
+    {
+      "number": 40,
+      "url": "https://mobbin.com/flows/29ad6342-3f54-44f7-a624-7f89dad28d25",
+      "name": "Chatting with support",
+      "count": 6
+    },
+    {
+      "number": 41,
+      "url": "https://mobbin.com/flows/87d30f27-ba87-4643-aacd-f713f634523c",
+      "name": "Uploading a photo",
+      "count": 3
+    },
+    {
+      "number": 42,
+      "url": "https://mobbin.com/flows/7f99d0a3-2c3c-4a3c-86a2-f00d800a96cd",
+      "name": "Profile",
+      "count": 9
+    },
+    {
+      "number": 43,
+      "url": "https://mobbin.com/flows/56e0e1de-9f89-4ab7-9bda-b029f3298a82",
+      "name": "Logging anxiety level",
+      "count": 7
+    },
+    {
+      "number": 44,
+      "url": "https://mobbin.com/flows/8f7a239a-ed90-4909-9376-9673838e5b76",
+      "name": "Connecting Headspace to Apple Health",
+      "count": 5
+    },
+    {
+      "number": 45,
+      "url": "https://mobbin.com/flows/820b2df9-73a3-4b48-ba2c-eaade2d9b1b0",
+      "name": "Activity history",
+      "count": 2
+    },
+    {
+      "number": 46,
+      "url": "https://mobbin.com/flows/a6365afa-e03b-455f-9850-9a14c4cf1597",
+      "name": "Headspace Guest Pass",
+      "count": 2
+    },
+    {
+      "number": 47,
+      "url": "https://mobbin.com/flows/3495b308-5ebf-4d6d-b901-06b79a4ad46f",
+      "name": "Settings",
+      "count": 3
+    },
+    {
+      "number": 48,
+      "url": "https://mobbin.com/flows/57f3393c-1ef8-4111-82a5-0e77da3cfe33",
+      "name": "Account & subscription",
+      "count": 2
+    },
+    {
+      "number": 49,
+      "url": "https://mobbin.com/flows/22d498d2-78fb-40ae-8e25-1a1b24040173",
+      "name": "Editing last name",
+      "count": 4
+    },
+    {
+      "number": 50,
+      "url": "https://mobbin.com/flows/a2f8004c-5004-40b6-9f58-ed0953a391b7",
+      "name": "Canceling a subscription",
+      "count": 6
+    },
+    {
+      "number": 51,
+      "url": "https://mobbin.com/flows/8e2d35f2-e5de-406c-939f-28d33b252dcb",
+      "name": "Deleting an account",
+      "count": 3
+    },
+    {
+      "number": 52,
+      "url": "https://mobbin.com/flows/a7a52c70-69ed-4e8a-a4b7-96b1afa71de5",
+      "name": "Notifications",
+      "count": 2
+    },
+    {
+      "number": 53,
+      "url": "https://mobbin.com/flows/b41a3e7f-8a2f-465b-8d07-d770eb16d222",
+      "name": "Turning on notifications",
+      "count": 3
+    },
+    {
+      "number": 54,
+      "url": "https://mobbin.com/flows/6cfeb1e4-1d65-4e45-bed6-f6204dca2fb2",
+      "name": "Turning on bedtime reminders",
+      "count": 3
+    },
+    {
+      "number": 55,
+      "url": "https://mobbin.com/flows/f98ba7d9-75a9-4874-b3eb-c3fea02272d4",
+      "name": "Editing wind-down reminder",
+      "count": 5
+    },
+    {
+      "number": 56,
+      "url": "https://mobbin.com/flows/b26f2e8f-6f2a-4eb5-9be3-bf3e2e35278b",
+      "name": "Changing language",
+      "count": 4
+    },
+    {
+      "number": 57,
+      "url": "https://mobbin.com/flows/46bf43ce-aa1f-4f99-b9c6-d3adbce5f7e1",
+      "name": "Downloads",
+      "count": 3
+    },
+    {
+      "number": 58,
+      "url": "https://mobbin.com/flows/26f5c02e-bb18-459f-a0f1-f63071a60af6",
+      "name": "Logging out",
+      "count": 3
+    },
+    {
+      "number": 59,
+      "url": "https://mobbin.com/flows/3177e178-1f0e-49a4-a2a8-c84c50a05b2e",
+      "name": "Logging in",
+      "count": 5
+    }
+  ]
+}

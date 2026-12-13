@@ -1,0 +1,254 @@
+# One line is one narration cue. Change the text here, then run make_audio.py.
+
+[breath]
+Find an easy seat and let your hands come to rest.
+Notice a breath arriving.
+And a breath leaving.
+Let your breathing find its own rhythm.
+If you drift off, simply come back to the next breath.
+Follow one more, all the way out.
+Take your time as you return to the room.
+
+[morning]
+Before the day gets going, let yourself arrive.
+Find a patch of light or a color that catches your eye.
+Look at the edges of it. Where does the color change?
+Rest your attention there, letting everything else become soft.
+Notice how the light changes, even in this short time.
+Choose one small thing to give your attention to today.
+Take that thought with you, and begin when you are ready.
+
+[arrive]
+Welcome. You can sit, stand, or lie down for this practice.
+Find the places where your body touches a surface.
+Let that surface do the work of holding you.
+Notice the sounds that reach you, near and far.
+There is no need to keep your mind perfectly still.
+When your thoughts take you away, gently return to the room.
+Feel your hands and your feet again.
+As the practice ends, decide how you would like to move next.
+
+[listening]
+Allow the sounds around you to become part of this practice.
+Listen for a sound somewhere in the distance.
+You can leave it unnamed.
+Now, bring your attention to a sound close to you.
+Maybe you can hear the movement of your clothes or your breath.
+Let all the sounds blend together for a little while.
+Notice the little gaps between them.
+Return to your day when you are ready.
+
+[thoughts]
+Settle into a position that feels easy for you.
+Imagine each passing thought as a boat on a river.
+No need to follow any one of them.
+Let the next boat drift into view, and then drift on.
+If you find yourself on board, that is fine too.
+Come back to the riverbank as many times as you need.
+Feel the ground beneath you and look around again.
+
+[kindness]
+For this moment, let go of the need to do anything well.
+Think of something ordinary that you appreciate.
+A warm cup, a familiar voice, or a quiet street.
+Remember the details that make it feel special to you.
+Now imagine giving yourself a little of that same attention.
+What would a kind word to yourself sound like today?
+Let that word be enough. Take your time as you come back.
+
+[break]
+Let whatever you have been doing wait for a minute.
+Notice your shoulders, without asking them to change.
+Feel the weight of your hands.
+Listen for the quietest sound that you can hear.
+There is a little space between each task.
+Take one more moment here, before you begin again.
+
+[focus]
+Choose one thing that you would like to begin.
+Imagine clearing a small space on a desk, just for that task.
+Everything else can stay on the other side for now.
+Notice where your attention goes.
+Each time you notice a distraction, you have a chance to start again.
+Bring the task back into view. What is its smallest first step?
+When you feel ready, give that step your attention.
+
+[walk]
+Find a clear and familiar place to walk. Keep your eyes open.
+Start at a pace that feels natural for you.
+Notice the moment each foot meets the ground.
+Feel the movement of your arms as you walk.
+Stay aware of the space around you.
+Let the next few steps be as ordinary as possible.
+Pause somewhere comfortable. Notice the feeling of standing still.
+Carry a little of that awareness into your next steps.
+
+[unwind]
+As your day comes to a close, find a comfortable place to rest.
+You can let your eyes close if you like.
+Feel the fabric around your shoulders, your hands, and your feet.
+Nothing needs to be different in this moment.
+Imagine setting today's unfinished tasks on a shelf.
+They can wait there while you rest.
+Let the sounds around you grow a little softer.
+There is nowhere else to go just now.
+
+[harbor]
+At the far end of a little harbor, a lamp shines through a blue window.
+The tide is turning, and each boat is pointing slowly out to sea.
+A line of houses follows the curve of the water.
+Outside the first house, a cat has found a warm place on a wooden bench.
+Its tail rests on the last strip of afternoon light.
+The nets are folded, the boxes are stacked, and the little shop is closed.
+Across the water, the first star appears above the chimney pots.
+A small boat rocks gently, making a circle of ripples around it.
+One by one, the windows along the harbor turn the color of honey.
+The cat stretches, then curls back into a small and perfect circle.
+Only the sound of the water remains, washing against the stones.
+And beyond the pier, the evening sea goes on, quiet and wide.
+
+[train]
+A small train is waiting at a station in the hills.
+The light inside your carriage is warm, and the seat is soft and deep.
+An open book rests on the table by the window.
+As the train moves away, the platform slips quietly out of sight.
+A silver thread of river runs beside the tracks.
+For a while, the moon travels along the river with you.
+There are fields of tall grass, and a few trees standing in a line.
+Now and then, you can see the lights of a farmhouse in the distance.
+The wheels make a low and steady sound beneath the floor.
+The book stays open at the same page.
+There is no station to look out for, and no need to check the time.
+The train follows the river into a long, quiet valley.
+
+[weather]
+If you could describe this moment as weather, what would it be?
+Take a little time to notice what is here.
+Perhaps there are several kinds of weather at once.
+There is no need to make the sky clear.
+Let your attention move between the weather and the space around it.
+Notice one small thing in the room that is steady.
+When you are ready, return your attention to the day.
+
+[evening]
+Let your feet settle and your hands become still.
+Think back to a small moment from today that you would like to keep.
+It might be a smell, a sound, or something someone said.
+Take a moment to remember it in detail.
+Notice what it feels like to pause here.
+Let the picture fade naturally.
+Feel the surface beneath you again, and come back in your own time.
+
+[tea]
+If you have a drink beside you, pick it up when you are ready.
+Notice the shape of the cup in your hand.
+Explore its weight and its texture.
+Look at the way the light falls on the surface of the drink.
+If you like, take a small sip.
+Notice the moment the taste changes.
+Set the cup down slowly and listen to the sound it makes.
+
+[stretch]
+Take a moment to notice the space around you.
+Let your hands rest where they feel comfortable.
+If it feels good, slowly open your fingers.
+Notice the spaces between them.
+Let them curl back in their own time.
+Feel the difference between moving and resting.
+Leave your hands somewhere comfortable as you return to your day.
+
+[perspective]
+Here is a simple way to play with perspective.
+Choose a small spot in front of you, and let your eyes come to rest.
+Pay attention to the shape of that one small detail.
+Now, without moving, notice a little of the space around it.
+Let the edges of the room come into view.
+Allow the sounds around you to join the picture.
+The small detail is still there, and there is room for everything else as well.
+Take this wider view with you when you are ready to move on.
+
+[anxious]
+Take a moment to notice the room around you.
+Look for a straight line, and follow it from one end to the other.
+Now look for a curve.
+Notice the colors nearby, without needing to change anything.
+Feel the ground underneath you.
+You can return to these details whenever you choose.
+
+[porch]
+At the edge of a clearing, a wooden cabin looks out over the valley.
+The day has been warm, and the boards of the porch are still holding some of that warmth.
+A pair of soft slippers sits beside the door.
+In the distance, a thin gray cloud makes its way across the hills.
+The first few drops land on the leaves of a plant beside the steps.
+Each leaf dips a little under the weight of the water.
+The rain finds its own even rhythm on the old metal roof.
+A small lantern sits in the window behind your chair.
+Its reflection trembles in a puddle near the garden gate.
+Somewhere across the valley a light goes out.
+The rain carries on, steady and quiet.
+
+[reset]
+Let your breathing settle.
+Notice one breath coming and going.
+A second breath, in your own time.
+Now a third, just as it is.
+Follow a fourth breath all the way through.
+And one more, before you return to the room.
+
+[glass]
+On the kitchen table sits a small blue glass.
+Each morning, it throws a patch of color across the wood.
+The color moves slowly as the sun travels past the window.
+For a moment, the whole room seems to be made of water.
+Tomorrow, the glass may be in a different spot.
+The light will arrive at a slightly different angle.
+Even in a familiar place, a new beginning is possible.
+
+[reframe]
+This morning I found a sketchbook in a kitchen drawer.
+It had a green cloth cover and a ribbon to mark the page.
+The first page was a careful drawing of a pear.
+The second was an unfinished line that might have been the start of a chair.
+And the rest of the book was empty.
+I remembered buying it with a plan to draw something every day for a year.
+At first, all I could see were those empty pages.
+I sat down with a pencil and looked at the first two drawings again.
+The pear leaned a little to one side.
+The chair was missing three legs and most of its back.
+I liked them both.
+I looked around the kitchen for something that would be easy to draw.
+There was a spoon beside a blue bowl, and a little pile of crumbs.
+The spoon took about a minute.
+The bowl took a little longer.
+I left the date off the page.
+It felt good to do a small thing without making a promise about tomorrow.
+The sketchbook lives on the kitchen table now.
+Sometimes I draw in it and sometimes I just turn the pages.
+If there is a project you have left somewhere, you might try opening it again.
+You can spend a moment with what is already there.
+And if you feel like adding one small line, there is room for it.
+
+[garden]
+At the end of our street there is a narrow strip of garden between two houses.
+For years it was a place where leaves collected in the autumn.
+Then, one spring, someone planted a row of beans.
+Nobody seemed to know who had put them there.
+One morning a little fence appeared around them.
+A week later, a neighbor carried out a watering can.
+By the time the beans had reached the top of the fence, half the street had a part in the garden.
+One person pulled the weeds.
+Another tied the stems to a few old sticks.
+Some of us mostly stood there and admired the leaves.
+It was the first time I had spoken to the people in the house across the road.
+We compared notes on the weather and the color of the flowers.
+In July, a little bowl appeared on the wall beside the fence.
+Each morning someone filled it with fresh beans.
+By evening the bowl was empty again.
+I took a handful home one day and put them in a pot of soup.
+They tasted like ordinary beans.
+What I remember is the walk back from the garden.
+It took twenty minutes to cover the few yards to my door.
+There were people to say hello to all along the way.
+I wonder what small things in your neighborhood bring people together.
+Sometimes, a few seeds are enough to begin.

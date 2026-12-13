@@ -1,0 +1,152 @@
+{
+  "purpose": "Establish the identity, age and contents of the available Android reference package for Headspace.",
+  "observed_utc_date": "2026-12-13",
+  "tool": "reverse-engineer-anything 6.4.0",
+  "scope": "Read-only container inventory and static package metadata. No application code was run.",
+  "operations": [
+    {
+      "operation": "inspect_artifact",
+      "evidence_id": "ev_432dcce5290c785877671d7277a3c36a73e773d2299a46f4674fbe2610535953",
+      "subject": {
+        "name": "headspace.apk",
+        "digest": {
+          "sha256": "d77f6cfa2cee908656b6201631fd1ba4cd6a89f15607812e89bf6183498a5174"
+        },
+        "format": "apk",
+        "architecture": null
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    },
+    {
+      "operation": "inventory_artifact",
+      "evidence_id": "ev_9121dad4e14436285716e35de316c70de87210cd58a3ea66980f9c9235bf4153",
+      "subject": {
+        "name": "headspace.apk",
+        "digest": {
+          "sha256": "d77f6cfa2cee908656b6201631fd1ba4cd6a89f15607812e89bf6183498a5174"
+        },
+        "format": "apk",
+        "architecture": null
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    }
+  ],
+  "inspection_id": "ai_f64818d2dd860c4922d0d007111e718a523c7ead14eb85caa0c8d86d6c0126ec",
+  "manifest": {
+    "manifest_id": "agm_3c354fa66c79cac8434b132eb8f7e15b04e619520b5e1a36498ce8a92e2def35",
+    "root_artifact_id": "art_1deadac87f73d5ccd6ad6a9e6b0e97cc198e1fef7245686e0a5af90c5c5a1387",
+    "root_sha256": "d77f6cfa2cee908656b6201631fd1ba4cd6a89f15607812e89bf6183498a5174",
+    "root_format": "apk",
+    "graph_sha256": "be88c3a8b5f522825a564875ffb143ffa45da7741c263ac45ac792fa4152cd72",
+    "node_count": 2987,
+    "occurrence_count": 3111,
+    "edge_count": 3110
+  },
+  "coverage": {
+    "status": "complete-within-substeps",
+    "substeps_completed": 1,
+    "integrity_contradictions": 0,
+    "archive_entries": 3110,
+    "archive_bytes": 25168245,
+    "uncompressed_bytes": 40555927,
+    "all_entry_crc_checks_passed": true
+  },
+  "ios_listing": {
+    "url": "https://apps.apple.com/us/app/headspace-sleep-meditation/id493145008",
+    "version": "8.44.1",
+    "bundle_id": "com.getsomeheadspace.headspace",
+    "release_utc": "2026-12-08T15:19:40Z",
+    "publisher": "Headspace Inc.",
+    "evidence": "Listing metadata only. No iOS executable was inspected."
+  },
+  "status": "Historical Android package identified. Its static manifest, size and MD5 agree with public archive metadata. The original publisher signature remains unverified.",
+  "source": {
+    "distributor": "Aptoide, third-party archive",
+    "metadata_url": "https://ws75.aptoide.com/api/7/app/get/package_name=com.getsomeheadspace.android",
+    "download_url": "https://pool.apk.aptoide.com/taylan-soylu/com-getsomeheadspace-android-62975-51108584-ee067e1f4c4cadb55d1923a7f01df5b9.apk",
+    "metadata_field": "nodes.meta.data.file",
+    "catalog_id": 51108584,
+    "archive_added_as_reported": "2020-04-04 21:27:30",
+    "package": "com.getsomeheadspace.android",
+    "version_name": "3.57.0",
+    "version_code": 62975,
+    "reported_bytes": 25168245,
+    "reported_md5": "ee067e1f4c4cadb55d1923a7f01df5b9",
+    "size_and_md5_match": true
+  },
+  "android_manifest": {
+    "archive_path": "AndroidManifest.xml",
+    "bytes": 54580,
+    "sha256": "90616631fccef62b90b8373dfb84b5289090d0fd43551a0537bbbff062af51c8",
+    "method": "Read the binary XML string pool and the three identifying attributes of the manifest root element.",
+    "attributes": {
+      "versionCode": 62975,
+      "versionName": "3.57.0",
+      "package": "com.getsomeheadspace.android"
+    }
+  },
+  "inventory": {
+    "dex_files": [
+      "classes.dex",
+      "classes2.dex",
+      "classes3.dex"
+    ],
+    "native_so_files": 0,
+    "resource_entries": 2409,
+    "asset_entries": 49,
+    "meta_inf_entries": 90,
+    "signature_related_entries": [
+      "META-INF/CERT.RSA",
+      "META-INF/CERT.SF",
+      "META-INF/MANIFEST.MF"
+    ],
+    "font_names": [
+      "assets/Apercu-Bold.ttf",
+      "assets/Apercu-BoldItalic.ttf",
+      "assets/Apercu-Light.ttf",
+      "assets/Apercu-LightItalic.ttf",
+      "assets/Apercu-Medium.ttf",
+      "assets/Apercu-MediumItalic.ttf",
+      "assets/Apercu-Regular.ttf",
+      "assets/Apercu-RegularItalic.ttf",
+      "assets/Icomoon.ttf",
+      "assets/fontawesome-webfont.ttf"
+    ],
+    "asset_name_examples": [
+      "assets/1m_badge_confetti.json",
+      "assets/GroupMeditation_05-Popcorn_final.json",
+      "assets/animating_circle.json",
+      "assets/animation_library_banner_fg.json"
+    ]
+  },
+  "findings": [
+    {
+      "observation": "The package name, version name and version code in AndroidManifest.xml independently match the mirror metadata.",
+      "basis": "Binary XML manifest root and public catalog record",
+      "confidence": "direct"
+    },
+    {
+      "observation": "The inventory covers 3,110 ZIP members and the APK root. Distinct graph nodes and path occurrences have separate counts.",
+      "basis": "ev_9121dad4e14436285716e35de316c70de87210cd58a3ea66980f9c9235bf4153",
+      "confidence": "direct"
+    },
+    {
+      "observation": "The archive includes three DEX files and packaged fonts and animation-related JSON filenames. No standalone .so member was found.",
+      "basis": "ZIP central directory",
+      "confidence": "direct"
+    }
+  ],
+  "limitations": [
+    "The archive is an Android build listed in April 2020. Its contents cannot establish the current iOS implementation or design.",
+    "Matching an archive checksum checks consistency with that mirror. The presence of signature files does not establish a trusted publisher or a valid signature.",
+    "The inventory covers filenames, package metadata and container integrity. No code or media was executed, no resources were incorporated into the implementation, and no backend behavior was assessed."
+  ]
+}

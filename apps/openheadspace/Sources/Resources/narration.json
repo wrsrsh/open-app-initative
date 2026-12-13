@@ -1,0 +1,1083 @@
+{
+  "breath": [
+    {
+      "file": "voice_breath_00",
+      "text": "Find an easy seat and let your hands come to rest.",
+      "seconds": 3.704
+    },
+    {
+      "file": "voice_breath_01",
+      "text": "Notice a breath arriving.",
+      "seconds": 1.66
+    },
+    {
+      "file": "voice_breath_02",
+      "text": "And a breath leaving.",
+      "seconds": 1.382
+    },
+    {
+      "file": "voice_breath_03",
+      "text": "Let your breathing find its own rhythm.",
+      "seconds": 2.206
+    },
+    {
+      "file": "voice_breath_04",
+      "text": "If you drift off, simply come back to the next breath.",
+      "seconds": 3.692
+    },
+    {
+      "file": "voice_breath_05",
+      "text": "Follow one more, all the way out.",
+      "seconds": 2.74
+    },
+    {
+      "file": "voice_breath_06",
+      "text": "Take your time as you return to the room.",
+      "seconds": 2.345
+    }
+  ],
+  "morning": [
+    {
+      "file": "voice_morning_00",
+      "text": "Before the day gets going, let yourself arrive.",
+      "seconds": 3.425
+    },
+    {
+      "file": "voice_morning_01",
+      "text": "Find a patch of light or a color that catches your eye.",
+      "seconds": 3.762
+    },
+    {
+      "file": "voice_morning_02",
+      "text": "Look at the edges of it. Where does the color change?",
+      "seconds": 3.483
+    },
+    {
+      "file": "voice_morning_03",
+      "text": "Rest your attention there, letting everything else become soft.",
+      "seconds": 4.296
+    },
+    {
+      "file": "voice_morning_04",
+      "text": "Notice how the light changes, even in this short time.",
+      "seconds": 3.913
+    },
+    {
+      "file": "voice_morning_05",
+      "text": "Choose one small thing to give your attention to today.",
+      "seconds": 3.646
+    },
+    {
+      "file": "voice_morning_06",
+      "text": "Take that thought with you, and begin when you are ready.",
+      "seconds": 3.042
+    }
+  ],
+  "arrive": [
+    {
+      "file": "voice_arrive_00",
+      "text": "Welcome. You can sit, stand, or lie down for this practice.",
+      "seconds": 4.365
+    },
+    {
+      "file": "voice_arrive_01",
+      "text": "Find the places where your body touches a surface.",
+      "seconds": 3.228
+    },
+    {
+      "file": "voice_arrive_02",
+      "text": "Let that surface do the work of holding you.",
+      "seconds": 3.274
+    },
+    {
+      "file": "voice_arrive_03",
+      "text": "Notice the sounds that reach you, near and far.",
+      "seconds": 3.332
+    },
+    {
+      "file": "voice_arrive_04",
+      "text": "There is no need to keep your mind perfectly still.",
+      "seconds": 3.796
+    },
+    {
+      "file": "voice_arrive_05",
+      "text": "When your thoughts take you away, gently return to the room.",
+      "seconds": 3.309
+    },
+    {
+      "file": "voice_arrive_06",
+      "text": "Feel your hands and your feet again.",
+      "seconds": 2.334
+    },
+    {
+      "file": "voice_arrive_07",
+      "text": "As the practice ends, decide how you would like to move next.",
+      "seconds": 4.203
+    }
+  ],
+  "listening": [
+    {
+      "file": "voice_listening_00",
+      "text": "Allow the sounds around you to become part of this practice.",
+      "seconds": 3.576
+    },
+    {
+      "file": "voice_listening_01",
+      "text": "Listen for a sound somewhere in the distance.",
+      "seconds": 2.833
+    },
+    {
+      "file": "voice_listening_02",
+      "text": "You can leave it unnamed.",
+      "seconds": 1.741
+    },
+    {
+      "file": "voice_listening_03",
+      "text": "Now, bring your attention to a sound close to you.",
+      "seconds": 3.402
+    },
+    {
+      "file": "voice_listening_04",
+      "text": "Maybe you can hear the movement of your clothes or your breath.",
+      "seconds": 3.158
+    },
+    {
+      "file": "voice_listening_05",
+      "text": "Let all the sounds blend together for a little while.",
+      "seconds": 3.332
+    },
+    {
+      "file": "voice_listening_06",
+      "text": "Notice the little gaps between them.",
+      "seconds": 2.252
+    },
+    {
+      "file": "voice_listening_07",
+      "text": "Return to your day when you are ready.",
+      "seconds": 1.811
+    }
+  ],
+  "thoughts": [
+    {
+      "file": "voice_thoughts_00",
+      "text": "Settle into a position that feels easy for you.",
+      "seconds": 3.704
+    },
+    {
+      "file": "voice_thoughts_01",
+      "text": "Imagine each passing thought as a boat on a river.",
+      "seconds": 3.309
+    },
+    {
+      "file": "voice_thoughts_02",
+      "text": "No need to follow any one of them.",
+      "seconds": 2.136
+    },
+    {
+      "file": "voice_thoughts_03",
+      "text": "Let the next boat drift into view, and then drift on.",
+      "seconds": 4.389
+    },
+    {
+      "file": "voice_thoughts_04",
+      "text": "If you find yourself on board, that is fine too.",
+      "seconds": 4.18
+    },
+    {
+      "file": "voice_thoughts_05",
+      "text": "Come back to the riverbank as many times as you need.",
+      "seconds": 3.611
+    },
+    {
+      "file": "voice_thoughts_06",
+      "text": "Feel the ground beneath you and look around again.",
+      "seconds": 3.181
+    }
+  ],
+  "kindness": [
+    {
+      "file": "voice_kindness_00",
+      "text": "For this moment, let go of the need to do anything well.",
+      "seconds": 4.447
+    },
+    {
+      "file": "voice_kindness_01",
+      "text": "Think of something ordinary that you appreciate.",
+      "seconds": 2.902
+    },
+    {
+      "file": "voice_kindness_02",
+      "text": "A warm cup, a familiar voice, or a quiet street.",
+      "seconds": 4.133
+    },
+    {
+      "file": "voice_kindness_03",
+      "text": "Remember the details that make it feel special to you.",
+      "seconds": 4.017
+    },
+    {
+      "file": "voice_kindness_04",
+      "text": "Now imagine giving yourself a little of that same attention.",
+      "seconds": 3.913
+    },
+    {
+      "file": "voice_kindness_05",
+      "text": "What would a kind word to yourself sound like today?",
+      "seconds": 3.483
+    },
+    {
+      "file": "voice_kindness_06",
+      "text": "Let that word be enough. Take your time as you come back.",
+      "seconds": 3.715
+    }
+  ],
+  "break": [
+    {
+      "file": "voice_break_00",
+      "text": "Let whatever you have been doing wait for a minute.",
+      "seconds": 2.926
+    },
+    {
+      "file": "voice_break_01",
+      "text": "Notice your shoulders, without asking them to change.",
+      "seconds": 3.808
+    },
+    {
+      "file": "voice_break_02",
+      "text": "Feel the weight of your hands.",
+      "seconds": 1.916
+    },
+    {
+      "file": "voice_break_03",
+      "text": "Listen for the quietest sound that you can hear.",
+      "seconds": 2.844
+    },
+    {
+      "file": "voice_break_04",
+      "text": "There is a little space between each task.",
+      "seconds": 3.262
+    },
+    {
+      "file": "voice_break_05",
+      "text": "Take one more moment here, before you begin again.",
+      "seconds": 3.193
+    }
+  ],
+  "focus": [
+    {
+      "file": "voice_focus_00",
+      "text": "Choose one thing that you would like to begin.",
+      "seconds": 2.659
+    },
+    {
+      "file": "voice_focus_01",
+      "text": "Imagine clearing a small space on a desk, just for that task.",
+      "seconds": 5.422
+    },
+    {
+      "file": "voice_focus_02",
+      "text": "Everything else can stay on the other side for now.",
+      "seconds": 3.228
+    },
+    {
+      "file": "voice_focus_03",
+      "text": "Notice where your attention goes.",
+      "seconds": 2.357
+    },
+    {
+      "file": "voice_focus_04",
+      "text": "Each time you notice a distraction, you have a chance to start again.",
+      "seconds": 4.714
+    },
+    {
+      "file": "voice_focus_05",
+      "text": "Bring the task back into view. What is its smallest first step?",
+      "seconds": 4.679
+    },
+    {
+      "file": "voice_focus_06",
+      "text": "When you feel ready, give that step your attention.",
+      "seconds": 3.669
+    }
+  ],
+  "walk": [
+    {
+      "file": "voice_walk_00",
+      "text": "Find a clear and familiar place to walk. Keep your eyes open.",
+      "seconds": 4.957
+    },
+    {
+      "file": "voice_walk_01",
+      "text": "Start at a pace that feels natural for you.",
+      "seconds": 3.634
+    },
+    {
+      "file": "voice_walk_02",
+      "text": "Notice the moment each foot meets the ground.",
+      "seconds": 3.158
+    },
+    {
+      "file": "voice_walk_03",
+      "text": "Feel the movement of your arms as you walk.",
+      "seconds": 2.659
+    },
+    {
+      "file": "voice_walk_04",
+      "text": "Stay aware of the space around you.",
+      "seconds": 2.31
+    },
+    {
+      "file": "voice_walk_05",
+      "text": "Let the next few steps be as ordinary as possible.",
+      "seconds": 3.982
+    },
+    {
+      "file": "voice_walk_06",
+      "text": "Pause somewhere comfortable. Notice the feeling of standing still.",
+      "seconds": 4.226
+    },
+    {
+      "file": "voice_walk_07",
+      "text": "Carry a little of that awareness into your next steps.",
+      "seconds": 3.657
+    }
+  ],
+  "unwind": [
+    {
+      "file": "voice_unwind_00",
+      "text": "As your day comes to a close, find a comfortable place to rest.",
+      "seconds": 4.876
+    },
+    {
+      "file": "voice_unwind_01",
+      "text": "You can let your eyes close if you like.",
+      "seconds": 2.763
+    },
+    {
+      "file": "voice_unwind_02",
+      "text": "Feel the fabric around your shoulders, your hands, and your feet.",
+      "seconds": 4.447
+    },
+    {
+      "file": "voice_unwind_03",
+      "text": "Nothing needs to be different in this moment.",
+      "seconds": 2.833
+    },
+    {
+      "file": "voice_unwind_04",
+      "text": "Imagine setting today's unfinished tasks on a shelf.",
+      "seconds": 3.796
+    },
+    {
+      "file": "voice_unwind_05",
+      "text": "They can wait there while you rest.",
+      "seconds": 2.078
+    },
+    {
+      "file": "voice_unwind_06",
+      "text": "Let the sounds around you grow a little softer.",
+      "seconds": 3.332
+    },
+    {
+      "file": "voice_unwind_07",
+      "text": "There is nowhere else to go just now.",
+      "seconds": 2.334
+    }
+  ],
+  "harbor": [
+    {
+      "file": "voice_harbor_00",
+      "text": "At the far end of a little harbor, a lamp shines through a blue window.",
+      "seconds": 4.876
+    },
+    {
+      "file": "voice_harbor_01",
+      "text": "The tide is turning, and each boat is pointing slowly out to sea.",
+      "seconds": 5.016
+    },
+    {
+      "file": "voice_harbor_02",
+      "text": "A line of houses follows the curve of the water.",
+      "seconds": 3.367
+    },
+    {
+      "file": "voice_harbor_03",
+      "text": "Outside the first house, a cat has found a warm place on a wooden bench.",
+      "seconds": 5.677
+    },
+    {
+      "file": "voice_harbor_04",
+      "text": "Its tail rests on the last strip of afternoon light.",
+      "seconds": 4.133
+    },
+    {
+      "file": "voice_harbor_05",
+      "text": "The nets are folded, the boxes are stacked, and the little shop is closed.",
+      "seconds": 5.283
+    },
+    {
+      "file": "voice_harbor_06",
+      "text": "Across the water, the first star appears above the chimney pots.",
+      "seconds": 4.54
+    },
+    {
+      "file": "voice_harbor_07",
+      "text": "A small boat rocks gently, making a circle of ripples around it.",
+      "seconds": 4.644
+    },
+    {
+      "file": "voice_harbor_08",
+      "text": "One by one, the windows along the harbor turn the color of honey.",
+      "seconds": 4.04
+    },
+    {
+      "file": "voice_harbor_09",
+      "text": "The cat stretches, then curls back into a small and perfect circle.",
+      "seconds": 5.503
+    },
+    {
+      "file": "voice_harbor_10",
+      "text": "Only the sound of the water remains, washing against the stones.",
+      "seconds": 4.574
+    },
+    {
+      "file": "voice_harbor_11",
+      "text": "And beyond the pier, the evening sea goes on, quiet and wide.",
+      "seconds": 4.377
+    }
+  ],
+  "train": [
+    {
+      "file": "voice_train_00",
+      "text": "A small train is waiting at a station in the hills.",
+      "seconds": 3.611
+    },
+    {
+      "file": "voice_train_01",
+      "text": "The light inside your carriage is warm, and the seat is soft and deep.",
+      "seconds": 4.621
+    },
+    {
+      "file": "voice_train_02",
+      "text": "An open book rests on the table by the window.",
+      "seconds": 2.879
+    },
+    {
+      "file": "voice_train_03",
+      "text": "As the train moves away, the platform slips quietly out of sight.",
+      "seconds": 5.097
+    },
+    {
+      "file": "voice_train_04",
+      "text": "A silver thread of river runs beside the tracks.",
+      "seconds": 3.251
+    },
+    {
+      "file": "voice_train_05",
+      "text": "For a while, the moon travels along the river with you.",
+      "seconds": 3.936
+    },
+    {
+      "file": "voice_train_06",
+      "text": "There are fields of tall grass, and a few trees standing in a line.",
+      "seconds": 4.841
+    },
+    {
+      "file": "voice_train_07",
+      "text": "Now and then, you can see the lights of a farmhouse in the distance.",
+      "seconds": 4.853
+    },
+    {
+      "file": "voice_train_08",
+      "text": "The wheels make a low and steady sound beneath the floor.",
+      "seconds": 3.448
+    },
+    {
+      "file": "voice_train_09",
+      "text": "The book stays open at the same page.",
+      "seconds": 2.717
+    },
+    {
+      "file": "voice_train_10",
+      "text": "There is no station to look out for, and no need to check the time.",
+      "seconds": 5.097
+    },
+    {
+      "file": "voice_train_11",
+      "text": "The train follows the river into a long, quiet valley.",
+      "seconds": 3.843
+    }
+  ],
+  "weather": [
+    {
+      "file": "voice_weather_00",
+      "text": "If you could describe this moment as weather, what would it be?",
+      "seconds": 3.576
+    },
+    {
+      "file": "voice_weather_01",
+      "text": "Take a little time to notice what is here.",
+      "seconds": 2.403
+    },
+    {
+      "file": "voice_weather_02",
+      "text": "Perhaps there are several kinds of weather at once.",
+      "seconds": 3.355
+    },
+    {
+      "file": "voice_weather_03",
+      "text": "There is no need to make the sky clear.",
+      "seconds": 2.775
+    },
+    {
+      "file": "voice_weather_04",
+      "text": "Let your attention move between the weather and the space around it.",
+      "seconds": 4.04
+    },
+    {
+      "file": "voice_weather_05",
+      "text": "Notice one small thing in the room that is steady.",
+      "seconds": 3.146
+    },
+    {
+      "file": "voice_weather_06",
+      "text": "When you are ready, return your attention to the day.",
+      "seconds": 2.705
+    }
+  ],
+  "evening": [
+    {
+      "file": "voice_evening_00",
+      "text": "Let your feet settle and your hands become still.",
+      "seconds": 3.088
+    },
+    {
+      "file": "voice_evening_01",
+      "text": "Think back to a small moment from today that you would like to keep.",
+      "seconds": 4.795
+    },
+    {
+      "file": "voice_evening_02",
+      "text": "It might be a smell, a sound, or something someone said.",
+      "seconds": 4.435
+    },
+    {
+      "file": "voice_evening_03",
+      "text": "Take a moment to remember it in detail.",
+      "seconds": 2.601
+    },
+    {
+      "file": "voice_evening_04",
+      "text": "Notice what it feels like to pause here.",
+      "seconds": 2.717
+    },
+    {
+      "file": "voice_evening_05",
+      "text": "Let the picture fade naturally.",
+      "seconds": 1.858
+    },
+    {
+      "file": "voice_evening_06",
+      "text": "Feel the surface beneath you again, and come back in your own time.",
+      "seconds": 4.331
+    }
+  ],
+  "tea": [
+    {
+      "file": "voice_tea_00",
+      "text": "If you have a drink beside you, pick it up when you are ready.",
+      "seconds": 3.448
+    },
+    {
+      "file": "voice_tea_01",
+      "text": "Notice the shape of the cup in your hand.",
+      "seconds": 2.473
+    },
+    {
+      "file": "voice_tea_02",
+      "text": "Explore its weight and its texture.",
+      "seconds": 2.461
+    },
+    {
+      "file": "voice_tea_03",
+      "text": "Look at the way the light falls on the surface of the drink.",
+      "seconds": 3.297
+    },
+    {
+      "file": "voice_tea_04",
+      "text": "If you like, take a small sip.",
+      "seconds": 2.461
+    },
+    {
+      "file": "voice_tea_05",
+      "text": "Notice the moment the taste changes.",
+      "seconds": 2.833
+    },
+    {
+      "file": "voice_tea_06",
+      "text": "Set the cup down slowly and listen to the sound it makes.",
+      "seconds": 4.052
+    }
+  ],
+  "stretch": [
+    {
+      "file": "voice_stretch_00",
+      "text": "Take a moment to notice the space around you.",
+      "seconds": 2.74
+    },
+    {
+      "file": "voice_stretch_01",
+      "text": "Let your hands rest where they feel comfortable.",
+      "seconds": 2.67
+    },
+    {
+      "file": "voice_stretch_02",
+      "text": "If it feels good, slowly open your fingers.",
+      "seconds": 3.808
+    },
+    {
+      "file": "voice_stretch_03",
+      "text": "Notice the spaces between them.",
+      "seconds": 2.136
+    },
+    {
+      "file": "voice_stretch_04",
+      "text": "Let them curl back in their own time.",
+      "seconds": 2.438
+    },
+    {
+      "file": "voice_stretch_05",
+      "text": "Feel the difference between moving and resting.",
+      "seconds": 2.728
+    },
+    {
+      "file": "voice_stretch_06",
+      "text": "Leave your hands somewhere comfortable as you return to your day.",
+      "seconds": 3.878
+    }
+  ],
+  "perspective": [
+    {
+      "file": "voice_perspective_00",
+      "text": "Here is a simple way to play with perspective.",
+      "seconds": 3.193
+    },
+    {
+      "file": "voice_perspective_01",
+      "text": "Choose a small spot in front of you, and let your eyes come to rest.",
+      "seconds": 4.54
+    },
+    {
+      "file": "voice_perspective_02",
+      "text": "Pay attention to the shape of that one small detail.",
+      "seconds": 3.077
+    },
+    {
+      "file": "voice_perspective_03",
+      "text": "Now, without moving, notice a little of the space around it.",
+      "seconds": 4.423
+    },
+    {
+      "file": "voice_perspective_04",
+      "text": "Let the edges of the room come into view.",
+      "seconds": 3.03
+    },
+    {
+      "file": "voice_perspective_05",
+      "text": "Allow the sounds around you to join the picture.",
+      "seconds": 2.635
+    },
+    {
+      "file": "voice_perspective_06",
+      "text": "The small detail is still there, and there is room for everything else as well.",
+      "seconds": 5.155
+    },
+    {
+      "file": "voice_perspective_07",
+      "text": "Take this wider view with you when you are ready to move on.",
+      "seconds": 3.181
+    }
+  ],
+  "anxious": [
+    {
+      "file": "voice_anxious_00",
+      "text": "Take a moment to notice the room around you.",
+      "seconds": 2.508
+    },
+    {
+      "file": "voice_anxious_01",
+      "text": "Look for a straight line, and follow it from one end to the other.",
+      "seconds": 4.203
+    },
+    {
+      "file": "voice_anxious_02",
+      "text": "Now look for a curve.",
+      "seconds": 1.625
+    },
+    {
+      "file": "voice_anxious_03",
+      "text": "Notice the colors nearby, without needing to change anything.",
+      "seconds": 3.576
+    },
+    {
+      "file": "voice_anxious_04",
+      "text": "Feel the ground underneath you.",
+      "seconds": 2.009
+    },
+    {
+      "file": "voice_anxious_05",
+      "text": "You can return to these details whenever you choose.",
+      "seconds": 3.646
+    }
+  ],
+  "porch": [
+    {
+      "file": "voice_porch_00",
+      "text": "At the edge of a clearing, a wooden cabin looks out over the valley.",
+      "seconds": 4.18
+    },
+    {
+      "file": "voice_porch_01",
+      "text": "The day has been warm, and the boards of the porch are still holding some of that warmth.",
+      "seconds": 4.992
+    },
+    {
+      "file": "voice_porch_02",
+      "text": "A pair of soft slippers sits beside the door.",
+      "seconds": 3.239
+    },
+    {
+      "file": "voice_porch_03",
+      "text": "In the distance, a thin gray cloud makes its way across the hills.",
+      "seconds": 4.528
+    },
+    {
+      "file": "voice_porch_04",
+      "text": "The first few drops land on the leaves of a plant beside the steps.",
+      "seconds": 4.493
+    },
+    {
+      "file": "voice_porch_05",
+      "text": "Each leaf dips a little under the weight of the water.",
+      "seconds": 3.088
+    },
+    {
+      "file": "voice_porch_06",
+      "text": "The rain finds its own even rhythm on the old metal roof.",
+      "seconds": 3.541
+    },
+    {
+      "file": "voice_porch_07",
+      "text": "A small lantern sits in the window behind your chair.",
+      "seconds": 3.123
+    },
+    {
+      "file": "voice_porch_08",
+      "text": "Its reflection trembles in a puddle near the garden gate.",
+      "seconds": 4.516
+    },
+    {
+      "file": "voice_porch_09",
+      "text": "Somewhere across the valley a light goes out.",
+      "seconds": 3.204
+    },
+    {
+      "file": "voice_porch_10",
+      "text": "The rain carries on, steady and quiet.",
+      "seconds": 3.553
+    }
+  ],
+  "reset": [
+    {
+      "file": "voice_reset_00",
+      "text": "Let your breathing settle.",
+      "seconds": 1.579
+    },
+    {
+      "file": "voice_reset_01",
+      "text": "Notice one breath coming and going.",
+      "seconds": 2.485
+    },
+    {
+      "file": "voice_reset_02",
+      "text": "A second breath, in your own time.",
+      "seconds": 2.113
+    },
+    {
+      "file": "voice_reset_03",
+      "text": "Now a third, just as it is.",
+      "seconds": 2.798
+    },
+    {
+      "file": "voice_reset_04",
+      "text": "Follow a fourth breath all the way through.",
+      "seconds": 2.786
+    },
+    {
+      "file": "voice_reset_05",
+      "text": "And one more, before you return to the room.",
+      "seconds": 2.949
+    }
+  ],
+  "glass": [
+    {
+      "file": "voice_glass_00",
+      "text": "On the kitchen table sits a small blue glass.",
+      "seconds": 3.146
+    },
+    {
+      "file": "voice_glass_01",
+      "text": "Each morning, it throws a patch of color across the wood.",
+      "seconds": 3.878
+    },
+    {
+      "file": "voice_glass_02",
+      "text": "The color moves slowly as the sun travels past the window.",
+      "seconds": 4.203
+    },
+    {
+      "file": "voice_glass_03",
+      "text": "For a moment, the whole room seems to be made of water.",
+      "seconds": 3.831
+    },
+    {
+      "file": "voice_glass_04",
+      "text": "Tomorrow, the glass may be in a different spot.",
+      "seconds": 3.634
+    },
+    {
+      "file": "voice_glass_05",
+      "text": "The light will arrive at a slightly different angle.",
+      "seconds": 2.949
+    },
+    {
+      "file": "voice_glass_06",
+      "text": "Even in a familiar place, a new beginning is possible.",
+      "seconds": 4.063
+    }
+  ],
+  "reframe": [
+    {
+      "file": "voice_reframe_00",
+      "text": "This morning I found a sketchbook in a kitchen drawer.",
+      "seconds": 3.471
+    },
+    {
+      "file": "voice_reframe_01",
+      "text": "It had a green cloth cover and a ribbon to mark the page.",
+      "seconds": 4.168
+    },
+    {
+      "file": "voice_reframe_02",
+      "text": "The first page was a careful drawing of a pear.",
+      "seconds": 3.146
+    },
+    {
+      "file": "voice_reframe_03",
+      "text": "The second was an unfinished line that might have been the start of a chair.",
+      "seconds": 4.795
+    },
+    {
+      "file": "voice_reframe_04",
+      "text": "And the rest of the book was empty.",
+      "seconds": 1.939
+    },
+    {
+      "file": "voice_reframe_05",
+      "text": "I remembered buying it with a plan to draw something every day for a year.",
+      "seconds": 5.236
+    },
+    {
+      "file": "voice_reframe_06",
+      "text": "At first, all I could see were those empty pages.",
+      "seconds": 3.611
+    },
+    {
+      "file": "voice_reframe_07",
+      "text": "I sat down with a pencil and looked at the first two drawings again.",
+      "seconds": 5.016
+    },
+    {
+      "file": "voice_reframe_08",
+      "text": "The pear leaned a little to one side.",
+      "seconds": 2.426
+    },
+    {
+      "file": "voice_reframe_09",
+      "text": "The chair was missing three legs and most of its back.",
+      "seconds": 3.796
+    },
+    {
+      "file": "voice_reframe_10",
+      "text": "I liked them both.",
+      "seconds": 1.382
+    },
+    {
+      "file": "voice_reframe_11",
+      "text": "I looked around the kitchen for something that would be easy to draw.",
+      "seconds": 3.924
+    },
+    {
+      "file": "voice_reframe_12",
+      "text": "There was a spoon beside a blue bowl, and a little pile of crumbs.",
+      "seconds": 4.133
+    },
+    {
+      "file": "voice_reframe_13",
+      "text": "The spoon took about a minute.",
+      "seconds": 1.776
+    },
+    {
+      "file": "voice_reframe_14",
+      "text": "The bowl took a little longer.",
+      "seconds": 1.637
+    },
+    {
+      "file": "voice_reframe_15",
+      "text": "I left the date off the page.",
+      "seconds": 2.043
+    },
+    {
+      "file": "voice_reframe_16",
+      "text": "It felt good to do a small thing without making a promise about tomorrow.",
+      "seconds": 4.737
+    },
+    {
+      "file": "voice_reframe_17",
+      "text": "The sketchbook lives on the kitchen table now.",
+      "seconds": 2.879
+    },
+    {
+      "file": "voice_reframe_18",
+      "text": "Sometimes I draw in it and sometimes I just turn the pages.",
+      "seconds": 4.783
+    },
+    {
+      "file": "voice_reframe_19",
+      "text": "If there is a project you have left somewhere, you might try opening it again.",
+      "seconds": 5.608
+    },
+    {
+      "file": "voice_reframe_20",
+      "text": "You can spend a moment with what is already there.",
+      "seconds": 2.798
+    },
+    {
+      "file": "voice_reframe_21",
+      "text": "And if you feel like adding one small line, there is room for it.",
+      "seconds": 4.981
+    }
+  ],
+  "garden": [
+    {
+      "file": "voice_garden_00",
+      "text": "At the end of our street there is a narrow strip of garden between two houses.",
+      "seconds": 5.329
+    },
+    {
+      "file": "voice_garden_01",
+      "text": "For years it was a place where leaves collected in the autumn.",
+      "seconds": 3.831
+    },
+    {
+      "file": "voice_garden_02",
+      "text": "Then, one spring, someone planted a row of beans.",
+      "seconds": 4.203
+    },
+    {
+      "file": "voice_garden_03",
+      "text": "Nobody seemed to know who had put them there.",
+      "seconds": 2.74
+    },
+    {
+      "file": "voice_garden_04",
+      "text": "One morning a little fence appeared around them.",
+      "seconds": 2.566
+    },
+    {
+      "file": "voice_garden_05",
+      "text": "A week later, a neighbor carried out a watering can.",
+      "seconds": 3.68
+    },
+    {
+      "file": "voice_garden_06",
+      "text": "By the time the beans had reached the top of the fence, half the street had a part in the garden.",
+      "seconds": 6.42
+    },
+    {
+      "file": "voice_garden_07",
+      "text": "One person pulled the weeds.",
+      "seconds": 1.997
+    },
+    {
+      "file": "voice_garden_08",
+      "text": "Another tied the stems to a few old sticks.",
+      "seconds": 3.135
+    },
+    {
+      "file": "voice_garden_09",
+      "text": "Some of us mostly stood there and admired the leaves.",
+      "seconds": 4.307
+    },
+    {
+      "file": "voice_garden_10",
+      "text": "It was the first time I had spoken to the people in the house across the road.",
+      "seconds": 4.865
+    },
+    {
+      "file": "voice_garden_11",
+      "text": "We compared notes on the weather and the color of the flowers.",
+      "seconds": 4.365
+    },
+    {
+      "file": "voice_garden_12",
+      "text": "In July, a little bowl appeared on the wall beside the fence.",
+      "seconds": 4.226
+    },
+    {
+      "file": "voice_garden_13",
+      "text": "Each morning someone filled it with fresh beans.",
+      "seconds": 3.17
+    },
+    {
+      "file": "voice_garden_14",
+      "text": "By evening the bowl was empty again.",
+      "seconds": 2.368
+    },
+    {
+      "file": "voice_garden_15",
+      "text": "I took a handful home one day and put them in a pot of soup.",
+      "seconds": 4.598
+    },
+    {
+      "file": "voice_garden_16",
+      "text": "They tasted like ordinary beans.",
+      "seconds": 2.531
+    },
+    {
+      "file": "voice_garden_17",
+      "text": "What I remember is the walk back from the garden.",
+      "seconds": 2.995
+    },
+    {
+      "file": "voice_garden_18",
+      "text": "It took twenty minutes to cover the few yards to my door.",
+      "seconds": 3.483
+    },
+    {
+      "file": "voice_garden_19",
+      "text": "There were people to say hello to all along the way.",
+      "seconds": 2.81
+    },
+    {
+      "file": "voice_garden_20",
+      "text": "I wonder what small things in your neighborhood bring people together.",
+      "seconds": 3.529
+    },
+    {
+      "file": "voice_garden_21",
+      "text": "Sometimes, a few seeds are enough to begin.",
+      "seconds": 3.495
+    }
+  ]
+}

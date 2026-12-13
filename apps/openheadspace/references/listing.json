@@ -1,0 +1,69 @@
+{
+  "trackName": "Headspace: Sleep & Meditation",
+  "trackId": 493145008,
+  "bundleId": "com.getsomeheadspace.headspace",
+  "artistName": "Headspace Inc.",
+  "sellerName": "Headspace Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/headspace-sleep-meditation/id493145008?uo=4",
+  "version": "8.44.1",
+  "currentVersionReleaseDate": "2026-12-08T15:19:40Z",
+  "minimumOsVersion": "15.6",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/72/5a/ec/725aec3b-ce7e-04e5-3fb2-c3eddd568959/6edb2838-55b4-46d0-b166-358beae09bf2_1242x2208bb__U002832_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "001.jpg",
+      "sha256": "32b75386187e9da28d5541b797bead97ccbf484babfbf8fd4a330f1ab6721562"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/17/aa/29/17aa2961-e804-11d8-d196-58c486554ffe/7cfe3748-bd48-4629-8716-8735363c19b2_1242x2208bb__U002833_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "002.jpg",
+      "sha256": "bbb54ead3b812d5c6772832c6661e125103f35f90712ad523c428c4cd1f15728"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/32/c2/9d/32c29ddf-48c3-99a3-1f38-e05fa2a739f5/4e362280-094d-45b5-9b86-4c93af24d424_1242x2208bb__U002834_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "003.jpg",
+      "sha256": "46876aae434f08e89e5ca59647534feeab1b4e521e2da1751fd51a6cd6384b6e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a7/70/b5/a770b5dd-1741-024e-7114-146bf77199e9/f32e2b88-f1b7-4170-86fc-0128b356a610_1242x2208bb__U002835_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "004.jpg",
+      "sha256": "6c5ad6a1c1b615eb8ec6901ed40d492a2a7d3bb48c93d33c0c41458e6884883f"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/db/40/f3/db40f353-9106-7edf-1c8b-66521fbfe1c4/d751a414-cfe4-4f1c-962b-1504a6d5b8de_1242x2208bb__U002836_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "005.jpg",
+      "sha256": "092d91676bb918e5430534678d8cec8d0d2aa17f434f524461d84399bf0dabf2"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c0/91/01/c0910165-055d-ef57-5e98-e366e792489b/bf64043f-3ed9-4277-aff3-2512724e7136_1242x2208bb__U002837_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "006.jpg",
+      "sha256": "6df7822f43085b61a65d67fa43560565788a1de8cdb69fba920cc4f124aafcd6"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ba/de/86/bade8653-87c6-24fa-387b-f5ad05f4acb6/5614444b-3f1b-4a61-961b-cbe8b14b294d_1242x2208bb__U002838_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "007.jpg",
+      "sha256": "f4e4aa8b213eaf50d0f6cfb6f0061189319b6a33bd1219e9ff9c7899a0cb0c5c"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/25/7b/7f/257b7f65-b836-3cda-e749-cd0c8620683f/c543a866-810f-4d1e-80ea-4f568a08ebc6_1242x2208bb__U002839_U0029.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "008.jpg",
+      "sha256": "00d1b41e53f8eb2039a6e2faa6177829d3c360d869a21fda6c83d049fc62aaae"
+    }
+  ]
+}
