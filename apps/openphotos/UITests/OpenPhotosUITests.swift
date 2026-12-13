@@ -271,8 +271,7 @@ final class OpenPhotosUITests: XCTestCase {
     }
 
     func testCheckpointTour4MemoryPlayback() {
-        open()
-        tap(pier)
+        portrait()
         tap("viewer.more")
         snap(60,"slideshow-start","Start Slideshow")
         tap("Start Slideshow")
@@ -291,6 +290,16 @@ final class OpenPhotosUITests: XCTestCase {
         record("memory-warm")
         tap("look.save")
         record("custom-memory")
+        tap("slideshow.manage")
+        tap("slides.add")
+        tap("picker.IMG_6384")
+        tap("picker.save")
+        require("slides.item.IMG_6384")
+        record("sequence")
+        tap("slides.reorder")
+        tap("slides.ordered")
+        tap("slides.save")
+        require("strip.IMG_6384")
         tap("slideshow.mute")
         record("memory-muted")
         tap("slideshow.more")
@@ -299,9 +308,12 @@ final class OpenPhotosUITests: XCTestCase {
         if !element("Manage Photos").exists {tap("slideshow.more")}
         snap(72,"loop-changed","Manage Photos")
         tap("Manage Photos")
-        require("slides.save")
-        record("sequence")
-        tap("slides.save")
+        tap("slides.select")
+        tap("slides.item.IMG_6384")
+        tap("slides.remove")
+        XCTAssertFalse(element("slides.item.IMG_6384").exists)
+        tap("slides.cancel")
+        require("strip.IMG_6384")
         tap("slideshow.close")
         require("viewer.back")
     }

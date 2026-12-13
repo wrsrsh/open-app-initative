@@ -55,9 +55,18 @@ struct Slideshow: View {
             Color.black.ignoresSafeArea()
             if photos.indices.contains(index) {
                 let item = photos[index]
+                if !item.isVideo, let image {
+                    Color.clear.ignoresSafeArea()
+                        .overlay {
+                            Image(uiImage: image).resizable().scaledToFill()
+                                .scaleEffect(1.2).blur(radius: 36, opaque: true)
+                                .overlay(Color.black.opacity(0.32))
+                        }
+                        .ignoresSafeArea().clipped().allowsHitTesting(false).accessibilityHidden(true)
+                }
                 Group {
                     if item.isVideo { PlayerSurface(player: movie.player) }
-                    else if let image { Image(uiImage: image).resizable().scaledToFit() }
+                    else if let image { Image(uiImage: image).resizable().scaledToFit().ignoresSafeArea(edges: .horizontal) }
                     else { Thumbnail(item: item, size: 1440, mode: .fit) }
                 }
                 .id(item.id).transaction { if reduceMotion { $0.animation = nil } }
@@ -103,7 +112,11 @@ struct Slideshow: View {
             catch { library.message = error.localizedDescription }
             if movie.muted != settings.muted { movie.toggleMuted() }
         }
-        .onDisappear { movie.stop(); audio.stop() }
+        .onDisappear {
+            movie.stop()
+            loadedMovie = nil
+            audio.stop()
+        }
         .sheet(isPresented: $musicPicker, onDismiss: {
             if selectedTrack != previewTrack {
                 settings.music = previewTrack
@@ -111,7 +124,7 @@ struct Slideshow: View {
             }
         }) { SoundtrackPicker(song: $previewTrack) }
         .sheet(isPresented: $chooser) { looks }
-        .sheet(isPresented: $picker) {
+        .fullScreenCover(isPresented: $picker) {
             SlideOrder(photos: photos) { ordered in
                 if ordered.first?.id != photos[index].id { image = nil }
                 movie.stop()
@@ -157,58 +170,92 @@ struct Slideshow: View {
     }
 
     private func chrome(_ item: Photo) -> some View {
-        VStack {
-            HStack {
-                CircleControl("Close", "chevron.left") { dismiss() }.accessibilityIdentifier("slideshow.close")
-                Spacer()
-                Text(title).font(.headline).lineLimit(1)
-                Spacer()
-                CircleControl(settings.muted ? "Unmute" : "Mute", settings.muted ? "speaker.slash.fill" : "speaker.wave.2.fill") {
-                    settings.muted.toggle()
-                }.accessibilityIdentifier("slideshow.mute")
-                Menu {
-                    Button("Share", systemImage: "square.and.arrow.up") { share() }
-                    Button("Manage Photos", systemImage: "photo.stack") { picker = true }
-                    Button("Edit Title", systemImage: "pencil") { save = false; draftTitle = title; titleDialog = true }
-                    if !photos.contains(where: \.hidden) {
-                        Button(memory == nil ? "Save Memory" : "Update Memory", systemImage: "bookmark") {
-                            save = true; draftTitle = title; titleDialog = true
-                        }
-                    }
-                    Toggle("Loop", isOn: $settings.loop)
-                    Picker("Slide Duration", selection: $settings.duration) {
-                        ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
-                    }
+        ZStack {
+            VStack(spacing: 12) {
+                HStack {
+                    CircleControl("Close", "chevron.left") { dismiss() }
+                        .accessibilityIdentifier("slideshow.close")
+                    Spacer()
                     if memory != nil {
-                        Button("Delete Memory", systemImage: "trash", role: .destructive) { deleting = true }
+                        Text(title).font(.headline).lineLimit(1).shadow(radius: 3)
+                        Spacer()
                     }
-                } label: {
-                    Image(systemName: "ellipsis").frame(width: 44, height: 44).glassEffect(.regular, in: .circle)
-                }.accessibilityLabel("More").accessibilityIdentifier("slideshow.more")
-            }
-            Spacer()
-            HStack {
-                CircleControl("Memory Looks", "camera.filters") {
-                    draftLook = look
-                    chooser = true
-                }.disabled(!photos.contains { !$0.isVideo }).accessibilityIdentifier("slideshow.looks")
-                CircleControl("Music", "music.note") {
-                    selectedTrack = settings.music
-                    previewTrack = selectedTrack
-                    musicPicker = true
-                }.accessibilityIdentifier("slideshow.music")
+                    HStack(spacing: 0) {
+                        Button {
+                            settings.muted.toggle()
+                        } label: {
+                            Image(systemName: settings.muted ? "speaker.slash.fill" : "speaker.wave.2.fill")
+                                .frame(width: 48, height: 44).contentShape(Rectangle())
+                        }.accessibilityLabel(settings.muted ? "Unmute" : "Mute")
+                            .accessibilityIdentifier("slideshow.mute")
+                        options(item)
+                    }.font(.body.weight(.medium)).buttonStyle(.plain)
+                        .glassEffect(.regular, in: .capsule)
+                }.padding(.horizontal, 16)
                 Spacer()
-                Button("Previous", systemImage: "backward.fill") { advance(-1) }
-                CircleControl(playing ? "Pause" : "Play", playing ? "pause.fill" : "play.fill", size: 48) { playing.toggle() }
-                    .accessibilityIdentifier("slideshow.play")
-                Button("Next", systemImage: "forward.fill") { advance(1) }
-                Spacer()
-                CircleControl("Favorite", library.photo(item.id)?.favorite == true ? "heart.fill" : "heart") {
-                    library.update([item.id]) { $0.favorite.toggle() }
+                Filmstrip(items: photos, focused: Binding(get: { item.id }, set: { id in
+                    guard let next = photos.firstIndex(where: { $0.id == id }), next != index else { return }
+                    advance(next - index)
+                }))
+                .padding(.vertical, 5)
+                .accessibilityValue("Slide \(index + 1) of \(photos.count)")
+                .accessibilityAdjustableAction { change in
+                    switch change {
+                    case .increment: advance(1)
+                    case .decrement: advance(-1)
+                    @unknown default: break
+                    }
                 }
-            }.labelStyle(.iconOnly).font(.title3)
-            ProgressView(value: Double(index + 1), total: Double(max(1, photos.count)))
-        }.padding(.horizontal, 18).tint(.white)
+                HStack {
+                    CircleControl("Memory Mixes", "music.note.list", size: 50) {
+                        selectedTrack = settings.music
+                        previewTrack = selectedTrack
+                        musicPicker = true
+                    }.accessibilityIdentifier("slideshow.music")
+                    CircleControl("Memory Looks", "camera.filters", size: 50) {
+                        draftLook = look
+                        chooser = true
+                    }.disabled(!photos.contains { !$0.isVideo }).accessibilityIdentifier("slideshow.looks")
+                    Spacer()
+                    CircleControl("Manage Photos", "square.grid.2x2.fill", size: 50) { picker = true }
+                        .accessibilityIdentifier("slideshow.manage")
+                }.padding(.horizontal, 22)
+            }
+            .padding(.vertical, 8)
+            CircleControl(playing ? "Pause" : "Play", playing ? "pause.fill" : "play.fill", size: 62) {
+                playing.toggle()
+            }.accessibilityIdentifier("slideshow.play")
+        }
+        .tint(.white)
+    }
+
+    private func options(_ item: Photo) -> some View {
+        Menu {
+            Button("Share", systemImage: "square.and.arrow.up") { share() }
+            let favorite = library.photo(item.id)?.favorite == true
+            Button(favorite ? "Remove from Favorites" : "Add to Favorites",
+                   systemImage: favorite ? "heart.slash" : "heart") {
+                library.update([item.id]) { $0.favorite.toggle() }
+            }
+            Button("Manage Photos", systemImage: "photo.stack") { picker = true }
+            Button("Edit Title", systemImage: "pencil") { save = false; draftTitle = title; titleDialog = true }
+            if !photos.contains(where: \.hidden) {
+                Button(memory == nil ? "Save Memory" : "Update Memory", systemImage: "bookmark") {
+                    save = true; draftTitle = title; titleDialog = true
+                }
+            }
+            Section {
+                Toggle("Loop", isOn: $settings.loop)
+                Picker("Slide Duration", selection: $settings.duration) {
+                    ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
+                }
+            }
+            if memory != nil {
+                Button("Delete Memory", systemImage: "trash", role: .destructive) { deleting = true }
+            }
+        } label: {
+            Image(systemName: "ellipsis").frame(width: 48, height: 44).contentShape(Rectangle())
+        }.accessibilityLabel("More").accessibilityIdentifier("slideshow.more")
     }
     private var looks: some View {
         NavigationStack {

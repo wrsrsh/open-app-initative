@@ -117,6 +117,15 @@ private struct PresentationHost: ViewModifier {
     @Bindable var actions: PhotoActions
     let namespace: Namespace.ID
 
+    private var sheet: Binding<PhotoActions.Route?> {
+        Binding(get: { actions.route == .slideshow ? nil : actions.route },
+                set: { if actions.route != .slideshow { actions.route = $0 } })
+    }
+    private var playing: Binding<Bool> {
+        Binding(get: { actions.route == .slideshow },
+                set: { if !$0 && actions.route == .slideshow { actions.route = nil } })
+    }
+
     func body(content: Content) -> some View {
         content
             .overlay {
@@ -131,11 +140,14 @@ private struct PresentationHost: ViewModifier {
                 }
                 .presentationDetents([.medium, .large])
             }
-            .sheet(item: $actions.route) { route in
+            .fullScreenCover(isPresented: playing) {
+                Slideshow(items: actions.pending, memory: actions.memory)
+            }
+            .sheet(item: sheet) { route in
                 switch route {
                 case .add: AlbumChooser(items: actions.pending)
                 case .create: AlbumComposer(seed: actions.pending)
-                case .slideshow: Slideshow(items: actions.pending, memory: actions.memory)
+                case .slideshow: EmptyView()
                 case .copyEdits:
                     if let photo = actions.pending.first { CopyEditsSheet(edit: photo.edit) }
                 case .time, .place, .keywords, .description:
