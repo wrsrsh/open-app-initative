@@ -17,6 +17,7 @@ private struct GoalArc: Shape {
 }
 
 struct GoalsSummary: View {
+    var compact = false
     @Environment(Bookshelf.self) private var shelf
     @State private var editing: Goal?
     @State private var streakInfo = false
@@ -96,6 +97,36 @@ struct GoalsSummary: View {
                         .background(Color.primary, in: Capsule())
                 }.padding(.top, 39)
             }
+            if compact {
+                NavigationLink("See Reading Goals", value: Destination.goals)
+                    .font(.subheadline).padding(.top, 17)
+                    .accessibilityIdentifier("home.allGoals")
+            } else {
+                detailedGoals
+            }
+        }
+        .frame(maxWidth: .infinity).padding(.horizontal, 31)
+        .sheet(item: $editing) { goal in
+            @Bindable var shelf = shelf
+            let daily = Binding<Int>(get: { shelf.data.minutesGoal }, set: { shelf.updateDailyGoal($0) })
+            GoalPicker(minutes: goal == .minutes,
+                       selected: goal == .minutes ? daily : $shelf.data.booksGoal)
+        }
+        .sheet(isPresented: $streakInfo) {
+            AchievementPage(streak: shelf.longestStreak, minutes: shelf.today / 60)
+        }
+        .sheet(isPresented: $achievement, onDismiss: {
+            if adjustAfterSharing { editing = .minutes; adjustAfterSharing = false }
+        }) {
+            AchievementPage(streak: nil, minutes: shelf.today / 60) {
+                adjustAfterSharing = true
+                achievement = false
+            }
+        }
+    }
+
+    private var detailedGoals: some View {
+        VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(week, id: \.self) { date in
                     let key = shelf.dayKey(date)
@@ -142,24 +173,6 @@ struct GoalsSummary: View {
             ShareLink(item: "I’ve read \(shelf.thisYear.count) books this year and \(clockString(Double(shelf.today))) today.") {
                 Label("Share", systemImage: "square.and.arrow.up")
             }.buttonStyle(.bordered).buttonBorderShape(.capsule).padding(.top, 24)
-        }
-        .frame(maxWidth: .infinity).padding(.horizontal, 31)
-        .sheet(item: $editing) { goal in
-            @Bindable var shelf = shelf
-            let daily = Binding<Int>(get: { shelf.data.minutesGoal }, set: { shelf.updateDailyGoal($0) })
-            GoalPicker(minutes: goal == .minutes,
-                       selected: goal == .minutes ? daily : $shelf.data.booksGoal)
-        }
-        .sheet(isPresented: $streakInfo) {
-            AchievementPage(streak: shelf.longestStreak, minutes: shelf.today / 60)
-        }
-        .sheet(isPresented: $achievement, onDismiss: {
-            if adjustAfterSharing { editing = .minutes; adjustAfterSharing = false }
-        }) {
-            AchievementPage(streak: nil, minutes: shelf.today / 60) {
-                adjustAfterSharing = true
-                achievement = false
-            }
         }
     }
 }

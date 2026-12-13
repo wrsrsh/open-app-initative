@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @Environment(Bookshelf.self) private var shelf
+    @State private var terms = false
 
     var body: some View {
         ScrollView {
@@ -19,51 +20,68 @@ struct HomeView: View {
                     .contentMargins(.horizontal, 32, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
                 }
-                Text("Top Picks").bookHeading().padding(.horizontal, 32).padding(.top, 14)
-                ScrollView(.horizontal) {
-                    HStack(spacing: 16) {
-                        ForEach(0..<2, id: \.self) { number in
-                            let title = ["Current Bestsellers", "The Classics", "Staff Picks"][number]
-                            let description = ["Explore the hottest books.", "Start a timeless favorite.", "Try an editor’s pick."][number]
-                            let choices = Array(shelf.ebooks.dropFirst(number * 3).prefix(5))
-                            NavigationLink(value: number == 0 ? Destination.charts(false) : Destination.series(false)) {
-                                VStack(alignment: .leading, spacing: 0) {
-                                    HStack(spacing: 10) {
-                                        if let first = choices.first { Cover(book: first, width: 128) }
-                                        ForEach([1, 3], id: \.self) { offset in
-                                            VStack(spacing: 10) {
-                                                ForEach(Array(choices.dropFirst(offset).prefix(2))) { book in
-                                                    Cover(book: book, width: 60)
+                if !shelf.recent.isEmpty || !shelf.wants.isEmpty {
+                    Text("Top Picks").bookHeading().padding(.horizontal, 32).padding(.top, 14)
+                    ScrollView(.horizontal) {
+                        HStack(spacing: 16) {
+                            ForEach(0..<2, id: \.self) { number in
+                                let title = ["Current Bestsellers", "The Classics"][number]
+                                let description = ["Explore popular books.", "Start a timeless favorite."][number]
+                                let choices = Array(shelf.ebooks.dropFirst(number * 3).prefix(5))
+                                NavigationLink(value: number == 0 ? Destination.bestsellers : Destination.series(false)) {
+                                    VStack(alignment: .leading, spacing: 0) {
+                                        HStack(spacing: 10) {
+                                            if let first = choices.first { Cover(book: first, width: 128) }
+                                            ForEach([1, 3], id: \.self) { offset in
+                                                VStack(spacing: 10) {
+                                                    ForEach(Array(choices.dropFirst(offset).prefix(2))) { book in
+                                                        Cover(book: book, width: 60)
+                                                    }
                                                 }
                                             }
-                                        }
-                                    }.padding(.leading, 15)
-                                        .frame(width: 242, height: 258, alignment: .leading).clipped()
-                                    VStack(alignment: .leading, spacing: 1) {
-                                        Text(title).font(.subheadline.bold())
-                                        Text(description).font(.subheadline).foregroundStyle(.secondary)
-                                    }.padding(.horizontal, 16).padding(.bottom, 20)
-                                }
-                                .background(Color(.systemBackground), in: .rect(cornerRadius: 16))
-                                .clipShape(.rect(cornerRadius: 16)).shadow(color: .black.opacity(0.11), radius: 7, y: 2)
-                            }.buttonStyle(.plain).accessibilityIdentifier("home.picks.\(number)")
-                        }
-                        ForEach([Feature.month, .staff, .club], id: \.self) { feature in FeatureCard(feature: feature) }
-                    }.scrollTargetLayout().padding(.top, 15).padding(.bottom, 32)
+                                        }.padding(.leading, 15)
+                                            .frame(width: 242, height: 258, alignment: .leading).clipped()
+                                        VStack(alignment: .leading, spacing: 1) {
+                                            Text(title).font(.subheadline.bold())
+                                            Text(description).font(.subheadline).foregroundStyle(.secondary)
+                                        }.padding(.horizontal, 16).padding(.bottom, 20)
+                                    }
+                                    .background(Color(.systemBackground), in: .rect(cornerRadius: 16))
+                                    .clipShape(.rect(cornerRadius: 16)).shadow(color: .black.opacity(0.11), radius: 7, y: 2)
+                                }.buttonStyle(.plain).accessibilityIdentifier("home.picks.\(number)")
+                            }
+                            ForEach([Feature.month, .staff, .club], id: \.self) { feature in FeatureCard(feature: feature) }
+                        }.scrollTargetLayout().padding(.top, 15).padding(.bottom, 32)
+                    }
+                    .scrollTargetBehavior(.viewAligned)
+                    .contentMargins(.horizontal, 32, for: .scrollContent).scrollIndicators(.hidden)
+                    .background(shelfGradient)
+                    .accessibilityIdentifier("home.features")
                 }
-                .scrollTargetBehavior(.viewAligned)
-                .contentMargins(.horizontal, 32, for: .scrollContent).scrollIndicators(.hidden)
-                .background(shelfGradient)
-                CoverShelf(title: "Current Bestsellers", books: Array(shelf.ebooks.prefix(6)), destination: .charts(false), subtitle: "See what’s popular right now.")
+                CoverShelf(title: "Current Bestsellers", books: shelf.visibleBooks(["frankenstein", "pride", "styles", "gatsby", "dalloway", "garden"]), destination: .bestsellers, subtitle: "See what’s popular right now.")
+                if shelf.data.displayAudio {
+                    CoverShelf(title: "The Free Audio Collection", books: shelf.audio,
+                               destination: .feature(.listen), subtitle: "Everyday listens from LibriVox.")
+                }
+                CoverShelf(title: "Start Reading for Free", books: shelf.visibleBooks(["holmes", "garden", "dorian", "walden", "dalloway"]))
                 if !shelf.wants.isEmpty {
                     CoverShelf(title: "Want to Read", books: shelf.wants, destination: .shelf(.want), subtitle: "Books you would like to read next.")
                 }
                 if !shelf.recommendations.isEmpty { CoverShelf(title: "You Might Like", books: shelf.recommendations) }
-                if shelf.data.displayAudio { CoverShelf(title: "Listen Next", books: shelf.audio) }
-                GoalsSummary().padding(.vertical, 32)
+                CoverShelf(title: "Free in Mysteries & Thrillers", books: shelf.visibleBooks(["styles", "holmes", "dracula", "dorian", "frankenstein"]),
+                           subtitle: "Follow a trail of clues.", jacketWidth: 77)
+                CoverShelf(title: "Readers’ Favorites", books: shelf.visibleBooks(["dorian", "meditations", "time", "gatsby", "gulliver"]))
+                CoverShelf(title: "Lives & Letters", books: shelf.visibleBooks(["douglass", "walden", "meditations"]), jacketWidth: 89)
+                GoalsSummary(compact: true).padding(.vertical, 32)
+                Button { terms = true } label: {
+                    Label("Terms & Conditions", systemImage: "chevron.right")
+                        .labelStyle(.titleOnly)
+                        .font(.footnote)
+                }.foregroundStyle(.secondary).padding(32).accessibilityIdentifier("home.terms")
             }
         }
         .navigationTitle("Home").toolbarTitleDisplayMode(.inlineLarge)
+        .sheet(isPresented: $terms) { CatalogTerms() }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink(value: Destination.goals) {
@@ -199,11 +217,13 @@ struct CoverShelf: View {
     let books: [Book]
     var destination: Destination?
     var subtitle: String?
+    var jacketWidth: CGFloat?
 
     var body: some View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 sectionLink(title, destination ?? .list(title, books))
+                    .accessibilityIdentifier("shelf." + title)
                     .padding(.horizontal, 30)
                     .padding(.top, 22)
                 if let subtitle {
@@ -213,7 +233,7 @@ struct CoverShelf: View {
                     HStack(alignment: .bottom, spacing: 16) {
                         ForEach(books) { book in
                             NavigationLink(value: Destination.details(book)) {
-                                Cover(book: book, width: book.kind == .audio ? 190 : 146)
+                                Cover(book: book, width: jacketWidth ?? (book.kind == .audio ? 190 : 146))
                             }.buttonStyle(.plain)
                                 .accessibilityLabel(book.credit)
                                 .accessibilityIdentifier("cover.\(book.id)")
@@ -338,17 +358,21 @@ struct BookStore: View {
                 }.accessibilityIdentifier("store.sections")
             }
         }
-        .sheet(isPresented: $terms) {
-            NavigationStack {
-                List {
-                    Text("This independent catalog includes free public domain editions and recordings. Get adds a title to this device without a purchase.")
-                    Link("Standard Ebooks", destination: URL(string: "https://standardebooks.org/about")!)
-                    Link("LibriVox", destination: URL(string: "https://librivox.org/pages/public-domain/")!)
-                }
-                .navigationTitle("Terms and Conditions").navigationBarTitleDisplayMode(.inline)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
-            }.presentationDetents([.medium])
-        }
+        .sheet(isPresented: $terms) { CatalogTerms() }
+    }
+}
+
+struct CatalogTerms: View {
+    var body: some View {
+        NavigationStack {
+            List {
+                Text("This independent catalog includes free public domain editions and recordings. Get adds a title to this device without a purchase.")
+                Link("Standard Ebooks", destination: URL(string: "https://standardebooks.org/about")!)
+                Link("LibriVox", destination: URL(string: "https://librivox.org/pages/public-domain/")!)
+            }
+            .navigationTitle("Terms and Conditions").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
+        }.presentationDetents([.medium])
     }
 }
 
