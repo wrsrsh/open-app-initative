@@ -1,6 +1,26 @@
 import XCTest
 
 extension OpenPhotosUITests {
+    // An accessibility tree can include descendants and SF Symbols such as
+    // photo.on.rectangle. Count distinct asset buttons from the fixture grid.
+    private var privateAssetIDs: Set<String> {
+        let query = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'photo.'"))
+        return Set(query.allElementsBoundByIndex.map(\.identifier).filter { id in
+            let raw = String(id.dropFirst("photo.".count))
+            return raw.hasPrefix("IMG_") || UUID(uuidString: raw) != nil
+        })
+    }
+
+    private func openHiddenExamples() {
+        tab("Collections")
+        require("pins.edit")
+        let hidden = element("folder.Hidden")
+        for _ in 0..<7 where !hidden.isHittable { app.swipeUp() }
+        XCTAssertTrue(hidden.isHittable)
+        hidden.tap()
+        tap("private.open")
+    }
+
     /// Exercise only the isolated sample library. The production album still uses LocalAuthentication.
     func testFrameFromHiddenVideoStaysHidden() {
         open(sampleUnlock: true)
@@ -10,13 +30,7 @@ extension OpenPhotosUITests {
         tap("Hide Video")
         tap("viewer.back")
         XCTAssertFalse(element(movie).exists)
-        tab("Collections")
-        require("pins.edit")
-        let hidden = element("folder.Hidden")
-        for _ in 0..<7 where !hidden.isHittable { app.swipeUp() }
-        XCTAssertTrue(hidden.isHittable)
-        hidden.tap()
-        tap("private.open")
+        openHiddenExamples()
         require("Cancel")
         record("private-cancel")
         tap("Cancel")
@@ -26,10 +40,9 @@ extension OpenPhotosUITests {
         tap("private.open")
         tap("Show Examples")
         require(movie)
-        let cells = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'photo.'"))
-        let before = cells.count
-        XCTAssertEqual(before, 1)
+        let before = privateAssetIDs
         record("private-source")
+        XCTAssertEqual(before, Set([movie]))
         tap(movie)
         tap("movie.play")
         tap("viewer.more")
@@ -41,10 +54,13 @@ extension OpenPhotosUITests {
         record("private-frame-saved", settle: 0.12)
         tap("viewer.back")
         require(movie)
-        XCTAssertEqual(cells.count, before + 1)
-        let saved = cells.allElementsBoundByIndex.map(\.identifier).first { $0 != movie }
-        XCTAssertNotNil(saved)
+        let after = privateAssetIDs
         record("private-source-and-copy")
+        let created = after.subtracting(before)
+        XCTAssertEqual(created.count, 1)
+        guard let saved = created.first else { return }
+        XCTAssertNotNil(UUID(uuidString: String(saved.dropFirst("photo.".count))))
+        XCTAssertEqual(after, Set([movie, saved]))
         XCUIDevice.shared.press(.home)
         XCTAssertTrue(app.wait(for: .runningBackground, timeout: 6) || app.state == .runningBackgroundSuspended)
         app.activate()
@@ -54,7 +70,12 @@ extension OpenPhotosUITests {
         open(reset: false)
         require(pier)
         XCTAssertFalse(element(movie).exists)
-        if let saved { XCTAssertFalse(element(saved).exists) }
+        XCTAssertFalse(element(saved).exists)
         record("private-library-after-relaunch")
+        openHiddenExamples()
+        tap("Show Examples")
+        require(saved)
+        XCTAssertEqual(privateAssetIDs, after)
+        record("private-both-after-relaunch")
     }
 }
