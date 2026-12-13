@@ -3,6 +3,33 @@ import re
 import json
 from linear_sync import ROOT, PROJECTS, collect, call, uid, hashed, atomic_json
 
+REPOSITORY = "https://github.com/wrsrsh/open-app-initative"
+
+
+def source_url(refdir, href):
+    """Allow only public source files and curated manifests. Never link private capture trees."""
+    if not re.fullmatch(r"[a-zA-Z0-9_./-]+", href):
+        return None
+    root = refdir.parent.resolve()
+    if root.parent != (ROOT / "apps").resolve() or root.name not in PROJECTS:
+        return None
+    path = (root / "docs" / href).resolve()
+    if not path.is_relative_to(root) or not path.is_file():
+        return None
+    relative = path.relative_to(root).as_posix()
+    patterns = (
+        r"(?:Sources|Widgets|UITests|Tests)/[\w-]+\.swift",
+        r"(?:tools/|media/)?[\w-]+\.(?:py|swift|txt)",
+        r"(?:docs/)?[\w-]+\.(?:md|json|sha256)",
+        r"references/(?:flows|screens|flow-frames|listing|motion|rea|binary|manifest|checkpoints|fixture|public)\.json",
+        r"Sources/Resources/(?:EveningIntro\.mp4|EveningPoster\.jpg|narration\.json|alternate\.json|"
+        r"(?:voice|alternate)_[a-zA-Z_0-9-]+\.m4a)",
+    )
+    if not any(re.fullmatch(pattern, relative) for pattern in patterns):
+        return None
+    return f"{REPOSITORY}/blob/main/apps/{root.name}/{relative}"
+
+
 def public_markdown(text,refdir):
     def urls(kind):
         file=refdir/(kind+".json")
@@ -21,6 +48,9 @@ def public_markdown(text,refdir):
                 return f"[{title}]({flows[int(m[1])]})"
             return title
         if title in ("Local PNG","PNG"): return ""
+        source=source_url(refdir,href)
+        if source:
+            return f"[{title}]({source})"
         if href.endswith(".swift"):return f"{title} (\x60{href.removeprefix('../')}\x60)"
         return title
     text=re.sub('<a id="[^"]+"></a>','',text)

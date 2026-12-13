@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 
 from linear_sync import ROOT, PROJECTS, call, collect, hashed, uid
+from linear_atlas import REPOSITORY
 
 def data(p):
     return Path(p).read_text(encoding="utf8")
@@ -28,7 +29,8 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
         check_url = matches[0]["url"]
     lines = [
         plan["status"], "",
-        f"[Watch the recordings and download rankings on {ticket}]({check_url})",
+        f"[Watch the recordings and download rankings on {ticket}]({check_url}) · "
+        f"[Browse the source]({REPOSITORY}/tree/main/apps/{slug})",
         "", "## Build history", "",
         "| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -61,10 +63,10 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
     for key, note in reversed(list(plan["commits"].items())):
         if not re.fullmatch(r"[0-9a-f]{7,40}", key):
             raise ValueError("Invalid commit hash")
-        lines.append(f"- `{key}` {note}")
+        lines.append(f"- [{key}]({REPOSITORY}/commit/{key}) {note}")
     lines.extend(["", "## How to read these results", "",
         "Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.",
-        "", "The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically."])
+        "", "Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score."])
     return title, "\n".join(lines)
 
 

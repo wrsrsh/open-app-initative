@@ -6,7 +6,7 @@ This page collects the release notes from the five Hug projects. Each recording 
 
 The last full run passed all five UI tests. Five captures have comparable source images. Flighty has no complete verified Mobbin collection, so the flow and full screen coverage remain unknown.
 
-[Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300)
+[Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
 ### Build history
 
@@ -24,19 +24,19 @@ The last full run passed all five UI tests. Five captures have comparable source
 
 ### Source milestones
 
-- `ae373c0` Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.
+- [ae373c0](https://github.com/wrsrsh/open-app-initative/commit/ae373c0) Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.
 
 ### How to read these results
 
 Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
-The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
 ## OpenPhotos · Builds and verification
 
 The fifth walkthrough passed 26 of 29 tests and covered 124 of 128 Mobbin screens. It completed 46 of 52 ordered flows. Pinning a suggestion, opening Albums after a duplicate add and choosing the compact layout need another run. The changes listed below pass Xcode type-checking.
 
-[Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176)
+[Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
 ### Build history
 
@@ -58,23 +58,23 @@ The fifth walkthrough passed 26 of 29 tests and covered 124 of 128 Mobbin screen
 
 ### Source milestones
 
-- `85b2192` Capture the initial picture before hiding and the empty form before creating a shared collection in one continuous journey.
-- `1e06f10` Bind each review exclusion to a run, a specific image hash and its intended reference. Display the reason in the report and preserve the original image.
-- `a7bf6d5` Scroll to new pins, wait for the album sheet to close and use the iOS label for the compact grid option.
-- `2367b68` Revised the album menu, layout selector and accessibility of pins. Added waits for dismissals and confirmation controls.
-- `6055e89` Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.
+- [85b2192](https://github.com/wrsrsh/open-app-initative/commit/85b2192) Capture the initial picture before hiding and the empty form before creating a shared collection in one continuous journey.
+- [1e06f10](https://github.com/wrsrsh/open-app-initative/commit/1e06f10) Bind each review exclusion to a run, a specific image hash and its intended reference. Display the reason in the report and preserve the original image.
+- [a7bf6d5](https://github.com/wrsrsh/open-app-initative/commit/a7bf6d5) Scroll to new pins, wait for the album sheet to close and use the iOS label for the compact grid option.
+- [2367b68](https://github.com/wrsrsh/open-app-initative/commit/2367b68) Revised the album menu, layout selector and accessibility of pins. Added waits for dismissals and confirmation controls.
+- [6055e89](https://github.com/wrsrsh/open-app-initative/commit/6055e89) Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.
 
 ### How to read these results
 
 Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
-The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
 ## OpenAppleBooks · Builds and verification
 
-The third walkthrough covered 114 of 273 reference screens and completed 9 of 82 ordered paths. The new account, first-launch and reading card flows pass Xcode type checks. Their simulator recordings and the custom timer retest are pending.
+The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The revised suite defines 151 distinct screens and 22 continuous routes so far. The app, tests and widget extension pass Xcode type checks. The new workflows still need a simulator run. Pinning a widget and scanning a physical code require separate checks.
 
-[Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205)
+[Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
 ### Build history
 
@@ -92,22 +92,27 @@ The third walkthrough covered 114 of 273 reference screens and completed 9 of 82
 
 ### Source milestones
 
-- `037f8eb` New libraries begin empty. Readers can browse two categories or add a starter set. The test checks notification choices without changing the system’s permission and verifies the starter books after relaunch.
-- `59dcb9b` Added shareable reading cards for free catalog editions. The simulator uses an example card. Camera scanning still needs hardware verification.
-- `2c272c1` Isolated the guest library from the saved reader and added checks for switching back after a relaunch. Device authentication stays with iOS.
-- `9555f67` Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.
+- [f174671](https://github.com/wrsrsh/open-app-initative/commit/f174671) Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data.
+- [fa3b465](https://github.com/wrsrsh/open-app-initative/commit/fa3b465) Checked date rollover and validated widget links against the shared catalog list on obl.
+- [50f10c9](https://github.com/wrsrsh/open-app-initative/commit/50f10c9) Connected the Home shelves to free editions, category pages and the reading summary.
+- [00fed02](https://github.com/wrsrsh/open-app-initative/commit/00fed02) Added a time-based goal test and preserved historical daily targets when changing today’s goal.
+- [1766004](https://github.com/wrsrsh/open-app-initative/commit/1766004) Validated all 273 private references, 347 ordered frame placements, 22 bundled resources and 162 named candidate captures. Each attachment maps back to its test method.
+- [037f8eb](https://github.com/wrsrsh/open-app-initative/commit/037f8eb) New libraries begin empty. Readers can browse two categories or add a starter set. The test checks notification choices without changing the system’s permission and verifies the starter books after relaunch.
+- [59dcb9b](https://github.com/wrsrsh/open-app-initative/commit/59dcb9b) Added shareable reading cards for free catalog editions. The simulator uses an example card. Camera scanning still needs hardware verification.
+- [2c272c1](https://github.com/wrsrsh/open-app-initative/commit/2c272c1) Isolated the guest library from the saved reader and added checks for switching back after a relaunch. Device authentication stays with iOS.
+- [9555f67](https://github.com/wrsrsh/open-app-initative/commit/9555f67) Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.
 
 ### How to read these results
 
 Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
-The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
 ## OpenHeadspace · Builds and verification
 
 All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 reference screens and 54 of 59 ordered journeys. Mean visual similarity was 75.85 out of 100 across 272 paired stills. The guide film and continuous checks for course details, Explore, All sessions and Downloads are next.
 
-[Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231)
+[Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openheadspace)
 
 ### Build history
 
@@ -125,27 +130,28 @@ All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 re
 
 ### Source milestones
 
-- `0a0d8b0` Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.
-- `f52ae84` Added a pending microphone indicator and feedback while connecting. A new recording is required to verify video continuity.
-- `f91b5ce` Added the source for a narrated, three-dimensional introduction to the evening program. The new film was outside this run.
-- `a7dbd12` Extended the fictional Care preview with a plan picker, setup transitions, local support and a read state for the introduction.
-- `cb92a2e` Added SHA-256 verification of bundled session audio before saving to Downloads. All 420 tracks decoded on obl.
-- `00c4600` Added a local profile label, guest preview, optional device authentication and a return flow.
-- `940232d` Added editable speech drafts, cancellation, microphone controls and optional voice feedback. Test inputs never use the microphone.
-- `d4b59b8` Added a sleep-based wind-down suggestion and a separate time review. Disconnect, logout and reset cancel the corresponding reminders.
-- `d8f7ff7` Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.
+- [e3d2609](https://github.com/wrsrsh/open-app-initative/commit/e3d2609) Verified clips and paired screenshots on all 25 feature tickets. Named actions now take priority over broad topic links, so the sleep ticket opens the timer and mixer.
+- [0a0d8b0](https://github.com/wrsrsh/open-app-initative/commit/0a0d8b0) Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.
+- [f52ae84](https://github.com/wrsrsh/open-app-initative/commit/f52ae84) Added a pending microphone indicator and feedback while connecting. A new recording is required to verify video continuity.
+- [f91b5ce](https://github.com/wrsrsh/open-app-initative/commit/f91b5ce) Added the source for a narrated, three-dimensional introduction to the evening program. The new film was outside this run.
+- [a7dbd12](https://github.com/wrsrsh/open-app-initative/commit/a7dbd12) Extended the fictional Care preview with a plan picker, setup transitions, local support and a read state for the introduction.
+- [cb92a2e](https://github.com/wrsrsh/open-app-initative/commit/cb92a2e) Added SHA-256 verification of bundled session audio before saving to Downloads. All 420 tracks decoded on obl.
+- [00c4600](https://github.com/wrsrsh/open-app-initative/commit/00c4600) Added a local profile label, guest preview, optional device authentication and a return flow.
+- [940232d](https://github.com/wrsrsh/open-app-initative/commit/940232d) Added editable speech drafts, cancellation, microphone controls and optional voice feedback. Test inputs never use the microphone.
+- [d4b59b8](https://github.com/wrsrsh/open-app-initative/commit/d4b59b8) Added a sleep-based wind-down suggestion and a separate time review. Disconnect, logout and reset cancel the corresponding reminders.
+- [d8f7ff7](https://github.com/wrsrsh/open-app-initative/commit/d8f7ff7) Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.
 
 ### How to read these results
 
 Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
-The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
 ## OpenFlo · Builds and verification
 
 On the AWS Mac, 39 of 43 tests passed. We recorded 344 of 358 reference screens and 64 of 70 ordered flows. The next run will check post composition, voting, scrolling across a chart and reading a future week.
 
-[Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301)
+[Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflo)
 
 ### Build history
 
@@ -163,16 +169,16 @@ On the AWS Mac, 39 of 43 tests passed. We recorded 344 of 358 reference screens 
 
 ### Source milestones
 
-- `9644b23` Added a week 42 reading with links to NHS and NICE guidance. Future weeks remain read-only. The test checks bookmarking and reopening the article.
-- `e5ef676` Restored vertical scrolling over the chart and tested leaving and following an existing sample topic before voting.
-- `b8b67bf` Preserved raw capture times and corrected recorder drift against XCTest stills before comparing references. Added tests for jumps, mismatched files and repeatability.
-- `85ca0ac` Added keyboard navigation and focused-field scrolling for a poll draft. This change followed the latest test build.
-- `cd80dff` Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
-- `d613b20` Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
-- `9a7d63b` Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.
+- [9644b23](https://github.com/wrsrsh/open-app-initative/commit/9644b23) Added a week 42 reading with links to NHS and NICE guidance. Future weeks remain read-only. The test checks bookmarking and reopening the article.
+- [e5ef676](https://github.com/wrsrsh/open-app-initative/commit/e5ef676) Restored vertical scrolling over the chart and tested leaving and following an existing sample topic before voting.
+- [b8b67bf](https://github.com/wrsrsh/open-app-initative/commit/b8b67bf) Preserved raw capture times and corrected recorder drift against XCTest stills before comparing references. Added tests for jumps, mismatched files and repeatability.
+- [85ca0ac](https://github.com/wrsrsh/open-app-initative/commit/85ca0ac) Added keyboard navigation and focused-field scrolling for a poll draft. This change followed the latest test build.
+- [cd80dff](https://github.com/wrsrsh/open-app-initative/commit/cd80dff) Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
+- [d613b20](https://github.com/wrsrsh/open-app-initative/commit/d613b20) Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
+- [9a7d63b](https://github.com/wrsrsh/open-app-initative/commit/9a7d63b) Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.
 
 ### How to read these results
 
 Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
-The local commit list tracks implementation work. A run may predate a commit. No result is carried forward automatically.
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.

@@ -31,7 +31,7 @@
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The third walkthrough covered 114 of 273 reference screens and completed 9 of 82 ordered paths. The new account, first-launch and reading card flows pass Xcode type checks. Their simulator recordings and the custom timer retest are pending.",
+    "status": "The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered journeys. The revised suite defines 151 distinct screens and 22 continuous routes so far. The app, tests and widget extension pass Xcode type checks. The new workflows still need a simulator run. Pinning a widget and scanning a physical code require separate checks.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
@@ -41,7 +41,12 @@
       "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.",
       "2c272c1": "Isolated the guest library from the saved reader and added checks for switching back after a relaunch. Device authentication stays with iOS.",
       "59dcb9b": "Added shareable reading cards for free catalog editions. The simulator uses an example card. Camera scanning still needs hardware verification.",
-      "037f8eb": "New libraries begin empty. Readers can browse two categories or add a starter set. The test checks notification choices without changing the system’s permission and verifies the starter books after relaunch."
+      "037f8eb": "New libraries begin empty. Readers can browse two categories or add a starter set. The test checks notification choices without changing the system’s permission and verifies the starter books after relaunch.",
+      "1766004": "Validated all 273 private references, 347 ordered frame placements, 22 bundled resources and 162 named candidate captures. Each attachment maps back to its test method.",
+      "00fed02": "Added a time-based goal test and preserved historical daily targets when changing today’s goal.",
+      "50f10c9": "Connected the Home shelves to free editions, category pages and the reading summary.",
+      "fa3b465": "Checked date rollover and validated widget links against the shared catalog list on obl.",
+      "f174671": "Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data."
     }
   },
   "openheadspace": {
@@ -61,7 +66,8 @@
       "a7dbd12": "Extended the fictional Care preview with a plan picker, setup transitions, local support and a read state for the introduction.",
       "f91b5ce": "Added the source for a narrated, three-dimensional introduction to the evening program. The new film was outside this run.",
       "f52ae84": "Added a pending microphone indicator and feedback while connecting. A new recording is required to verify video continuity.",
-      "0a0d8b0": "Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved."
+      "0a0d8b0": "Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.",
+      "e3d2609": "Verified clips and paired screenshots on all 25 feature tickets. Named actions now take priority over broad topic links, so the sleep ticket opens the timer and mixer."
     }
   },
   "openflo": {
