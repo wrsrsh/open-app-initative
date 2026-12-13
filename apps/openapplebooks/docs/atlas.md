@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **228 paired captures** for **192 of 273 screens**. The planned order covers **37 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **253 paired captures** for **210 of 273 screens**. The planned order covers **42 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
+Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [67](#f67), [73](#f73), [74](#f74).
 
 Additional unscored evidence includes `reading-widget-privacy`.
 
@@ -143,6 +143,15 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-252-library-account` | [252](#s252) | [Mobbin](https://mobbin.com/screens/50464f6c-a1a2-4b30-b3c2-2b736c436652) |
 | `books-253-account-titles` | [253](#s253) | [Mobbin](https://mobbin.com/screens/e2e18b32-2553-428c-a2f2-1fc0bbe43312) |
 
+### testAudioCategory
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-236-before-audio-picks` | [236](#s236) | [Mobbin](https://mobbin.com/screens/e9879116-fb32-488f-b660-bc6ca2ccec0e) |
+| `books-242-listening-introduction` | [242](#s242) | [Mobbin](https://mobbin.com/screens/e5bd8e1c-7980-40ba-9d3a-e08cfef0ff10) |
+| `books-243-listening-grid` | [243](#s243) | [Mobbin](https://mobbin.com/screens/d9b3bce0-f4e6-467f-b366-402543a453b1) |
+| `books-244-poetry` | [244](#s244) | [Mobbin](https://mobbin.com/screens/38d77229-c785-4392-88af-ee262b019b3d) |
+
 ### testAudioSleepTimer
 
 | Attachment | Screen | Reference |
@@ -154,6 +163,18 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-140-timer` | [140](#s140) | [Mobbin](https://mobbin.com/screens/6769930f-0d6a-4a57-aa18-86b7cb374a87) |
 | `books-141-custom-timer` | [141](#s141) | [Mobbin](https://mobbin.com/screens/198cf631-e937-435c-b008-271bfed1b214) |
 | `books-142-timer-set` | [142](#s142) | [Mobbin](https://mobbin.com/screens/8b4115a8-d1dc-4ad2-b196-7409da23a0ab) |
+
+### testAudiobookStore
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-007-leave-home-for-audio` | [007](#s007) | [Mobbin](https://mobbin.com/screens/55584e59-48c8-4587-9c69-9099a12d8957) |
+| `books-236-audio-spotlight` | [236](#s236) | [Mobbin](https://mobbin.com/screens/e9879116-fb32-488f-b660-bc6ca2ccec0e) |
+| `books-237-new-listens` | [237](#s237) | [Mobbin](https://mobbin.com/screens/1a694eea-8d8e-411e-aeb9-4a83cacea939) |
+| `books-238-explore-listens` | [238](#s238) | [Mobbin](https://mobbin.com/screens/35727270-ae7f-4cf5-8de3-a37fdf631c28) |
+| `books-239-audio-genres` | [239](#s239) | [Mobbin](https://mobbin.com/screens/0a7abbda-10fb-45c5-826d-fee085dcd083) |
+| `books-240-short-listens` | [240](#s240) | [Mobbin](https://mobbin.com/screens/6be2090c-f404-4bbe-9a0a-e16bf0bd00df) |
+| `books-241-audio-terms` | [241](#s241) | [Mobbin](https://mobbin.com/screens/644a2ae5-a3d4-4f4a-b1e7-3b81c9b4f01d) |
 
 ### testAuthor
 
@@ -264,6 +285,19 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-127-low-dimming` | [127](#s127) | [Mobbin](https://mobbin.com/screens/141d4b08-c7c9-4e7d-8330-bf0762df904d) |
 | `books-128-guide-off` | [128](#s128) | [Mobbin](https://mobbin.com/screens/e19457f2-cc46-4937-a710-e8de334cab0c) |
 | `books-129-bookmarked` | [129](#s129) | [Mobbin](https://mobbin.com/screens/aee07a5b-3f98-45f3-8fc0-81e778c7730a) |
+
+### testNestedGenrePicks
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-219-before-sections` | [219](#s219) | [Mobbin](https://mobbin.com/screens/40040d9e-325b-4639-846c-c2ab69bbef3e) |
+| `books-229-genre-menu` | [229](#s229) | [Mobbin](https://mobbin.com/screens/00cebac5-6191-4946-ace3-08d6951dc980) |
+| `books-230-genre-list` | [230](#s230) | [Mobbin](https://mobbin.com/screens/023e4e95-23cb-4509-8603-ee5878809dff) |
+| `books-231-literature` | [231](#s231) | [Mobbin](https://mobbin.com/screens/80411ee6-23aa-4140-ac84-95d2f6a84edb) |
+| `books-232-reader-favorites` | [232](#s232) | [Mobbin](https://mobbin.com/screens/b61a977c-2e98-4bb2-99d5-14cf4085b95a) |
+| `books-233-fiction-rail` | [233](#s233) | [Mobbin](https://mobbin.com/screens/7275358d-8c90-4962-ae82-c118146545b5) |
+| `books-234-fiction-categories` | [234](#s234) | [Mobbin](https://mobbin.com/screens/b2c7ff82-3274-4044-90aa-2ec014d9e786) |
+| `books-235-club-grid` | [235](#s235) | [Mobbin](https://mobbin.com/screens/49e8d133-93ee-4a63-8ef2-31899b9b607b) |
 
 ### testOffloadAndRestore
 
@@ -456,6 +490,17 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-172-staff-choices` | [172](#s172) | [Mobbin](https://mobbin.com/screens/f54edea6-b24a-4e70-af00-cb163bd61e15) |
 | `books-173-first-novels` | [173](#s173) | [Mobbin](https://mobbin.com/screens/03000a03-cc01-46fb-892a-c9e5f3fa28a7) |
 | `books-174-first-novel-note` | [174](#s174) | [Mobbin](https://mobbin.com/screens/859877ca-c062-405b-a96d-3b84d9982223) |
+
+### testStoreAndGenres
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-007-leave-home-for-store` | [007](#s007) | [Mobbin](https://mobbin.com/screens/55584e59-48c8-4587-9c69-9099a12d8957) |
+| `books-219-bookstore` | [219](#s219) | [Mobbin](https://mobbin.com/screens/40040d9e-325b-4639-846c-c2ab69bbef3e) |
+| `books-220-new-and-trending` | [220](#s220) | [Mobbin](https://mobbin.com/screens/5930c097-1b75-43be-8dda-afadd858ae97) |
+| `books-221-chart-preview` | [221](#s221) | [Mobbin](https://mobbin.com/screens/e049ef21-f0b0-421f-9dcf-fe1b8cbc0e33) |
+| `books-222-romance` | [222](#s222) | [Mobbin](https://mobbin.com/screens/66c2ab15-7cd3-4248-8063-e2a9eedb6317) |
+| `books-223-book-genres` | [223](#s223) | [Mobbin](https://mobbin.com/screens/cee9922b-7d11-484f-8db3-20cfd0a03fae) |
 
 ### testStoreCharts
 
