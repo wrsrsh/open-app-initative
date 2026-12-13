@@ -97,7 +97,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenHeadspace · Builds and verification
 
-Two failures from the original suite passed in the targeted rerun. The opt-in sleep controls passed the iOS type check and nine clock tests. Full UI verification is pending. Care remains an independent local example.
+The new tests have named checkpoints for 239 of 240 reference states. These are planned interactions. The last full AWS run actually recorded 194 distinct states. The latest Swift source passes syntax checks on obl. Device authentication, local audio checks and Care screens still need iOS testing.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231)
 
@@ -115,6 +115,10 @@ Two failures from the original suite passed in the targeted rerun. The opt-in sl
 
 ### Source milestones
 
+- `a7dbd12` Extended the fictional Care preview with a plan picker, setup transitions, local support and a read state for the introduction.
+- `cb92a2e` Added SHA-256 verification of bundled session audio before saving to Downloads. All 420 tracks decoded on obl.
+- `00c4600` Added a local profile label, guest preview, optional device authentication and a return flow.
+- `940232d` Added editable speech drafts, cancellation, microphone controls and optional voice feedback. Test inputs never use the microphone.
 - `d4b59b8` Added a sleep-based wind-down suggestion and a separate time review. Disconnect, logout and reset cancel the corresponding reminders.
 - `d8f7ff7` Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.
 
@@ -126,7 +130,7 @@ The local commit list tracks implementation work. A run may predate a commit. No
 
 ## OpenFlo · Builds and verification
 
-The expanded run matched 311 of 358 reference screens. Nine tests stopped early. The next run will check the interaction fixes and the newly recorded entry states. Example accounts, discussions and partner links remain local.
+The newest AWS walkthrough completed 39 of 43 tests. Four journeys stopped early. The latest recording is awaiting verification and comparative scoring on obl. Older results are listed below.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301)
 
@@ -144,6 +148,7 @@ The expanded run matched 311 of 358 reference screens. Nine tests stopped early.
 
 ### Source milestones
 
+- `85ca0ac` Added keyboard navigation and focused-field scrolling for a poll draft. This change followed the latest test build.
 - `cd80dff` Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
 - `d613b20` Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
 - `9a7d63b` Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.
