@@ -6,6 +6,10 @@ The stills were downloaded through [Lorem Picsum](https://picsum.photos/) by ID 
 
 The 12-second motion sample is an excerpt beginning at 8.5 seconds in [ISS Timelapse, West Coast of the Americas](https://svs.gsfc.nasa.gov/30180/), credited to Earth Science and Remote Sensing Unit, NASA Johnson Space Center. The [source WebM](https://svs.gsfc.nasa.gov/vis/a030000/a030100/a030180/iss028_nighttime_20110819_720p.webm) was transcoded to a silent 1280 × 720 H.264 MP4. [NASA media guidelines](https://www.nasa.gov/nasa-brand-center/images-and-media/) apply. No endorsement is implied.
 
+## Video editing test
+
+The isolated debug library can replace the silent sample with [Orbit with Blue Hour](../Sources/Resources/OrbitExample.mp4). This 640 × 360 copy of the same NASA excerpt adds twelve seconds of the original [Blue Hour](../Sources/Resources/BlueHour.m4a) soundtrack with a half-second fade at the end. It lets the playback and trim tests check a real audio stream without a microphone or personal media. The sample requires both `-fixture-library` and `-audible-example` on a fresh test catalog. The release target excludes the file. Its SHA-256 is `1620da72f2fedcf9ae1856f320b1f80a87fca7db2ab83c502b20d9fa7034fc22`.
+
 ## App artwork
 
 The isolated editing walkthrough also uses [Jonathan Wilson’s studio portrait](https://unsplash.com/photos/a-man-in-a-blue-shirt-is-smiling-A_hJ5wTBi_c) under the [Unsplash license](https://unsplash.com/license). The 1,440 × 1,440 JPEG is a separate example for portrait markup, red-eye and cropping. It is absent from the default sample catalog and the Apple runtime comparison. Its SHA-256 is `0e28ce3e164da247687b90566c051fdbce944188d94508ba29dd2750abe129b0`.
@@ -65,4 +69,4 @@ These eight-bar instrumental loops were composed and synthesized for OpenPhotos.
 
 ## Scope
 
-The Apple Photos reference images belong to the research folder only. OpenPhotos bundles no Apple Photos screenshots, Mobbin exports, system sample originals, or contact data. Only the 36 media files above and the catalog are included as example content. Own imports are copied into the app container. Removing an example moves its catalog entry to Recently Deleted and never rewrites the signed app bundle.
+The Apple Photos reference images belong to the research folder only. OpenPhotos bundles no Apple Photos screenshots, Mobbin exports, system sample originals, or contact data. The default catalog contains the 36 media files in the table. Separate examples support the isolated editing tests. Own imports are copied into the app container. Removing an example moves its catalog entry to Recently Deleted and never rewrites the signed app bundle.

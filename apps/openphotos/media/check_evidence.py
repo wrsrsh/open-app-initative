@@ -72,11 +72,11 @@ media = read(resources / "sample-library.json")
 verify(len(media) == 36 and len(set(p["file"] for p in media)) == 36, "Unexpected fixture count")
 audio = sorted(resources.glob("*.m4a"))
 icon = resources / "Assets.xcassets" / "AppIcon.appiconset" / "OpenPhotos.png"
-for path in [resources / photo["file"] for photo in media] + audio + [icon]:
+for path in [resources / photo["file"] for photo in media] + audio + [icon, resources / "OrbitExample.mp4"]:
     verify(digest(path) in credits, f"Attribution or hash missing for {path.name}")
 for row in media:
     verify(row["source"] in credits, f"Source missing for {row['file']}")
-print(f"Verified hashes for {len(local)} stock captures, {len(media)} library fixtures, {len(audio)} soundtracks and the icon")
+print(f"Verified hashes for {len(local)} stock captures, {len(media)} library fixtures, the audible edit sample, {len(audio)} soundtracks and the icon")
 
 labels = re.findall(r'\brecord\("([^"]+)"', test)
 verify(len(labels) == len(set(labels)) == len(pairs), "Duplicate or missing screenshot label")

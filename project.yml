@@ -62,6 +62,9 @@ targets:
       testTargets:
         - OpenPhotosUITests
     settings:
+      configs:
+        Release:
+          EXCLUDED_SOURCE_FILE_NAMES: "$(inherited) OrbitExample.mp4"
       base:
         INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Choose pictures and videos to copy to the local library."
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save an edited copy to Photos when you choose Export."

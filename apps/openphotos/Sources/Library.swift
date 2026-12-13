@@ -177,7 +177,7 @@ struct LibraryState: Codable, Sendable {
     var cutouts: [PhotoCutout]?
     var copyJob: PhotoCopyJob?
 
-    static func seeded() throws -> Self {
+    static func seeded(audible: Bool = false) throws -> Self {
         guard let url = Bundle.main.photoResource("sample-library.json")
         else { throw MediaError.missingResource }
         let sample = try JSONDecoder().decode([Sample].self, from: Data(contentsOf: url))
@@ -189,6 +189,17 @@ struct LibraryState: Codable, Sendable {
         state.photos = try sample.enumerated().map { index, row in
             guard let time = date.date(from: row.time) else { throw MediaError.missingResource }
             let movie = row.file.hasSuffix(".mp4")
+            #if DEBUG
+            if audible && row.file == "IMG_6376.mp4" {
+                let clip = Sample(file: "OrbitExample.mp4", time: row.time,
+                                  label: "Orbit with Blue Hour", tags: row.tags, place: row.place,
+                                  author: row.author, source: row.source)
+                guard Bundle.main.photoResource(clip.file) != nil else { throw MediaError.missingResource }
+                return Photo(id: "IMG_6376", file: clip.file, originalName: clip.file, captured: time,
+                             added: time, type: .video, duration: 12, width: 640, height: 360,
+                             sample: clip, zoneID: "UTC")
+            }
+            #endif
             return Photo(id: String(row.file.prefix(8)), file: row.file, originalName: row.file,
                          captured: time, added: time, type: movie ? .video : .image,
                          duration: movie ? 12 : 0, width: movie ? 1280 : 1440,
@@ -243,7 +254,7 @@ final class Library {
                 state = try JSONDecoder().decode(LibraryState.self, from: Data(contentsOf: catalog))
                 for shelf in Shelf.allCases where !state.shelves.contains(shelf) {state.shelves.append(shelf)}
             } else {
-                state = try .seeded()
+                state = try .seeded(audible: testing && inputs.contains("-audible-example"))
                 if testing && inputs.contains("-portrait-fixtures") {
                     // The archive editing tour uses a square portrait. Preserve the library used
                     // for comparisons with the installed application in every other launch.
