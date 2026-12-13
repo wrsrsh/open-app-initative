@@ -140,7 +140,7 @@ struct HiddenBooks: View {
         }
         .listStyle(.plain)
         .overlay {
-            if shelf.hidden.isEmpty { Text("There are no hidden books.").foregroundStyle(.secondary) }
+            if shelf.hidden.isEmpty { Text("There are no hidden books.").foregroundStyle(.secondary).accessibilityIdentifier("hidden-empty") }
         }
         .navigationTitle("Manage Hidden").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close", systemImage: "xmark") { shelf.accountVisible = false } } }

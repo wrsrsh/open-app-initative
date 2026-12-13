@@ -24,6 +24,7 @@ struct OpenAppleBooks: App {
     var body: some Scene {
         WindowGroup {
             BooksTabs()
+                .id(shelf.guest)
                 .environment(shelf)
                 .tint(.primary)
         }
@@ -67,7 +68,9 @@ struct BooksTabs: View {
         .sheet(isPresented: Binding(get: { !shelf.data.welcomed }, set: { if !$0 { shelf.data.welcomed = true } })) {
             Welcome()
         }
-        .sheet(isPresented: $shelf.accountVisible) { AccountView() }
+        .sheet(isPresented: $shelf.accountVisible) {
+            if shelf.guest { ReaderReturn() } else { AccountView() }
+        }
         .sheet(item: $shelf.adding) { CollectionChooser(book: $0) }
         .sheet(item: $shelf.editingDate) { FinishedDateSheet(book: $0) }
         .sheet(item: $shelf.reviewing) { ReviewComposer(book: $0) }
@@ -122,11 +125,11 @@ struct AccountButton: View {
     @Environment(Bookshelf.self) private var shelf
     var body: some View {
         Button { shelf.accountVisible = true } label: {
-            Image(systemName: AccountView.icons[shelf.data.avatar])
+            Image(systemName: shelf.guest ? "person.crop.circle.badge.plus" : AccountView.icons[shelf.data.avatar])
                 .resizable().scaledToFit().frame(width: 30, height: 30)
                 .foregroundStyle(.primary)
         }
-        .accessibilityLabel("Account")
+        .accessibilityLabel(shelf.guest ? "Guest account" : "Account")
         .accessibilityIdentifier("books.account")
     }
 }
@@ -136,6 +139,7 @@ struct AccountView: View {
     static let names = ["Person", "Leaf", "Moon", "Sun", "Paw"]
     @Environment(Bookshelf.self) private var shelf
     @Environment(\.dismiss) private var dismiss
+    @State private var signingOut = false
 
     var body: some View {
         NavigationStack {
@@ -175,13 +179,19 @@ struct AccountView: View {
                     NavigationLink("Notifications") { NotificationsView() }.accessibilityIdentifier("Notifications")
                 }
                 Section {
-                    NavigationLink("Manage Hidden Books") { HiddenBooks() }.accessibilityIdentifier("account.hidden")
+                    NavigationLink("Manage Hidden Books") { HiddenBookAccess() }.accessibilityIdentifier("account.hidden")
                 } footer: { Text("Unhide books you have hidden.") }
                 Section {
                     NavigationLink("Reading Goals") { GoalsView() }
                 }
                 Section {
-                    NavigationLink("Account Settings") { ReadingProfile() }
+                    NavigationLink("Account Settings") { ReadingProfile() }.accessibilityIdentifier("account.settings")
+                }
+                Section {
+                    Button("Sign Out") { signingOut = true }
+                        .accessibilityIdentifier("account.leave")
+                } footer: {
+                    Text("Switch to a separate guest library. Both libraries stay on this iPhone.")
                 }
                 Section {
                     NavigationLink("Books and Recordings") {
@@ -199,6 +209,12 @@ struct AccountView: View {
             }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
+            .confirmationDialog("Switch to Guest?", isPresented: $signingOut, titleVisibility: .visible) {
+                Button("Use Guest Library") { shelf.switchReader(toGuest: true) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Your books and notes stay saved here. This switches reading profiles on this device.")
+            }
             .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
         }
     }

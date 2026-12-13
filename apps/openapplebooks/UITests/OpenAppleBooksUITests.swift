@@ -2,27 +2,27 @@ import XCTest
 
 @MainActor
 final class OpenAppleBooksUITests: XCTestCase {
-    private var app: XCUIApplication!
+    var app: XCUIApplication!
 
     override func setUp() async throws {
         try await super.setUp()
-        continueAfterFailure = true
+        continueAfterFailure = false
         app = XCUIApplication()
     }
 
-    private func start(clean: Bool = true, welcome: Bool = false) {
+    func start(clean: Bool = true, welcome: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         app.launch()
     }
 
-    private func element(_ id: String) -> XCUIElement {
+    func element(_ id: String) -> XCUIElement {
         app.descendants(matching: .any).matching(identifier: id).firstMatch
     }
 
     @discardableResult
-    private func tap(_ id: String, timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    func tap(_ id: String, timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let target = element(id)
         guard target.waitForExistence(timeout: timeout) else {
             XCTFail("Missing control \(id)", file: file, line: line)
@@ -37,7 +37,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         return true
     }
 
-    private func enableSwitch(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    func enableSwitch(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let toggle = app.switches[id].firstMatch
         for _ in 0..<3 {
             if toggle.waitForExistence(timeout: 2) && toggle.isHittable {
@@ -55,7 +55,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         return false
     }
 
-    private func tab(_ name: String) -> Bool {
+    func tab(_ name: String) -> Bool {
         let tab = app.tabBars.buttons[name].firstMatch
         if tab.waitForExistence(timeout: 4), tab.isHittable { tab.tap(); return true }
         let button = app.buttons[name].firstMatch
@@ -64,13 +64,45 @@ final class OpenAppleBooksUITests: XCTestCase {
         return false
     }
 
-    private func capture(_ name: String) {
+    func capture(_ name: String, settle: TimeInterval = 0.55) {
         // Settle sheets and cover art after an existence check.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.55))
+        RunLoop.current.run(until: Date().addingTimeInterval(settle))
         let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         image.name = "\(name)--at-\(Int64(Date().timeIntervalSince1970 * 1000))"
         image.lifetime = .keepAlways
         add(image)
+    }
+
+
+    @discardableResult
+    func expect(_ id: String, timeout: TimeInterval = 6, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let result = element(id)
+        XCTAssertTrue(result.exists || result.waitForExistence(timeout: timeout), "Missing \(id)", file: file, line: line)
+        return result
+    }
+
+    @discardableResult
+    func reach(_ id: String, limit: Int = 7, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let control = element(id)
+        for _ in 0..<limit {
+            if control.exists, control.isHittable, control.frame.intersects(app.frame) { return control }
+            if control.exists && control.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
+            else { app.swipeUp(velocity: .slow) }
+        }
+        XCTAssertTrue(control.exists && control.isHittable, "Couldn’t reach \(id)", file: file, line: line)
+        return control
+    }
+
+    func snap(_ number: Int, _ step: String, _ id: String? = nil, delay: TimeInterval = 0.45,
+              file: StaticString = #filePath, line: UInt = #line) {
+        if let id { expect(id, file: file, line: line) }
+        capture(String(format: "books-%03d-", number) + step, settle: delay)
+    }
+
+    func bookBack() {
+        let button = app.navigationBars.buttons.firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 4))
+        button.tap()
     }
 
     func testCheckpoints() {
@@ -194,7 +226,7 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     @discardableResult
-    private func choose(_ label: String, timeout: TimeInterval = 4, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+    func choose(_ label: String, timeout: TimeInterval = 4, file: StaticString = #filePath, line: UInt = #line) -> Bool {
         let candidates = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
         guard candidates.firstMatch.waitForExistence(timeout: timeout) else {
             XCTFail("Missing choice \(label)", file: file, line: line)
@@ -209,10 +241,10 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     @discardableResult
-    private func edition() -> Bool { tab("Book Store") && tap("feature.pride") }
+    func edition() -> Bool { tab("Book Store") && tap("feature.pride") }
 
     @discardableResult
-    private func reading() -> Bool {
+    func reading() -> Bool {
         guard edition(), tap("books.get"), tap("books.get") else { return false }
         if !element("reader.menu").waitForExistence(timeout: 45) {
             XCTFail("No reader menu after local acquisition")
@@ -230,13 +262,17 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("books.editionAccessibility") else { return }
             capture("books-054-accessibility")
         }
+    }
 
+    func testAuthor() {
         start()
         XCTContext.runActivity(named: "Works by the same author") { _ in
             guard edition(), tap("books.author") else { return }
             capture("books-034-author")
         }
+    }
 
+    func testSeriesFilterAndSort() {
         start()
         XCTContext.runActivity(named: "Series, filter and sort") { _ in
             guard edition(), tap("books.series") else { return }
@@ -252,7 +288,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("filter.Books") else { return }
             capture("books-026-series-books")
         }
+    }
 
+    func testReviews() {
         start()
         XCTContext.runActivity(named: "Ratings and private review history") { _ in
             guard edition() else { return }
@@ -283,7 +321,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("reviews.write"), tap("review.remove") else { return }
             capture("books-051-delete-review")
         }
+    }
 
+    func testReadingLists() {
         start()
         XCTContext.runActivity(named: "Reading list and finished date") { _ in
             guard edition(), tap("books.want") else { return }
@@ -310,7 +350,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("finished.save") else { return }
             capture("books-157-date-saved")
         }
+    }
 
+    func testReadingAppearance() {
         start()
         XCTContext.runActivity(named: "Reading appearance and settings") { _ in
             guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.larger") else { return }
@@ -338,7 +380,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("reader.menu") else { return }
             capture("books-097-dark-menu")
         }
+    }
 
+    func testLineGuide() {
         start()
         XCTContext.runActivity(named: "Reader orientation, line guide and bookmarks") { _ in
             guard reading(), tap("reader.menu"), tap("reader.rotation") else { return }
@@ -360,7 +404,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("reader.menu"), tap("reader.bookmark") else { return }
             capture("books-129-bookmarked")
         }
+    }
 
+    func testTextCustomization() {
         start()
         XCTContext.runActivity(named: "Change text and reset it") { _ in
             guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.customize") else { return }
@@ -379,7 +425,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("theme.close") else { return }
             capture("books-118-reset-reading")
         }
+    }
 
+    func testAudioSleepTimer() {
         start()
         XCTContext.runActivity(named: "Audio speed and timer") { _ in
             guard tap("continue.prideAudio"), tap("audio.toggle"), tap("audio.toggle") else { return }
@@ -405,7 +453,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("audio.sleepDone") else { return }
             XCTAssertTrue(element("audio.sleep").exists)
         }
+    }
 
+    func testSelectBooks() {
         start()
         XCTContext.runActivity(named: "Library selection and collection picker") { _ in
             guard tab("Library"), tap("books.options") else { return }
@@ -417,7 +467,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("library.add") else { return }
             capture("books-214-choose-collection")
         }
+    }
 
+    func testLibrarySort() {
         start()
         XCTContext.runActivity(named: "Library lists and categories") { _ in
             guard tab("Library"), tap("books.options"), choose("List") else { return }
@@ -429,7 +481,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tap("books.collections"), tap("collection.Want to Read") else { return }
             capture("books-192-want")
         }
+    }
 
+    func testStoreCharts() {
         start()
         XCTContext.runActivity(named: "Store and charts") { _ in
             guard tab("Book Store"), tap("store.sections") else { return }
@@ -439,7 +493,9 @@ final class OpenAppleBooksUITests: XCTestCase {
             app.swipeUp()
             capture("books-228-chart-list")
         }
+    }
 
+    func testSearchHistory() {
         start()
         XCTContext.runActivity(named: "Search history and series") { _ in
             guard tab("Search") else { return }
@@ -459,21 +515,37 @@ final class OpenAppleBooksUITests: XCTestCase {
             field.tap()
             capture("books-246-search-history")
         }
+    }
 
+    func testAccountLibrary() {
         start()
         XCTContext.runActivity(named: "Local account and titles") { _ in
-            guard tap("books.account"), tap("account.books") else { return }
+            guard tap("books.account") else { return }
+            snap(250, "profile-books", "account.books")
+            guard tap("account.books") else { return }
             capture("books-252-library-account")
             guard tap("account.allTitles") else { return }
             capture("books-253-account-titles")
         }
+    }
 
+    func testHiddenLibrary() {
         start()
         XCTContext.runActivity(named: "Reversible hiding") { _ in
-            guard tap("books.account"), tap("account.hidden") else { return }
+            guard tap("books.account") else { return }
+            snap(250, "profile-hidden", "account.hidden")
+            reach("account.hidden").tap()
+            snap(259, "hidden-access", "hidden-confirm")
+            tap("hidden-confirm")
+            snap(260, "hidden-choice", "hidden-confirming")
+            tap("hidden-confirm")
+            snap(261, "hidden-opening", "hidden-opening", delay: 0.05)
+            expect("hidden-empty")
             capture("books-262-hidden-empty")
         }
+    }
 
+    func testGoalPicker() {
         start()
         XCTContext.runActivity(named: "Reading goals") { _ in
             guard tap("books.goals") else { return }
@@ -489,4 +561,5 @@ final class OpenAppleBooksUITests: XCTestCase {
             capture("books-184-streak")
         }
     }
+
 }

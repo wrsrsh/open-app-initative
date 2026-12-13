@@ -190,7 +190,18 @@ enum Shelf: String, CaseIterable, Identifiable {
 final class Bookshelf {
     enum Tab: Hashable { case home, library, store, audio, search }
     private let preferences: UserDefaults
-    private let key = "OpenAppleBooks.library.v1"
+    private static let readerKey = "OpenAppleBooks.library.v1"
+    private static let guestKey = "OpenAppleBooks.guest.v1"
+    private static let selectionKey = "OpenAppleBooks.guestSelected"
+    private(set) var guest = false
+    private var key: String { guest ? Self.guestKey : Self.readerKey }
+    nonisolated static var isStudying: Bool {
+        #if DEBUG
+        ProcessInfo.processInfo.arguments.contains("-BooksUITest")
+        #else
+        false
+        #endif
+    }
     var data: LibraryData {
         didSet {
             if let encoded = try? JSONEncoder().encode(data) { preferences.set(encoded, forKey: key) }
@@ -214,11 +225,16 @@ final class Bookshelf {
     init() {
         // Separate assertion fixtures keep test launches away from the reader's real library.
         let arguments = ProcessInfo.processInfo.arguments
-        let testing = arguments.contains("-BooksUITest")
-        let store = testing ? UserDefaults(suiteName: "org.openapps.OpenAppleBooks.ui") ?? .standard : .standard
+        let testing = Self.isStudying
+        let store = testing ? UserDefaults(suiteName: "org.openapps.OpenAppleBooks.ui")! : .standard
         preferences = store
-        if testing && arguments.contains("-FreshLibrary") { store.removeObject(forKey: key) }
-        if let saved = store.data(forKey: key), let state = try? JSONDecoder().decode(LibraryData.self, from: saved) {
+        if testing && arguments.contains("-FreshLibrary") {
+            for id in [Self.readerKey, Self.guestKey, Self.selectionKey] { store.removeObject(forKey: id) }
+        }
+        let restoredGuest = store.bool(forKey: Self.selectionKey)
+        guest = restoredGuest
+        if let saved = store.data(forKey: restoredGuest ? Self.guestKey : Self.readerKey),
+           let state = try? JSONDecoder().decode(LibraryData.self, from: saved) {
             data = state
         } else { data = LibraryData() }
         if testing && arguments.contains("-SkipWelcome") { data.welcomed = true }
@@ -232,6 +248,43 @@ final class Bookshelf {
                 if reading || self.player.isPlaying { self.tick() }
             }
         }
+    }
+
+    func switchReader(toGuest: Bool) {
+        guard guest != toGuest else { return }
+        let destination = toGuest ? Self.guestKey : Self.readerKey
+        var incoming = LibraryData()
+        if let record = preferences.data(forKey: destination) {
+            guard let saved = try? JSONDecoder().decode(LibraryData.self, from: record) else {
+                accountVisible = false
+                alert = "That library can’t be opened. Your current library stays selected."
+                return
+            }
+            incoming = saved
+        }
+        incoming.welcomed = true
+        player.close()
+        guard let encoded = try? JSONEncoder().encode(data) else {
+            accountVisible = false
+            alert = "Your reading record couldn’t be saved. The library hasn’t changed."
+            return
+        }
+        preferences.set(encoded, forKey: key)
+        reader = nil
+        noteLocation = nil
+        activeReadingID = nil
+        adding = nil
+        removing = nil
+        editingDate = nil
+        reviewing = nil
+        playerVisible = false
+        accountVisible = false
+        notification = nil
+        tab = .home
+        guest = toGuest
+        data = incoming
+        preferences.set(toGuest, forKey: Self.selectionKey)
+        data.alerts.schedule()
     }
 
     var all: [Book] { data.imports + Book.catalog }

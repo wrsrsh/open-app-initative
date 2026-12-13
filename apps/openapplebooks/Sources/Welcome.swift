@@ -13,6 +13,7 @@ struct ReaderAlerts: Codable {
     }
 
     func schedule() {
+        guard !Bookshelf.isStudying else { return }
         let service = UNUserNotificationCenter.current()
         let entries: [(String, Bool, Int?, Int, String)] = [
             ("coaching", coaching, nil, 20, "Make time for a few pages today."),
@@ -32,7 +33,7 @@ struct ReaderAlerts: Codable {
     }
 
     func congratulate(minutes: Int) {
-        guard enabled && goalCompletion else { return }
+        guard !Bookshelf.isStudying, enabled && goalCompletion else { return }
         let content = UNMutableNotificationContent()
         content.title = "Daily Goal Achieved"
         content.body = "You’ve reached your \(minutes)-minute reading goal."

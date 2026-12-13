@@ -90,6 +90,7 @@ targets:
       path: apps/openapplebooks/Info.plist
       properties:
         UIBackgroundModes: [audio]
+        NSFaceIDUsageDescription: "Confirm a switch to your saved reader or show hidden books on this device."
   OpenAppleBooksUITests:
     templates: [ui]
     sources:
