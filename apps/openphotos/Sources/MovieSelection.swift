@@ -1,3 +1,5 @@
+import Foundation
+
 /// All edit boundaries are seconds on the unmodified source timeline.
 /// The exported duration may differ slightly because of frame quantization.
 struct MovieSelection: Equatable, Sendable {
@@ -17,6 +19,39 @@ struct MovieSelection: Equatable, Sendable {
               end > start else { return }
         self.start = start
         self.end = end
+    }
+
+    enum Boundary: String, Identifiable {
+        case start = "Start"
+        case end = "End"
+        var id: String { rawValue }
+    }
+
+    /// Accept seconds, m:ss and h:mm:ss. Invalid input must leave the old range intact.
+    func time(_ text: String, for boundary: Boundary) -> Double? {
+        let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: ",", with: ".")
+        let fields = value.split(separator: ":", omittingEmptySubsequences: false)
+        guard (1...3).contains(fields.count), value.utf8.count <= 24 else { return nil }
+        var seconds = 0.0
+        for (index, field) in fields.enumerated() {
+            let last = index == fields.count - 1
+            guard field.utf8.allSatisfy({ (48...57).contains($0) || (last && $0 == 46) }),
+                  let n = Double(field), n.isFinite, n >= 0, index == 0 || n < 60 else { return nil }
+            seconds = seconds * 60 + n
+        }
+        guard seconds <= duration, duration > 0 else { return nil }
+        switch boundary {
+        case .start: return end - seconds >= minimum - 0.000001 ? seconds : nil
+        case .end: return seconds - start >= minimum - 0.000001 ? seconds : nil
+        }
+    }
+
+    func acceptsExport(duration actual: Double, frameDuration: Double?) -> Bool {
+        guard actual.isFinite, actual > 0, length > 0 else { return false }
+        // Account for a frame at each edge and one AAC packet at low sample rates.
+        let frame = frameDuration.flatMap { $0.isFinite && $0 > 0 ? min(0.5, $0) : nil } ?? 1.0 / 24
+        return abs(length - actual) <= 2 * frame + 0.065
     }
 
     mutating func moveStart(to seconds: Double) {

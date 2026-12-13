@@ -22,6 +22,24 @@ struct CheckMovieSelection {
         precondition(MovieSelection(duration: 12, start: 5, end: .nan).isOriginal)
         precondition(MovieSelection(duration: .infinity).length == 0)
 
+        let whole = MovieSelection(duration: 10800)
+        precondition(whole.time("1:02:03.4", for: .end) == 3723.4)
+        precondition(whole.time("124:05,5", for: .start) == 7445.5)
+        precondition(whole.time("  2.4 ", for: .start) == 2.4)
+        precondition(whole.time("0:09.6", for: .end) == 9.6)
+        precondition(whole.time("0", for: .start) == 0)
+        precondition(whole.time("3:00:00", for: .end) == 10800)
+        for text in ["0:60", "1:60:00", "00:08:07:09", ".", ":1", "6:", "2::2", "NaN", "1e1", "-2", "inf", "", "1.5:06", "3:00:01"] {
+            precondition(whole.time(text, for: .end) == nil, text)
+        }
+        precondition(cut.time("2.54", for: .end) == nil)
+        precondition(cut.time("9.45", for: .start) == nil)
+        precondition(cut.acceptsExport(duration: 6.9667, frameDuration: 1 / 30))
+        precondition(cut.acceptsExport(duration: 7.05, frameDuration: nil))
+        precondition(!cut.acceptsExport(duration: 4.1, frameDuration: 1 / 30))
+        precondition(!cut.acceptsExport(duration: 12, frameDuration: nil))
+        precondition(!cut.acceptsExport(duration: .nan, frameDuration: nil))
+
         var adjustments = 0
         for length in [0, 0.033, 0.15, 0.5, 1.0, 12, 3600, 10800] {
             for a in -5...25 {
