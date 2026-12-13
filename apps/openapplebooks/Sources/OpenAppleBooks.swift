@@ -407,6 +407,7 @@ private struct AudioArt: View {
 struct BookMenu: View {
     @Environment(Bookshelf.self) private var shelf
     let book: Book
+    var viewInStore = false
     var body: some View {
         let status = shelf.state(book)
         ShareLink(item: book.credit)
@@ -421,6 +422,11 @@ struct BookMenu: View {
         if status.completed != nil {
             Button("Edit Finished Date", systemImage: "calendar") { shelf.editingDate = book }
                 .accessibilityIdentifier("record.date")
+        }
+        if viewInStore {
+            NavigationLink(value: Destination.details(book)) {
+                Label(book.imported == nil ? "View in Store" : "View Details", systemImage: "info.circle")
+            }.accessibilityIdentifier("record.viewStore")
         }
         Button("Rate and Review", systemImage: "star.leadinghalf.filled") { shelf.reviewing = book }
             .accessibilityIdentifier("record.review")
@@ -440,8 +446,10 @@ struct BookMenu: View {
         }
         if shelf.owns(book) || shelf.isSample(book) {
             Divider()
-            Button(status.hidden == true ? "Unhide" : "Hide from Library", systemImage: "eye.slash") {
-                shelf.setHidden(book, status.hidden != true)
+            if !viewInStore || status.hidden == true {
+                Button(status.hidden == true ? "Unhide" : "Hide from Library", systemImage: "eye.slash") {
+                    shelf.setHidden(book, status.hidden != true)
+                }
             }
             Button(role: .destructive) { shelf.removing = book } label: { Label("Remove", systemImage: "trash") }
                 .accessibilityIdentifier("record.remove")
@@ -455,9 +463,7 @@ struct MoreButton: View {
     let book: Book
     var body: some View {
         Menu {
-            NavigationLink(value: Destination.details(book)) { Label(book.imported == nil ? "View in Store" : "View Details", systemImage: "info.circle") }
-                .accessibilityIdentifier("record.viewStore")
-            BookMenu(book: book)
+            BookMenu(book: book, viewInStore: true)
         } label: {
             Image(systemName: "ellipsis").font(.body.bold()).frame(width: 34, height: 34).contentShape(Rectangle())
         }

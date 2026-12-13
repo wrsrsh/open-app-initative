@@ -20,6 +20,11 @@ struct HomeView: View {
                     .contentMargins(.horizontal, 32, for: .scrollContent)
                     .scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
                 }
+                let foregroundWants = !shelf.wants.isEmpty && shelf.recent.allSatisfy { shelf.state($0).completed != nil }
+                if foregroundWants {
+                    CoverShelf(title: "Want to Read", books: shelf.wants, destination: .shelf(.want),
+                               subtitle: "Books you would like to read next.")
+                }
                 if !shelf.recent.isEmpty || !shelf.wants.isEmpty {
                     Text("Top Picks").bookHeading().padding(.horizontal, 32).padding(.top, 14)
                     ScrollView(.horizontal) {
@@ -64,7 +69,7 @@ struct HomeView: View {
                                destination: .feature(.listen), subtitle: "Everyday listens from LibriVox.")
                 }
                 CoverShelf(title: "Start Reading for Free", books: shelf.visibleBooks(["holmes", "garden", "dorian", "walden", "dalloway"]))
-                if !shelf.wants.isEmpty {
+                if !foregroundWants && !shelf.wants.isEmpty {
                     CoverShelf(title: "Want to Read", books: shelf.wants, destination: .shelf(.want), subtitle: "Books you would like to read next.")
                 }
                 if !shelf.recommendations.isEmpty { CoverShelf(title: "You Might Like", books: shelf.recommendations) }

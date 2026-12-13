@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **215 paired captures** for **183 of 273 screens**. The planned order covers **33 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **228 paired captures** for **192 of 273 screens**. The planned order covers **37 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [45](#f45), [46](#f46), [47](#f47), [48](#f48), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
+Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
 
 Additional unscored evidence includes `reading-widget-privacy`.
 
@@ -193,6 +193,16 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-131-audiobook-preview` | [131](#s131) | [Mobbin](https://mobbin.com/screens/99b5684a-4b82-47bf-8352-afdf249b866f) |
 | `books-132-audiobook-acquired` | [132](#s132) | [Mobbin](https://mobbin.com/screens/8c33586a-394b-4a44-a4b2-a2a60d183e1d) |
 
+### testContinueEdition
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-160-finished-at-home` | [160](#s160) | [Mobbin](https://mobbin.com/screens/342481e0-86a5-43a9-82db-44743f985dd8) |
+| `books-161-continue-options` | [161](#s161) | [Mobbin](https://mobbin.com/screens/48063c20-2099-43d6-b15a-45daf6ca69cb) |
+| `books-162-view-edition-option` | [162](#s162) | [Mobbin](https://mobbin.com/screens/043dfb7e-254c-450f-a606-15313003cc12) |
+| `books-163-same-edition` | [163](#s163) | [Mobbin](https://mobbin.com/screens/c1940f98-8a2c-474c-b2a1-f829df297bd8) |
+| `books-164-same-description` | [164](#s164) | [Mobbin](https://mobbin.com/screens/b6ecbe8f-f9f8-422b-a899-8a03a06e3eb8) |
+
 ### testGoalPicker
 
 | Attachment | Screen | Reference |
@@ -212,6 +222,13 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-260-hidden-choice` | [260](#s260) | [Mobbin](https://mobbin.com/screens/871cb704-d7f4-446a-8fd2-59f8ef9559fb) |
 | `books-261-hidden-opening` | [261](#s261) | [Mobbin](https://mobbin.com/screens/29b118f0-9b66-4eaa-af1c-58f4b9dcb335) |
 | `books-262-hidden-empty` | [262](#s262) | [Mobbin](https://mobbin.com/screens/d6c3daec-f328-4078-998a-8ba8fa57a5b3) |
+
+### testHideAndRestore
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-166-hide-choice` | [166](#s166) | [Mobbin](https://mobbin.com/screens/700ca9b1-1a22-4ffb-bdc5-111e0bef46d3) |
+| `books-167-hidden-from-shelves` | [167](#s167) | [Mobbin](https://mobbin.com/screens/15fd505b-ceb3-4b88-b4e2-4e9ec3bd4a07) |
 
 ### testHomeDiscovery
 
@@ -247,6 +264,15 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-127-low-dimming` | [127](#s127) | [Mobbin](https://mobbin.com/screens/141d4b08-c7c9-4e7d-8330-bf0762df904d) |
 | `books-128-guide-off` | [128](#s128) | [Mobbin](https://mobbin.com/screens/e19457f2-cc46-4937-a710-e8de334cab0c) |
 | `books-129-bookmarked` | [129](#s129) | [Mobbin](https://mobbin.com/screens/aee07a5b-3f98-45f3-8fc0-81e778c7730a) |
+
+### testOffloadAndRestore
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-162-before-offload` | [162](#s162) | [Mobbin](https://mobbin.com/screens/043dfb7e-254c-450f-a606-15313003cc12) |
+| `books-166-local-copy-choices` | [166](#s166) | [Mobbin](https://mobbin.com/screens/700ca9b1-1a22-4ffb-bdc5-111e0bef46d3) |
+| `books-167-reading-copy-removed` | [167](#s167) | [Mobbin](https://mobbin.com/screens/15fd505b-ceb3-4b88-b4e2-4e9ec3bd4a07) |
+| `books-168-restore-available` | [168](#s168) | [Mobbin](https://mobbin.com/screens/41fb9631-25fc-47c7-9727-b29102b4cba1) |
 
 ### testOptionalDiscoveryAlerts
 
@@ -339,6 +365,13 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | Attachment | Screen | Reference |
 | --- | --- | --- |
 | `books-273-widget-gallery` | [273](#s273) | [Mobbin](https://mobbin.com/screens/988543c8-0c2c-4133-88c9-f9e30a087ad4) |
+
+### testRemoveOnlyFromContinue
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-162-before-drop` | [162](#s162) | [Mobbin](https://mobbin.com/screens/043dfb7e-254c-450f-a606-15313003cc12) |
+| `books-165-removed-from-continue` | [165](#s165) | [Mobbin](https://mobbin.com/screens/7df7f1cb-6b2e-4a49-afa4-b0cca15762e6) |
 
 ### testReviewHistory
 

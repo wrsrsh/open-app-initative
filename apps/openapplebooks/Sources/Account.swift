@@ -136,6 +136,7 @@ struct HiddenBooks: View {
                 }
                 Spacer()
                 Button("Unhide") { shelf.setHidden(book, false) }.buttonStyle(.bordered)
+                    .accessibilityIdentifier("unhide.\(book.id)")
             }
         }
         .listStyle(.plain)
