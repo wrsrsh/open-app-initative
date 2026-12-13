@@ -7,6 +7,7 @@ final class MoviePlayer {
     private var observer: Any?
     private var status: NSKeyValueObservation?
     private var generation = UUID()
+    private var pendingPlayback: UUID?
     private(set) var position = 0.0
     private(set) var selection = MovieSelection(duration: 0)
     private(set) var playing = false
@@ -23,14 +24,14 @@ final class MoviePlayer {
         let session = generation
         status = player.observe(\.timeControlStatus, options: [.new]) { [weak self] _, _ in
             Task { @MainActor [weak self] in
-                guard let self, self.generation == session else { return }
+                guard let self, self.generation == session, self.pendingPlayback == nil else { return }
                 // AVPlayer pauses automatically when an audio route disappears.
                 self.playing = self.player.timeControlStatus != .paused
             }
         }
         observer = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 30), queue: .main) { [weak self] _ in
             Task { @MainActor [weak self] in
-                guard let self, self.generation == session else { return }
+                guard let self, self.generation == session, self.pendingPlayback == nil else { return }
                 let seconds = self.player.currentTime().seconds
                 guard seconds.isFinite else { return }
                 self.position = self.selection.constrain(seconds)
@@ -52,14 +53,39 @@ final class MoviePlayer {
     func play() {
         guard player.currentItem != nil, selection.length > 0 else { return }
         let from = selection.playPosition(from: position)
-        if from != position { seek(from) }
+        if from != position { preview(); return }
         player.playImmediately(atRate: rate)
         playing = true
     }
 
-    func pause() { player.pause(); playing = false }
+    /// A trim gesture can leave AVPlayer on its forward boundary. Start
+    /// playback only after the exact seek finishes on this same item.
+    func preview() {
+        guard player.currentItem != nil, selection.length > 0 else { return }
+        pause()
+        let ticket = UUID()
+        pendingPlayback = ticket
+        position = selection.start
+        let time = CMTime(seconds: position, preferredTimescale: 600)
+        player.seek(to: time, toleranceBefore: .zero, toleranceAfter: .zero) { [weak self] completed in
+            Task { @MainActor [weak self] in
+                guard let self, self.pendingPlayback == ticket else { return }
+                self.pendingPlayback = nil
+                guard completed else { return }
+                self.player.playImmediately(atRate: self.rate)
+                self.playing = true
+            }
+        }
+    }
+
+    func pause() {
+        pendingPlayback = nil
+        player.pause()
+        playing = false
+    }
 
     func seek(_ value: Double) {
+        pendingPlayback = nil
         position = selection.constrain(value)
         player.seek(to: CMTime(seconds: position, preferredTimescale: 600), toleranceBefore: .zero, toleranceAfter: .zero)
     }
@@ -167,6 +193,7 @@ struct MovieEditor: View {
     @State private var request: UUID?
     @State private var error: String?
     @State private var confirmRevert = false
+    @State private var editingTime: MovieSelection.Boundary?
 
     init(item: Photo) {
         self.item = item
@@ -222,6 +249,11 @@ struct MovieEditor: View {
                 guard let ticket = request else { return }
                 await trim(ticket)
             }
+            .sheet(item: $editingTime) { edge in
+                MovieTimeSheet(selection: range, boundary: edge, current: time(edge == .start ? range.start : range.end)) { seconds in
+                    if edge == .start { moveStart(seconds) } else { moveEnd(seconds) }
+                }
+            }
             .confirmationDialog("Revert to original video?", isPresented: $confirmRevert) {
                 Button("Revert to Original", role: .destructive) { revert() }
                 Button("Cancel", role: .cancel) {}
@@ -245,8 +277,7 @@ struct MovieEditor: View {
             endpoint("End", "trim.end", range.end, moveEnd)
             HStack(spacing: 12) {
                 Button("Preview", systemImage: "play.fill") {
-                    movie.seek(range.start)
-                    movie.play()
+                    movie.preview()
                 }.buttonStyle(.glass).accessibilityIdentifier("trim.preview")
                 Spacer(minLength: 0)
                 Text(time(range.length)).font(.subheadline.monospacedDigit())
@@ -277,7 +308,15 @@ struct MovieEditor: View {
             Slider(value: Binding(get: { timeValue }, set: change), in: 0...max(0.001, range.duration))
                 .tint(.yellow).accessibilityLabel(name + " Time")
                 .accessibilityValue(time(timeValue)).accessibilityIdentifier(id)
-            Text(time(timeValue)).monospacedDigit().frame(minWidth: 50, alignment: .trailing)
+            Button {
+                movie.pause()
+                editingTime = id == "trim.start" ? .start : .end
+            } label: {
+                Text(time(timeValue)).monospacedDigit().foregroundStyle(.yellow)
+                    .frame(minWidth: 58, minHeight: 40, alignment: .trailing).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Set " + name + " Time").accessibilityValue(time(timeValue))
+            .accessibilityIdentifier(id + ".edit")
         }.font(.subheadline)
     }
 
@@ -326,8 +365,11 @@ struct MovieEditor: View {
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: target.path)
             let output = AVURLAsset(url: target)
             let length = try await output.load(.duration).seconds
-            guard length.isFinite, length > 0,
-                  !(try await output.loadTracks(withMediaType: .video)).isEmpty else { throw MediaError.unreadable }
+            guard let track = try await output.loadTracks(withMediaType: .video).first else { throw MediaError.unreadable }
+            let frameDuration = try? await track.load(.minFrameDuration).seconds
+            guard selection.acceptsExport(duration: length, frameDuration: frameDuration) else {
+                throw MediaError.failedToExport
+            }
             if !(try await asset.loadTracks(withMediaType: .audio)).isEmpty,
                (try await output.loadTracks(withMediaType: .audio)).isEmpty { throw MediaError.failedToExport }
             try Task.checkCancellation()
