@@ -109,6 +109,8 @@ The third walkthrough recorded 114 of 273 reference screens and 9 of 82 ordered 
 
 ### Source milestones
 
+- [098a882](https://github.com/wrsrsh/open-app-initative/commit/098a882) Expose opening progress on the button itself and scroll to an offscreen carousel card before testing whether it is tappable. The fourth run predates these fixes.
+- [4bd50e1](https://github.com/wrsrsh/open-app-initative/commit/4bd50e1) The monthly feature leads to staff selections, first-novel guides and the reading circle. The planned coverage now includes 161 distinct screens and 24 complete paths.
 - [1adf087](https://github.com/wrsrsh/open-app-initative/commit/1adf087) Use visible controls immediately, wait for transitions and scroll toward offscreen buttons. The AWS simulator is running this revision.
 - [f174671](https://github.com/wrsrsh/open-app-initative/commit/f174671) Added an optional WidgetKit extension and three in-app previews. The summary excludes hidden and imported titles, guest activity, notes and account data.
 - [fa3b465](https://github.com/wrsrsh/open-app-initative/commit/fa3b465) Checked date rollover and validated widget links against the shared catalog list on obl.
@@ -128,7 +130,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenHeadspace · Builds and verification
 
-All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 reference screens and 54 of 59 ordered journeys. Mean visual similarity was 75.85 out of 100 across 272 paired stills. The expanded walkthrough now names all 240 screens and 59 journeys. Verifying these in sequence and testing the movie player on iOS are next.
+The latest AWS run passed 16 of 17 tests. Its 273 screenshots covered 223 of 240 reference screens and 58 of 59 ordered journeys. Mean similarity was 75.62 out of 100 across 263 pairs. The only failed journey was onboarding. The next build has a capture-specific launch sequence and an independent check of normal startup.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openheadspace)
 
@@ -139,15 +141,21 @@ All 17 iOS tests in headspace-03 passed. The 280 screenshots cover 239 of 240 re
 | headspace-01 | 12/14 | 194/199 | 75.98 | 194/240 | 20/59 |
 | headspace-02 · retest | 2/2 | 21/21 | 70.96 | 21/240 | 1/59 |
 | headspace-03 | 17/17 | 272/280 | 75.85 | 239/240 | 54/59 |
+| headspace-04 | 16/17 | 263/273 | 75.62 | 223/240 | 58/59 |
 
 ### What changed
 
+- **headspace-04** The sleep introduction played, paused, showed captions and a transcript and returned to the program. The Care preview and course replay passed. HUG-231 holds the walkthrough, three rankings and a full review bundle. Eight feature issues have updated clips. A brief message above the empty calendar differs between the screenshot for 151 and its recorded frame, so the clip generator skipped that frame. The first screenshot request came after the splash had closed, leaving 001 through 016 and 018 uncaptured.
 - **headspace-03** All 17 tests passed. Screen 079 is still missing. At 25:58, XCTest captured the connecting state for 099, but the simulator recording skipped from 25:57.20 to 26:00.42. The still is in the ranking and review bundle. Issue clips exclude that interval. The voice example leaves the microphone off. The Care sample uses fictional data throughout.
 - **headspace-02** Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset.
 - **headspace-01** Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.
 
 ### Source milestones
 
+- [e3f1642](https://github.com/wrsrsh/open-app-initative/commit/e3f1642) Check whether the controls are already visible before polling. Wait for disabled controls to become active.
+- [c4224f2](https://github.com/wrsrsh/open-app-initative/commit/c4224f2) Revised the Care invitation and breathing player. Check saving and unsaving the exercise and skipping in both directions.
+- [eb25d08](https://github.com/wrsrsh/open-app-initative/commit/eb25d08) Highlight mute, editing and the options menu during the voice introduction. Explain when speech remains on-device and verify previous and next actions without starting the microphone.
+- [34b5ee5](https://github.com/wrsrsh/open-app-initative/commit/34b5ee5) Hold only the two launch screens in the debug capture test until each has been observed. A separate launch test verifies the automatic path.
 - [42ecf55](https://github.com/wrsrsh/open-app-initative/commit/42ecf55) Add an original narrated evening film and poster to the sleep program, with captions, seeking, a transcript and a path into practice. Verified all 200 video frames and both speech cues. HUG-218 holds the source media. Expanded the course, care, search and download checks.
 - [e3d2609](https://github.com/wrsrsh/open-app-initative/commit/e3d2609) Verified clips and paired screenshots on all 25 feature tickets. Named actions now take priority over broad topic links, so the sleep ticket opens the timer and mixer.
 - [0a0d8b0](https://github.com/wrsrsh/open-app-initative/commit/0a0d8b0) Connected a practice to its introductory course and made the most recent future sample cancellation reversible. No live appointment is involved.
