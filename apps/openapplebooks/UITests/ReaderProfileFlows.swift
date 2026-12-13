@@ -1,6 +1,35 @@
 import XCTest
 
 extension OpenAppleBooksUITests {
+    func testReadingCard() {
+        start()
+        tap("books.account")
+        snap(250, "before-card", "account.books")
+        reach("account.card").tap()
+        snap(263, "open-card", "card.camera")
+        tap("card.camera")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4))
+        snap(264, "scanner-choice")
+        app.alerts.firstMatch.buttons["Use Example"].tap()
+        snap(265, "scanner-example", "card.example")
+        tap("card.example")
+        XCTAssertTrue(expect("card.add").isEnabled)
+        tap("card.add")
+        XCTAssertTrue(element("card.add").waitForNonExistence(timeout: 5))
+        reach("account.card").tap()
+        tap("card.manual")
+        let code = expect("card.code")
+        code.tap()
+        code.typeText("BOOK-UNKNOWN\n")
+        expect("card.error")
+        XCTAssertFalse(element("card.add").exists)
+        tap("card.close")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(tab("Library"))
+        expect("library.pride")
+    }
+
     func testSwitchLocalReaders() {
         start()
         XCTAssertTrue(tab("Library"))

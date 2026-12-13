@@ -140,6 +140,7 @@ struct AccountView: View {
     @Environment(Bookshelf.self) private var shelf
     @Environment(\.dismiss) private var dismiss
     @State private var signingOut = false
+    @State private var readingCard = false
 
     var body: some View {
         NavigationStack {
@@ -182,6 +183,7 @@ struct AccountView: View {
                     NavigationLink("Manage Hidden Books") { HiddenBookAccess() }.accessibilityIdentifier("account.hidden")
                 } footer: { Text("Unhide books you have hidden.") }
                 Section {
+                    Button("Open a Book Card") { readingCard = true }.accessibilityIdentifier("account.card")
                     NavigationLink("Reading Goals") { GoalsView() }
                 }
                 Section {
@@ -209,6 +211,7 @@ struct AccountView: View {
             }
             .navigationTitle("Account")
             .navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $readingCard) { ReadingCardScreen() }
             .confirmationDialog("Switch to Guest?", isPresented: $signingOut, titleVisibility: .visible) {
                 Button("Use Guest Library") { shelf.switchReader(toGuest: true) }
                 Button("Cancel", role: .cancel) {}

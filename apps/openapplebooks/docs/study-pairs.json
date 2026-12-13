@@ -1,4 +1,5 @@
 {
+  "books-250-before-card": "250",
   "books-250-my-account": "250",
   "books-250-profile-books": "250",
   "books-250-profile-hidden": "250",
@@ -6,6 +7,9 @@
   "books-259-hidden-access": "259",
   "books-260-hidden-choice": "260",
   "books-261-hidden-opening": "261",
+  "books-263-open-card": "263",
+  "books-264-scanner-choice": "264",
+  "books-265-scanner-example": "265",
   "books-266-guest": "266",
   "books-267-choose-reader": "267",
   "books-268-saved-reader": "268",

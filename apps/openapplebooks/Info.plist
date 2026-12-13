@@ -18,6 +18,8 @@
 	<string>1.0</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Scan an OpenAppleBooks card to find a free book in the local catalog.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Confirm a switch to your saved reader or show hidden books on this device.</string>
 	<key>UIBackgroundModes</key>

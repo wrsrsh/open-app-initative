@@ -91,6 +91,7 @@ targets:
       properties:
         UIBackgroundModes: [audio]
         NSFaceIDUsageDescription: "Confirm a switch to your saved reader or show hidden books on this device."
+        NSCameraUsageDescription: "Scan an OpenAppleBooks card to find a free book in the local catalog."
   OpenAppleBooksUITests:
     templates: [ui]
     sources:
