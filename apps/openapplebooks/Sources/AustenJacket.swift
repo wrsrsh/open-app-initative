@@ -3,6 +3,7 @@ import SwiftUI
 struct AustenJacket: View {
     let width: CGFloat
     let audio: Bool
+    var classics = false
     static let portrait:UIImage? = {
         let url=Bundle.main.url(forResource:"AustenPortrait",withExtension:"jpg")
             ?? Bundle.main.url(forResource:"AustenPortrait",withExtension:"jpg",subdirectory:"Resources")
@@ -12,23 +13,23 @@ struct AustenJacket: View {
     var body: some View {
         let height = width * (audio ? 1 : 1.48)
         ZStack(alignment: .topLeading) {
-            let color = Color(rgb: audio ? 0x89D6B9 : 0xEFA68D)
+            let color = Color(rgb: audio || classics ? 0x89D6B9 : 0xEFA68D)
             color
             if let portrait=Self.portrait {
             Image(uiImage:portrait)
                 .resizable().scaledToFill()
                 .frame(width: width * (audio ? 0.78 : 1.05), height: width * (audio ? 0.91 : 1.09))
-                .clipShape(PortraitWindow(round: audio))
+                .clipShape(PortraitWindow(round: audio || classics))
                 .saturation(0.08)
-                .contrast(1.27)
-                .offset(x: width * (audio ? 0.31 : -0.005), y: width * (audio ? 0.127 : 0.538))
+                .contrast(classics ? 1.51 : 1.27)
+                .offset(x: width * (audio ? 0.31 : classics ? 0.14 : -0.005), y: width * (audio ? 0.127 : classics ? 0.44 : 0.538))
             }
-            Circle().stroke(Color.white.opacity(audio ? 0.45 : 0.95), lineWidth: width * 0.025)
+            Circle().stroke(Color.white.opacity(classics ? 0.29 : audio ? 0.45 : 0.95), lineWidth: width * 0.025)
                 .frame(width: width * 0.87, height: width * 0.87)
                 .offset(x: width * (audio ? 0.38 : -0.13), y: width * (audio ? 0.63 : 1.116))
             VStack(alignment: .leading, spacing: 0) {
-                Text("Pride and\nPrejudice").foregroundStyle(.white)
-                Text(audio ? "Jane\nAusten" : "Jane Austen").foregroundStyle(.black)
+                Text("Pride and\nPrejudice").foregroundStyle(classics ? Color.black : Color.white)
+                Text(audio ? "Jane\nAusten" : "Jane Austen").foregroundStyle(classics ? Color.white : Color.black)
                 if audio {
                     Text("Narrated by").font(.system(size: width * 0.052)).padding(.top, width * 0.026)
                     Text("Elizabeth Klett").font(.system(size: width * 0.051, weight: .bold))

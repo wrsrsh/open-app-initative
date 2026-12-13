@@ -232,11 +232,12 @@ struct CoverShelf: View {
                 ScrollView(.horizontal) {
                     HStack(alignment: .bottom, spacing: 16) {
                         ForEach(books) { book in
-                            NavigationLink(value: Destination.details(book)) {
-                                Cover(book: book, width: jacketWidth ?? (book.kind == .audio ? 190 : 146))
+                            let ranked = destination == .bestsellers
+                            NavigationLink(value: ranked ? Destination.bestseller(book) : .details(book)) {
+                                Cover(book: book, width: jacketWidth ?? (book.kind == .audio ? 190 : 146), classics: ranked)
                             }.buttonStyle(.plain)
                                 .accessibilityLabel(book.credit)
-                                .accessibilityIdentifier("cover.\(book.id)")
+                                .accessibilityIdentifier((ranked ? "current." : "cover.") + book.id)
                                 .contextMenu { BookMenu(book: book) }
                         }
                     }.scrollTargetLayout().padding(.top, 24).padding(.bottom, 37)

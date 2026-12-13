@@ -119,6 +119,7 @@ struct BooksTabs: View {
             content().navigationDestination(for: Destination.self) { destination in
                 switch destination {
                 case .details(let book): BookDetail(book: book)
+                case .bestseller(let book): BookDetail(book: book, classics: true)
                 case .list(let title, let books): BookList(title: title, books: books)
                 case .genre(let genre): BookList(title: genre, books: Book.catalog.filter { $0.genre == genre })
                 case .collections: CollectionsView()
@@ -252,6 +253,7 @@ struct Cover: View {
     let book: Book
     var width: CGFloat
     var shadow = true
+    var classics = false
     var square: Bool { book.kind == .audio }
     var height: CGFloat { width * (square ? 1 : book.id == "frankenstein" ? 1.56 : 1.48) }
     @State private var artwork: UIImage?
@@ -260,7 +262,7 @@ struct Cover: View {
     var body: some View {
         ZStack {
             Rectangle().fill(book.tint.gradient)
-            if book.id.hasPrefix("pride") { AustenJacket(width: width, audio: square) }
+            if book.id.hasPrefix("pride") { AustenJacket(width: width, audio: square, classics: classics) }
             else if square { AudioArt(book: book, width: width) }
             else if book.id == "frankenstein" { ModernCover(book: book, width: width) }
             else if ["gulliver", "meditations"].contains(book.id) { typographic }

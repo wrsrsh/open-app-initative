@@ -29,13 +29,15 @@ struct BookDetail: View {
     @Environment(Bookshelf.self) private var shelf
     @Environment(\.dismiss) private var dismiss
     let book: Book
+    var classics = false
     @State private var publisher = false
     @State private var information = false
     private var audio: Bool { book.kind == .audio }
     private var saved: Bool { shelf.data.want.contains(book.id) }
     private var rating: Int { shelf.state(book).rating }
     private var paper: Color {
-        if book.id == "pride" { return Color(rgb: 0xA74A2B) }
+        if book.id == "pride" { return Color(rgb: classics ? 0x337E61 : 0xA74A2B) }
+        if classics && book.id == "frankenstein" { return Color(rgb: 0x625F60) }
         if book.id == "prideAudio" { return Color(rgb: 0x368967) }
         return book.tint
     }
@@ -46,20 +48,11 @@ struct BookDetail: View {
                 hero
                 publisherPreview
                 reviews
-                if let linked = book.accompanyingEdition {
-                    NavigationLink(value: Destination.details(linked)) {
-                        HStack(spacing: 17) {
-                            Cover(book: linked, width: 61)
-                            VStack(alignment: .leading, spacing: 4) {
-                                Text(linked.kind == .audio ? "View the Audiobook" : "View the Book").font(.headline)
-                                Text(linked.narrator.map { "Narrated by \($0)" } ?? linked.author)
-                                    .font(.subheadline).foregroundStyle(.secondary)
-                            }
-                            Spacer(minLength: 0)
-                            Image(systemName: "chevron.right").font(.footnote.bold()).foregroundStyle(.tertiary)
-                        }.padding(21).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 19))
-                    }
-                    .buttonStyle(.plain).padding(.horizontal, 26).padding(.vertical, 14)
+                if let linked = book.accompanyingEdition, !classics, shelf.owns(linked), shelf.state(linked).hidden != true {
+                    companion(linked)
+                        .foregroundStyle(.white).buttonStyle(.plain)
+                        .background(paper, in: .rect(cornerRadius: 20))
+                        .padding(.horizontal, 32).padding(.bottom, 20)
                 }
                 if book.imported == nil {
                     CoverShelf(title: "Other \(audio ? "Audiobooks" : "Books") in This Series",
@@ -107,7 +100,7 @@ struct BookDetail: View {
 
     private var hero: some View {
         VStack(spacing: 0) {
-            Cover(book: book, width: audio ? 237 : 185)
+            Cover(book: book, width: audio ? 237 : 185, classics: classics)
                 .padding(.top, 71).padding(.bottom, 28)
             if book.imported == nil {
                 NavigationLink(value: Destination.series(audio)) {
@@ -167,6 +160,9 @@ struct BookDetail: View {
             }
             .padding(16).background(.white.opacity(0.14), in: .rect(cornerRadius: 20))
             .padding(.top, 12)
+            if let linked = book.accompanyingEdition, classics || !shelf.owns(linked), shelf.state(linked).hidden != true {
+                companion(linked)
+            }
         }
         .buttonStyle(.plain).foregroundStyle(.white)
         .padding(.horizontal, 32).padding(.bottom, 32)
@@ -175,6 +171,42 @@ struct BookDetail: View {
             LinearGradient(colors: [paper, paper, .black.opacity(0.24)], startPoint: .top, endPoint: .bottom)
                 .background(paper).padding(.top, -420)
         }
+    }
+
+    private func companion(_ linked: Book) -> some View {
+        let owned = shelf.owns(linked)
+        let action = owned ? linked.button : "Get"
+        return HStack(alignment: .center, spacing: 10) {
+            NavigationLink(value: Destination.details(linked)) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 4) {
+                        Text(linked.kind == .audio ? "View the Audiobook" : "View the Book").font(.headline)
+                        Image(systemName: "chevron.right").font(.caption2.bold()).opacity(0.72)
+                    }
+                    HStack(spacing: 8) {
+                        Cover(book: linked, width: 34)
+                        VStack(alignment: .leading) {
+                            Text(linked.narrator == nil ? "Written by" : "Narrated by").opacity(0.82)
+                            Text(linked.narrator ?? linked.author).bold()
+                        }.font(.caption)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("books.companion")
+            Button {
+                if owned { shelf.open(linked) }
+                else { shelf.acquire(linked) }
+            } label: {
+                Text(action).font(.subheadline.bold())
+                    .frame(minWidth: 78, minHeight: 34)
+                    .background(.white.opacity(0.16), in: Capsule())
+                    .frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("\(action) \(linked.kind.rawValue)")
+            .accessibilityIdentifier("books.companionAction")
+        }
+        .padding(16).background(.white.opacity(0.14), in: .rect(cornerRadius: 20)).padding(.top, 8)
     }
 
     private var publisherPreview: some View {
