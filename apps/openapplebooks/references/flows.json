@@ -1,0 +1,499 @@
+{
+  "app": "openapplebooks",
+  "url": "https://mobbin.com/apps/apple-books-ios-67f29e36-ec97-4a65-8e57-ae5595d1223e/c1854bd2-e0bb-4490-bca9-51483f907063/flows",
+  "count": 82,
+  "flows": [
+    {
+      "number": 1,
+      "url": "https://mobbin.com/flows/73f23bc5-3288-41fe-a4b9-b71095b9c6fa",
+      "name": "Onboarding",
+      "count": 4
+    },
+    {
+      "number": 2,
+      "url": "https://mobbin.com/flows/0fcec430-cab6-432c-b6cf-58902f8696cc",
+      "name": "Home",
+      "count": 9
+    },
+    {
+      "number": 3,
+      "url": "https://mobbin.com/flows/f4db4f9d-c4de-434f-b3e7-279366adbe97",
+      "name": "Category detail (best seller)",
+      "count": 3
+    },
+    {
+      "number": 4,
+      "url": "https://mobbin.com/flows/7ef2f2af-bce2-4c8c-b460-5decd3153b80",
+      "name": "Book detail",
+      "count": 10
+    },
+    {
+      "number": 5,
+      "url": "https://mobbin.com/flows/2e627414-6907-4069-b0bf-dfd634f89545",
+      "name": "Series detail",
+      "count": 5
+    },
+    {
+      "number": 6,
+      "url": "https://mobbin.com/flows/938551e2-7492-41e9-bb2c-4b75722faa23",
+      "name": "Filtering books",
+      "count": 3
+    },
+    {
+      "number": 7,
+      "url": "https://mobbin.com/flows/58e92878-cebf-4274-9243-93e872da8358",
+      "name": "Sorting books",
+      "count": 3
+    },
+    {
+      "number": 8,
+      "url": "https://mobbin.com/flows/2af33132-2ffa-44b7-b578-17d9c9fa02af",
+      "name": "Author detail",
+      "count": 2
+    },
+    {
+      "number": 9,
+      "url": "https://mobbin.com/flows/260c9bd6-bffa-4f8a-89a0-46643c6ee03c",
+      "name": "Reviews",
+      "count": 4
+    },
+    {
+      "number": 10,
+      "url": "https://mobbin.com/flows/fb9ad2bb-102b-45b3-8cae-5fbd3cb870ce",
+      "name": "Sorting reviews",
+      "count": 3
+    },
+    {
+      "number": 11,
+      "url": "https://mobbin.com/flows/e060d245-47b2-48c2-88e9-a8f10c1e39b8",
+      "name": "Reviewing a book",
+      "count": 9
+    },
+    {
+      "number": 12,
+      "url": "https://mobbin.com/flows/535b949c-4f8a-4724-bc7a-e3f56fb91506",
+      "name": "Changing a rating",
+      "count": 3
+    },
+    {
+      "number": 13,
+      "url": "https://mobbin.com/flows/60e9cf85-ac01-4f66-9833-12dc1e008cae",
+      "name": "Removing a rating",
+      "count": 3
+    },
+    {
+      "number": 14,
+      "url": "https://mobbin.com/flows/a99858dc-3d69-408a-9fb6-8e04f7d6ae2d",
+      "name": "Book information",
+      "count": 3
+    },
+    {
+      "number": 15,
+      "url": "https://mobbin.com/flows/f12e0c84-531c-49dd-be84-edeea05d53ec",
+      "name": "Reading a sample",
+      "count": 10
+    },
+    {
+      "number": 16,
+      "url": "https://mobbin.com/flows/bd8372ad-2f10-4cc5-ace6-19eec73c257a",
+      "name": "Downloading a book",
+      "count": 6
+    },
+    {
+      "number": 17,
+      "url": "https://mobbin.com/flows/e3e64e41-6f5c-4cd4-8fb7-78f226abbb38",
+      "name": "Reading a book",
+      "count": 4
+    },
+    {
+      "number": 18,
+      "url": "https://mobbin.com/flows/3926432d-a6cd-4f52-9c9f-a907785a6a02",
+      "name": "Completing a reading goal",
+      "count": 2
+    },
+    {
+      "number": 19,
+      "url": "https://mobbin.com/flows/f0ac329b-9d7f-4293-971b-ea8247b26bf2",
+      "name": "Changing chapters",
+      "count": 6
+    },
+    {
+      "number": 20,
+      "url": "https://mobbin.com/flows/c6a5c7a9-36c0-461d-952e-2cc15ef33e94",
+      "name": "Searching in a book",
+      "count": 5
+    },
+    {
+      "number": 21,
+      "url": "https://mobbin.com/flows/5750cdf2-d788-4d2a-9d70-c35147fe9fea",
+      "name": "Changing font size",
+      "count": 3
+    },
+    {
+      "number": 22,
+      "url": "https://mobbin.com/flows/8c7983f3-9e85-49b5-8df7-656855c5c04c",
+      "name": "Changing reading mode",
+      "count": 7
+    },
+    {
+      "number": 23,
+      "url": "https://mobbin.com/flows/d008aa86-2ebd-4299-8508-d0ba8f214c5d",
+      "name": "Switching to dark mode",
+      "count": 7
+    },
+    {
+      "number": 24,
+      "url": "https://mobbin.com/flows/c112aa75-b0bf-4c73-bfe8-08110ccaab60",
+      "name": "Changing brightness level",
+      "count": 3
+    },
+    {
+      "number": 25,
+      "url": "https://mobbin.com/flows/2bcd70bf-278a-4eaa-9002-85a492597e10",
+      "name": "Changing font",
+      "count": 3
+    },
+    {
+      "number": 26,
+      "url": "https://mobbin.com/flows/e737766b-6ad6-4960-9b1e-6825fd266d79",
+      "name": "Customizing text",
+      "count": 6
+    },
+    {
+      "number": 27,
+      "url": "https://mobbin.com/flows/69ad4f10-705e-47c4-9cbe-9a0caaf3a565",
+      "name": "Customizing accessibility & layout options",
+      "count": 10
+    },
+    {
+      "number": 28,
+      "url": "https://mobbin.com/flows/8b6e0a09-fff5-4b37-9c4b-13a072b94682",
+      "name": "Resetting a theme",
+      "count": 4
+    },
+    {
+      "number": 29,
+      "url": "https://mobbin.com/flows/fdcd9c20-e42b-4781-84b5-4cb57c673f53",
+      "name": "Turning on portrait orientation lock",
+      "count": 4
+    },
+    {
+      "number": 30,
+      "url": "https://mobbin.com/flows/1a2bdf80-ab5b-4928-b3ed-b723dab523d4",
+      "name": "Turning on line guide",
+      "count": 5
+    },
+    {
+      "number": 31,
+      "url": "https://mobbin.com/flows/3abac5bb-9dad-4e20-a7fb-2f537da02240",
+      "name": "Changing background dimming setting",
+      "count": 3
+    },
+    {
+      "number": 32,
+      "url": "https://mobbin.com/flows/907652de-3cdc-4cb9-8d59-2846b512dac7",
+      "name": "Turning off line guide",
+      "count": 2
+    },
+    {
+      "number": 33,
+      "url": "https://mobbin.com/flows/b1ac1979-b3bb-43a1-bfdf-392791d6dd20",
+      "name": "Adding a book to bookmarks",
+      "count": 3
+    },
+    {
+      "number": 34,
+      "url": "https://mobbin.com/flows/b1d346a4-0770-4f40-ac85-6ea62bdbf46e",
+      "name": "Downloading an audiobook",
+      "count": 3
+    },
+    {
+      "number": 35,
+      "url": "https://mobbin.com/flows/bfa5e976-6645-46d6-b4a2-b08ea2107de4",
+      "name": "Listening to an audiobook",
+      "count": 5
+    },
+    {
+      "number": 36,
+      "url": "https://mobbin.com/flows/6d3a8bbf-2647-4ace-91ba-1d591316102b",
+      "name": "Changing narration speed",
+      "count": 4
+    },
+    {
+      "number": 37,
+      "url": "https://mobbin.com/flows/c92ef089-f76e-4d25-a84f-28d68e1086bf",
+      "name": "Setting up a sleep timer",
+      "count": 5
+    },
+    {
+      "number": 38,
+      "url": "https://mobbin.com/flows/5db7ad7f-cac2-402f-b0b1-7411795f92ae",
+      "name": "Changing track",
+      "count": 3
+    },
+    {
+      "number": 39,
+      "url": "https://mobbin.com/flows/72bca466-05ff-4800-b4b5-25eb481ce1d6",
+      "name": "From the publisher",
+      "count": 3
+    },
+    {
+      "number": 40,
+      "url": "https://mobbin.com/flows/4b2a1420-af7f-4e89-b6d8-24ae04fcdb43",
+      "name": "Adding a book to list",
+      "count": 3
+    },
+    {
+      "number": 41,
+      "url": "https://mobbin.com/flows/1fe769e0-9aa9-48af-8c7f-e7cf252135a2",
+      "name": "Marking a book as finished",
+      "count": 4
+    },
+    {
+      "number": 42,
+      "url": "https://mobbin.com/flows/80ec8895-e79d-40b0-b380-51539e746483",
+      "name": "Liking a book",
+      "count": 3
+    },
+    {
+      "number": 43,
+      "url": "https://mobbin.com/flows/d544d993-3883-4eb1-a486-a9416534ff89",
+      "name": "Editing finished date",
+      "count": 4
+    },
+    {
+      "number": 44,
+      "url": "https://mobbin.com/flows/f4ea3d31-641c-4f2c-8a23-47328981d2d4",
+      "name": "Changing to year only",
+      "count": 3
+    },
+    {
+      "number": 45,
+      "url": "https://mobbin.com/flows/ebe5d02c-ee68-4ed4-a58e-45abee7f8f75",
+      "name": "View in Store",
+      "count": 5
+    },
+    {
+      "number": 46,
+      "url": "https://mobbin.com/flows/465bc748-a86e-4716-bbd6-8a54ee54caae",
+      "name": "Removing a book from continue",
+      "count": 2
+    },
+    {
+      "number": 47,
+      "url": "https://mobbin.com/flows/a7b8b718-4f09-4e8c-955e-735a54bf7f16",
+      "name": "Removing a download",
+      "count": 4
+    },
+    {
+      "number": 48,
+      "url": "https://mobbin.com/flows/e7506aa2-07a2-42e9-b9e6-2d890015c216",
+      "name": "Hiding a book",
+      "count": 2
+    },
+    {
+      "number": 49,
+      "url": "https://mobbin.com/flows/d687cc41-4f41-44f4-963f-a863bbfd3874",
+      "name": "Category detail (staff picks)",
+      "count": 7
+    },
+    {
+      "number": 50,
+      "url": "https://mobbin.com/flows/4a9ff8fb-d3ab-4581-b91c-6eb314e3b3c9",
+      "name": "Category detail (book club)",
+      "count": 5
+    },
+    {
+      "number": 51,
+      "url": "https://mobbin.com/flows/cb12ff81-673d-4a07-bf48-d73eb45e5580",
+      "name": "Daily goal achieved",
+      "count": 2
+    },
+    {
+      "number": 52,
+      "url": "https://mobbin.com/flows/456bf5be-8e1f-4b88-8acc-0beea3dcca28",
+      "name": "Adjusting reading goal",
+      "count": 4
+    },
+    {
+      "number": 53,
+      "url": "https://mobbin.com/flows/41f3b095-281c-4fbd-8fa4-d0cae4455370",
+      "name": "Streak detail",
+      "count": 2
+    },
+    {
+      "number": 54,
+      "url": "https://mobbin.com/flows/19f1dec3-fc63-4ba8-ac2d-c2c4d4798137",
+      "name": "Library",
+      "count": 3
+    },
+    {
+      "number": 55,
+      "url": "https://mobbin.com/flows/19caa37e-c8d0-4fd5-9ad6-b59ccd371f7a",
+      "name": "Marking a book as still reading",
+      "count": 3
+    },
+    {
+      "number": 56,
+      "url": "https://mobbin.com/flows/f95fa7d5-01a0-428a-ae80-94cc1ff3c598",
+      "name": "Collection detail",
+      "count": 5
+    },
+    {
+      "number": 57,
+      "url": "https://mobbin.com/flows/c01c6826-1089-4f08-928e-cb5898ae84d4",
+      "name": "Creating a new collection",
+      "count": 4
+    },
+    {
+      "number": 58,
+      "url": "https://mobbin.com/flows/6abf6158-2a02-4ee4-82bf-df92e8c89868",
+      "name": "Removing a collection",
+      "count": 6
+    },
+    {
+      "number": 59,
+      "url": "https://mobbin.com/flows/bd13e00b-c82b-4e25-abd3-37fbee1b0e28",
+      "name": "Reordering a collection",
+      "count": 7
+    },
+    {
+      "number": 60,
+      "url": "https://mobbin.com/flows/0583383e-9f8b-4f2c-8ff4-75404fe7ebb4",
+      "name": "Removing downloads",
+      "count": 3
+    },
+    {
+      "number": 61,
+      "url": "https://mobbin.com/flows/89a2a7b4-28cc-49b6-ae61-2688fb617cc8",
+      "name": "Selecting a book",
+      "count": 4
+    },
+    {
+      "number": 62,
+      "url": "https://mobbin.com/flows/8cfa8b0d-a056-40e8-a436-80370b1368bf",
+      "name": "Deleting a book from device",
+      "count": 3
+    },
+    {
+      "number": 63,
+      "url": "https://mobbin.com/flows/324008fd-238e-4697-ac16-e5c41701b78f",
+      "name": "Adding a book to collection",
+      "count": 3
+    },
+    {
+      "number": 64,
+      "url": "https://mobbin.com/flows/689647c4-dc3e-49af-a18c-a22de8f140e1",
+      "name": "Switching to list view",
+      "count": 2
+    },
+    {
+      "number": 65,
+      "url": "https://mobbin.com/flows/1daddf8d-1e2f-4bb7-8b0a-a7ee81e25b72",
+      "name": "Sorting Library",
+      "count": 3
+    },
+    {
+      "number": 66,
+      "url": "https://mobbin.com/flows/90741332-da32-4449-b2af-005bc3f70ea0",
+      "name": "Book Store",
+      "count": 6
+    },
+    {
+      "number": 67,
+      "url": "https://mobbin.com/flows/816b5a26-2d9a-4692-bce1-065a5b7ba463",
+      "name": "Top charts",
+      "count": 5
+    },
+    {
+      "number": 68,
+      "url": "https://mobbin.com/flows/14d967fb-b537-43ca-bc1f-fbab31b882b8",
+      "name": "Chart detail",
+      "count": 2
+    },
+    {
+      "number": 69,
+      "url": "https://mobbin.com/flows/97c10cd5-c028-48c5-83f0-85f891fe42e5",
+      "name": "Section detail",
+      "count": 7
+    },
+    {
+      "number": 70,
+      "url": "https://mobbin.com/flows/6e8a7a59-6ca6-490f-9053-5ac3f3579af9",
+      "name": "Category detail (section detail)",
+      "count": 2
+    },
+    {
+      "number": 71,
+      "url": "https://mobbin.com/flows/d199a974-aff0-4d47-a3e2-49c0eec75f86",
+      "name": "Audiobooks",
+      "count": 7
+    },
+    {
+      "number": 72,
+      "url": "https://mobbin.com/flows/69907812-c280-49b2-9391-79e8d21cd5f4",
+      "name": "Category detail (audio book)",
+      "count": 4
+    },
+    {
+      "number": 73,
+      "url": "https://mobbin.com/flows/9b2fd778-1f75-43d2-a1bc-d54fa0db54e7",
+      "name": "Searching Apple Books",
+      "count": 6
+    },
+    {
+      "number": 74,
+      "url": "https://mobbin.com/flows/2b916b4b-ffff-4c0f-876d-56e05b986844",
+      "name": "Profile",
+      "count": 3
+    },
+    {
+      "number": 75,
+      "url": "https://mobbin.com/flows/312d16a5-f886-472d-a03e-83a74e64ab0b",
+      "name": "Books",
+      "count": 3
+    },
+    {
+      "number": 76,
+      "url": "https://mobbin.com/flows/b4413013-355d-41ee-a563-ff5f91919cd8",
+      "name": "Turning on notifications",
+      "count": 4
+    },
+    {
+      "number": 77,
+      "url": "https://mobbin.com/flows/25be2881-f481-4dc1-9d9a-336b2975382e",
+      "name": "Changing notification settings",
+      "count": 3
+    },
+    {
+      "number": 78,
+      "url": "https://mobbin.com/flows/8b5187b7-805c-45ed-9da5-d228dd74cd07",
+      "name": "Manage hidden purchases",
+      "count": 5
+    },
+    {
+      "number": 79,
+      "url": "https://mobbin.com/flows/7456c2ba-b53a-4b59-a7a8-fa3d0a62443c",
+      "name": "Redeem gift card",
+      "count": 4
+    },
+    {
+      "number": 80,
+      "url": "https://mobbin.com/flows/d0a7ffc6-bd30-438e-a798-7f44c6be2f04",
+      "name": "Logging out",
+      "count": 2
+    },
+    {
+      "number": 81,
+      "url": "https://mobbin.com/flows/fcebe85a-341f-4e37-9d2d-5be598324c03",
+      "name": "Logging in",
+      "count": 7
+    },
+    {
+      "number": 82,
+      "url": "https://mobbin.com/flows/36ff022f-8441-4d05-8a5f-220712a5c3c7",
+      "name": "Widgets",
+      "count": 1
+    }
+  ]
+}

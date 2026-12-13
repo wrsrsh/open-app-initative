@@ -1,0 +1,492 @@
+import XCTest
+
+@MainActor
+final class OpenAppleBooksUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUp() async throws {
+        try await super.setUp()
+        continueAfterFailure = true
+        app = XCUIApplication()
+    }
+
+    private func start(clean: Bool = true, welcome: Bool = false) {
+        app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
+        if clean { app.launchArguments.append("-FreshLibrary") }
+        if !welcome { app.launchArguments.append("-SkipWelcome") }
+        app.launch()
+    }
+
+    private func element(_ id: String) -> XCUIElement {
+        app.descendants(matching: .any).matching(identifier: id).firstMatch
+    }
+
+    @discardableResult
+    private func tap(_ id: String, timeout: TimeInterval = 8, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let target = element(id)
+        guard target.waitForExistence(timeout: timeout) else {
+            XCTFail("Missing control \(id)", file: file, line: line)
+            return false
+        }
+        if !target.isHittable { app.swipeUp() }
+        guard target.isHittable else {
+            XCTFail("Control is off screen \(id)", file: file, line: line)
+            return false
+        }
+        target.tap()
+        return true
+    }
+
+    private func enableSwitch(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let toggle = app.switches[id].firstMatch
+        for _ in 0..<3 {
+            if toggle.waitForExistence(timeout: 2) && toggle.isHittable {
+                if (toggle.value as? String) != "1" {
+                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+                }
+                if (toggle.value as? String) == "1" { return true }
+                XCTFail("Did not enable \(id)", file: file, line: line)
+                return false
+            }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.82)).press(forDuration: 0.08,
+                thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.48)))
+        }
+        XCTFail("Missing switch \(id)", file: file, line: line)
+        return false
+    }
+
+    private func tab(_ name: String) -> Bool {
+        let tab = app.tabBars.buttons[name].firstMatch
+        if tab.waitForExistence(timeout: 4), tab.isHittable { tab.tap(); return true }
+        let button = app.buttons[name].firstMatch
+        if button.waitForExistence(timeout: 2), button.isHittable { button.tap(); return true }
+        XCTFail("Missing tab \(name)")
+        return false
+    }
+
+    private func capture(_ name: String) {
+        // Settle sheets and cover art after an existence check.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.55))
+        let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        image.name = "\(name)--at-\(Int64(Date().timeIntervalSince1970 * 1000))"
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    func testCheckpoints() {
+        start(welcome: true)
+        XCTContext.runActivity(named: "Onboarding and Home") { _ in
+            guard element("welcome.start").waitForExistence(timeout: 10) else { XCTFail("Welcome missing"); return }
+            capture("books-001-welcome")
+            guard tap("welcome.start") else { return }
+            capture("books-002-notifications")
+            guard tap("welcome.skip") else { return }
+            XCTAssertTrue(element("continue.prideAudio").waitForExistence(timeout: 5))
+            capture("books-007-home")
+        }
+
+        XCTContext.runActivity(named: "Audio playback and chapters") { _ in
+            guard tap("continue.prideAudio") else { return }
+            guard element("audio.toggle").waitForExistence(timeout: 6) else { XCTFail("Player did not load"); return }
+            capture("books-133-player")
+            guard tap("audio.toggle") else { return }
+            capture("books-134-playing")
+            XCTAssertEqual(element("audio.toggle").label, "Pause")
+            guard tap("audio.forward"), tap("audio.toggle") else { return }
+            capture("books-136-seek")
+            guard tap("audio.tracks") else { return }
+            capture("books-144-tracks")
+            guard tap("audio.track.5") else { return }
+            XCTAssertTrue(app.staticTexts["Track 5"].waitForExistence(timeout: 5))
+            capture("books-143-track-five")
+            guard tap("audio.minimize") else { return }
+            XCTAssertTrue(element("audio.mini").waitForExistence(timeout: 4))
+            capture("books-006-mini")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Library and Collections") { _ in
+            guard tab("Library") else { return }
+            capture("books-186-library")
+            guard tap("books.collections") else { return }
+            capture("books-189-collections")
+            guard tap("books.newCollection") else { return }
+            let name = element("books.collectionName")
+            guard name.waitForExistence(timeout: 3) else { XCTFail("No collection name field"); return }
+            name.tap()
+            name.typeText("2026 Reads")
+            capture("books-194-create")
+            guard tap("books.collectionSave") else { return }
+            XCTAssertTrue(element("custom.2026 Reads").waitForExistence(timeout: 4))
+            capture("books-195-created")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Store, publisher and sample") { _ in
+            guard tab("Book Store") else { return }
+            capture("books-219-store")
+            guard tap("feature.pride") else { return }
+            XCTAssertTrue(element("books.sample").waitForExistence(timeout: 5))
+            capture("books-035-detail")
+            guard tap("books.publisher") else { return }
+            capture("books-146-publisher")
+            let close = app.buttons["Close"].firstMatch
+            if close.exists { close.tap() } else { app.swipeDown() }
+            guard tap("books.sample") else { return }
+            guard element("reader.menu").waitForExistence(timeout: 30) else { XCTFail("Sample did not load"); return }
+            capture("books-058-sample")
+            guard tap("reader.get"), tap("reader.close") else { return }
+            XCTAssertTrue(element("books.get").waitForExistence(timeout: 6))
+            capture("books-068-acquired")
+        }
+
+        XCTContext.runActivity(named: "Full reader, contents, theme and bookmark") { _ in
+            guard tap("books.get"), element("reader.menu").waitForExistence(timeout: 45) else { XCTFail("Book did not load"); return }
+            capture("books-069-reader")
+            guard tap("reader.menu") else { return }
+            capture("books-075-menu")
+            guard tap("reader.contents") else { return }
+            capture("books-076-contents")
+            guard tap("contents.chapter.1") else { return }
+            XCTAssertTrue(element("reader.menu").waitForExistence(timeout: 4))
+            guard tap("reader.menu"), tap("reader.bookmark"), tap("reader.menu") else { return }
+            capture("books-130-bookmark")
+            guard tap("reader.themes") else { return }
+            capture("books-084-themes")
+            guard tap("theme.Paper") else { return }
+            capture("books-100-paper")
+            guard tap("theme.customize") else { return }
+            capture("books-102-customize")
+            guard tap("theme.apply"), tap("theme.close"), tap("reader.menu"), tap("reader.search") else { return }
+            capture("books-080-search-book")
+            let field = app.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 4) else { XCTFail("No in-book search field"); return }
+            field.tap()
+            field.typeText("Pride")
+            XCTAssertTrue(element("reader.firstResult").waitForExistence(timeout: 8))
+            capture("books-081-book-results")
+        }
+
+        start(clean: false)
+        XCTContext.runActivity(named: "Persistence, audiobook store and search") { _ in
+            XCTAssertTrue(element("continue.pride").waitForExistence(timeout: 5), "A reopened book should be first on Home")
+            guard tab("Audiobooks") else { return }
+            capture("books-236-audiobooks")
+            guard tab("Search") else { return }
+            capture("books-245-search")
+            let field = app.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 4) else { XCTFail("No catalog search field"); return }
+            field.tap()
+            field.typeText("Pride")
+            XCTAssertTrue(element("row.pride").waitForExistence(timeout: 5))
+            capture("books-247-suggestions")
+            field.typeText("\n")
+            capture("books-248-results")
+        }
+
+        start(clean: false)
+        XCTContext.runActivity(named: "Profile") { _ in
+            guard tap("books.account") else { return }
+            capture("books-250-account")
+            guard tap("Notifications") else { return }
+            capture("books-254-alerts")
+        }
+    }
+
+    @discardableResult
+    private func choose(_ label: String, timeout: TimeInterval = 4, file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let candidates = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@", label))
+        guard candidates.firstMatch.waitForExistence(timeout: timeout) else {
+            XCTFail("Missing choice \(label)", file: file, line: line)
+            return false
+        }
+        guard let item = candidates.allElementsBoundByIndex.first(where: { $0.isHittable }) else {
+            XCTFail("No visible choice \(label)", file: file, line: line)
+            return false
+        }
+        item.tap()
+        return true
+    }
+
+    @discardableResult
+    private func edition() -> Bool { tab("Book Store") && tap("feature.pride") }
+
+    @discardableResult
+    private func reading() -> Bool {
+        guard edition(), tap("books.get"), tap("books.get") else { return false }
+        if !element("reader.menu").waitForExistence(timeout: 45) {
+            XCTFail("No reader menu after local acquisition")
+            return false
+        }
+        return true
+    }
+
+    // This independent traversal isolates less common branches and menu states from the baseline trace.
+    func testSupplementaryCheckpoints() {
+        start()
+        XCTContext.runActivity(named: "Edition information") { _ in
+            guard edition(), tap("books.editionInfo") else { return }
+            capture("books-053-information")
+            guard tap("books.editionAccessibility") else { return }
+            capture("books-054-accessibility")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Works by the same author") { _ in
+            guard edition(), tap("books.author") else { return }
+            capture("books-034-author")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Series, filter and sort") { _ in
+            guard edition(), tap("books.series") else { return }
+            capture("books-025-series")
+            guard tap("series.options") else { return }
+            capture("books-030-series-menu")
+            guard choose("Title") else { return }
+            capture("books-033-sorted")
+            guard tap("filter.Audiobooks") else { return }
+            capture("books-027-audio-series")
+            app.swipeUp()
+            capture("books-028-audio-list")
+            guard tap("filter.Books") else { return }
+            capture("books-026-series-books")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Ratings and private review history") { _ in
+            guard edition() else { return }
+            app.swipeUp()
+            guard tap("books.reviews") else { return }
+            capture("books-037-rating")
+            guard tap("reviews.write") else { return }
+            capture("books-041-review")
+            guard tap("review.star.5") else { return }
+            capture("books-042-five-stars")
+            guard tap("review.title") else { return }
+            element("review.title").typeText("A good read")
+            guard tap("review.body") else { return }
+            element("review.body").typeText("Well written")
+            capture("books-043-draft")
+            guard tap("review.save") else { return }
+            capture("books-047-reviewed")
+            guard tap("reviews.write") else { return }
+            capture("books-044-edit")
+            guard tap("review.star.4") else { return }
+            capture("books-049-four-stars")
+            guard tap("review.save") else { return }
+            capture("books-050-rating-updated")
+            guard tap("reviews.sort") else { return }
+            capture("books-039-review-menu")
+            guard choose("Most Favorable") else { return }
+            capture("books-040-review-order")
+            guard tap("reviews.write"), tap("review.remove") else { return }
+            capture("books-051-delete-review")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Reading list and finished date") { _ in
+            guard edition(), tap("books.want") else { return }
+            XCTAssertEqual(element("books.want").label, "Want to Read")
+            guard tap("books.want") else { return }
+            capture("books-148-added")
+            // UINavigationBar can suppress a custom accessibilityValue.
+            // Its action label is the same state a VoiceOver user hears.
+            XCTAssertEqual(element("books.want").label, "Remove from Want to Read")
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            capture("books-149-wanted")
+            guard tap("books.get"), tap("books.editionMenu") else { return }
+            capture("books-150-actions")
+            guard tap("record.finished") else { return }
+            capture("books-151-finished")
+            guard tap("books.editionMenu") else { return }
+            capture("books-152-finished-actions")
+            guard tap("record.date") else { return }
+            capture("books-155-finished-date")
+            guard tap("finished.precision") else { return }
+            capture("books-158-precision")
+            guard choose("Year Only") else { return }
+            capture("books-159-year")
+            guard tap("finished.save") else { return }
+            capture("books-157-date-saved")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Reading appearance and settings") { _ in
+            guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.larger") else { return }
+            capture("books-085-larger")
+            guard tap("theme.turn") else { return }
+            capture("books-086-turn-menu")
+            guard choose("Scroll") else { return }
+            capture("books-087-scroll-enabled")
+            guard tap("theme.close") else { return }
+            app.swipeUp()
+            capture("books-088-scroll-page")
+            guard tap("reader.menu") else { return }
+            capture("books-089-scroll-menu")
+            guard tap("reader.themes") else { return }
+            element("theme.brightness").adjust(toNormalizedSliderPosition: 0.25)
+            capture("books-098-low-light")
+            element("theme.brightness").adjust(toNormalizedSliderPosition: 0.75)
+            capture("books-099-bright")
+            guard tap("theme.mode") else { return }
+            capture("books-092-appearance")
+            guard choose("Dark") else { return }
+            capture("books-093-dark-themes")
+            guard tap("theme.close") else { return }
+            capture("books-094-dark-reading")
+            guard tap("reader.menu") else { return }
+            capture("books-097-dark-menu")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Reader orientation, line guide and bookmarks") { _ in
+            guard reading(), tap("reader.menu"), tap("reader.rotation") else { return }
+            capture("books-119-portrait")
+            RunLoop.current.run(until: Date().addingTimeInterval(1.7))
+            capture("books-120-portrait-rest")
+            guard tap("reader.menu") else { return }
+            capture("books-121-locked-menu")
+            guard tap("reader.guide") else { return }
+            capture("books-122-guide-tip")
+            guard tap("reader.guideHelp") else { return }
+            capture("books-124-guide")
+            guard tap("reader.dimming") else { return }
+            capture("books-126-dimming")
+            guard choose("Low") else { return }
+            capture("books-127-low-dimming")
+            guard tap("reader.dimming"), choose("Turn Off Line Guide") else { return }
+            capture("books-128-guide-off")
+            guard tap("reader.menu"), tap("reader.bookmark") else { return }
+            capture("books-129-bookmarked")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Change text and reset it") { _ in
+            guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.customize") else { return }
+            guard enableSwitch("theme.bold") else { return }
+            capture("books-105-bold")
+            guard enableSwitch("theme.advanced") else { return }
+            capture("books-106-layout")
+            app.swipeUp()
+            capture("books-107-spacing")
+            guard enableSwitch("theme.justify") else { return }
+            capture("books-112-justified")
+            guard tap("theme.reset") else { return }
+            capture("books-116-reset")
+            guard choose("Reset"), tap("theme.apply") else { return }
+            capture("books-117-reset-themes")
+            guard tap("theme.close") else { return }
+            capture("books-118-reset-reading")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Audio speed and timer") { _ in
+            guard tap("continue.prideAudio"), tap("audio.toggle"), tap("audio.toggle") else { return }
+            capture("books-135-paused")
+            guard tap("audio.speed") else { return }
+            capture("books-137-speed")
+            let speed = app.pickerWheels.firstMatch
+            guard speed.waitForExistence(timeout: 4) else { XCTFail("Missing speed wheel"); return }
+            speed.adjust(toPickerWheelValue: "1.5×")
+            capture("books-138-speed-changed")
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.22)).tap()
+            guard tap("audio.toggle") else { return }
+            capture("books-139-fast-playback")
+            guard tap("audio.sleep") else { return }
+            capture("books-140-timer")
+            guard tap("audio.sleepCustom") else { return }
+            capture("books-141-custom-timer")
+            let wheels = app.pickerWheels
+            guard wheels.count == 2 else { XCTFail("Expected hour and minute wheels"); return }
+            wheels.element(boundBy: 0).adjust(toPickerWheelValue: "1 hr")
+            wheels.element(boundBy: 1).adjust(toPickerWheelValue: "30 min")
+            capture("books-142-timer-set")
+            guard tap("audio.sleepDone") else { return }
+            XCTAssertTrue(element("audio.sleep").exists)
+        }
+
+        start()
+        XCTContext.runActivity(named: "Library selection and collection picker") { _ in
+            guard tab("Library"), tap("books.options") else { return }
+            capture("books-209-library-menu")
+            guard tap("library.select") else { return }
+            capture("books-210-select")
+            guard tap("library.gatsby") else { return }
+            capture("books-211-selected")
+            guard tap("library.add") else { return }
+            capture("books-214-choose-collection")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Library lists and categories") { _ in
+            guard tab("Library"), tap("books.options"), choose("List") else { return }
+            capture("books-216-library-list")
+            guard tap("books.options"), choose("Grid"), tap("books.options"), choose("Author") else { return }
+            capture("books-217-by-author")
+            app.swipeUp()
+            capture("books-218-last-author")
+            guard tap("books.collections"), tap("collection.Want to Read") else { return }
+            capture("books-192-want")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Store and charts") { _ in
+            guard tab("Book Store"), tap("store.sections") else { return }
+            capture("books-229-sections")
+            guard choose("Top Charts") else { return }
+            capture("books-224-charts")
+            app.swipeUp()
+            capture("books-228-chart-list")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Search history and series") { _ in
+            guard tab("Search") else { return }
+            let field = app.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 4) else { XCTFail("Missing catalog search field"); return }
+            field.tap()
+            field.typeText("Pride and Prejudice\n")
+            guard tap("filter.Series") else { return }
+            capture("books-249-series-search")
+        }
+
+        start(clean: false)
+        XCTContext.runActivity(named: "Search history on relaunch") { _ in
+            guard tab("Search") else { return }
+            let field = app.searchFields.firstMatch
+            guard field.waitForExistence(timeout: 4) else { XCTFail("Missing search field"); return }
+            field.tap()
+            capture("books-246-search-history")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Local account and titles") { _ in
+            guard tap("books.account"), tap("account.books") else { return }
+            capture("books-252-library-account")
+            guard tap("account.allTitles") else { return }
+            capture("books-253-account-titles")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Reversible hiding") { _ in
+            guard tap("books.account"), tap("account.hidden") else { return }
+            capture("books-262-hidden-empty")
+        }
+
+        start()
+        XCTContext.runActivity(named: "Reading goals") { _ in
+            guard tap("books.goals") else { return }
+            capture("books-012-reading-goal")
+            guard tap("books.dailyGoal") else { return }
+            let goal = app.pickerWheels.firstMatch
+            guard goal.waitForExistence(timeout: 5) else { XCTFail("No goal picker"); return }
+            goal.adjust(toPickerWheelValue: "2 minutes")
+            capture("books-181-two-minutes")
+            goal.adjust(toPickerWheelValue: "1 minute")
+            capture("books-182-minute")
+            guard choose("Done"), tap("books.streak") else { return }
+            capture("books-184-streak")
+        }
+    }
+}

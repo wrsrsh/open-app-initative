@@ -1,0 +1,82 @@
+{
+  "070": {
+    "durationSeconds": 12.95,
+    "frames": [
+      {
+        "file": "000.png",
+        "seconds": 0
+      },
+      {
+        "file": "001.png",
+        "seconds": 0.7565
+      },
+      {
+        "file": "002.png",
+        "seconds": 1.5129
+      },
+      {
+        "file": "003.png",
+        "seconds": 2.2694
+      },
+      {
+        "file": "004.png",
+        "seconds": 3.0259
+      },
+      {
+        "file": "005.png",
+        "seconds": 3.7824
+      },
+      {
+        "file": "006.png",
+        "seconds": 4.5388
+      },
+      {
+        "file": "007.png",
+        "seconds": 5.2953
+      },
+      {
+        "file": "008.png",
+        "seconds": 6.0518
+      },
+      {
+        "file": "009.png",
+        "seconds": 6.8082
+      },
+      {
+        "file": "010.png",
+        "seconds": 7.5647
+      },
+      {
+        "file": "011.png",
+        "seconds": 8.3212
+      },
+      {
+        "file": "012.png",
+        "seconds": 9.0776
+      },
+      {
+        "file": "013.png",
+        "seconds": 9.8341
+      },
+      {
+        "file": "014.png",
+        "seconds": 10.5906
+      },
+      {
+        "file": "015.png",
+        "seconds": 11.3471
+      },
+      {
+        "file": "016.png",
+        "seconds": 12.1035
+      },
+      {
+        "file": "017.png",
+        "seconds": 12.86
+      }
+    ],
+    "height": 1560,
+    "url": "https://mobbin.com/screens/2268d98b-d666-4bdf-9247-6e3b8ebf7c50",
+    "width": 720
+  }
+}

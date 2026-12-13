@@ -1,0 +1,48 @@
+{
+  "trackName": "Apple Books",
+  "trackId": 364709193,
+  "bundleId": "com.apple.iBooks",
+  "artistName": "Apple",
+  "sellerName": "Apple Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/apple-books/id364709193?uo=4",
+  "version": "8.17",
+  "currentVersionReleaseDate": "2026-10-26T23:34:30Z",
+  "minimumOsVersion": "10.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/54/56/05/545605b3-e56d-0c3e-1475-e1fa821c6457/Books-iPhone6p9-RaveB-USEN-Wrapper1.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "52c8a4fd741f2399f708f059e98a918231938f0aade77a66b9ac5c2bebb738f1"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/5a/d7/44/5ad74478-dffd-3601-541a-570d4aced371/Books-iPhone6p9-RaveB-USEN-Wrapper2.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "a947feb4e476e5152906490235a40bc632b2913f8df7e12064ad413643fe9aac"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/94/84/a9/9484a92d-c81a-40fb-b9d0-cf9e72bf3ff9/Books-iPhone6p9-RaveB-USEN-Wrapper3.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "9eab45f15e1aacfb007d51ae1ecf12df92abd20c7696987cb6578b95ddba76df"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/25/11/26/2511262b-b529-c6d7-3a05-d77d7f6e18c4/Books-iPhone6p9-RaveB-USEN-Wrapper4.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "e291f79d175b72454482a0bcb791a40e9a49ba5ebfb3483fbbbbd1e520089774"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/9c/4b/a7/9c4ba729-2098-7e0c-3b86-dda5e4313bf2/Books-iPhone6p9-RaveB-USEN-Wrapper5.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "66a285ba80bd4ccb68da3547c260d56a3a52769e06cbb6b80ee32cc94a8091f4"
+    }
+  ]
+}

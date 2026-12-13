@@ -1,0 +1,283 @@
+{
+  "purpose": "Static inventory only. The installed Mac edition supports comparisons with documented iPhone features. No user data or execution.",
+  "tool": "rea-agents 6.4.0",
+  "operations": [
+    {
+      "operation": "inspect_artifact",
+      "evidence_id": "ev_374d233aa3371c6cf534e5ae7b27c994f697d2e879914f1f694fbfd6bbe7698c",
+      "subject": {
+        "name": "Books.app",
+        "digest": {
+          "sha256": "e7b7b8d4a17bb01c3c418848730ca9d06539d79bf827a9d4b730f65f1e6c8909"
+        },
+        "format": "directory",
+        "architecture": null,
+        "local_path": "/System/Applications/Books.app"
+      },
+      "provider": {
+        "id": "rea-artifact-graph",
+        "name": "REA safe artifact graph provider",
+        "version": "1"
+      }
+    },
+    {
+      "operation": "project_apple_application_graph",
+      "evidence_id": "ev_b21d0b67aa5ba52410b11cdd9ba95684ade4475f563a68765de80e2a61f800e6",
+      "subject": {
+        "name": "Books.app",
+        "digest": {
+          "sha256": "e7b7b8d4a17bb01c3c418848730ca9d06539d79bf827a9d4b730f65f1e6c8909"
+        },
+        "format": "directory",
+        "architecture": null,
+        "local_path": "/System/Applications/Books.app"
+      },
+      "provider": {
+        "id": "rea-apple-application",
+        "name": "REA Apple application workflows",
+        "version": "1"
+      }
+    },
+    {
+      "operation": "inspect_plist",
+      "evidence_id": "ev_4b1fe6b220d3094722f8a8d9d0f23f0262a9c645868e80984a3ebcbae3592465",
+      "subject": {
+        "name": "Books",
+        "digest": {
+          "sha256": "1cf9e062a62228f310a6138cffdeb99c38e32394d3dd4cdb3c23855dfa05b337"
+        },
+        "format": "mach-o",
+        "architecture": "arm64",
+        "local_path": "/System/Applications/Books.app/Contents/MacOS/Books"
+      },
+      "provider": {
+        "id": "native-macos",
+        "name": "macOS native inspection utilities",
+        "version": null
+      }
+    }
+  ],
+  "manifest": "agm_1fa9d158d40023dc7d2b920cd4386ffb11e8a764341f8848789a152b6b7c5921",
+  "projection": "aap_eed2e654fdf71c61895b833db720547e6b75fd34d14099c056e5d5110d05106f",
+  "bundles": [
+    {
+      "path": ".",
+      "role": "application"
+    },
+    {
+      "path": "Contents/Frameworks/AEBookPlugins.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BKAudiobooks.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BKLibrary.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BlissReader.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BookAnalytics.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BookCore.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BookEPUB.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BookStoreUI.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BooksAll.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BooksPersonalization.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/BooksUI.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/EngagementCollector.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/JSApp.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/Frameworks/TemplateUI.framework",
+      "role": "framework"
+    },
+    {
+      "path": "Contents/PlugIns/AppKitUtilities.bundle",
+      "role": "plug-in"
+    },
+    {
+      "path": "Contents/PlugIns/BookEPUBWebProcessPlugin.bundle",
+      "role": "plug-in"
+    },
+    {
+      "path": "Contents/PlugIns/BooksEngagementExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/BooksNotificationContentExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/BooksSpotlightExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/BooksStorageExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/BooksThumbnail.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/PlugIns/SharingExtension.appex",
+      "role": "app-extension"
+    },
+    {
+      "path": "Contents/Resources/Settings.bundle",
+      "role": "resource-bundle"
+    }
+  ],
+  "bundle": {
+    "identifier": "com.apple.iBooksX",
+    "executable": "Books",
+    "name": "Books",
+    "version": "6763",
+    "short_version": "9.0"
+  },
+  "document_types": [
+    {
+      "type": "Electronic Publication (EPUB)",
+      "content_types": [
+        "org.idpf.epub-container",
+        "org.idpf.epub-folder",
+        "com.apple.ibooks.epub"
+      ]
+    },
+    {
+      "type": "Electronic Publication (Apple Books)",
+      "content_types": [
+        "com.apple.ibooks-container",
+        "com.apple.ibooks-folder",
+        "com.apple.ibooks"
+      ]
+    },
+    {
+      "type": "Portable Document Format (PDF)",
+      "content_types": [
+        "com.adobe.pdf"
+      ]
+    },
+    {
+      "type": "Protected mpeg 4 audio",
+      "content_types": [
+        "com.apple.protected-mpeg-4-audio"
+      ]
+    },
+    {
+      "type": "Protected mpeg 4 audiobook",
+      "content_types": [
+        "com.apple.protected-mpeg-4-audio-b"
+      ]
+    },
+    {
+      "type": "MP4",
+      "content_types": [
+        "public.mpeg-4"
+      ]
+    },
+    {
+      "type": "MP3",
+      "content_types": [
+        "public.mp3"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "public.mpeg-4-audio",
+        "com.apple.m4a-audio"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "public.aac-audio"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "public.ac3-audio"
+      ]
+    },
+    {
+      "type": ".aif",
+      "content_types": [
+        "public.aiff-audio",
+        "public.aifc-audio"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "com.apple.coreaudio-format"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "com.digidesign.sd2-audio"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "public.au-audio"
+      ]
+    },
+    {
+      "type": null,
+      "content_types": [
+        "com.microsoft.waveform-audio"
+      ]
+    },
+    {
+      "type": "Folder",
+      "content_types": [
+        "public.folder"
+      ]
+    },
+    {
+      "type": "Audible Format 4",
+      "content_types": [
+        "com.audible.aa-audiobook"
+      ]
+    },
+    {
+      "type": "Audible Enhanced",
+      "content_types": [
+        "com.audible.aax-audiobook"
+      ]
+    }
+  ]
+}
