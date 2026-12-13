@@ -166,6 +166,9 @@ struct JournalTabs: View {
                 ForEach(FloTab.allCases.filter {checkedTabs.contains($0)}) { item in
                     destination(item)
                         .id(item.rawValue + String(returnTokens[item] ?? 0))
+                        // Retain each path and scroll position while keeping its UIKit
+                        // navigation container behind the active tab's touch targets.
+                        .zIndex(tab == item ? 1 : 0)
                         .opacity(tab==item ? 1:0)
                         .accessibilityHidden(tab != item)
                         .allowsHitTesting(tab==item)

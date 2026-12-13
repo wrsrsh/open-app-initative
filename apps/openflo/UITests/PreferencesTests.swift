@@ -120,7 +120,21 @@ extension OpenFloUITests {
         tap("tab-Secret Chats");shot(323,"dark-community","discussion-archive")
         tap("tab-Messages");shot(324,"dark-messages","new-chat")
         tap("tab-Partner");shot(325,"dark-partner","partner-link")
-        tap("tab-Today");settings("app");toggle("metric");proof("metric-settings")
+        tap("tab-Today")
+        XCTAssertTrue(need("tab-Today").isSelected)
+        XCTAssertTrue(need("profile").wait(for: \.isHittable, toEqual: true, timeout: 4))
+        settings("app")
+        let oldValue = visible("metric").value as? String
+        XCTAssertNotNil(oldValue)
+        toggle("metric")
+        let newValue = need("metric").value as? String
+        XCTAssertNotEqual(oldValue, newValue)
+        proof("metric-settings")
+        launch(reset:false)
+        settings("app")
+        XCTAssertEqual(visible("metric").value as? String, newValue)
+        tap("appearance")
+        XCTAssertTrue(need("style-Dark").isSelected)
     }
     func testHealthExample(){
         launch()
