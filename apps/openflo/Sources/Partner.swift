@@ -3,6 +3,7 @@ import SwiftUI
 struct PartnerHome:View {
     @EnvironmentObject private var journal:Journal
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     var isModal=false
     @State private var code=false
     @State private var end=false
@@ -14,6 +15,10 @@ struct PartnerHome:View {
     var body:some View {
         VStack(spacing:0) {
             if isModal { FlowHeader(title:"Partner") }
+            else if scheme == .dark && !linked {
+                Text("Partner").font(.headline).frame(maxWidth:.infinity,minHeight:45)
+                    .background(Color.paper.ignoresSafeArea(edges:.top))
+            }
             ScrollView {
                 VStack(spacing:16) {
                     if linked {connected} else {welcome}
@@ -33,40 +38,78 @@ struct PartnerHome:View {
         Text("OpenFlo for Partners").floHeading(30)
             .foregroundStyle(LinearGradient(colors:[Color(rose:0xffac39),.rose,.lavender],startPoint:.leading,endPoint:.trailing))
     }
+    private var nightWelcome:some View {
+        VStack(spacing:22) {
+            title.minimumScaleFactor(0.7).lineLimit(1)
+            Text("See what you can share").floHeading(24)
+            Text("Explore two example profiles on this device.")
+                .font(.callout).multilineTextAlignment(.center).padding(.top,9)
+            VStack(alignment:.leading,spacing:21) {
+                ForEach(["Choose which details are visible to your partner.",
+                         "Compare a journal with the shared view.",
+                         "Keep personal notes private and stop sharing at any time."],id:\.self) { text in
+                    Label(text, systemImage:"checkmark.circle").font(.callout)
+                        .fixedSize(horizontal:false,vertical:true)
+                }
+            }
+            Text("What your partner sees").font(.headline).padding(.top,10)
+            Group {
+                mock(audience == 1)
+            }
+            .padding(14).background(Color(rose:0xede3ff),in:.rect(cornerRadius:35))
+            Picker("View",selection:$audience) {
+                Text("Your view").tag(0)
+                Text("Their view").tag(1)
+            }.pickerStyle(.segmented).accessibilityIdentifier("partner-views")
+            Text("Alex and Robin are fictional. No contact is invited.")
+                .font(.footnote).multilineTextAlignment(.center)
+        }
+        .padding(.horizontal,24).padding(.vertical,34)
+        .frame(maxWidth:.infinity)
+        .foregroundStyle(Color(rose:0x1f1a2b))
+        .background(LinearGradient(colors:[Color(rose:0xf4efff),Color(rose:0xfbfaff)],startPoint:.top,endPoint:.bottom))
+        .environment(\.colorScheme,.light)
+    }
     private var welcome:some View {
         VStack(spacing:15) {
-            ZStack(alignment:.leading) {
-                LinearGradient(colors:[Color(rose:0xe5d7ff),Color(rose:0xffe3ce)],startPoint:.topLeading,endPoint:.bottomTrailing)
-                Bloom(shade:Color(rose:0xa481e2),petals:6).frame(width:178).offset(x:-52,y:-146)
-                HStack(spacing:0) {
-                    VStack(alignment:.leading,spacing:15) {
-                        Text("OpenFlo\nfor Partners").floHeading(32)
-                        Text("Explore the local preview").font(.callout.weight(.medium))
-                        ForEach(["Choose what appears","Try a pairing code","Stay in control"],id:\.self){
-                            Label($0,systemImage:"checkmark").font(.system(size:13,weight:.semibold))
-                        }
-                    }.frame(maxWidth:.infinity,alignment:.leading)
-                    ZStack {
-                        RoundedRectangle(cornerRadius:90).fill(Color(rose:0xe19d89)).rotationEffect(.degrees(23))
-                        AliasMark(index:2,size:95).offset(x:-23,y:36)
-                        AliasMark(index:0,size:102).offset(x:11,y:-37)
-                    }.frame(width:124,height:220)
-                }.foregroundStyle(Color(rose:0x251c35)).padding(.horizontal,17)
-            }.frame(height:290).clipped()
+            if scheme == .dark {
+                nightWelcome
+            } else {
+                ZStack(alignment:.leading) {
+                    LinearGradient(colors:[Color(rose:0xe5d7ff),Color(rose:0xffe3ce)],startPoint:.topLeading,endPoint:.bottomTrailing)
+                    Bloom(shade:Color(rose:0xa481e2),petals:6).frame(width:178).offset(x:-52,y:-146)
+                    HStack(spacing:0) {
+                        VStack(alignment:.leading,spacing:15) {
+                            Text("OpenFlo\nfor Partners").floHeading(32)
+                            Text("Explore the local preview").font(.callout.weight(.medium))
+                            ForEach(["Choose what appears","Try a pairing code","Stay in control"],id:\.self){
+                                Label($0,systemImage:"checkmark").font(.system(size:13,weight:.semibold))
+                            }
+                        }.frame(maxWidth:.infinity,alignment:.leading)
+                        ZStack {
+                            RoundedRectangle(cornerRadius:90).fill(Color(rose:0xe19d89)).rotationEffect(.degrees(23))
+                            AliasMark(index:2,size:95).offset(x:-23,y:36)
+                            AliasMark(index:0,size:102).offset(x:11,y:-37)
+                        }.frame(width:124,height:220)
+                    }.foregroundStyle(Color(rose:0x251c35)).padding(.horizontal,17)
+                }.frame(height:290).clipped()
+            }
             VStack(spacing:14) {
-                JournalCard {
-                    Text("What your partner sees").floHeading(20)
-                    Picker("View",selection:$audience) {
-                        Text("Your view").tag(0)
-                        Text("Their view").tag(1)
-                    }.pickerStyle(.segmented).accessibilityIdentifier("partner-views")
-                    ZStack {
-                        mock(false).rotationEffect(.degrees(-6)).offset(x:-59,y:18).zIndex(audience==0 ? 1:0)
-                        mock(true).rotationEffect(.degrees(6)).offset(x:59,y:-10).zIndex(audience==1 ? 1:0)
-                    }.frame(maxWidth:.infinity,minHeight:280).clipped()
-                    Text("Alex and Robin are fictional. No contact is invited and your own journal is never shown.")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }.padding(.top,-31)
+                if scheme == .light {
+                    JournalCard {
+                        Text("What your partner sees").floHeading(20)
+                        Picker("View",selection:$audience) {
+                            Text("Your view").tag(0)
+                            Text("Their view").tag(1)
+                        }.pickerStyle(.segmented).accessibilityIdentifier("partner-views")
+                        ZStack {
+                            mock(false).rotationEffect(.degrees(-6)).offset(x:-59,y:18).zIndex(audience==0 ? 1:0)
+                            mock(true).rotationEffect(.degrees(6)).offset(x:59,y:-10).zIndex(audience==1 ? 1:0)
+                        }.frame(maxWidth:.infinity,minHeight:280).clipped()
+                        Text("Alex and Robin are fictional. No contact is invited and your own journal is never shown.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }.padding(.top,-31)
+                }
                 JournalCard {
                     Text("Explore OpenFlo for Partners").font(.headline)
                     ReadingRail(ids:["privacy","cycle","method","diary"]){article = .article($0)}
