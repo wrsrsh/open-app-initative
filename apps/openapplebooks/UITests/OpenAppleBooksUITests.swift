@@ -336,8 +336,8 @@ final class OpenAppleBooksUITests: XCTestCase {
         start()
         XCTContext.runActivity(named: "Ratings and private review history") { _ in
             guard edition() else { return }
-            app.swipeUp()
-            guard tap("books.reviews") else { return }
+            snap(35, "before-reviews", "books.sample")
+            position("books.reviews", near: 0.54).tap()
             capture("books-037-rating")
             guard tap("reviews.write") else { return }
             capture("books-041-review")
@@ -360,8 +360,23 @@ final class OpenAppleBooksUITests: XCTestCase {
             capture("books-039-review-menu")
             guard choose("Most Favorable") else { return }
             capture("books-040-review-order")
-            guard tap("reviews.write"), tap("review.remove") else { return }
+            guard tap("reviews.write") else { return }
+            snap(44, "before-removal", "review.remove")
+            guard tap("review.remove") else { return }
             capture("books-051-delete-review")
+            let confirm = element("review.delete")
+            if confirm.exists { confirm.tap() }
+            else { choose("Remove Rating & Review") }
+            expect("reviews.write")
+            XCTAssertTrue(app.staticTexts["Tap to rate."].waitForExistence(timeout: 4))
+            XCTAssertFalse(app.staticTexts["A good read"].exists)
+            snap(52, "rating-removed")
+            app.terminate()
+            start(clean: false)
+            XCTAssertTrue(edition())
+            position("books.reviews", near: 0.54).tap()
+            expect("reviews.write")
+            XCTAssertFalse(app.staticTexts["A good read"].exists)
         }
     }
 
