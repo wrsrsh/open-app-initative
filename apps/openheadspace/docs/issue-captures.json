@@ -1,0 +1,31 @@
+{
+  "Advance Today through the three essentials": [
+    "headspace-026-before-course",
+    "headspace-036-start-course",
+    "headspace-037-before-completing",
+    "headspace-038-completion",
+    "headspace-027-second-activity",
+    "headspace-059-wake-up",
+    "headspace-060-wake-up-paused",
+    "headspace-061-wake-up-card",
+    "headspace-062-wake-up-quote",
+    "headspace-063-third-activity",
+    "headspace-064-care-card",
+    "headspace-065-flower",
+    "headspace-066-flower-focus",
+    "headspace-028-all-done"
+  ],
+  "Implement sleepcasts, ambient sound, mixer and timer": [
+    "sleep-library",
+    "sleep-harbor",
+    "sleep-player",
+    "sleep-timer",
+    "sleep-mixer"
+  ],
+  "Track a ten-session course with replay and resume": [
+    "headspace-054-before-favorite",
+    "headspace-055-favorite-course",
+    "headspace-051-course-progress",
+    "headspace-052-related-courses"
+  ]
+}

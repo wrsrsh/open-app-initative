@@ -105,20 +105,28 @@ def plan_issue(folder, report, issue, number, ticket, sources, prefixes, duratio
     app=report["app"]
     rows=report["screens"]
     target, native=referenced(issue,sources,report["flows"])
-    manual=set(prefixes.get(issue["title"],[]))
+    explicit=prefixes.get(issue["title"])
+    if explicit is not None and (not isinstance(explicit, list) or not explicit or
+                                 any(not isinstance(x, str) or not re.fullmatch(r"[A-Za-z0-9._-]+",x) for x in explicit) or
+                                 len(set(explicit)) != len(explicit)):
+        raise ValueError("Expected distinct checkpoint names for " + issue["title"])
+    manual=set(explicit or [])
     # A source reused in two different situations is not evidence for both.
     # Flighty has no Mobbin sequence, so its issue mapping is curated by action.
     if app=="openflighty":
         target=set()
         native=set()
-    matched=segment(rows,target,manual)
-    if not matched and native:
+    # Explicit actions take precedence over broad or shared reference links. If
+    # the named actions did not run, never replace them with an adjacent feature.
+    matched=segment(rows, set() if manual else target, manual)
+    if not manual and not matched and native:
         matched=segment(rows,native)
     outputs=[]
     all_rows=[s for s in rows if s.get("reference") in target|native or s["name"] in manual]
     result=dict(ticket=ticket["id"],url=ticket["url"],title=issue["title"],number=number,reference=issue["reference"],
         target=sorted(target),native=sorted(native),declared=sorted(manual),captures=[r["name"] for r in all_rows],
-        missing=sorted(target-{x["reference"] for x in all_rows}),window=[],outputs=outputs)
+        missing=sorted(target-{x["reference"] for x in all_rows}),
+        missingDeclared=sorted(manual-{x["name"] for x in all_rows}),window=[],outputs=outputs)
     if not matched:
         return result
     first,last=matched[0],matched[-1]
@@ -175,8 +183,10 @@ def index(folder, report, tickets):
         html.append(f'<p><a href="{escape(r["reference"])}">Reference</a> · {len(r["captures"])} linked captures · {len(r["window"])} selected in one test</p>')
         if r["missing"]:
             html.append("<p>Uncaptured references · "+", ".join(r["missing"])+"</p>")
+        if r.get("missingDeclared"):
+            html.append("<p>Missing actions · "+escape(", ".join(r["missingDeclared"]))+"</p>")
         if not r["outputs"]:
-            html.append("<p>No linked step in this run.</p>")
+            html.append("<p>No eligible step in this run.</p>")
         html.append('<div class="frames">')
         for item in r["outputs"]:
             url="../"+item["file"]
@@ -230,7 +240,7 @@ def build(name,render=False,only=None):
         tickets.append(info)
     data={"run":name,"app":app,"scheme":report["scheme"],"sourceSHA256":report["recording"]["sha256"],"status":report["status"],"issues":tickets}
     (output/"index.json").write_text(json.dumps(data,indent=2,ensure_ascii=False)+"\n")
-    write_csv(output/"coverage.csv",tickets,["ticket","title","target","native","declared","captures","missing","test","window","reference","url"])
+    write_csv(output/"coverage.csv",tickets,["ticket","title","target","native","declared","captures","missing","missingDeclared","test","window","reference","url"])
     index(folder,report,tickets)
     print(name,sum(bool(t["outputs"]) for t in tickets),"/",len(tickets),"issues with evidence",
           sum(o["kind"]=="video" and "sha256" in o for t in tickets for o in t["outputs"]),"verified excerpts")
