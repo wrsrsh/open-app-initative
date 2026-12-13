@@ -128,6 +128,7 @@ extension OpenFloUITests {
         shot(65,"before-checkin","checkin")
         tap("checkin");shot(124,"snack","checkin-yes");tap("checkin-yes")
         shot(125,"cramps","checkin-no");tap("checkin-no");shot(126,"checkin-complete","checkin-done");tap("checkin-done")
+        proof("checkin-returned",waiting:"profile")
     }
     func testDailyStory(){
         launch(period:true)

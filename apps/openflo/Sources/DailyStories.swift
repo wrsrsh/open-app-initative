@@ -186,7 +186,9 @@ struct CheckInDeck:View {
     @State private var tilt:CGFloat=0
     private let questions=["Have you taken a break today?","Have you noticed any cramps?"]
     private let keys=["Break","Cramps"]
-    private let colors=[Color(rose:0x149dc7),Color(rose:0xbb379a),Color(rose:0x9968da)]
+    private let colors=[Color(rose:0x0a91c8),Color(rose:0xbc399c),Color(rose:0xa570de)]
+    @Environment(\.colorScheme) private var scheme
+    private var base:Color { scheme == .dark ? .paper : Color(rose:0xfff1e9) }
     private func answer(_ yes:Bool) {
         guard step<2 else{return}
         responses[keys[step]]=yes
@@ -201,20 +203,19 @@ struct CheckInDeck:View {
     }
     var body:some View {
         ZStack {
-            LinearGradient(colors:step==2 ? [colors[2],.rose]:[.paper,.paper,colors[step].opacity(0.50)],startPoint:.top,endPoint:.bottom).ignoresSafeArea()
+            LinearGradient(colors:step==2 ? [colors[2],Color(rose:0xe093ce),Color(rose:0xbf5fa6)]
+                           : [base,colors[step].opacity(0.10),colors[step].opacity(0.52)],
+                           startPoint:.top,endPoint:.bottom).ignoresSafeArea()
             VStack(spacing:23) {
-                HStack {CloseFlo();Spacer()}
+                HStack {CloseFlo();Spacer()}.overlay { FloWordmark() }
                 if step<2 {
                     ZStack {
                         RoundedRectangle(cornerRadius:20).fill(colors[(step+1)%3]).padding(.horizontal,34).offset(y:12)
                         VStack(spacing:15) {
                             Text(step==0 ? "Well-being":"Symptoms").font(.footnote.bold()).padding(9).background(.white.opacity(0.18),in:.capsule)
                             Spacer()
-                            ZStack {
-                                Bloom(shade:.white.opacity(0.2),petals:8).frame(width:262)
-                                ChargeGraphic(value:step==0 ? 83:67,size:129)
-                                    .rotationEffect(.degrees(step==0 ? -10:12))
-                            }.accessibilityHidden(true)
+                            CheckInIllustration(page:step)
+                                .frame(maxWidth:337,maxHeight:295).clipped()
                             Text(step==0 ? "Rest":"Discomfort").font(.callout.weight(.medium))
                             Text(questions[step]).floHeading(28).multilineTextAlignment(.center).padding(.horizontal)
                             Spacer()
@@ -237,12 +238,15 @@ struct CheckInDeck:View {
                     }.padding()
                 } else {
                     Spacer()
-                    Image(systemName:"sparkles").font(.system(size:62)).foregroundStyle(.yellow)
-                    ChargeGraphic(value:100,size:139).rotationEffect(.degrees(15)).accessibilityHidden(true)
+                    CheckInIllustration(page:2)
+                        .frame(maxWidth:480,maxHeight:410)
                     Text("Check-in done!").floHeading(28).foregroundStyle(.white)
                     Text("Your answers are saved for \(journal.selected.formatted("MMM d")).").foregroundStyle(.white)
                     Spacer()
-                    FloAction("Close",id:"checkin-done",color:.night){dismiss()}.padding(.bottom)
+                    Button {dismiss()} label: {
+                        Text("Close").font(.headline).foregroundStyle(Color.night)
+                            .frame(maxWidth:.infinity,minHeight:50).background(.white,in:Capsule())
+                    }.buttonStyle(.plain).accessibilityIdentifier("checkin-done").padding(.bottom)
                 }
             }.padding(.horizontal,16)
         }
