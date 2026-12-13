@@ -7,7 +7,9 @@ struct LocalComposer:View {
     @State private var topic=false
     @State private var scene=false
     @State private var leave=false
-    @FocusState private var typing:Bool
+    private enum Field:Hashable {case post,question,option(Int)}
+    @FocusState private var focused:Field?
+    @State private var restored=false
     var submitted:(String)->Void
     private func post() {
         guard let value=draft.newPost(author:journal.communityName,day:journal.today) else{return}
@@ -21,7 +23,8 @@ struct LocalComposer:View {
     }
     var body:some View {
         NavigationStack {
-            ScrollView {
+            ScrollViewReader { proxy in
+              ScrollView {
                 VStack(alignment:.leading,spacing:14) {
                     HStack {
                         AliasMark(index:journal.prefs.communityAvatar ?? 0,size:33)
@@ -30,7 +33,7 @@ struct LocalComposer:View {
                         Text("Only on this device").font(.caption).foregroundStyle(.secondary)
                     }
                     TextField("What’s on your mind?",text:$draft.text,axis:.vertical).lineLimit(3...12)
-                        .font(.body).focused($typing).accessibilityIdentifier("draft-text")
+                        .font(.body).focused($focused,equals:.post).accessibilityIdentifier("draft-text")
                     if let art=draft.illustration {
                         JournalCover(item:JournalLesson.get(art)).frame(height:159).clipShape(.rect(cornerRadius:12))
                             .overlay(alignment:.topTrailing){
@@ -39,15 +42,20 @@ struct LocalComposer:View {
                     }
                     if draft.hasPoll {poll}
                 }.padding(16)
-            }.scrollDismissesKeyboard(.interactively)
+              }.scrollDismissesKeyboard(.interactively)
+                .onChange(of:focused) { _,field in
+                    guard let field,field != .post else{return}
+                    withAnimation(.easeOut(duration:0.2)) {proxy.scrollTo(field,anchor:.center)}
+                }
                 .safeAreaInset(edge:.bottom,spacing:0) {
                     HStack(spacing:10) {
                         CircleButton("photo","Choose illustration",id:"draft-image"){scene=true}
-                        CircleButton("list.bullet","Add or remove poll",id:"draft-poll"){typing=false;draft.hasPoll.toggle()}
+                        CircleButton("list.bullet","Add or remove poll",id:"draft-poll"){focused=nil;draft.hasPoll.toggle()}
                         Spacer()
-                        FloAction("Post",id:"draft-post",enabled:draft.valid,compact:true){typing=false;topic=true}
+                        FloAction("Post",id:"draft-post",enabled:draft.valid,compact:true){focused=nil;topic=true}
                     }.padding(.horizontal,14).padding(.vertical,8).background(.regularMaterial)
                 }
+            }
                 .navigationTitle("New post").navigationBarTitleDisplayMode(.inline)
                 .toolbar{ToolbarItem(placement:.cancellationAction) {
                     Button {
@@ -74,7 +82,12 @@ struct LocalComposer:View {
                         }
                 }
         }.interactiveDismissDisabled(draft != LocalDraft())
-            .onAppear { draft=journal.book.postDraft ?? LocalDraft();typing=true }
+            .onAppear {
+                guard !restored else{return}
+                restored=true
+                draft=journal.book.postDraft ?? LocalDraft()
+                focused = .post
+            }
             .alert("Keep your draft?",isPresented:$leave) {
                 Button("Save draft"){journal.book.postDraft=draft;dismiss()}
                 Button("Discard",role:.destructive) {journal.book.postDraft=nil;dismiss()}
@@ -98,22 +111,29 @@ struct LocalComposer:View {
     private var poll:some View {
         VStack(alignment:.leading,spacing:12) {
             Divider()
-            HStack {Text("Poll").font(.headline);Spacer();CircleButton("xmark.circle.fill","Remove poll",id:"remove-poll"){draft.hasPoll=false}}
-            TextField("Your question",text:$draft.question,axis:.vertical).padding(12)
+            HStack {Text("Poll").font(.headline);Spacer();CircleButton("xmark.circle.fill","Remove poll",id:"remove-poll"){focused=nil;draft.hasPoll=false}}
+            TextField("Your question",text:$draft.question).padding(12)
+                .focused($focused,equals:.question).submitLabel(.next)
+                .onSubmit {focused = .option(0)}
                 .background(Color.quiet,in:.rect(cornerRadius:9)).accessibilityIdentifier("poll-question")
+                .id(Field.question)
             Text("Answers").font(.headline)
             ForEach(draft.options.indices,id:\.self){i in
                 HStack {
                     TextField("Option \(i+1)",text:Binding(get:{draft.options.indices.contains(i) ? draft.options[i]:""},set:{
                         if draft.options.indices.contains(i) {draft.options[i]=$0}
                     })).padding(12).background(Color.quiet,in:.rect(cornerRadius:9)).accessibilityIdentifier("poll-option-\(i)")
+                        .focused($focused,equals:.option(i))
+                        .submitLabel(i+1 < draft.options.count ? .next : .done)
+                        .onSubmit {focused = i+1 < draft.options.count ? .option(i+1):nil}
+                        .id(Field.option(i))
                     if draft.options.count>2 {
-                        CircleButton("minus.circle","Remove option \(i+1)"){draft.options.remove(at:i)}
+                        CircleButton("minus.circle","Remove option \(i+1)"){focused=nil;draft.options.remove(at:i)}
                     }
                 }
             }
             if draft.options.count<6 {
-                Button {draft.options.append("")} label:{Label("Add option",systemImage:"plus.circle")}.frame(maxWidth:.infinity)
+                Button {draft.options.append("");focused = .option(draft.options.count-1)} label:{Label("Add option",systemImage:"plus.circle")}.frame(maxWidth:.infinity)
                     .accessibilityIdentifier("poll-add")
             }
             if !draft.valid && !draft.question.isEmpty {Text("Enter a post, a question and at least two different answers.").font(.caption).foregroundStyle(.secondary)}
