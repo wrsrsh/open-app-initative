@@ -288,6 +288,7 @@ struct FinishedDateSheet: View {
                         }
                     } label: { Image(systemName: "ellipsis").frame(width: 32, height: 32).glassEffect() }
                     .accessibilityLabel("Date precision").accessibilityIdentifier("finished.precision")
+                    .accessibilityValue(yearOnly ? "Year Only" : "Full Date")
                 }.frame(height: 160).clipped()
                 Button {
                     var status = shelf.state(book)
@@ -299,6 +300,7 @@ struct FinishedDateSheet: View {
                     Text("Done").font(.headline).frame(maxWidth: .infinity, minHeight: 49)
                         .background(Color.primary, in: Capsule()).foregroundStyle(Color(.systemBackground))
                 }.accessibilityIdentifier("finished.save")
+                    .accessibilityValue(yearOnly ? String(year) : date.formatted(date: .long, time: .omitted))
                 Button("Cancel") { dismiss() }.frame(minHeight: 44)
             }
             .padding(.horizontal, 22)

@@ -8,6 +8,7 @@ extension OpenAppleBooksUITests {
         tap("books.editionMenu")
         tap("record.finished")
         tap("books.want")
+        tap("reader.notice")
         choose("Close")
         XCTAssertTrue(tab("Home"))
         expect("continue.pride")

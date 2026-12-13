@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **268 paired captures** for **213 of 273 screens**. The planned order covers **46 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **273 paired captures** for **216 of 273 screens**. The planned order covers **50 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
+Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
 
 Additional unscored evidence includes `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -404,15 +404,20 @@ Additional unscored evidence includes `reading-widget-privacy`, `chart-no-rating
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-035-before-reading-list` | [035](#s035) | [Mobbin](https://mobbin.com/screens/c9043605-b853-45ec-98b1-69fa25604011) |
 | `books-148-added` | [148](#s148) | [Mobbin](https://mobbin.com/screens/76f1b98c-947f-4968-a0fc-8d0ddb25978a) |
 | `books-149-wanted` | [149](#s149) | [Mobbin](https://mobbin.com/screens/dfc817b9-99d7-4425-ae5e-0d14a8e4799a) |
 | `books-150-actions` | [150](#s150) | [Mobbin](https://mobbin.com/screens/7d78f14a-c61f-4620-8bc7-5b7cef61cb9e) |
 | `books-151-finished` | [151](#s151) | [Mobbin](https://mobbin.com/screens/cdcda606-4072-4b7f-b45b-7a65e7a78a4d) |
 | `books-152-finished-actions` | [152](#s152) | [Mobbin](https://mobbin.com/screens/afdff270-7cfc-41eb-b915-aeabe396a3d1) |
+| `books-153-suggest-more` | [153](#s153) | [Mobbin](https://mobbin.com/screens/f68d7ab1-8eb1-498e-ada7-e4cc477ce2c7) |
+| `books-154-suggestion-applied` | [154](#s154) | [Mobbin](https://mobbin.com/screens/66c484d9-d6eb-4684-bbd1-27019d9875f8) |
 | `books-155-finished-date` | [155](#s155) | [Mobbin](https://mobbin.com/screens/adc2279c-5271-4834-aea1-0a1881d8766e) |
+| `books-156-earlier-finish` | [156](#s156) | [Mobbin](https://mobbin.com/screens/8751fbc1-ec53-48af-9587-6b817a4dd1c0) |
+| `books-157-date-saved` | [157](#s157) | [Mobbin](https://mobbin.com/screens/c6b0a029-2e04-44b9-ad61-9fa1e67adf54) |
+| `books-155-date-restored` | [155](#s155) | [Mobbin](https://mobbin.com/screens/adc2279c-5271-4834-aea1-0a1881d8766e) |
 | `books-158-precision` | [158](#s158) | [Mobbin](https://mobbin.com/screens/7254e011-3d8e-496e-9c32-2a126cba7c2b) |
 | `books-159-year` | [159](#s159) | [Mobbin](https://mobbin.com/screens/10a83382-5d1e-444a-9496-2a4a98ca0c9c) |
-| `books-157-date-saved` | [157](#s157) | [Mobbin](https://mobbin.com/screens/c6b0a029-2e04-44b9-ad61-9fa1e67adf54) |
 
 ### testReadingWidgetPreviews
 

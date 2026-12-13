@@ -389,33 +389,99 @@ final class OpenAppleBooksUITests: XCTestCase {
         }
     }
 
-    func testReadingLists() {
+    func testReadingLists() throws {
         start()
-        XCTContext.runActivity(named: "Reading list and finished date") { _ in
-            guard edition(), tap("books.want") else { return }
-            XCTAssertEqual(element("books.want").label, "Want to Read")
-            guard tap("books.want") else { return }
-            capture("books-148-added")
-            // UINavigationBar can suppress a custom accessibilityValue.
-            // Its action label is the same state a VoiceOver user hears.
-            XCTAssertEqual(element("books.want").label, "Remove from Want to Read")
-            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
-            capture("books-149-wanted")
-            guard acquireText(), tap("books.editionMenu") else { return }
-            capture("books-150-actions")
-            guard tap("record.finished") else { return }
-            capture("books-151-finished")
-            guard tap("books.editionMenu") else { return }
-            capture("books-152-finished-actions")
-            guard tap("record.date") else { return }
-            capture("books-155-finished-date")
-            guard tap("finished.precision") else { return }
-            capture("books-158-precision")
-            guard choose("Year Only") else { return }
-            capture("books-159-year")
-            guard tap("finished.save") else { return }
-            capture("books-157-date-saved")
-        }
+        XCTAssertTrue(edition())
+        tap("books.want")
+        XCTAssertEqual(expect("books.want").label, "Want to Read")
+        snap(35, "before-reading-list", "books.want")
+        tap("books.want")
+        expect("reader.notice")
+        capture("books-148-added", settle: 0.2)
+        XCTAssertTrue(element("reader.notice").label.contains("Want to Read"))
+        tap("reader.notice")
+        XCTAssertEqual(expect("books.want").label, "Remove from Want to Read")
+        capture("books-149-wanted")
+        XCTAssertTrue(acquireText())
+        XCTAssertEqual(expect("books.want").label, "Remove from Want to Read")
+        tap("books.editionMenu")
+        expect("record.finished")
+        capture("books-150-actions")
+        tap("record.finished")
+        XCTAssertEqual(expect("books.want").label, "Want to Read")
+        capture("books-151-finished")
+        tap("books.editionMenu")
+        expect("record.date")
+        capture("books-152-finished-actions")
+        tap("record.moreLike")
+        snap(153, "suggest-more", "reader.notice", delay: 0.2)
+        XCTAssertTrue(element("reader.notice").label.contains("Suggest More"))
+        XCTAssertTrue(element("reader.notice").waitForNonExistence(timeout: 5))
+        snap(154, "suggestion-applied", "books.editionMenu")
+
+        tap("books.editionMenu")
+        XCTAssertEqual(expect("record.moreLike").label, "Undo Suggest More")
+        tap("record.date")
+        expect("finished.save")
+        capture("books-155-finished-date")
+        let calendar = Calendar.current
+        let today = Date()
+        let part: Calendar.Component = calendar.component(.day, from: today) == 1 ? .year : .day
+        let earlier = try XCTUnwrap(calendar.date(byAdding: part, value: -1, to: today))
+        let newValue = earlier.formatted(date: .long, time: .omitted)
+        let wheels = app.pickerWheels
+        XCTAssertEqual(wheels.count, 3)
+        wheels.element(boundBy: part == .year ? 2 : 1)
+            .adjust(toPickerWheelValue: String(calendar.component(part, from: earlier)))
+        XCTAssertEqual(expect("finished.save").value as? String, newValue)
+        snap(156, "earlier-finish", "finished.save")
+        tap("finished.save")
+        expect("books.editionMenu")
+        capture("books-157-date-saved")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(edition())
+        tap("books.editionMenu")
+        XCTAssertEqual(expect("record.moreLike").label, "Undo Suggest More")
+        tap("record.date")
+        XCTAssertEqual(expect("finished.save").value as? String, newValue)
+        snap(155, "date-restored", "finished.precision")
+        tap("finished.precision")
+        expect("Year Only")
+        capture("books-158-precision")
+        XCTAssertTrue(choose("Year Only"))
+        expect("finished.save")
+        capture("books-159-year")
+        let year = String(calendar.component(.year, from: earlier))
+        XCTAssertEqual(element("finished.save").value as? String, year)
+        tap("finished.save")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(edition())
+        tap("books.editionMenu")
+        tap("record.date")
+        XCTAssertEqual(expect("finished.precision").value as? String, "Year Only")
+        XCTAssertEqual(expect("finished.save").value as? String, year)
+    }
+
+    func testRecommendationChanges() {
+        start()
+        XCTAssertTrue(edition())
+        tap("books.editionMenu")
+        tap("record.lessLike")
+        XCTAssertTrue(expect("reader.notice").label.contains("Suggest Less"))
+        tap("reader.notice")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(edition())
+        tap("books.editionMenu")
+        XCTAssertEqual(expect("record.lessLike").label, "Undo Suggest Less")
+        XCTAssertEqual(expect("record.moreLike").label, "Suggest More")
+        tap("record.lessLike")
+        XCTAssertEqual(expect("reader.notice").label, "Preference removed")
+        tap("reader.notice")
+        tap("books.editionMenu")
+        XCTAssertEqual(expect("record.lessLike").label, "Suggest Less")
     }
 
     func testReadingAppearance() {

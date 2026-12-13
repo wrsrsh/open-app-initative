@@ -104,6 +104,7 @@ struct BooksTabs: View {
             get: { shelf.alert != nil }, set: { if !$0 { shelf.alert = nil } })) {
             Button("OK") { shelf.alert = nil }
         } message: { Text(shelf.alert ?? "") }
+        .onChange(of: shelf.tab) { shelf.notification = nil }
         .onChange(of: phase, initial: true) { _, new in
             shelf.foreground = new == .active
             if new == .background { shelf.player.persist() }

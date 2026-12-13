@@ -83,6 +83,7 @@ extension OpenAppleBooksUITests {
         snap(6, "first-listen", "audio.mini")
         tap("current.frankenstein")
         tap("books.want")
+        tap("reader.notice")
         choose("Close")
         snap(7, "top-picks", "home.picks.0")
         showPick("New This Month")

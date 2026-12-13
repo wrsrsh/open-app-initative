@@ -363,8 +363,9 @@ final class Bookshelf {
     func acquire(_ book: Book) {
         if state(book).hidden == true { setHidden(book, false) }
         if !owns(book) { data.library.insert(book.id, at: 0) }
+        // Owning an edition and intending to read it are independent states.
+        // The reader can clear Want to Read here or by marking the book finished.
         data.samples.removeAll { $0 == book.id }
-        data.want.removeAll { $0 == book.id }
     }
 
     func toggleWant(_ book: Book) {
