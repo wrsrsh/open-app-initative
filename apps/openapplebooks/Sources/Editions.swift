@@ -32,6 +32,7 @@ struct BookDetail: View {
     var classics = false
     @State private var publisher = false
     @State private var information = false
+    @State private var terms = false
     private var audio: Bool { book.kind == .audio }
     private var saved: Bool { shelf.data.want.contains(book.id) }
     private var rating: Int { shelf.state(book).rating }
@@ -46,6 +47,7 @@ struct BookDetail: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
                 hero
+                if book.id == "prideAudio" { ListenersNote() }
                 publisherPreview
                 reviews
                 if let linked = book.accompanyingEdition, !classics, shelf.owns(linked), shelf.state(linked).hidden != true {
@@ -54,23 +56,26 @@ struct BookDetail: View {
                         .background(paper, in: .rect(cornerRadius: 20))
                         .padding(.horizontal, 32).padding(.bottom, 20)
                 }
-                if book.imported == nil {
-                    CoverShelf(title: "Other \(audio ? "Audiobooks" : "Books") in This Series",
-                               books: Array((audio ? shelf.audio : shelf.ebooks).filter { $0 != book }.prefix(8)),
-                               destination: .series(audio))
-                    CoverShelf(title: "More Like This", books: Book.catalog.filter {
-                        ($0.genre == book.genre || $0.author == book.author) && $0 != book
-                    })
-                }
+                if book.imported == nil { RelatedEditions(book: book) }
                 VStack(alignment: .leading, spacing: 14) {
                     Button { information = true } label: {
                         HStack { Text("Edition Details").bookHeading(); Image(systemName: "chevron.right").font(.caption.bold()) }
-                    }
+                    }.accessibilityIdentifier("books.editionDetails")
                     LabeledContent("Format", value: book.kind.rawValue)
                     LabeledContent("Genre", value: book.genre)
                     LabeledContent("Publisher", value: book.publisher)
                     if let size = book.fileSize { LabeledContent(book.id == "prideAudio" ? "First track" : "Size", value: size) }
                 }.font(.subheadline).padding(32)
+                if book.imported == nil {
+                    ReadingRequirements(book: book)
+                    Button { terms = true } label: {
+                        HStack(spacing: 4) {
+                            Text("Terms & Conditions")
+                            Image(systemName: "chevron.right").font(.caption2.bold())
+                        }
+                    }.font(.footnote).foregroundStyle(.secondary)
+                        .padding(32).accessibilityIdentifier("books.editionTerms")
+                }
             }
         }
         .ignoresSafeArea(.container, edges: .top)
@@ -96,6 +101,7 @@ struct BookDetail: View {
         }
         .sheet(isPresented: $information) { EditionInformation(book: book) }
         .sheet(isPresented: $publisher) { PublisherSheet(book: book) }
+        .sheet(isPresented: $terms) { CatalogTerms() }
     }
 
     private var hero: some View {
@@ -246,8 +252,18 @@ struct PublisherSheet: View {
                     Text("From the Publisher").font(.system(.title2, design: .serif, weight: .bold))
                     Capsule().fill(.tertiary).frame(width: 48, height: 4)
                     Text(book.summary).font(.body).foregroundStyle(.secondary)
-                        .lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.horizontal, 20).padding(.top, 23)
+                        .lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier("books.publisherText")
+                    HStack(spacing: 13) {
+                        Cover(book: book, width: 40)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(book.title).font(.subheadline.bold())
+                            Text(book.publisher).font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                    }.padding(.vertical, 18).overlay(alignment: .top) { Divider() }
+                        .accessibilityElement(children: .combine).accessibilityIdentifier("books.publisherCredit")
+                }.padding(.horizontal, 26).padding(.vertical, 23)
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
