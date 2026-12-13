@@ -35,7 +35,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The seventh run on e3f1642 is underway. It has surfaced four failures involving calendar position, the hidden album count, preview playback and the selected movie length. Follow-up changes need a new simulator run.
+The seventh full run passed 31 of 36 tests. Review confirmed 127 of 128 reference screens and 51 of 52 ordered flows. Use the HUG-176 attachments marked Reviewed for that run. Screen 072 captured a closed Loop menu. All five failed tests passed individually in later runs. All 22 feature issues have a recording and two stills across the reviewed builds. The sample-album tests use the simulator only. Real authentication, network sharing and cloud sync still need independent verification.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -49,9 +49,21 @@ The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50
 | photos-04 | 22/29 | 153/156 | 70.63 | 103/128 | 38/52 |
 | photos-05 | 26/29 | 188/191 | 72.57 | 124/128 | 46/52 |
 | photos-06 | 27/29 | 194/196 | 72.72 | 127/128 | 50/52 |
+| photos-07 | 31/36 | 197/231 | 73.46 | 127/128 | 51/52 |
+| photos-08 · retest | 0/1 | 0/3 | — | — | — |
+| photos-09 · retest | 1/3 | 0/21 | — | — | — |
+| photos-10 · retest | 1/1 | 0/6 | — | — | — |
+| photos-11 · retest | 1/3 | 0/24 | — | — | — |
+| photos-12 · retest | 2/2 | 0/17 | — | — | — |
 
 ### What changed
 
+- **photos-12** Both remaining checks passed. The automatic cover survived relaunch. A hidden movie and its extracted frame remained private after backgrounding and reopening the app. See HUG-155 and HUG-172 for the recordings.
+- **photos-11** Frame extraction, preview, saving, reopening and reverting the edit passed. February appeared at the right location. Reset still needed the picker and the sample frame had lost its provenance.
+- **photos-10** The audible trim passed through relaunch. Both exported streams ran for 7.2 seconds. The decoded audio matched the selected interval at 0 ms offset and all 36 sampled video frames matched. The edited clip, soundtrack and check results are on HUG-168.
+- **photos-09** Filmstrip scrubbing, zooming, panning and restoring the grid passed. The month was outside the viewport and relaunch lost the sample album prompt.
+- **photos-08** Exact entry selected 2.4 to 9.6 seconds. Video playback was visible but the test read the controls behind the editor. The export step did not run.
+- **photos-07** The 231 captures include a verified mid-drag reorder. The initial rankings counted screen 072 after its menu had closed. The reviewed files exclude that image from scoring and keep it visible with an explanation. The calendar, hidden frame, filmstrip and two trim tests needed another pass. Apple Photos runtime 78.14 over 34 · Mobbin 72.48 over 163.
 - **photos-06** Verified 195 screenshots and a frame of the Pinned shelf being dragged above Memories. The compact layout, shared album draft, subject extraction, voice example and an interrupted copy of 36 sample files all passed. Two Search screenshots have no trustworthy recording timestamp. Their stills remain available without video links. Both motion intervals were measured. The missing reference screen is 096, the pin-removal action. Apple Photos runtime 78.33 over 33 · Mobbin 71.57 over 161.
 - **photos-05** Verified 190 screenshots and a frame from the recorded reorder gesture. The album picker was still covering the viewer in one screenshot. The capture remains in the report with a reason for leaving it unscored. The shared album, subject, deletion and markup tests passed. Apple Photos runtime 78.35 over 33 · Mobbin 71.35 over 155.
 - **photos-04** The run includes 156 screenshots. The 25 Apple runtime pairs averaged 78.92 and 128 Mobbin pairs averaged 69.01. Three tests could not reach Add to Album. The other failures involved deleting after an edit, switching layout, finishing markup and finding a new pin. Apple Photos runtime 78.92 over 25 · Mobbin 69.01 over 128.
@@ -61,6 +73,16 @@ The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50
 
 ### Source milestones
 
+- [80d38ac](https://github.com/wrsrsh/open-app-initative/commit/80d38ac) Show twelve looks with warm, cool and neutral fades. Preserve saved mixes and exercise cancellation before applying a new look.
+- [4229d94](https://github.com/wrsrsh/open-app-initative/commit/4229d94) Pin the screen 072 correction to the reviewed file hash. The unmodified recording remains available.
+- [b87b428](https://github.com/wrsrsh/open-app-initative/commit/b87b428) Record the source of frames in the simulator’s isolated sample library. Imported items never qualify for the sample confirmation.
+- [7a611ae](https://github.com/wrsrsh/open-app-initative/commit/7a611ae) Open the cover picker before restoring the default photo and check the result after a fresh launch.
+- [f92b5d1](https://github.com/wrsrsh/open-app-initative/commit/f92b5d1) Use a proportional initial calendar position and refine the month after layout. A month now remains in the viewport when opening its year.
+- [b7fac43](https://github.com/wrsrsh/open-app-initative/commit/b7fac43) Give filmstrip drag recognition priority over a thumbnail tap. Check consecutive short drags in both directions.
+- [975352d](https://github.com/wrsrsh/open-app-initative/commit/975352d) Verify exact time entry, the exported selection and restoring the full movie.
+- [5050742](https://github.com/wrsrsh/open-app-initative/commit/5050742) New slideshows begin with Loop off. The test checks both values and opens the Loop menu again before capturing the change.
+- [2247839](https://github.com/wrsrsh/open-app-initative/commit/2247839) Compare decoded video frames and audio against the corresponding time interval in the original. A negative control with the same length but an earlier start failed as intended.
+- [2026915](https://github.com/wrsrsh/open-app-initative/commit/2026915) Give the editor separate playback identifiers. Verify that the visible speaker control actually changes state.
 - [5d83976](https://github.com/wrsrsh/open-app-initative/commit/5d83976) Allow numeric start and end times. Wait for a seek to finish before previewing, and keep the original file when an exported duration differs.
 - [46296df](https://github.com/wrsrsh/open-app-initative/commit/46296df) Validate exact source times and export duration with frame and audio packet tolerances. Pure Swift checks passed for 7,688 boundary combinations.
 - [f9f41d7](https://github.com/wrsrsh/open-app-initative/commit/f9f41d7) Check individual movie and frame IDs and reopen the album after relaunch. The original test found three accessibility matches when it expected one movie.
@@ -115,6 +137,10 @@ The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. T
 
 ### Source milestones
 
+- [3524b3f](https://github.com/wrsrsh/open-app-initative/commit/3524b3f) Add full and compact rankings for free titles. Swift checks cover rating ties, personal history, genre combinations, duplicate IDs, hidden titles and private imports.
+- [9f863f2](https://github.com/wrsrsh/open-app-initative/commit/9f863f2) Publish the capture index separately so the complete flow list remains accessible on Linear.
+- [1418d4f](https://github.com/wrsrsh/open-app-initative/commit/1418d4f) Exercise nested genre lists, retained navigation and audiobook playback.
+- [41f538e](https://github.com/wrsrsh/open-app-initative/commit/41f538e) Connect the store and audiobook sections to genre shelves, editorial grids and playable editions.
 - [6deccdf](https://github.com/wrsrsh/open-app-initative/commit/6deccdf) Store prepared text separately from progress and imports. A reader can clear it without deleting notes or bookmarks.
 - [5c5fd17](https://github.com/wrsrsh/open-app-initative/commit/5c5fd17) Use a common finished-book setup to verify four separate paths through Continue, Store, Hide and Restore.
 - [41cec6c](https://github.com/wrsrsh/open-app-initative/commit/41cec6c) Prepare free local EPUB editions with confirmation, measured chapter progress, cancellation and restoration.
@@ -219,6 +245,9 @@ The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 ref
 
 ### Source milestones
 
+- [794b2e3](https://github.com/wrsrsh/open-app-initative/commit/794b2e3) Draw original resting, discomfort and completion scenes. Motion pauses when the app is inactive or Reduce Motion is enabled. The test now records returning to Today.
+- [07dbeb3](https://github.com/wrsrsh/open-app-initative/commit/07dbeb3) Use a light preview on a dark Partner screen while keeping both fictional accounts and the selected view.
+- [255ae84](https://github.com/wrsrsh/open-app-initative/commit/255ae84) Adjust the night palette for Today, Insights, Secret Chats, Messages and Settings, including the contrast of the Log period action.
 - [8f256ef](https://github.com/wrsrsh/open-app-initative/commit/8f256ef) Use the annual grid, selected month and day entry for the calendar navigation clip on HUG-239.
 - [5795bff](https://github.com/wrsrsh/open-app-initative/commit/5795bff) Wait for navigation animations and actual wheel selections before taking screenshots. Preserve immediate captures of temporary loading states. Record all ten exceptions from the fourth run by image hash.
 - [c9c725a](https://github.com/wrsrsh/open-app-initative/commit/c9c725a) Correct stalled recordings only between reliable screenshots in the same test. Preserve the original timeline, flag clock jumps and omit unreliable clips.
