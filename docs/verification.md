@@ -29,7 +29,7 @@ All five tests in the last full run passed. We aligned the recording with all 36
 
 ### How to read these results
 
-Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
 Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
@@ -87,7 +87,7 @@ The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50
 
 ### How to read these results
 
-Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
 Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
@@ -143,7 +143,7 @@ The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. T
 
 ### How to read these results
 
-Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
 Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
@@ -191,7 +191,7 @@ All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 c
 
 ### How to read these results
 
-Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
 Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
 
@@ -233,6 +233,6 @@ The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 ref
 
 ### How to read these results
 
-Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
 
 Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.

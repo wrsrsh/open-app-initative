@@ -53,6 +53,10 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
         refs = f"{s['archiveMatched']}/{s['archiveTotal']}" if s["archiveTotal"] else "Public images"
         flows = f"{s['completeOrderedFlows']}/{s['flows']}" if s["flows"] else "Unmeasured"
         label = " · retest" if meta.get("selected") else ""
+        if meta.get("selected") and s["paired"] == 0:
+            # A diagnostic can exercise behavior without a corresponding
+            # archive frame. This says nothing about full-suite coverage.
+            refs = flows = "—"
         mean = f"{s['mean']:.2f}" if s["mean"] is not None else "—"
         lines.append(f"| {run}{label} | {checks['passedTests']}/{total} | {s['paired']}/{s['captures']} | {mean} | {refs} | {flows} |")
         if len(s["bySource"]) > 1:
@@ -65,7 +69,7 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
             raise ValueError("Invalid commit hash")
         lines.append(f"- [{key}]({REPOSITORY}/commit/{key}) {note}")
     lines.extend(["", "## How to read these results", "",
-        "Each row describes one recording. A targeted retest covers only the listed branch. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.",
+        "Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.",
         "", "Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score."])
     return title, "\n".join(lines)
 
