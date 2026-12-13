@@ -16,7 +16,7 @@ extension OpenAppleBooksUITests {
         choose("Close")
         tap("current.pride")
         snap(17, "classics", "books.sample")
-        tap("books.get")
+        XCTAssertTrue(acquireText())
         XCTAssertEqual(expect("books.get").label, "Read")
         snap(18, "classics-acquired")
         position("books.companion", near: 0.70)
@@ -62,6 +62,27 @@ extension OpenAppleBooksUITests {
         XCTAssertTrue(tab("Library"))
         expect("library.prideAudio")
         XCTAssertFalse(element("library.pride").exists)
+    }
+
+    func testPrepareLocalEdition() {
+        start()
+        XCTAssertTrue(edition())
+        snap(35, "before-get", "books.sample")
+        tap("books.get")
+        tap("acquire.cancel")
+        XCTAssertEqual(expect("books.get").label, "Get")
+        tap("books.get")
+        snap(64, "confirm-free-edition", "acquire.confirm")
+        tap("acquire.confirm")
+        expect("acquire.done", timeout: 25)
+        snap(65, "ready-to-read", "acquire.ready")
+        tap("acquire.done")
+        XCTAssertEqual(expect("books.get").label, "Read")
+        snap(68, "full-edition")
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(tab("Library"))
+        expect("library.pride")
     }
 
     func testPublisherDescription() {

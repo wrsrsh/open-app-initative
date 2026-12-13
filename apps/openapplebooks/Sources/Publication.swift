@@ -5,10 +5,10 @@ import AVFoundation
 import UniformTypeIdentifiers
 
 extension Publication {
-    static func read(_ url: URL) throws -> Publication {
+    static func read(_ url: URL, progress: Progress? = nil) throws -> Publication {
         let data = try Data(contentsOf: url, options: .mappedIfSafe)
         switch url.pathExtension.lowercased() {
-        case "epub": return try EPUBContainer(data: data).publication()
+        case "epub": return try EPUBContainer(data: data).publication(progress: progress)
         case "txt", "text", "md":
             guard data.count <= 6_000_000,
                   let string = String(data: data, encoding: .utf8) ?? String(data: data, encoding: .utf16),
@@ -108,7 +108,7 @@ private struct EPUBContainer {
         return try? zip.load(key, budget: &budget)
     }
 
-    func publication() throws -> Publication {
+    func publication(progress: Progress?) throws -> Publication {
         var budget = 18_000_000
         let container = try EPUBXML.parse(load("META-INF/container.xml", budget: &budget), mode: .container)
         guard let root = container.root else { throw BookError.unreadable }
@@ -117,7 +117,9 @@ private struct EPUBContainer {
         let dir = (root as NSString).deletingLastPathComponent
         var chapters = [Chapter]()
         var characters = 0
-        for id in package.order {
+        progress?.totalUnitCount = Int64(package.order.count)
+        for (index, id) in package.order.enumerated() {
+            defer { progress?.completedUnitCount = Int64(index + 1) }
             if Task.isCancelled { throw CancellationError() }
             guard let href = package.paths[id], let fragment = href.split(separator: "#").first else { continue }
             let file = String(fragment).removingPercentEncoding ?? String(fragment)

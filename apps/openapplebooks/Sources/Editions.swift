@@ -34,6 +34,8 @@ struct BookDetail: View {
     @State private var information = false
     @State private var terms = false
     @State private var compactTitle = false
+    @State private var acquiring = false
+    private var removed: Bool { shelf.owns(book) && shelf.state(book).copyRemoved == true }
     private var audio: Bool { book.kind == .audio }
     private var saved: Bool { shelf.data.want.contains(book.id) }
     private var rating: Int { shelf.state(book).rating }
@@ -112,6 +114,7 @@ struct BookDetail: View {
             if !items.contains(book) { dismiss() }
         }
         .sheet(isPresented: $information) { EditionInformation(book: book) }
+        .sheet(isPresented: $acquiring) { AcquireEdition(book: book, restoring: removed) }
         .sheet(isPresented: $publisher) { PublisherSheet(book: book) }
         .sheet(isPresented: $terms) { CatalogTerms() }
     }
@@ -166,11 +169,14 @@ struct BookDetail: View {
                         .accessibilityIdentifier("books.sample")
                     }
                     Button {
-                        if shelf.owns(book) { shelf.open(book) }
+                        if removed || (!shelf.owns(book) && book.kind == .ebook && book.imported == nil) { acquiring = true }
+                        else if shelf.owns(book) { shelf.open(book) }
                         else { shelf.acquire(book) }
                     } label: {
-                        Text(shelf.owns(book) ? book.button : "Get")
-                            .foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 50)
+                        HStack(spacing: 7) {
+                            if removed { Image(systemName: "arrow.down.circle").accessibilityHidden(true) }
+                            Text(removed ? "Restore" : shelf.owns(book) ? book.button : "Get")
+                        }.foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 50)
                     }
                     .background(.white, in: Capsule())
                     .accessibilityIdentifier("books.get")

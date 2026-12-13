@@ -87,7 +87,7 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **211 paired captures** for **181 of 273 screens**. The planned order covers **33 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **215 paired captures** for **183 of 273 screens**. The planned order covers **33 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
@@ -258,6 +258,15 @@ Additional unscored evidence includes `reading-widget-privacy`.
 | `books-256-alerts-allowed` | [256](#s256) | [Mobbin](https://mobbin.com/screens/9d2a70e4-76f6-4584-abb0-3dab89d1506a) |
 | `books-257-recommendations-on` | [257](#s257) | [Mobbin](https://mobbin.com/screens/c0179263-4b88-479b-91c2-43d66251543e) |
 | `books-258-club-on` | [258](#s258) | [Mobbin](https://mobbin.com/screens/6e38f501-b688-47de-a678-67962a06de2c) |
+
+### testPrepareLocalEdition
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-035-before-get` | [035](#s035) | [Mobbin](https://mobbin.com/screens/c9043605-b853-45ec-98b1-69fa25604011) |
+| `books-064-confirm-free-edition` | [064](#s064) | [Mobbin](https://mobbin.com/screens/e817e06e-149b-424b-93cf-12b392c17290) |
+| `books-065-ready-to-read` | [065](#s065) | [Mobbin](https://mobbin.com/screens/35e59b12-c274-46ba-ac3b-0c049e56d60f) |
+| `books-068-full-edition` | [068](#s068) | [Mobbin](https://mobbin.com/screens/3e8b6690-3b90-4bb5-82b4-f1153caf44fd) |
 
 ### testPublisherDescription
 

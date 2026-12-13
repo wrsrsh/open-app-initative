@@ -264,8 +264,17 @@ final class OpenAppleBooksUITests: XCTestCase {
     func edition() -> Bool { tab("Book Store") && tap("feature.pride") }
 
     @discardableResult
+    func acquireText() -> Bool {
+        guard tap("books.get"), tap("acquire.confirm"), tap("acquire.done", timeout: 25) else { return false }
+        let action = expect("books.get")
+        let ready = action.wait(for: \.label, toEqual: "Read", timeout: 5)
+        XCTAssertTrue(ready)
+        return ready
+    }
+
+    @discardableResult
     func reading() -> Bool {
-        guard edition(), tap("books.get"), tap("books.get") else { return false }
+        guard edition(), acquireText(), tap("books.get") else { return false }
         if !element("reader.menu").waitForExistence(timeout: 45) {
             XCTFail("No reader menu after local acquisition")
             return false
@@ -392,7 +401,7 @@ final class OpenAppleBooksUITests: XCTestCase {
             XCTAssertEqual(element("books.want").label, "Remove from Want to Read")
             RunLoop.current.run(until: Date().addingTimeInterval(1.2))
             capture("books-149-wanted")
-            guard tap("books.get"), tap("books.editionMenu") else { return }
+            guard acquireText(), tap("books.editionMenu") else { return }
             capture("books-150-actions")
             guard tap("record.finished") else { return }
             capture("books-151-finished")
