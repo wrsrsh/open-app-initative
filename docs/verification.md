@@ -34,7 +34,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The sixth walkthrough is running against the three failures from photos-05. That earlier run passed 26 of 29 tests and covered 124 of 128 screens and 46 of 52 ordered flows. A subsequent change to protect video frames passed Xcode type checks and needs a separate simulator run.
+On the AWS Mac, 27 of 29 tests passed. The latest run covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The duplicate album chooser and removing a newly added pin need retesting. New tests also cover private video frames, movie edits, viewer gestures and local grouping.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -47,9 +47,11 @@ The sixth walkthrough is running against the three failures from photos-05. That
 | photos-03 | 10/10 | 72/72 | 62.76 | 39/128 | 10/52 |
 | photos-04 | 22/29 | 153/156 | 70.63 | 103/128 | 38/52 |
 | photos-05 | 26/29 | 188/191 | 72.57 | 124/128 | 46/52 |
+| photos-06 | 27/29 | 194/196 | 72.72 | 127/128 | 50/52 |
 
 ### What changed
 
+- **photos-06** Verified 195 screenshots and a frame of the Pinned shelf being dragged above Memories. The compact layout, shared album draft, subject extraction, voice example and an interrupted copy of 36 sample files all passed. Two Search screenshots have no trustworthy recording timestamp. Their stills remain available without video links. Both motion intervals were measured. The missing reference screen is 096, the pin-removal action. Apple Photos runtime 78.33 over 33 · Mobbin 71.57 over 161.
 - **photos-05** Verified 190 screenshots and a frame from the recorded reorder gesture. The album picker was still covering the viewer in one screenshot. The capture remains in the report with a reason for leaving it unscored. The shared album, subject, deletion and markup tests passed. Apple Photos runtime 78.35 over 33 · Mobbin 71.35 over 155.
 - **photos-04** The run includes 156 screenshots. The 25 Apple runtime pairs averaged 78.92 and 128 Mobbin pairs averaged 69.01. Three tests could not reach Add to Album. The other failures involved deleting after an edit, switching layout, finishing markup and finding a new pin. Apple Photos runtime 78.92 over 25 · Mobbin 69.01 over 128.
 - **photos-03** All ten methods passed, including recovery, edit reversal and saved metadata. The two sources have different content and should be evaluated independently. Apple Photos runtime 78.36 over 33 · Mobbin 49.56 over 39.
@@ -58,6 +60,13 @@ The sixth walkthrough is running against the three failures from photos-05. That
 
 ### Source milestones
 
+- [e033ceb](https://github.com/wrsrsh/open-app-initative/commit/e033ceb) Label example trip locations and test saved categories, trip membership and resetting featured suggestions. Use action-specific recordings for the five review issues.
+- [d99381d](https://github.com/wrsrsh/open-app-initative/commit/d99381d) Offer optional on-device category suggestions in Info. A person can correct a suggestion or remove it. Saved corrections override future suggestions and the original image is unchanged.
+- [cf4de52](https://github.com/wrsrsh/open-app-initative/commit/cf4de52) Test both viewer neighbors, filmstrip scrubbing, pan and zoom. Verify caption, star rating, keywords and VoiceOver description separately and after a restart.
+- [eaabd07](https://github.com/wrsrsh/open-app-initative/commit/eaabd07) Add pin destinations for Albums, Trips, Memories and Media Types. Correct the tap for the native removal control and check pin persistence after restarting.
+- [9e317b4](https://github.com/wrsrsh/open-app-initative/commit/9e317b4) Check frame extraction, background pausing, trimmed playback, reopening and reverting an edit with silent and audible examples. A hardware route change still requires a device test.
+- [6ece601](https://github.com/wrsrsh/open-app-initative/commit/6ece601) Show thumbnails from the source movie and draggable trim handles. Preserve the source range across edits and check exported video and audio tracks before replacing an earlier file.
+- [9793958](https://github.com/wrsrsh/open-app-initative/commit/9793958) Constrain playback, seeking and replay to an editable segment. Tested 7,688 combinations of start and end points.
 - [d33d0da](https://github.com/wrsrsh/open-app-initative/commit/d33d0da) Give album rows a full-width hit area and mark existing membership. Repeated adds preserve one copy. The chooser stays open after a failed write. The new code passes Xcode type checks and awaits a simulator retest.
 - [2fdd9ec](https://github.com/wrsrsh/open-app-initative/commit/2fdd9ec) Add a separate 12-second time-lapse with original music to the debug sample catalog for audio and trimming checks. HUG-168 includes the input clip.
 - [21da17c](https://github.com/wrsrsh/open-app-initative/commit/21da17c) Keep frames saved from hidden videos in Hidden. Check for deletion or a failed write before confirming the save. The new privacy test uses only bundled examples and checks the library again after relaunch.
