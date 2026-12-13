@@ -11,7 +11,8 @@ extension Bookshelf {
             let old = status.review
             var updated = draft ?? old ?? PrivateReview()
             updated.rating = stars
-            guard status.rating != stars || old?.title != updated.title || old?.body != updated.body else { return }
+            guard status.rating != stars || old?.title != updated.title || old?.body != updated.body ||
+                  old?.nickname != updated.nickname else { return }
             if let old {
                 status.pastReviews = Array(([old] + (status.pastReviews ?? [])).prefix(20))
             }
@@ -107,6 +108,7 @@ struct ReviewPage: View {
                     shelf.reviewing = book
                 }.buttonStyle(.bordered).padding(.top, 16)
                 Text("Only you can see your rating and the most recent versions of your review on this device.")
+                    .accessibilityIdentifier("reviews.privacy")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
             }.padding(.horizontal, 25).padding(.bottom, 32)
         }
@@ -130,7 +132,9 @@ struct ReviewCard: View {
             if !review.body.isEmpty { Text(review.body).font(.subheadline).textSelection(.enabled) }
             HStack {
                 Text(String(repeating: "★", count: rating)).accessibilityLabel("\(rating) stars")
-                Text(author)
+                if let nickname = review.nickname, !nickname.isEmpty {
+                    Text(nickname).lineLimit(1)
+                } else { Text(author) }
                 Text(review.date, style: .date)
             }.font(.caption).foregroundStyle(.secondary)
         }
@@ -147,6 +151,13 @@ struct ReviewComposer: View {
     @State private var draft = PrivateReview()
     @State private var remove = false
     @State private var loaded = false
+    @State private var nickname = ""
+    @State private var editingName = false
+    @State private var invalidName = false
+    private enum Field: Hashable { case title, body }
+    @FocusState private var typing: Field?
+
+    private var trimmedName: String { nickname.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         NavigationStack {
@@ -154,7 +165,7 @@ struct ReviewComposer: View {
                 VStack(spacing: 12) {
                     HStack(spacing: 10) {
                         ForEach(1...5, id: \.self) { n in
-                            Button { stars = n } label: {
+                            Button { typing = nil; stars = n } label: {
                                 Image(systemName: "star.fill").font(.system(size: 34))
                                     .opacity(n <= stars ? 1 : 0.14).frame(minHeight: 44)
                             }.buttonStyle(.plain).accessibilityLabel("\(n) of 5 stars")
@@ -165,12 +176,21 @@ struct ReviewComposer: View {
                     Text(stars == 0 ? "Tap to rate." : "Tap to change your rating.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     VStack(spacing: 13) {
-                        TextField("Review Title", text: $draft.title).font(.headline)
+                        TextField("Review Title", text: $draft.title).font(.headline).focused($typing, equals: .title)
                             .accessibilityIdentifier("review.title")
-                        TextField("What stayed with you?", text: $draft.body, axis: .vertical)
+                        TextField("What stayed with you?", text: $draft.body, axis: .vertical).focused($typing, equals: .body)
                             .lineLimit(6...20).accessibilityIdentifier("review.body")
                     }.padding(18).background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 16))
                         .padding(.top, 20)
+                    Button {
+                        typing = nil
+                        nickname = draft.nickname ?? ""
+                        editingName = true
+                    } label: {
+                        LabeledContent("Nickname", value: draft.nickname ?? "Add")
+                            .font(.subheadline).padding(15)
+                            .background(Color(.secondarySystemBackground), in: .rect(cornerRadius: 14))
+                    }.buttonStyle(.plain).accessibilityIdentifier("review.nickname")
                     if shelf.state(book).rating != 0 {
                         Button(role: .destructive) { remove = true } label: {
                             HStack {
@@ -182,14 +202,40 @@ struct ReviewComposer: View {
                             Button("Remove Rating & Review", role: .destructive) {
                                 shelf.saveReview(book, stars: 0, draft: nil)
                                 dismiss()
-                            }
+                            }.accessibilityIdentifier("review.delete")
                         }
                     }
                     Text("Your review is saved privately on this iPhone.").font(.footnote).foregroundStyle(.secondary)
                 }.padding(18)
             }
+            .scrollDismissesKeyboard(.interactively)
             .navigationBarTitleDisplayMode(.inline)
+            .alert("Enter a Nickname", isPresented: $editingName) {
+                TextField("Nickname", text: $nickname)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .accessibilityIdentifier("review.nicknameInput")
+                Button("Cancel", role: .cancel) {}
+                if draft.nickname != nil {
+                    Button("Remove", role: .destructive) { draft.nickname = nil }
+                }
+                Button("OK") {
+                    if (1...30).contains(trimmedName.count) { draft.nickname = trimmedName }
+                    else { invalidName = true }
+                }.disabled(trimmedName.isEmpty)
+            } message: {
+                Text("This optional name appears only on your review on this device.")
+            }
+            .alert("Choose a shorter nickname", isPresented: $invalidName) {
+                Button("Edit") { editingName = true }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("Use at most 30 characters.")
+            }
             .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button("Done") { typing = nil }.accessibilityIdentifier("review.doneTyping")
+                }
                 ToolbarItem(placement: .topBarLeading) { CloseButton() }
                 ToolbarItem(placement: .principal) {
                     VStack(spacing: 3) {

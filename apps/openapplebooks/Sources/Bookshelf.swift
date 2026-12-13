@@ -118,6 +118,7 @@ struct ReadingState: Codable {
 }
 
 struct PrivateReview: Codable, Equatable {
+    var nickname: String?
     var title = ""
     var body = ""
     var date = Date()
