@@ -1,0 +1,181 @@
+name: OpenApps
+options:
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  xcodeVersion: "16.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    PRODUCT_BUNDLE_IDENTIFIER: org.openapps.$(TARGET_NAME)
+targetTemplates:
+  iPhone:
+    type: application
+    platform: iOS
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
+        SUPPORTS_MACCATALYST: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+  ui:
+    type: bundle.ui-testing
+    platform: iOS
+targets:
+  OpenFlighty:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Look for upcoming flights in calendar titles when you choose Import. Matching itineraries stay on your phone."
+        INFOPLIST_KEY_NSCalendarsWriteOnlyAccessUsageDescription: "Add a flight to Calendar when you choose Save."
+    sources:
+      - path: apps/openflighty/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenFlightyUITests
+  OpenFlightyUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openflighty/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenFlighty
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenFlighty
+  OpenPhotos:
+    templates: [iPhone]
+    sources:
+      - path: apps/openphotos/Sources
+        type: syncedFolder
+      - path: apps/common/Sources/LocalSpeech.swift
+    scheme:
+      testTargets:
+        - OpenPhotosUITests
+    settings:
+      base:
+        INFOPLIST_KEY_NSPhotoLibraryUsageDescription: "Choose pictures and videos to copy to the local library."
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save an edited copy to Photos when you choose Export."
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Unlock your Hidden and Recently Deleted collections."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Use your microphone for a voice search only when you select the microphone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Turn speech into a search query on this device. No speech is saved."
+  OpenPhotosUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openphotos/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenPhotos
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenPhotos
+  OpenAppleBooks:
+    templates: [iPhone]
+    sources:
+      - path: apps/openapplebooks/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenAppleBooksUITests
+    info:
+      path: apps/openapplebooks/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+  OpenAppleBooksUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openapplebooks/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenAppleBooks
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenAppleBooks
+  OpenHeadspace:
+    templates: [iPhone]
+    sources:
+      - path: apps/openheadspace/Sources
+        type: syncedFolder
+      - path: apps/common/Sources/LocalSpeech.swift
+    scheme:
+      testTargets:
+        - OpenHeadspaceUITests
+    info:
+      path: apps/openheadspace/Info.plist
+      properties:
+        UIBackgroundModes: [audio]
+        UIAppFonts: [DMSans-Regular.ttf, DMSans-Medium.ttf, DMSans-Bold.ttf]
+        NSMicrophoneUsageDescription: "Speak a reflection when you choose Talk."
+        NSSpeechRecognitionUsageDescription: "Transcribe your words on this device when you choose Talk."
+  OpenHeadspaceUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openheadspace/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenHeadspace
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenHeadspace
+  OpenFlo:
+    templates: [iPhone]
+    dependencies:
+      - target: OpenFloWidgets
+        embed: true
+    entitlements:
+      path: apps/openflo/OpenFlo.entitlements
+      properties:
+        com.apple.developer.healthkit: true
+    info:
+      path: apps/openflo/Info.plist
+      properties:
+        NSHealthShareUsageDescription: "Read today’s step count for review. You decide whether to save it in the journal."
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: org.openapps.OpenFlo
+            CFBundleURLSchemes: [openflo]
+    settings:
+      base:
+        INFOPLIST_KEY_NSFaceIDUsageDescription: "Unlock your private cycle journal."
+    sources:
+      - path: apps/openflo/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenFloUITests
+  OpenFloWidgets:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenFlo.Widgets
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    info:
+      path: apps/openflo/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OpenFlo
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: apps/openflo/Widgets/OpenFloWidgets.swift
+      - path: apps/openflo/Sources/ActivityAttributes.swift
+  OpenFloUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openflo/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenFlo
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenFlo
