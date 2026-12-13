@@ -183,6 +183,7 @@ def compare(run):
     all_archive = {k for k in links if k.isdigit()}
     seen = {item["reference"] for item in matched} & all_archive
     summary = {"captures": len(screens), "paired": len(matched), "unpaired": len(screens)-len(matched),
+               "recordingFrames": sum(s.get("origin") == "recording" for s in screens),
                "mean": mean(x["score"] for x in matched), "bySource": {k: {"n": len(v), "mean": mean(v)} for k,v in groups.items()},
                "archiveMatched": len(seen), "archiveTotal": len(all_archive),
                "flows": len(flows), "flowsWithCaptures": sum(f["matched"] > 0 for f in flows),
@@ -274,9 +275,13 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
             info = f"{anchor} · SSIM {row['ssim']:.3f} · MAE {row['mae']:.1f}<br>Largest color gap in the {row['biggestColorGap']}"
         seek = f'<button data-seek="{row["elapsed"]}">▶ {clock(row["elapsed"])}</button>' if video and row["elapsed"] is not None else ""
         img = escape(row["file"])
+        caption = "Remote build"
+        if row.get("origin") == "recording":
+            caption = f"Recording frame {row['frameIndex']} · {row['frameRate']:g} fps"
+            info += f"<br>Fixed sample at {row['fraction'] * 100:g}% of the gesture interval"
         parts.append(f"""<article id="{name}" data-index="{index}" data-score="{score if score is not None else -1}">
         <strong>{label(score)}</strong><b>{name}</b><p>{info}</p>
-        <div class="pair">{ref}<figure><figcaption>Remote build</figcaption><a href="{img}"><img loading="lazy" alt="{name}" src="{img}"></a></figure></div>
+        <div class="pair">{ref}<figure><figcaption>{caption}</figcaption><a href="{img}"><img loading="lazy" alt="{name}" src="{img}"></a></figure></div>
         <p>{seek} <small>{escape(row['test'].split('/')[-1])}</small></p></article>""")
     parts.append("""</section></main><script>
 const $=s=>document.querySelector(s),grid=$('.grid'),entries=[...document.querySelectorAll('article')];
@@ -299,7 +304,8 @@ for(let link of document.querySelectorAll('a[href^="#"]'))link.onclick=()=>{$('#
 def write(run, result, bundle=False):
     (run / "comparison.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     ranked = sorted(result["screens"], key=lambda a: (a["score"] is None, -(a["score"] or 0)))
-    write_csv(run / "screens.csv", ranked, ["name", "reference", "score", "ssim", "mae", "biggestColorGap", "elapsed", "test", "source", "sha256"])
+    write_csv(run / "screens.csv", ranked, ["name", "reference", "score", "ssim", "mae", "biggestColorGap", "elapsed", "test", "source", "sha256",
+                                             "origin", "frameIndex", "frameRate", "fromCapture", "toCapture", "fraction", "recordingSHA256"])
     write_csv(run / "flows.csv", sorted(result["flows"], key=lambda a: -(a["orderedScore"] or 0)), [
         "number", "name", "count", "matched", "coverage", "pairedMean", "inOrder", "orderedScore", "sequence", "missing", "test", "url"])
     extra = []

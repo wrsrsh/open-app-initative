@@ -1,7 +1,8 @@
 """Export named screenshots and the screen recording from one EC2 Mac test run.
 
-This reads xcresulttool's manifest. It never treats a diagnostic screenshot
-or an arbitrary frame from an XCTest result bundle as a named checkpoint.
+This reads xcresulttool's manifest. A planned gesture can add one frame from
+the screen recording with its frame number and both bounding screenshots.
+Diagnostic screenshots are never used as checkpoints.
 """
 from __future__ import annotations
 
@@ -14,6 +15,7 @@ import shutil
 import zipfile
 
 from PIL import Image
+from held_gestures import extract
 
 
 def read(path, default=""):
@@ -64,17 +66,23 @@ def prepare(run: Path) -> dict:
             t = round(int(time_ms) / 1000 - epoch, 3) if epoch else None
             captures.append({"name": key, "file": "screens/" + dest.name, "test": test_name,
                              "width": width, "height": height, "elapsed": t,
-                             "timestamp": int(time_ms), "sha256": digest(dest)})
+                             "timestamp": int(time_ms), "sha256": digest(dest), "origin": "XCTest"})
     captures.sort(key=lambda item: item["timestamp"])
     media = run / "flow.mp4"
+    movie = {"file": media.name, "sha256": digest(media)} if media.is_file() else None
+    scheme = read(run / "scheme.txt")
+    gestures = extract(run, scheme, captures, movie, epoch, digest)
+    captures.extend(gestures)
+    captures.sort(key=lambda item: item["timestamp"])
     metadata = {
-        "schema": 1, "name": run.name, "scheme": read(run / "scheme.txt"),
+        "schema": 2, "name": run.name, "scheme": scheme,
+        "recordingFrames": len(gestures), "testScreens": len(captures) - len(gestures),
         "status": read(run / "status.txt", "Incomplete"),
         "device": json.loads(read(run / "device.json", "{}")),
         "xcode": read(run / "xcode.txt").splitlines(), "macOS": read(run / "macos.txt").splitlines(),
         "start": read(run / "start.txt"), "end": read(run / "end.txt"),
         "selected": read(run / "selected.txt").splitlines(),
-        "video": {"file": media.name, "sha256": digest(media)} if media.is_file() else None,
+        "video": movie,
         "captures": captures, "diagnostics": failures
     }
     (run / "capture.json").write_text(json.dumps(metadata, indent=2) + "\n")

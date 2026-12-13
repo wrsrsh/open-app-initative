@@ -30,7 +30,7 @@ The bootstrap script creates a root environment and one environment per app. The
 ## Reviewing a run
 
 1. On the designated host, supply `OPENAPPS_INSTANCE_ID`, the exact simulator UUID in `OPENAPPS_UDID`, and a unique `OPENAPPS_RUN` such as `photos-04`. Run [the AWS test driver](scripts/run_aws_tests.sh) with the scheme followed by any individual XCTest methods. It checks the host identity before booting a device.
-2. Pass the resulting run directory to [checkpoint_bundle.py](scripts/checkpoint_bundle.py) to collect named XCTest attachments and hash the media. Diagnostic screenshots stay separate. Failed tests keep their recordings.
+2. Pass the resulting run directory to [checkpoint_bundle.py](scripts/checkpoint_bundle.py) to collect named XCTest attachments and hash the media. Diagnostic screenshots stay separate. Failed tests keep their recordings. For a held drag, the [gesture extractor](scripts/held_gestures.py) takes one predefined movie frame between two consecutive checkpoints in a single test. Its source, timestamp, frame number and recording hash travel with the frame. Check the lifted row against the recording before publishing.
 3. Run `.venv/bin/python scripts/compare.py "checkpoints/$OPENAPPS_RUN" --bundle --motion` with the corresponding private reference cache available. Open the resulting `index.html` to move between frames, jump into the recording and inspect gaps in each sequence.
 4. The [issue evidence tool](scripts/issue_evidence.py) uses verified issue links to extract continuous sections of one test. Inspect the resulting clips before uploading. Only the app captures, their scores and source links belong in review bundles.
 

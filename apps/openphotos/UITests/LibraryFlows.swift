@@ -166,7 +166,6 @@ extension OpenPhotosUITests {
         let to=point(0,0).withOffset(CGVector(dx:x,dy:first.frame.minY+3))
         record("reorder-ready")
         from.press(forDuration:0.68,thenDragTo:to,withVelocity:.slow,thenHoldForDuration:0.7)
-        snap(111,"repositioned")
         XCTAssertLessThan(second.frame.midY,first.frame.midY)
         snap(112,"new-order")
         tap("order.save")
