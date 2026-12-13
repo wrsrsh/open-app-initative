@@ -27,7 +27,11 @@ extension OpenPhotosUITests {
         XCTAssertEqual(require(year).value as? String, "Beside the river")
         tap(year)
         let month = require("period.month.1.2025.2")
-        XCTAssertTrue(month.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        if !month.wait(for: \.isHittable, toEqual: true, timeout: 5) {
+            record("calendar-missed-month")
+            XCTFail("Expected February in the viewport. Month \(month.frame), screen \(app.frame)")
+            return
+        }
         XCTAssertEqual(month.value as? String, "Beside the river")
         record("calendar-open-month")
         month.tap()

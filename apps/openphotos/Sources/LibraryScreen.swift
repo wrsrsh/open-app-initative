@@ -30,6 +30,7 @@ struct LibraryScreen: View {
                     grid(items, width: bounds.size.width, safeTop: bounds.safeAreaInsets.top)
                 } else {
                     PeriodGrid(items: items, period: $period, lastTarget: $lastTarget)
+                        .id(period)
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -92,7 +93,7 @@ struct LibraryScreen: View {
             }
             .scrollIndicators(.hidden)
             .accessibilityIdentifier("library.grid")
-            .defaultScrollAnchor(.bottom)
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
             .defaultScrollAnchor(.top, for: .alignment)
             .onScrollGeometryChange(for: Position.self) { geo in
                 let offset = geo.contentOffset.y + geo.contentInsets.top
@@ -214,6 +215,29 @@ private struct PeriodGrid: View {
     @State private var changing: CoverSelection?
     @State private var reached = Set<Date>()
     @State private var browsing = false
+    @State private var visibleDate: Date?
+    private let startAtLatest: Bool
+
+    init(items: [Photo], period: Binding<Period>, lastTarget: Binding<String?>) {
+        self.items = items
+        _period = period
+        _lastTarget = lastTarget
+        // Each time scale gets an independent position. Give the layout its
+        // starting identity before the initial pass instead of racing scrollTo
+        // against the old grid's bottom alignment during a scale change.
+        let years = period.wrappedValue == .years
+        let target = lastTarget.wrappedValue
+        let date = items.first { $0.id == target }?.periodStart(yearOnly: years)
+        let latest: Bool
+        if years, let date {
+            let newer = Set(items.lazy.map { $0.periodStart(yearOnly: true) }.filter { $0 > date })
+            latest = newer.count < 3
+        } else {
+            latest = date == nil
+        }
+        startAtLatest = latest
+        _visibleDate = State(initialValue: latest ? nil : date)
+    }
 
     private struct CoverSelection: Identifiable {
         let id: String
@@ -231,42 +255,28 @@ private struct PeriodGrid: View {
                     .overlay { Thumbnail(item: last, size: 160).blur(radius: 48).opacity(0.18) }
                     .clipped().ignoresSafeArea().allowsHitTesting(false)
             }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 30) {
-                        ForEach(dates, id: \.self) { date in
-                            if let group = groups[date], let photo = representative(group, isYear: isYear) {
-                                tile(date, photo: photo, group: group, isYear: isYear).id(date)
-                            }
-                        }
-                    }
-                    .scrollTargetLayout()
-                    .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 46)
-                }
-                .defaultScrollAnchor(.bottom)
-                .defaultScrollAnchor(.top, for: .alignment)
-                .accessibilityIdentifier("period.grid")
-                .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { reached = Set($0) }
-                .onScrollPhaseChange { _, phase in
-                    if phase == .interacting { browsing = true }
-                    if phase == .idle && browsing {
-                        browsing = false
-                        if let date = reached.min(), let group = groups[date] {
-                            lastTarget = representative(group, isYear: isYear)?.id
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 30) {
+                    ForEach(dates, id: \.self) { date in
+                        if let group = groups[date], let photo = representative(group, isYear: isYear) {
+                            tile(date, photo: photo, group: group, isYear: isYear).id(date)
                         }
                     }
                 }
-                .task(id: period) {
+                .scrollTargetLayout()
+                .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 46)
+            }
+            .defaultScrollAnchor(startAtLatest ? .bottom : nil, for: .initialOffset)
+            .scrollPosition(id: $visibleDate, anchor: UnitPoint(x: 0.5, y: 0.24))
+            .defaultScrollAnchor(.top, for: .alignment)
+            .accessibilityIdentifier("period.grid")
+            .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { reached = Set($0) }
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { browsing = true }
+                if phase == .idle && browsing {
                     browsing = false
-                    guard let key = lastTarget, let item = items.first(where: { $0.id == key }) else { return }
-                    let date = item.periodStart(yearOnly: isYear)
-                    await Task.yield()
-                    guard !Task.isCancelled else { return }
-                    // Leave a little space above the month so the status bar never covers its name.
-                    if isYear && dates.suffix(3).contains(date), let newest = dates.last {
-                        proxy.scrollTo(newest, anchor: .bottom)
-                    } else {
-                        proxy.scrollTo(date, anchor: UnitPoint(x: 0.5, y: 0.125))
+                    if let date = reached.min(), let group = groups[date] {
+                        lastTarget = representative(group, isYear: isYear)?.id
                     }
                 }
             }
