@@ -298,20 +298,38 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     func testSeriesFilterAndSort() {
         start()
-        XCTContext.runActivity(named: "Series, filter and sort") { _ in
-            guard edition(), tap("books.series") else { return }
-            capture("books-025-series")
-            guard tap("series.options") else { return }
-            capture("books-030-series-menu")
-            guard choose("Title") else { return }
-            capture("books-033-sorted")
-            guard tap("filter.Audiobooks") else { return }
-            capture("books-027-audio-series")
-            app.swipeUp()
-            capture("books-028-audio-list")
-            guard tap("filter.Books") else { return }
-            capture("books-026-series-books")
-        }
+        bestseller("pride")
+        snap(17, "before-series", "books.series")
+        tap("books.series")
+        capture("books-025-series")
+        position("row.pride", near: 0.26)
+        capture("books-026-series-books")
+        tap("filter.Audiobooks")
+        app.swipeDown()
+        XCTAssertTrue(expect("filter.Audiobooks").isSelected)
+        capture("books-027-audio-series")
+        app.swipeUp()
+        expect("row.magi")
+        capture("books-028-audio-list")
+        app.swipeDown()
+        tap("filter.Books")
+        snap(29, "series-options", "row.pride")
+        tap("series.options")
+        capture("books-030-series-menu")
+        choose("In Library")
+        expect("row.gatsby")
+        XCTAssertFalse(element("row.pride").exists)
+        snap(31, "acquired-editions")
+        tap("series.options")
+        choose("All in Series")
+        expect("row.pride")
+        tap("series.options")
+        snap(30, "before-title-sort")
+        choose("Title")
+        let first = expect("row.dracula")
+        let second = expect("row.frankenstein")
+        XCTAssertLessThan(first.frame.minY, second.frame.minY)
+        capture("books-033-sorted")
     }
 
     func testReviews() {

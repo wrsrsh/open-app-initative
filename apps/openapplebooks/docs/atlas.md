@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **192 paired captures** for **174 of 273 screens**. The planned order covers **29 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **196 paired captures** for **176 of 273 screens**. The planned order covers **31 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [2](#f2), [5](#f5), [6](#f6), [7](#f7), [9](#f9), [11](#f11), [13](#f13), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [45](#f45), [46](#f46), [47](#f47), [48](#f48), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
+Flows that still need a continuous test in reference order include [2](#f2), [7](#f7), [9](#f9), [11](#f11), [13](#f13), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [40](#f40), [41](#f41), [42](#f42), [43](#f43), [45](#f45), [46](#f46), [47](#f47), [48](#f48), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65), [66](#f66), [67](#f67), [69](#f69), [70](#f70), [71](#f71), [72](#f72), [73](#f73), [74](#f74).
 
 Additional unscored evidence includes `reading-widget-privacy`.
 
@@ -367,12 +367,16 @@ Additional unscored evidence includes `reading-widget-privacy`.
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-017-before-series` | [017](#s017) | [Mobbin](https://mobbin.com/screens/9a5bc41c-e8c0-4fbc-8ed6-cfa7db67188a) |
 | `books-025-series` | [025](#s025) | [Mobbin](https://mobbin.com/screens/eb771307-8d4e-43be-82d5-49a5796117a6) |
-| `books-030-series-menu` | [030](#s030) | [Mobbin](https://mobbin.com/screens/e0611949-5250-4a31-9a63-670e8e887452) |
-| `books-033-sorted` | [033](#s033) | [Mobbin](https://mobbin.com/screens/14fa0872-5749-4ace-8151-8d41a175a61e) |
+| `books-026-series-books` | [026](#s026) | [Mobbin](https://mobbin.com/screens/4e1dc909-dcca-474e-b89b-de5ef1521824) |
 | `books-027-audio-series` | [027](#s027) | [Mobbin](https://mobbin.com/screens/25186079-b58a-475c-84fd-0cd7cdeee666) |
 | `books-028-audio-list` | [028](#s028) | [Mobbin](https://mobbin.com/screens/b836f3da-8d07-48b4-8f20-e3c40ec6b30c) |
-| `books-026-series-books` | [026](#s026) | [Mobbin](https://mobbin.com/screens/4e1dc909-dcca-474e-b89b-de5ef1521824) |
+| `books-029-series-options` | [029](#s029) | [Mobbin](https://mobbin.com/screens/a20dc904-9649-4cc2-b398-b9226311c3d6) |
+| `books-030-series-menu` | [030](#s030) | [Mobbin](https://mobbin.com/screens/e0611949-5250-4a31-9a63-670e8e887452) |
+| `books-031-acquired-editions` | [031](#s031) | [Mobbin](https://mobbin.com/screens/dab36c2a-0d25-44e9-a8c9-7c567b4a2f20) |
+| `books-030-before-title-sort` | [030](#s030) | [Mobbin](https://mobbin.com/screens/e0611949-5250-4a31-9a63-670e8e887452) |
+| `books-033-sorted` | [033](#s033) | [Mobbin](https://mobbin.com/screens/14fa0872-5749-4ace-8151-8d41a175a61e) |
 
 ### testStaffReadingGuides
 

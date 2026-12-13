@@ -261,10 +261,13 @@ struct SeriesPage: View {
     @State private var format: String
     @State private var filter = "All in Series"
     @State private var order = "Popular"
+    @State private var condensed = false
     init(initialAudio: Bool) { _format = State(initialValue: initialAudio ? "Audiobooks" : "Books") }
 
     private var audio: Bool { format == "Audiobooks" }
-    private var all: [Book] { audio ? shelf.audio : shelf.ebooks }
+    private var all: [Book] {
+        (audio ? shelf.audio : shelf.ebooks).filter { shelf.state($0).hidden != true }
+    }
     private var books: [Book] {
         var filtered = all.filter { book in
             filter == "All in Series" || (filter == "In Library" ? shelf.owns(book) && shelf.state(book).hidden != true : shelf.state(book).completed == nil)
@@ -281,18 +284,19 @@ struct SeriesPage: View {
                     ZStack {
                         ForEach(Array(all.prefix(5).enumerated().reversed()), id: \.element.id) { i, book in
                             let shift = i.isMultiple(of: 2) ? -(i / 2) : (i + 1) / 2
-                            Cover(book: book, width: audio ? 188 : 142)
+                            Cover(book: book, width: audio ? 188 : 142, classics: true)
                                 .scaleEffect(1 - 0.105 * CGFloat(abs(shift)))
                                 .offset(x: CGFloat(shift) * 45, y: CGFloat(abs(shift)) * 5)
                         }
                     }.frame(height: 224)
                     Text("Open Books Classics").font(.system(.title, design: .serif, weight: .bold))
+                        .accessibilityIdentifier("series.heading")
                     Text("Multiple Authors").font(.body)
                     Text("Series · \(all.count) \(format)").foregroundStyle(.white.opacity(0.8)).font(.subheadline)
                     if let first = books.first {
                         NavigationLink(value: Destination.details(first)) {
                             VStack(spacing: 1) {
-                                Text(shelf.owns(first) ? "View in Library" : (audio ? "Get a Free Audiobook" : "Get a Free Book")).font(.headline)
+                                Text(shelf.owns(first) ? "View Your Copy" : (audio ? "Get a Free Audiobook" : "Get a Free Book")).font(.headline)
                                 Text(first.title).font(.caption).lineLimit(1)
                             }.frame(maxWidth: .infinity, minHeight: 52).background(.white.opacity(0.14), in: Capsule())
                         }.padding(.top, 5)
@@ -318,17 +322,33 @@ struct SeriesPage: View {
             }
         }
         .navigationBarTitleDisplayMode(.inline)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 325
+        } action: { _, compact in condensed = compact }
+        .toolbarBackground(condensed ? .visible : .hidden, for: .navigationBar)
         .toolbar {
+            ToolbarItem(placement: .principal) {
+                if condensed, let first = books.first {
+                    NavigationLink(value: Destination.details(first)) {
+                        VStack(spacing: 1) {
+                            Text(shelf.owns(first) ? "View Your Copy" : audio ? "Get a Free Audiobook" : "Get a Free Book")
+                                .font(.caption.bold())
+                            Text(first.title).font(.caption2).lineLimit(1)
+                        }.frame(maxWidth: 210)
+                    }.buttonStyle(.plain).accessibilityIdentifier("series.compactEdition")
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     ShareLink(item: "Open Books Classics")
+                    Divider()
                     Picker("View", selection: $filter) {
                         ForEach(["All in Series", "In Library", "Not Finished"], id: \.self) { Text($0) }
-                    }
+                    }.pickerStyle(.inline)
+                    Divider()
                     Picker("Sort by", selection: $order) {
                         ForEach(["Popular", "Title", "Release Date"], id: \.self) { Text($0) }
-                    }
+                    }.pickerStyle(.inline)
                 } label: { Image(systemName: "ellipsis") }
                 .accessibilityIdentifier("series.options").accessibilityLabel("Series Options")
             }

@@ -33,6 +33,7 @@ struct BookDetail: View {
     @State private var publisher = false
     @State private var information = false
     @State private var terms = false
+    @State private var compactTitle = false
     private var audio: Bool { book.kind == .audio }
     private var saved: Bool { shelf.data.want.contains(book.id) }
     private var rating: Int { shelf.state(book).rating }
@@ -79,11 +80,22 @@ struct BookDetail: View {
             }
         }
         .ignoresSafeArea(.container, edges: .top)
-        .toolbarBackground(.hidden, for: .navigationBar)
+        .onScrollGeometryChange(for: Bool.self) { geometry in
+            geometry.contentOffset.y + geometry.contentInsets.top > 360
+        } action: { _, compact in compactTitle = compact }
+        .toolbarBackground(compactTitle ? .visible : .hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarLeading) { CloseButton() }
+            ToolbarItem(placement: .principal) {
+                if compactTitle {
+                    VStack(spacing: 1) {
+                        Text(book.title).font(.subheadline.bold()).lineLimit(1)
+                        Text(book.author).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    }.frame(maxWidth: 170)
+                }
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button(saved ? "Remove from Want to Read" : "Want to Read", systemImage: saved ? "checkmark" : "plus") {
                     shelf.toggleWant(book)
