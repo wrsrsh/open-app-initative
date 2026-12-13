@@ -188,7 +188,7 @@ struct CommunityHome:View {
                     Label("New post",systemImage:"square.and.pencil").font(.subheadline.bold())
                         .padding(.horizontal,17).frame(height:43).foregroundStyle(.white).background(Color.rose,in:.capsule)
                         .shadow(color:.black.opacity(0.13),radius:7,y:3)
-                }.padding(14).accessibilityIdentifier("new-post")
+                }.buttonStyle(.plain).padding(14).accessibilityIdentifier("new-post")
             }
             .toolbar(.hidden,for:.navigationBar)
             .navigationDestination(for:String.self) {name in
@@ -265,6 +265,7 @@ struct FeedCard:View {
                         .overlay(Text(post.title).floHeading(24).lineLimit(5).minimumScaleFactor(0.75)
                             .foregroundStyle(.white).padding().multilineTextAlignment(.center))
                         .clipShape(.rect(cornerRadius:13))
+                        .contentShape(.rect(cornerRadius:13))
                 } else {Text(post.title).floHeading(24).frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)}
             }.buttonStyle(.plain).accessibilityIdentifier("discussion-"+post.id)
             if post.archived==true {Label("Archived · Read only",systemImage:"lock.fill").font(.caption.bold()).foregroundStyle(.secondary)}

@@ -208,8 +208,9 @@ struct CircleButton: View {
 }
 struct CloseFlo: View {
     @Environment(\.dismiss) var dismiss
+    var id: String = "flo-close"
     var body: some View {
-        CircleButton("xmark","Close",id:"flo-close"){ dismiss() }
+        CircleButton("xmark","Close",id:id){ dismiss() }
     }
 }
 

@@ -51,7 +51,12 @@ extension OpenFloUITests {
         shot(290,"pregnancy-today","week-details");tap("week-details")
         shot(291,"weekly-preview","weekly-2")
         let strip=need("week-strip")
-        for _ in 0..<8 where !find("weekly-42").isHittable {strip.swipeLeft(velocity:.fast)}
+        let lastWeek=need("weekly-42")
+        for _ in 0..<12 {
+            if strip.frame.contains(lastWeek.frame) { break }
+            strip.swipeLeft(velocity:.fast)
+        }
+        XCTAssertTrue(strip.frame.intersects(lastWeek.frame))
         tap("weekly-42");shot(292,"last-week");tap("week-more")
         shot(293,"week-topic","weekly-note")
         app.swipeUp(velocity:.slow);shot(294,"week-end")

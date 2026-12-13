@@ -78,6 +78,7 @@ struct MonthGrid: View {
     var editing = false
     var hideFuture = false
     var showYear = false
+    var dateIdentifier = "date-"
     let choose: (JournalDay) -> Void
     var body: some View {
         let start = month.monthStart
@@ -97,7 +98,7 @@ struct MonthGrid: View {
                                 DateMark(date:date,today:today,selected:active == date,recorded:recorded.contains(date.ordinal),
                                          guess:estimate?.estimated(date) == true, logged:logged.contains(date.ordinal),edit:editing)
                             }.buttonStyle(.plain).disabled((editing || hideFuture) && date>today)
-                                .accessibilityIdentifier("date-"+date.iso)
+                                .accessibilityIdentifier(dateIdentifier+date.iso)
                         }
                     }
                 }
@@ -127,7 +128,8 @@ struct PeriodEditor: View {
                     LazyVStack(spacing:16) {
                         ForEach(months) { month in
                             MonthGrid(month:month,today:journal.today,recorded:draft,active:nil,
-                                      estimate:journal.prefs.forecasts ? projected:nil,editing:true,choose:toggle)
+                                      estimate:journal.prefs.forecasts ? projected:nil,editing:true,
+                                      dateIdentifier:"period-date-",choose:toggle)
                         }
                     }
                     .scrollTargetLayout()

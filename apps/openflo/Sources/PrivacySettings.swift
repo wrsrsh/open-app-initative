@@ -114,7 +114,7 @@ struct LanguagePanel:View {
                             Text(name).foregroundStyle(.primary)
                             Spacer()
                             if journal.prefs.language==name {Image(systemName:"checkmark").foregroundStyle(Color.lagoon)}
-                        }
+                        }.frame(maxWidth:.infinity,minHeight:44,alignment:.leading).contentShape(.rect)
                     }.buttonStyle(.plain).selectedTrait(journal.prefs.language==name)
                 }
             } footer:{Text("This edition currently includes English text. Other languages are preview entries.")}

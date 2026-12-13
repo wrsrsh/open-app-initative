@@ -311,7 +311,7 @@ struct TodayScreen: View {
             }.buttonStyle(.plain).accessibilityIdentifier("hero-article")
             Text("Based on your journal").font(.headline)
             ReadingRail(ids:["cycle","sleep","patterns","visit"]) { present(.article($0)) }
-        }.accessibilityIdentifier("learning-card")
+        }
     }
     private var questions: some View {
         JournalCard {

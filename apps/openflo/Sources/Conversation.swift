@@ -244,7 +244,7 @@ struct ConversationThread:View {
             append(prompt,energySummary+"\n\n"+review+"\n\nLook back at days when you felt rested. What did you do on those days? Add a note to help you remember.","reflect")
             pendingQuestion=nil
         }
-        .sheet(isPresented:$info) {NavigationStack {AssistantInfo().toolbar {ToolbarItem(placement:.cancellationAction){ CloseFlo() }}}}
+        .sheet(isPresented:$info) {NavigationStack {AssistantInfo().toolbar {ToolbarItem(placement:.cancellationAction){ CloseFlo(id:"about-close") }}}}
         .fullScreenCover(item:$panel){PanelContent(panel:$0)}
     }
     private func bubble(_ text:String,mine:Bool)->some View {

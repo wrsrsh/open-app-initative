@@ -32,12 +32,13 @@ final class OpenFloUITests:XCTestCase {
         for _ in 0..<6 {
             if element.exists {
                 let f=element.frame
-                if element.isHittable && f.midY>38 && f.midY<app.frame.maxY-18 {return element}
+                if f.intersects(app.frame) && element.isHittable {return element}
                 if f.midY<app.frame.midY {app.swipeDown(velocity:.slow)}
                 else {app.swipeUp(velocity:.slow)}
             } else {app.swipeUp(velocity:.fast)}
         }
-        XCTAssertTrue(element.exists && element.isHittable,"Cannot reach \(id)",file:file,line:line)
+        XCTAssertTrue(element.exists && element.frame.intersects(app.frame) && element.isHittable,
+                      "Cannot reach \(id)",file:file,line:line)
         return element
     }
     func tap(_ id:String,file:StaticString = #filePath,line:UInt = #line){

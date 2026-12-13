@@ -232,7 +232,7 @@ struct EpisodePlayer:View {
             NavigationStack {
                 List {ForEach(episode.lines.indices,id:\.self){ i in
                     Section(i<episode.heads.count ? episode.heads[i]:"Lesson"){Text(episode.lines[i])}
-                }}.navigationTitle("Transcript").toolbar {ToolbarItem(placement:.cancellationAction){CloseFlo()}}
+                }}.navigationTitle("Transcript").toolbar {ToolbarItem(placement:.cancellationAction){CloseFlo(id:"transcript-close")}}
             }
         }
     }

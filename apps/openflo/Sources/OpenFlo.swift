@@ -161,7 +161,7 @@ struct JournalTabs: View {
         }
     }
     var body: some View {
-        ZStack(alignment:.bottom) {
+        VStack(spacing:0) {
             ZStack {
                 ForEach(FloTab.allCases.filter {checkedTabs.contains($0)}) { item in
                     destination(item)
@@ -172,7 +172,6 @@ struct JournalTabs: View {
                 }
             }
             .frame(maxWidth:.infinity,maxHeight:.infinity)
-            .safeAreaInset(edge:.bottom, spacing:0) { Color.clear.frame(height:56) }
             nav
         }
         .background(Color.cloud.ignoresSafeArea())
