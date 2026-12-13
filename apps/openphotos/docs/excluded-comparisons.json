@@ -5,5 +5,12 @@
       "sha256": "d9b8d374b713e7ea3907dc214f8800d073d1dae2855c675e7448ff3dcfa451f6",
       "reason": "The album picker was still open when this checkpoint was taken. The viewer returned after the capture."
     }
+  },
+  "photos-07": {
+    "photos-072-loop-changed": {
+      "reference": "072",
+      "sha256": "2c48737333ebc4c6c7dd6462b329c2ee49a5b00bd427b501665af8340afac188",
+      "reason": "The slideshow underneath the menu was captured after Loop dismissed the menu. The image does not show the new checkmark and cannot verify screen 072."
+    }
   }
 }
