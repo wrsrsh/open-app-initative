@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import UserNotifications
+import LocalAuthentication
 
 enum MainTab: String, CaseIterable {
     case today = "Today"
@@ -114,6 +115,10 @@ struct ResumePoint: Codable {
 
 struct Journal: Codable {
     var onboarded = false
+    var localLabel: String?
+    var profileLock: Bool?
+    var guestPreview: Bool?
+    var monthlyReview: Bool?
     var name = ""
     var lastName = ""
     var showStreak = true
@@ -225,6 +230,10 @@ final class PracticeStore: ObservableObject {
     @Published var saveIssue = false
     @Published var unreadable = false
     @Published var showingPlayer = false
+    @Published private(set) var locked = false
+    @Published private(set) var verifying = false
+    @Published var lockNotice: String?
+    private var authentication: LAContext?
     let player = PracticePlayer()
     private var file: URL
     let isTest: Bool
@@ -248,6 +257,7 @@ final class PracticeStore: ObservableObject {
         }
         if isTest && args.contains("-headspace-home") { initial.onboarded = true }
         journal = initial
+        locked = initial.profileLock == true
         unreadable = failedRead
         if reset { persist() }
         player.onEnd = { [weak self] completion in
@@ -280,6 +290,54 @@ final class PracticeStore: ObservableObject {
     func choose(_ selection: MainTab) {
         path.removeAll()
         tab = selection
+    }
+
+    func protectProfile() {
+        authentication?.invalidate()
+        authentication = nil
+        verifying = false
+        lockNotice = nil
+        guard journal.profileLock == true else { return }
+        locked = true
+        showingPlayer = false
+        path = []
+        tab = .today
+    }
+
+    private func authenticate(_ reason: String) async -> Bool {
+        guard !verifying else { return false }
+        lockNotice = nil
+        let context = LAContext()
+        var error: NSError?
+        guard !isTest, context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &error) else {
+            lockNotice = isTest ? "Device authentication is off in this example." :
+                "Device authentication is unavailable. Check that your iPhone has a passcode."
+            return false
+        }
+        authentication = context
+        verifying = true
+        let allowed = try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason)
+        guard authentication === context else { return false }
+        authentication = nil
+        verifying = false
+        if allowed != true { lockNotice = "Your profile is unchanged. Try again when you’re ready." }
+        return allowed == true
+    }
+
+    func configureLock() async {
+        guard !locked, !journal.loggedOut else { return }
+        let enable = journal.profileLock != true
+        let reason = enable ? "Enable Profile Lock for this device" : "Turn off Profile Lock"
+        guard await authenticate(reason) else { return }
+        journal.profileLock = enable
+    }
+
+    func reopen() async {
+        if journal.profileLock == true {
+            guard await authenticate("Open your private practice profile") else { return }
+        }
+        locked = false
+        journal.loggedOut = false
     }
 
     func open(_ route: Route) { path.append(route) }
@@ -318,6 +376,7 @@ final class PracticeStore: ObservableObject {
 
     func logOut() {
         player.stop()
+        protectProfile()
         showingPlayer = false
         stopReminders()
         choose(.today)
@@ -331,6 +390,11 @@ final class PracticeStore: ObservableObject {
     }
 
     func resetProfile() {
+        authentication?.invalidate()
+        authentication = nil
+        verifying = false
+        locked = false
+        lockNotice = nil
         player.stop()
         showingPlayer = false
         stopReminders()

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TodayView: View {
     @EnvironmentObject private var store: PracticeStore
+    var preview = false
     private let schedule = Library.list(["perspective", "glass", "reset"])
     @State private var selected: String?
     @State private var hasPlayer = false
@@ -92,7 +93,10 @@ struct TodayView: View {
         let label = ["Try today’s meditation", "Lift your mood", "Take a breath & reset"][index]
         let subtitle = ["Today’s Meditation", "The Wake Up", "Mindful Activity"][index]
         return HStack(spacing: 8) {
-            if done {
+            if preview {
+                Image(systemName: "lock.fill").font(.system(size: 14)).foregroundStyle(.secondary)
+                    .frame(width: 20)
+            } else if done {
                 Image(systemName: "checkmark.circle.fill").font(.system(size: 20)).foregroundStyle(Color(hex: 0x248548), .white)
                     .frame(width: 20)
             } else {

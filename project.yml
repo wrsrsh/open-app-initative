@@ -118,6 +118,7 @@ targets:
       properties:
         UIBackgroundModes: [audio]
         UIAppFonts: [DMSans-Regular.ttf, DMSans-Medium.ttf, DMSans-Bold.ttf]
+        NSFaceIDUsageDescription: "Unlock your local profile when you enable Profile Lock."
         NSHealthShareUsageDescription: "Suggest a wind-down time from the last seven days of sleep when you enable Sleep Nudges."
         NSMicrophoneUsageDescription: "Speak a reflection when you choose Talk."
         NSSpeechRecognitionUsageDescription: "Transcribe your words on this device when you choose Talk."

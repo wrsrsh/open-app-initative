@@ -18,7 +18,7 @@ struct ProfileView: View {
     private var journal: Journal { store.journal }
     private var fullName: String {
         let text = [journal.name, journal.lastName].filter { !$0.isEmpty }.joined(separator: " ")
-        return text.isEmpty ? "Your profile" : text
+        return text.isEmpty ? journal.localLabel ?? "Your profile" : text
     }
     private var average: Int {
         guard !journal.sessions.isEmpty else { return 0 }
@@ -86,6 +86,12 @@ struct ProfileView: View {
                     }.padding(13).background(Color.milk, in: .rect(cornerRadius: 14))
                 }.buttonStyle(.plain).accessibilityIdentifier("profile-devices")
                 SectionHeading("Activity History").padding(.top, 30).padding(.bottom, 13)
+                if let monthly = journal.monthlyReview {
+                    let period = Calendar.current.dateInterval(of: monthly ? .month : .weekOfYear, for: Date())
+                    let count = journal.sessions.filter { period?.contains($0.date) == true }.count
+                    Text("\(plural(count, "session")) this \(monthly ? "month" : "week")")
+                        .font(.display(14, weight: .regular)).foregroundStyle(.secondary).padding(.bottom, 12)
+                }
                 if journal.sessions.isEmpty {
                     Text("Complete a session to see it here.").font(.display(15, weight: .regular)).foregroundStyle(.secondary)
                 } else {

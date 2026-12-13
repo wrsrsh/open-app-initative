@@ -41,7 +41,7 @@ Motion is tied to state. A timer drives breath cycles and captions, selected con
 
 ### First visit
 
-[WelcomeRoot and Introduction](../Sources/OpenHeadspace.swift) transition from the mark through a breathing illustration into profile entry. The shortcut starts a guest session. The profile route accepts optional names and an on-device data acknowledgement, or a sample profile. Two short benefit pages precede goal selection, a content summary and a free-plan preview. Notifications are optional. Choosing to defer reaches the exercise without asking iOS for permission.
+[WelcomeRoot and Introduction](../Sources/OpenHeadspace.swift) transition from the mark through a breathing illustration into profile entry. Explore first starts a short breathing exercise and a read-only Today preview. Start practicing opens all free activities. [Profile setup](../Sources/LocalProfile.swift) offers a sample or a local label, optional names and a storage acknowledgement. The selected weekly or monthly review period appears beside activity history. Two short benefit pages precede goal selection, a content summary and a free-plan preview. Notifications are optional. Choosing to defer reaches the exercise without asking iOS for permission.
 
 The initial exercise starts only after Begin. Its first direction lasts 2.8 seconds, followed by three eight-second cycles and a brief end state. The close button bypasses the exercise. Returning users with a valid journal go straight to Today after launch. A saved signed-out state requires an explicit local reopen. A failed journal read offers recovery before any overwrite.
 
@@ -86,7 +86,7 @@ For regeneration, keep each ONNX file adjacent to its matching `.onnx.json` conf
 
 ### Reflections and sample Care
 
-Headspace describes its original Ebb service in its [product help article](https://help.headspace.com/hc/en-us/articles/29918704767131-What-is-Ebb). The [independent composer](../Sources/Ebb.swift) uses three predetermined prompts. It selects a suggested practice by matching local keywords in submitted text. Optional microphone use requires support for on-device English recognition and an explicit authorization path. Unsupported devices can type instead. The app stores submitted text and a feedback preference in the private journal. It writes no recorded voice files. Speech output uses a system synthesizer and is independently opt-in.
+Headspace describes its original Ebb service in its [product help article](https://help.headspace.com/hc/en-us/articles/29918704767131-What-is-Ebb). The [independent composer](../Sources/Ebb.swift) uses three predetermined prompts. It selects a suggested practice by matching local keywords in submitted text. Optional microphone use requires support for on-device English recognition and an explicit authorization path. Unsupported devices can type instead. The app stores submitted text, response feedback and a separate optional voice rating in the private journal. Cancel abandons a starting session. Stop keeps an editable draft. The automated sample shows the controls with the microphone off. It writes no recorded voice files. Speech output uses a system synthesizer and is independently opt-in.
 
 [Care.swift](../Sources/Care.swift) and [Scheduling.swift](../Sources/Scheduling.swift) demonstrate a registration, a local calendar, optional search filters, an illustrated fictional profile, a nine-step review, a sample payment toggle and cancellation. The demonstration accepts no real member number, billing card, signature or provider credentials. Its optional iCalendar export creates a file for user review. No live appointment or provider call is made. Support uses an offline FAQ. The user can preview an included illustration or a photo they explicitly select with the system picker. Only a small thumbnail is held while viewing the conversation. There is no upload destination.
 
@@ -100,7 +100,7 @@ The progress card offers two personal check-in forms, with seven or ten original
 
 The user reviews or edits the time before authorizing a local reminder. Only the chosen time and reminder preference persist. Missing or unreadable data leaves existing reminders untouched. Disconnect cancels the wind-down reminder. Permission is managed separately in the Health app. Logout cancels all reminders. The test build substitutes a labeled clock example or an empty result and suppresses real permission prompts. A signed device is still needed to verify authorization, delivery and revocation. See [Apple’s authorization guidance](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data).
 
-[Journal.swift](../Sources/Journal.swift) persists the local journal atomically in Application Support, with iOS file protection until first authentication and exclusion from device backups. Logout retains local information and is not a security lock. Clearing the profile requires confirmation and resets local state. The debug-only UI test journal is separate from the normal one. No production credentials are required to capture these flows.
+[Journal.swift](../Sources/Journal.swift) persists the local journal atomically in Application Support, with iOS file protection until first authentication and exclusion from device backups. Logout retains the journal and cancels reminders. A separate opt-in Profile Lock uses [device owner authentication](https://developer.apple.com/documentation/localauthentication/lapolicy/deviceownerauthentication) at launch, after backgrounding and on profile reentry. It guards the app interface. The journal uses iOS file protection. Review access denial, cancellation and recovery on a passcode-enabled device. Clearing the profile requires confirmation and resets local state. The debug-only UI test journal is separate from the normal one. No production credentials are required to capture these flows.
 
 ## Validation and evidence handling
 
@@ -129,14 +129,14 @@ The following appendix is generated from [individually written screen notes](../
 
 ## Capture inventory
 
-The archive contains **240 frames across 59 named flows**. The UI suite defines **225 comparison attachments** for 217 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
+The archive contains **240 frames across 59 named flows**. The UI suite defines **251 comparison attachments** for 228 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
 
 | Classification | Screen notes | Meaning |
 |---|---:|---|
-| Native | 82 | The control and corresponding behavior exist in the local implementation. |
-| Adapted | 73 | An original asset, different transition or limited data source changes the behavior or presentation. |
+| Native | 83 | The control and corresponding behavior exist in the local implementation. |
+| Adapted | 82 | An original asset, different transition or limited data source changes the behavior or presentation. |
 | Preview | 68 | A fictional local process demonstrates the interaction with no service transaction. |
-| Reference | 17 | The captured state is documented without a corresponding live feature. |
+| Reference | 7 | The captured state is documented without a corresponding live feature. |
 
 These classifications describe source coverage. They make no claim about pixel similarity or service parity.
 
@@ -147,18 +147,19 @@ These classifications describe source coverage. They make no claim about pixel s
 | testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [117](#screen-117) · [120](#screen-120) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [178](#screen-178) | — |
 | testCollectionsAndPrograms | [073](#screen-073) · [074](#screen-074) · [075](#screen-075) · [076](#screen-076) · [077](#screen-077) · [078](#screen-078) · [080](#screen-080) · [081](#screen-081) · [082](#screen-082) · [083](#screen-083) · [068](#screen-068) · [084](#screen-084) · [085](#screen-085) · [087](#screen-087) · [088](#screen-088) · [089](#screen-089) | — |
 | testCourseProgressAndReplay | [055](#screen-055) · [051](#screen-051) · [052](#screen-052) | — |
-| testDailyActivitiesAndCompletion | [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
+| testDailyActivitiesAndCompletion | [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [025](#screen-025) · [026](#screen-026) · [036](#screen-036) · [037](#screen-037) · [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [029](#screen-029) · [030](#screen-030) · [031](#screen-031) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
 | testDailyRecommendations | [031](#screen-031) · [029](#screen-029) · [030](#screen-030) · [069](#screen-069) · [235](#screen-235) | — |
-| testExploreAndSearch | [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [236](#screen-236) | — |
-| testLocalPlanAndLogout | [209](#screen-209) · [210](#screen-210) · [213](#screen-213) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [216](#screen-216) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) | — |
+| testExploreAndSearch | [032](#screen-032) · [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [236](#screen-236) | — |
+| testLocalPlanAndLogout | [211](#screen-211) · [209](#screen-209) · [210](#screen-210) · [213](#screen-213) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [216](#screen-216) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) · [238](#screen-238) · [239](#screen-239) · [240](#screen-240) · [032](#screen-032) | — |
 | testOfflineSupportAndAttachment | [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [187](#screen-187) · [188](#screen-188) · [189](#screen-189) | — |
-| testOnboarding | [001](#screen-001) · [002](#screen-002) · [003](#screen-003) · [004](#screen-004) · [008](#screen-008) · [011](#screen-011) · [012](#screen-012) · [013](#screen-013) · [014](#screen-014) · [015](#screen-015) · [016](#screen-016) · [017](#screen-017) · [018](#screen-018) · [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [021](#screen-021) | — |
+| testOnboarding | [001](#screen-001) · [002](#screen-002) · [003](#screen-003) · [004](#screen-004) · [005](#screen-005) · [006](#screen-006) · [007](#screen-007) · [008](#screen-008) · [009](#screen-009) · [010](#screen-010) · [011](#screen-011) · [012](#screen-012) · [013](#screen-013) · [014](#screen-014) · [015](#screen-015) · [016](#screen-016) · [017](#screen-017) · [018](#screen-018) · [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) | — |
 | testPersonalCheckIn | [028](#screen-028) · [190](#screen-190) · [191](#screen-191) · [192](#screen-192) · [198](#screen-198) · [199](#screen-199) · [201](#screen-201) · [200](#screen-200) · [202](#screen-202) · [195](#screen-195) · [193](#screen-193) · [194](#screen-194) · [195](#screen-195) · [196](#screen-196) · [203](#screen-203) · [204](#screen-204) · [205](#screen-205) · [206](#screen-206) · [197](#screen-197) | `sleep-suggestion` |
 | testProfileSettings | [211](#screen-211) · [209](#screen-209) · [213](#screen-213) · [214](#screen-214) · [215](#screen-215) · [216](#screen-216) · [223](#screen-223) · [224](#screen-224) · [225](#screen-225) · [226](#screen-226) · [227](#screen-227) · [228](#screen-228) · [229](#screen-229) · [230](#screen-230) · [231](#screen-231) · [232](#screen-232) · [233](#screen-233) · [234](#screen-234) | — |
+| testQuickPlan | [017](#screen-017) · [020](#screen-020) · [021](#screen-021) | — |
 | testReflection | [028](#screen-028) · [090](#screen-090) · [091](#screen-091) · [095](#screen-095) · [096](#screen-096) · [097](#screen-097) · [098](#screen-098) · [099](#screen-099) · [100](#screen-100) · [102](#screen-102) · [101](#screen-101) · [103](#screen-103) · [092](#screen-092) · [093](#screen-093) · [094](#screen-094) · [104](#screen-104) · [105](#screen-105) · [111](#screen-111) · [112](#screen-112) · [113](#screen-113) · [106](#screen-106) · [107](#screen-107) · [108](#screen-108) · [109](#screen-109) · [110](#screen-110) | — |
 | testSleep | — | `sleep-library`, `sleep-harbor`, `sleep-player`, `sleep-timer`, `sleep-mixer` |
 | testSleepControls | — | `sleep-no-readings`, `sleep-disconnected` |
-| testTodayAndPractice | [026](#screen-026) · [034](#screen-034) · [036](#screen-036) · [037](#screen-037) · [039](#screen-039) · [040](#screen-040) · [041](#screen-041) · [042](#screen-042) · [044](#screen-044) · [056](#screen-056) · [057](#screen-057) · [058](#screen-058) · [045](#screen-045) · [046](#screen-046) · [048](#screen-048) · [049](#screen-049) · [035](#screen-035) · [033](#screen-033) | — |
+| testTodayAndPractice | [032](#screen-032) · [026](#screen-026) · [034](#screen-034) · [036](#screen-036) · [037](#screen-037) · [039](#screen-039) · [040](#screen-040) · [041](#screen-041) · [042](#screen-042) · [044](#screen-044) · [056](#screen-056) · [057](#screen-057) · [058](#screen-058) · [045](#screen-045) · [046](#screen-046) · [048](#screen-048) · [049](#screen-049) · [035](#screen-035) · [032](#screen-032) · [033](#screen-033) | — |
 
 ### Flow replay order
 
@@ -284,9 +285,11 @@ Checkpoint `headspace-004-checked` in `testOnboarding`.
 
 A browser sheet slides over the welcome page with a hostname, cancel affordance, email field and four identity-provider buttons.
 
-**Reference** · No hosted login, provider redirects or credentials in the local build.
+**Adapted** · The independent entry sheet offers a local profile and a sample profile. It sends no sign-in requests.
 
 [Mobbin screen](https://mobbin.com/screens/864bce33-b245-40d6-b023-7b144e111401) · [Local PNG](../references/mobbin/screens/005.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
+
+Checkpoint `headspace-005-profile-choice` in `testOnboarding`.
 
 <a id="screen-006"></a>
 
@@ -294,9 +297,11 @@ A browser sheet slides over the welcome page with a hostname, cancel affordance,
 
 A small link reverses login and account creation. The field, primary action, sign-in choices and browser chrome stay aligned.
 
-**Reference** · A native profile sheet replaces this web state.
+**Adapted** · Choose a local label with up to 32 characters. Continue stays inactive for an empty label or an email address.
 
 [Mobbin screen](https://mobbin.com/screens/ced43bbc-5cf7-432a-8510-7d6ab43a348e) · [Local PNG](../references/mobbin/screens/006.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
+
+Checkpoint `headspace-006-blank-label` in `testOnboarding`.
 
 <a id="screen-007"></a>
 
@@ -304,9 +309,11 @@ A small link reverses login and account creation. The field, primary action, sig
 
 The address field now has content while the social routes remain available below. Continuing leads to the expanded identity form.
 
-**Reference** · The study never asks for an email address.
+**Adapted** · A valid label enables the next step. The profile is saved only when onboarding finishes.
 
 [Mobbin screen](https://mobbin.com/screens/4880de77-5dc3-46ac-ae8f-377158bb0043) · [Local PNG](../references/mobbin/screens/007.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
+
+Checkpoint `headspace-007-label` in `testOnboarding`.
 
 <a id="screen-008"></a>
 
@@ -314,7 +321,7 @@ The address field now has content while the social routes remain available below
 
 The next form adds two name fields and a secret field. The previously entered address becomes read-only with a nearby edit link.
 
-**Adapted** · Only optional name fields, a device-storage choice and a sample profile are retained.
+**Adapted** · The details screen accepts optional names. Use Edit label to return to the prior screen.
 
 [Mobbin screen](https://mobbin.com/screens/b1679fb0-cb1c-4f58-ab04-cb8949b3acb1) · [Local PNG](../references/mobbin/screens/008.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
 
@@ -326,9 +333,11 @@ Checkpoint `headspace-008-profile` in `testOnboarding`.
 
 As the password changes, its requirements appear directly underneath it. Green marks distinguish satisfied conditions without leaving the form.
 
-**Reference** · No password is collected or scored. Local form readiness depends on the storage acknowledgement.
+**Adapted** · A live checklist reports the label, name limits and storage acknowledgement. No password is collected.
 
 [Mobbin screen](https://mobbin.com/screens/b8bd79be-02db-4903-9d0e-c4c1d7b1ddbb) · [Local PNG](../references/mobbin/screens/009.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
+
+Checkpoint `headspace-009-confirm-storage` in `testOnboarding`.
 
 <a id="screen-010"></a>
 
@@ -336,9 +345,11 @@ As the password changes, its requirements appear directly underneath it. Green m
 
 After scrolling, the complete validation block sits above the enabled submit action. A reveal icon stays in the final text field.
 
-**Reference** · The original submit is replaced by a local Continue action with no account creation.
+**Adapted** · The enabled button continues to the introductory pages with a local profile.
 
 [Mobbin screen](https://mobbin.com/screens/044190aa-3f9c-4423-b705-a9083d2cfe7a) · [Local PNG](../references/mobbin/screens/010.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc)
+
+Checkpoint `headspace-010-profile-ready` in `testOnboarding`.
 
 ### Benefits, goals, plan and initial exercise
 
@@ -424,6 +435,8 @@ A yellow sunrise tops the offer. A segmented period selector and vertical milest
 
 [Mobbin screen](https://mobbin.com/screens/4a6dfdc3-367e-4d16-a296-489f576e9e79) · [Local PNG](../references/mobbin/screens/017.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc) · [Flow 02](https://mobbin.com/flows/599f792c-faf5-4850-b6bc-a398a1112d64)
 
+Checkpoint `headspace-017-before-quick` in `testQuickPlan`.
+
 Checkpoint `headspace-017-free-plan` in `testOnboarding`.
 
 <a id="screen-018"></a>
@@ -448,6 +461,8 @@ A full blue stage replaces the sign-up chrome. Short centered instructions lead 
 
 [Mobbin screen](https://mobbin.com/screens/e121d7d9-c68f-458f-92f6-9005ce032596) · [Local PNG](../references/mobbin/screens/019.png) · [Flow 01](https://mobbin.com/flows/708046c5-dcdf-48ae-9853-fa70ca1612fc) · [Flow 03](https://mobbin.com/flows/8bd3ecf8-c13e-4499-af33-36cfd67b0bd6)
 
+Checkpoint `headspace-019-guest-intro` in `testDailyActivitiesAndCompletion`.
+
 Checkpoint `headspace-019-intro-exercise` in `testOnboarding`.
 
 <a id="screen-020"></a>
@@ -456,9 +471,11 @@ Checkpoint `headspace-019-intro-exercise` in `testOnboarding`.
 
 A white acknowledgement card covers a dimmed trial panel while the offer action is busy. Acceptance leads to the unlocked home.
 
-**Reference** · No simulated receipt, transaction result or live purchase is presented.
+**Adapted** · Go straight to Today confirms the free practice selection. It has no transaction, receipt or account change.
 
 [Mobbin screen](https://mobbin.com/screens/3401e5d8-bfdd-4acb-9aee-fca71d411742) · [Local PNG](../references/mobbin/screens/020.png) · [Flow 02](https://mobbin.com/flows/599f792c-faf5-4850-b6bc-a398a1112d64)
+
+Checkpoint `headspace-020-free-confirmation` in `testQuickPlan`.
 
 ### Today, daily progression and saved items
 
@@ -468,11 +485,11 @@ A white acknowledgement card covers a dimmed trial panel while the offer action 
 
 Sky art, two small shelf shortcuts and the essentials rail occupy the upper half. The active meditation card carries a sunny face, an overflow button and duration metadata.
 
-**Adapted** · The local first card opens directly. Five destinations fit the tab capsule regardless of account state.
+**Native** · The confirmation opens the working Today cards. All local practices are included.
 
 [Mobbin screen](https://mobbin.com/screens/22557ac7-384f-43a7-9162-acf0e9ac1cbc) · [Local PNG](../references/mobbin/screens/021.png) · [Flow 02](https://mobbin.com/flows/599f792c-faf5-4850-b6bc-a398a1112d64)
 
-Checkpoint `headspace-021-today` in `testOnboarding`.
+Checkpoint `headspace-021-today` in `testQuickPlan`.
 
 <a id="screen-022"></a>
 
@@ -483,6 +500,8 @@ Blue darkens toward lilac and small clouds enter at the edges. A short centered 
 **Native** · The instruction stage lasts briefly before the first phase. The close button remains available.
 
 [Mobbin screen](https://mobbin.com/screens/1200518e-08b3-4edf-9059-c704b01e9481) · [Local PNG](../references/mobbin/screens/022.png) · [Flow 03](https://mobbin.com/flows/8bd3ecf8-c13e-4499-af33-36cfd67b0bd6)
+
+Checkpoint `headspace-022-guest-start` in `testDailyActivitiesAndCompletion`.
 
 Checkpoint `headspace-022-start-breaths` in `testOnboarding`.
 
@@ -498,6 +517,8 @@ A translucent circular track and white arc show phase progress around the curren
 
 Checkpoint `headspace-023-breathing` in `testOnboarding`.
 
+Checkpoint `headspace-023-guest-breaths` in `testDailyActivitiesAndCompletion`.
+
 <a id="screen-024"></a>
 
 #### 024 · Breath farewell
@@ -510,15 +531,19 @@ The ring recedes, a short sky reminder appears and a yellow face rises among the
 
 Checkpoint `headspace-024-farewell` in `testOnboarding`.
 
+Checkpoint `headspace-024-guest-farewell` in `testDailyActivitiesAndCompletion`.
+
 <a id="screen-025"></a>
 
 #### 025 · Restricted Today
 
 Padlocks now precede all three daily activities and some recommended cards. The rest of the browsing surface stays visible.
 
-**Reference** · All local activities are available immediately, so this paywall state is intentionally absent.
+**Adapted** · Explore first leads through an optional exercise to a read-only Today preview. Start practicing enables the local library without a purchase.
 
 [Mobbin screen](https://mobbin.com/screens/306be5db-f533-4b19-a5bd-b3126acb6d23) · [Local PNG](../references/mobbin/screens/025.png) · [Flow 03](https://mobbin.com/flows/8bd3ecf8-c13e-4499-af33-36cfd67b0bd6) · [Flow 04](https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1)
+
+Checkpoint `headspace-025-today-preview` in `testDailyActivitiesAndCompletion`.
 
 <a id="screen-026"></a>
 
@@ -529,6 +554,8 @@ The locked and unlocked card layouts are nearly identical. The first marker is o
 **Native** · The first activity starts a three-minute session. No live audience count is asserted.
 
 [Mobbin screen](https://mobbin.com/screens/0240b164-4c18-4f84-97eb-67d40454813d) · [Local PNG](../references/mobbin/screens/026.png) · [Flow 04](https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1) · [Flow 07](https://mobbin.com/flows/e0bf829d-e8d3-4b9f-9c52-750203f1c7c7)
+
+Checkpoint `headspace-026-before-course` in `testDailyActivitiesAndCompletion`.
 
 Checkpoint `headspace-026-essentials` in `testTodayAndPractice`.
 
@@ -572,6 +599,8 @@ Scrolling reveals two-card rails for trending material, suggested picks and shor
 
 [Mobbin screen](https://mobbin.com/screens/c8a213ee-fa54-422b-8322-2d8f80eef8a1) · [Local PNG](../references/mobbin/screens/029.png) · [Flow 04](https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1)
 
+Checkpoint `headspace-029-daily-popular` in `testDailyActivitiesAndCompletion`.
+
 Checkpoint `headspace-029-popular` in `testDailyRecommendations`.
 
 <a id="screen-030"></a>
@@ -583,6 +612,8 @@ A lower scroll position makes the personalized and quick-break rows primary. The
 **Native** · Saved goals determine the personalized row. Horizontal carousels continue independently of the main scroll.
 
 [Mobbin screen](https://mobbin.com/screens/84ec91f7-919a-4e72-bb9e-e87ead99f2b9) · [Local PNG](../references/mobbin/screens/030.png) · [Flow 04](https://mobbin.com/flows/ee00eff6-3473-4132-86c7-dc1682cc71d1)
+
+Checkpoint `headspace-030-daily-recommendations` in `testDailyActivitiesAndCompletion`.
 
 Checkpoint `headspace-030-recommendations` in `testDailyRecommendations`.
 
@@ -598,15 +629,25 @@ An overflow action brings up a short bottom panel, dimming the daily cards. Ther
 
 Checkpoint `headspace-031-activity-menu` in `testDailyRecommendations`.
 
+Checkpoint `headspace-031-daily-menu` in `testDailyActivitiesAndCompletion`.
+
 <a id="screen-032"></a>
 
 #### 032 · Earlier home layout
 
 A different revision shows a greeting, three tall illustrated activity rows, two icon shortcuts and a three-tab bar. This surface anchors several older flows.
 
-**Reference** · The current five-tab layout is the canonical route. The earlier home is retained for chronology.
+**Adapted** · The current five-tab home opens Recents, Favorites and Explore. The references for those transitions show an earlier revision.
 
 [Mobbin screen](https://mobbin.com/screens/1cba404f-413c-4a8b-be36-d791e9ca4fed) · [Local PNG](../references/mobbin/screens/032.png) · [Flow 05](https://mobbin.com/flows/53b3133c-6bff-4a9d-8811-0c9e74e52b1f) · [Flow 06](https://mobbin.com/flows/0b9fb67c-c09f-4043-a142-b9c96ef6bc58) · [Flow 15](https://mobbin.com/flows/c1f4c734-34a2-45d4-ac1c-23557c57b4c0) · [Flow 59](https://mobbin.com/flows/3177e178-1f0e-49a4-a2a8-c84c50a05b2e)
+
+Checkpoint `headspace-032-before-explore` in `testExploreAndSearch`.
+
+Checkpoint `headspace-032-before-favorites` in `testTodayAndPractice`.
+
+Checkpoint `headspace-032-before-recents` in `testTodayAndPractice`.
+
+Checkpoint `headspace-032-reopened` in `testLocalPlanAndLogout`.
 
 <a id="screen-033"></a>
 
@@ -658,6 +699,8 @@ The stage now fills the display with layered orange and yellow curves. A large d
 
 Checkpoint `headspace-036-focused-stage` in `testTodayAndPractice`.
 
+Checkpoint `headspace-036-start-course` in `testDailyActivitiesAndCompletion`.
+
 <a id="screen-037"></a>
 
 #### 037 · Paused meditation
@@ -667,6 +710,8 @@ Pausing reveals the category, centered title, two pale choice pills, a black pla
 **Native** · Guide, duration, sharing, information, output route, settings and minimization all have separate targets.
 
 [Mobbin screen](https://mobbin.com/screens/5ca298bf-c64a-4634-996d-56a0e9268f77) · [Local PNG](../references/mobbin/screens/037.png) · [Flow 07](https://mobbin.com/flows/e0bf829d-e8d3-4b9f-9c52-750203f1c7c7) · [Flow 08](https://mobbin.com/flows/0a80e081-563f-40c0-a3c2-49368b7ec123) · [Flow 09](https://mobbin.com/flows/7d52644c-8977-4f3b-8858-88182a458030) · [Flow 10](https://mobbin.com/flows/5ae153d3-7453-4bc6-97b2-84f509b6ee1c) · [Flow 13](https://mobbin.com/flows/bf7066bc-ccaf-480c-a67e-439f44674cae)
+
+Checkpoint `headspace-037-before-completing` in `testDailyActivitiesAndCompletion`.
 
 Checkpoint `headspace-037-paused` in `testTodayAndPractice`.
 
@@ -2764,6 +2809,8 @@ An older revision places the gear on the opposite side, uses simpler standalone 
 
 [Mobbin screen](https://mobbin.com/screens/9aa70f7b-071a-4879-8c2e-f8dcc3d8ef0a) · [Local PNG](../references/mobbin/screens/211.png) · [Flow 47](https://mobbin.com/flows/3495b308-5ebf-4d6d-b901-06b79a4ad46f)
 
+Checkpoint `headspace-211-before-logout` in `testLocalPlanAndLogout`.
+
 Checkpoint `headspace-211-profile-settings` in `testProfileSettings`.
 
 <a id="screen-212"></a>
@@ -3090,9 +3137,11 @@ Checkpoint `headspace-237-logout-confirmation` in `testLocalPlanAndLogout`.
 
 The earlier welcome page shows a selected legal acknowledgement and presents separate create and login actions.
 
-**Adapted** · The local return page offers reopening the existing profile or choosing a separate confirmed reset. There is no password gate.
+**Adapted** · A device-storage choice enables the existing profile route. The saved label is hidden when Profile Lock is enabled.
 
 [Mobbin screen](https://mobbin.com/screens/24f5f45d-76fb-42a4-9d86-9156371cb7ca) · [Local PNG](../references/mobbin/screens/238.png) · [Flow 59](https://mobbin.com/flows/3177e178-1f0e-49a4-a2a8-c84c50a05b2e)
+
+Checkpoint `headspace-238-return` in `testLocalPlanAndLogout`.
 
 <a id="screen-239"></a>
 
@@ -3100,9 +3149,11 @@ The earlier welcome page shows a selected legal acknowledgement and presents sep
 
 An earlier native login screen has two text fields, a recovery link, a disabled login button and separate single-sign-on options.
 
-**Reference** · No password, recovery, single sign-on or provider authorization route is implemented.
+**Adapted** · An unselected local profile keeps Continue disabled. No third-party authentication form or provider credentials are involved.
 
 [Mobbin screen](https://mobbin.com/screens/5f551da8-0780-4066-a01c-7753a8a2cf80) · [Local PNG](../references/mobbin/screens/239.png) · [Flow 59](https://mobbin.com/flows/3177e178-1f0e-49a4-a2a8-c84c50a05b2e)
+
+Checkpoint `headspace-239-local-choice` in `testLocalPlanAndLogout`.
 
 <a id="screen-240"></a>
 
@@ -3110,6 +3161,8 @@ An earlier native login screen has two text fields, a recovery link, a disabled 
 
 The fields now carry values, the primary action is enabled and a visibility control appears inside the password field. The next archived frame returns to the older Today.
 
-**Reference** · The locally saved profile is reopened directly. Authentication credentials are never requested or copied.
+**Adapted** · Selecting the profile enables Continue. If Profile Lock is active, iOS authenticates the device owner before showing the journal.
 
 [Mobbin screen](https://mobbin.com/screens/79913558-f0e5-4f07-ae3e-4466857330f9) · [Local PNG](../references/mobbin/screens/240.png) · [Flow 59](https://mobbin.com/flows/3177e178-1f0e-49a4-a2a8-c84c50a05b2e)
+
+Checkpoint `headspace-240-ready` in `testLocalPlanAndLogout`.

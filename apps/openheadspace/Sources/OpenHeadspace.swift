@@ -51,8 +51,12 @@ struct WelcomeRoot: View {
                     }
             } else if store.journal.loggedOut {
                 ReturnToProfile()
+            } else if store.locked {
+                LockedProfile()
             } else if store.journal.welcomeExercise {
                 WelcomeBreathing()
+            } else if store.journal.guestPreview == true {
+                TodayPreview()
             } else if store.journal.onboarded {
                 HomeNavigation()
             } else {
@@ -61,8 +65,13 @@ struct WelcomeRoot: View {
         }
         .background(Color.white.ignoresSafeArea())
         .onChange(of: phase) { _, next in
+            if next == .background { store.protectProfile() }
             if next == .active && store.saveIssue { store.persist() }
         }
+        .alert("Profile Lock", isPresented: Binding(get: { store.lockNotice != nil },
+                                                   set: { if !$0 { store.lockNotice = nil } })) {
+            Button("OK") { store.lockNotice = nil }
+        } message: { Text(store.lockNotice ?? "") }
         .alert("Couldn’t save your changes", isPresented: $store.saveIssue) {
             Button("Try again") { store.persist() }
             Button("Dismiss", role: .cancel) {}
@@ -212,8 +221,8 @@ struct Introduction: View {
     @State private var accessIssue = false
     @State private var planAnnual = true
     @State private var demoProfile = false
-    @State private var showInfo = false
-    @FocusState private var nameFocus: Bool
+    @State private var localLabel = ""
+    @State private var readyNow = false
     private let choices: [(Topic, String)] = [
         (.sleep, "Sleep soundly"), (.breathe, "Feel calm and relaxed"),
         (.focus, "Reduce distractions"), (.meditate, "Be present and mindful"),
@@ -231,7 +240,24 @@ struct Introduction: View {
             default: invite
             }
         }
-        .sheet(isPresented: $signup) { profileSheet }
+        .sheet(isPresented: $signup) {
+            ProfileSetup(agreed: $agreed) { title, first, last, sample in
+                localLabel = title
+                name = first
+                surname = last
+                demoProfile = sample
+                signup = false
+                step = 1
+            }
+        }
+        .sheet(isPresented: $readyNow) {
+            VStack(alignment: .leading, spacing: 13) {
+                Text("You’re all set").font(.display(21))
+                Text("Your free practice is ready on this device.").font(.display(16, weight: .regular))
+                PrimaryButton("OK") { readyNow = false; finish(exercise: false) }
+                    .accessibilityIdentifier("free-confirm")
+            }.padding(24).presentationDetents([.height(206), .medium])
+        }
         .sheet(isPresented: $privacy) {
             VStack(spacing: 20) {
                 Text("Your data stays here").font(.display(24))
@@ -279,7 +305,7 @@ struct Introduction: View {
                         Text("or").font(.display(14, weight: .regular))
                         Rectangle().fill(.black.opacity(0.16)).frame(height: 1)
                     }.padding(.vertical, 3)
-                    OutlineButton("Explore first") { finish(exercise: false) }
+                    OutlineButton("Explore first") { finish(exercise: true, preview: true) }
                         .accessibilityIdentifier("onboarding-skip")
                 }.padding(.horizontal, 24)
                     .padding(.bottom, proxy.safeAreaInsets.bottom + (height > 760 ? 10 : 4))
@@ -289,41 +315,6 @@ struct Introduction: View {
         }
     }
 
-    private var profileSheet: some View {
-        VStack(spacing: 0) {
-            HStack {
-                SymbolButton("xmark", "Close", filled: false) { signup = false }
-                Spacer()
-            }.overlay { Text("OpenHeadspace").font(.display(16)) }.padding(.horizontal, 9)
-            Divider()
-            ScrollView {
-                VStack(spacing: 15) {
-                    HStack { Wordmark().scaleEffect(0.8, anchor: .leading); Spacer() }
-                    Text("Create your profile").font(.display(24)).padding(.top, 37)
-                    Text("No password or email needed.").font(.display(15, weight: .regular))
-                    TextField("First name (optional)", text: $name)
-                        .textContentType(.givenName).focused($nameFocus).accessibilityIdentifier("onboard-name")
-                        .padding(17).overlay { RoundedRectangle(cornerRadius: 12).stroke(.black.opacity(0.28)) }
-                    TextField("Last name (optional)", text: $surname)
-                        .textContentType(.familyName).padding(17)
-                        .overlay { RoundedRectangle(cornerRadius: 12).stroke(.black.opacity(0.28)) }
-                    Button {
-                        agreed.toggle()
-                    } label: {
-                        Label("Save my profile and activity on this device", systemImage: agreed ? "checkmark.square.fill" : "square")
-                            .font(.display(15, weight: .regular)).multilineTextAlignment(.leading)
-                    }.buttonStyle(.plain).frame(minHeight: 38)
-                    PrimaryButton("Continue") {
-                        signup = false; step = 1
-                    }.disabled(!agreed).accessibilityIdentifier("profile-continue")
-                    OutlineButton("Try the sample profile") {
-                        name = "Alex"; surname = "Smith"; demoProfile = true
-                        agreed = true; signup = false; step = 1
-                    }.accessibilityIdentifier("profile-demo")
-                }.padding(.horizontal, 32).padding(.top, 25)
-            }.scrollDismissesKeyboard(.interactively)
-        }.padding(.top, 8)
-    }
 
     private var introductions: some View {
         VStack(alignment: .leading, spacing: 15) {
@@ -422,6 +413,8 @@ struct Introduction: View {
             Text("No charges or automatic renewal").foregroundStyle(.secondary).font(.display(14, weight: .regular))
             PrimaryButton("Continue for free") { step = 6 }.accessibilityIdentifier("onboarding-next")
                 .padding(.horizontal, 24).padding(.vertical, 12)
+            Button("Go straight to Today") { readyNow = true }.font(.display(15)).frame(minHeight: 44)
+                .accessibilityIdentifier("plan-quick")
         }
     }
 
@@ -457,8 +450,11 @@ struct Introduction: View {
         }.multilineTextAlignment(.center).padding(24)
     }
 
-    private func finish(exercise: Bool) {
+    private func finish(exercise: Bool, preview: Bool = false) {
         var value = store.journal
+        value.localLabel = localLabel.isEmpty ? nil : localLabel
+        value.guestPreview = preview
+        value.monthlyReview = planAnnual
         value.name = String(name.trimmingCharacters(in: .whitespacesAndNewlines).prefix(28))
         value.lastName = String(surname.trimmingCharacters(in: .whitespacesAndNewlines).prefix(28))
         value.exampleAccount = demoProfile

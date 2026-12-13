@@ -60,31 +60,11 @@ struct SettingsView: View {
                 store.logOut()
             }
         } message: {
-            Text("Your local activity will stay on this device. Anyone who can unlock the device can reopen your profile.")
+            Text("Your activity stays on this device. Reminders will be turned off. You can reopen your profile later.")
         }
     }
 }
 
-struct ReturnToProfile: View {
-    @EnvironmentObject private var store: PracticeStore
-    @State private var confirmation = false
-    var body: some View {
-        VStack(spacing: 13) {
-            SkyArt(.welcome).frame(height: 330).ignoresSafeArea(edges: .top)
-            Text("Welcome to OpenHeadspace").font(.display(27)).tracking(-0.8).multilineTextAlignment(.center)
-            Text("Make time for your mind.").font(.display(16, weight: .regular))
-            Spacer()
-            Text("This local profile is available on this device.").font(.display(14, weight: .regular))
-                .foregroundStyle(.secondary).multilineTextAlignment(.center)
-            PrimaryButton("Open my profile") { store.journal.loggedOut = false }.padding(.horizontal,24)
-                .accessibilityIdentifier("reopen-profile")
-            OutlineButton("Clear data and start over") { confirmation = true }.padding(.horizontal,24)
-                .confirmationDialog("Delete your local profile?", isPresented: $confirmation, titleVisibility: .visible) {
-                    Button("Delete profile", role: .destructive) { store.resetProfile() }
-                } message: { Text("Your history, saved items, and reflections will be permanently removed.") }
-        }.padding(.bottom, 14)
-    }
-}
 
 struct AccountView: View {
     @EnvironmentObject private var store: PracticeStore
@@ -102,6 +82,13 @@ struct AccountView: View {
                     field("Profile picture", value: "Illustration", action: "EDIT") { store.open(.edit) }
                     field("Storage", value: "This device", action: "DETAILS") { store.open(.about) }
                     field("Subscription details", value: "Free access", action: "VIEW") { showPlan = true }
+                    field("Profile Lock", value: store.journal.profileLock == true ? "On" : "Off",
+                          action: store.journal.profileLock == true ? "DISABLE" : "ENABLE") {
+                        Task { await store.configureLock() }
+                    }.disabled(store.verifying)
+                    Text("When enabled, opening this profile after leaving the app requires Face ID, Touch ID or your device passcode.")
+                        .font(.display(13, weight: .regular)).foregroundStyle(.secondary).lineSpacing(3)
+                        .padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: .leading)
                     field("Delete local profile", value: "", action: "DELETE") { showDelete = true }
                 }
             }
