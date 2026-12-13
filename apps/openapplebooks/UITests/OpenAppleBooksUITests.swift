@@ -562,8 +562,9 @@ final class OpenAppleBooksUITests: XCTestCase {
     func testAudioSleepTimer() {
         start()
         XCTContext.runActivity(named: "Audio speed and timer") { _ in
-            guard tap("continue.prideAudio"), tap("audio.toggle"), tap("audio.toggle") else { return }
-            capture("books-135-paused")
+            guard tap("continue.prideAudio"), tap("audio.toggle") else { return }
+            snap(134, "before-speed", "audio.toggle")
+            XCTAssertEqual(element("audio.toggle").label, "Pause")
             guard tap("audio.speed") else { return }
             capture("books-137-speed")
             let speed = app.pickerWheels.firstMatch
@@ -571,7 +572,8 @@ final class OpenAppleBooksUITests: XCTestCase {
             speed.adjust(toPickerWheelValue: "1.5×")
             capture("books-138-speed-changed")
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.85, dy: 0.22)).tap()
-            guard tap("audio.toggle") else { return }
+            XCTAssertEqual(expect("audio.speed").value as? String, "1.5 times")
+            XCTAssertEqual(expect("audio.toggle").label, "Pause")
             capture("books-139-fast-playback")
             guard tap("audio.sleep") else { return }
             capture("books-140-timer")
@@ -583,7 +585,25 @@ final class OpenAppleBooksUITests: XCTestCase {
             wheels.element(boundBy: 1).adjust(toPickerWheelValue: "30 min")
             capture("books-142-timer-set")
             guard tap("audio.sleepDone") else { return }
-            XCTAssertTrue(element("audio.sleep").exists)
+            XCTAssertTrue((expect("audio.sleep").value as? String)?.hasPrefix("Stops at ") == true)
+            tap("audio.tracks")
+            snap(144, "while-timed", "audio.track.5")
+            tap("audio.track.5")
+            XCTAssertTrue(app.staticTexts["Track 5"].waitForExistence(timeout: 6))
+            XCTAssertEqual(expect("audio.toggle").label, "Pause")
+            XCTAssertTrue((expect("audio.sleep").value as? String)?.hasPrefix("Stops at ") == true)
+            snap(143, "counting-down", "audio.sleep")
+            tap("audio.toggle")
+            tap("audio.forward")
+            let saved = expect("audio.position").value as? String
+            app.terminate()
+            start(clean: false)
+            tap("continue.prideAudio")
+            XCTAssertTrue(app.staticTexts["Track 5"].waitForExistence(timeout: 6))
+            XCTAssertEqual(expect("audio.speed").value as? String, "1.5 times")
+            XCTAssertEqual(expect("audio.sleep").value as? String, "Off")
+            XCTAssertEqual(expect("audio.position").value as? String, saved)
+            capture("audio-restored-chapter")
         }
     }
 

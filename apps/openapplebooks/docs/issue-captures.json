@@ -72,5 +72,43 @@
   "Validate widget sizes and return paths": [
     "books-273-widget-gallery",
     "reading-widget-privacy"
+  ],
+  "Start an audiobook and keep the mini player synchronized": [
+    "books-132-listen-now",
+    "books-133-aligned-player",
+    "books-134-listening",
+    "books-135-paused",
+    "books-136-jump-ahead",
+    "audio-mini-paused",
+    "audio-mini-playing",
+    "audio-return-to-player"
+  ],
+  "Adjust narration speed, sleep timer and track selection": [
+    "books-134-before-speed",
+    "books-137-speed",
+    "books-138-speed-changed",
+    "books-139-fast-playback",
+    "books-140-timer",
+    "books-141-custom-timer",
+    "books-142-timer-set",
+    "books-144-while-timed",
+    "books-143-counting-down",
+    "audio-restored-chapter"
+  ],
+  "Manage preferences, finished status and completion precision": [
+    "books-035-before-reading-list",
+    "books-148-added",
+    "books-149-wanted",
+    "books-150-actions",
+    "books-151-finished",
+    "books-152-finished-actions",
+    "books-153-suggest-more",
+    "books-154-suggestion-applied",
+    "books-155-finished-date",
+    "books-156-earlier-finish",
+    "books-157-date-saved",
+    "books-155-date-restored",
+    "books-158-precision",
+    "books-159-year"
   ]
 }

@@ -87,15 +87,15 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **273 paired captures** for **216 of 273 screens**. The planned order covers **50 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **280 paired captures** for **216 of 273 screens**. The planned order covers **53 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [35](#f35), [36](#f36), [37](#f37), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
+Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
 
-Additional unscored evidence includes `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
+Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
 ### testCheckpoints
 
@@ -156,13 +156,25 @@ Additional unscored evidence includes `reading-widget-privacy`, `chart-no-rating
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
-| `books-135-paused` | [135](#s135) | [Mobbin](https://mobbin.com/screens/66d4bad8-6564-4aae-b89f-7f78c00e642b) |
+| `books-134-before-speed` | [134](#s134) | [Mobbin](https://mobbin.com/screens/d10876dc-288f-424e-811b-c00f78e22b19) |
 | `books-137-speed` | [137](#s137) | [Mobbin](https://mobbin.com/screens/bd0283b9-db08-4f4d-a116-b770f7a03231) |
 | `books-138-speed-changed` | [138](#s138) | [Mobbin](https://mobbin.com/screens/6ff44e06-49b5-45c9-8de8-48e78d3348bf) |
 | `books-139-fast-playback` | [139](#s139) | [Mobbin](https://mobbin.com/screens/81dd2c7b-a856-40e2-af27-574ff91317be) |
 | `books-140-timer` | [140](#s140) | [Mobbin](https://mobbin.com/screens/6769930f-0d6a-4a57-aa18-86b7cb374a87) |
 | `books-141-custom-timer` | [141](#s141) | [Mobbin](https://mobbin.com/screens/198cf631-e937-435c-b008-271bfed1b214) |
 | `books-142-timer-set` | [142](#s142) | [Mobbin](https://mobbin.com/screens/8b4115a8-d1dc-4ad2-b196-7409da23a0ab) |
+| `books-144-while-timed` | [144](#s144) | [Mobbin](https://mobbin.com/screens/8bfec95e-10d0-4f7e-a025-55a1a83349d9) |
+| `books-143-counting-down` | [143](#s143) | [Mobbin](https://mobbin.com/screens/6717bf67-2bc7-41f2-882e-96765957cbc1) |
+
+### testAudiobookContinue
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-132-listen-now` | [132](#s132) | [Mobbin](https://mobbin.com/screens/8c33586a-394b-4a44-a4b2-a2a60d183e1d) |
+| `books-133-aligned-player` | [133](#s133) | [Mobbin](https://mobbin.com/screens/dde18022-e20f-4414-a7b6-63b97b4879ca) |
+| `books-134-listening` | [134](#s134) | [Mobbin](https://mobbin.com/screens/d10876dc-288f-424e-811b-c00f78e22b19) |
+| `books-135-paused` | [135](#s135) | [Mobbin](https://mobbin.com/screens/66d4bad8-6564-4aae-b89f-7f78c00e642b) |
+| `books-136-jump-ahead` | [136](#s136) | [Mobbin](https://mobbin.com/screens/eb4bf391-c25d-4b30-8fee-62c3ab79db6a) |
 
 ### testAudiobookStore
 
