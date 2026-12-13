@@ -81,10 +81,19 @@ final class OpenHeadspaceUITests: XCTestCase {
         required("expand-reset")
     }
 
+    func testAutomaticLaunch() {
+        launch(home: false)
+        required("intro-consent")
+        XCTAssertFalse(element("splash").exists)
+        XCTAssertFalse(element("intro-breathe").exists)
+    }
+
     func testOnboarding() {
         launch(home: false, splash: true)
         shot("headspace-001-splash", awaiting: "splash")
+        required("splash").tap()
         shot("headspace-002-breathe", awaiting: "intro-breathe")
+        required("intro-breathe").tap()
         shot("headspace-003-welcome", awaiting: "intro-consent")
         tap("intro-consent")
         shot("headspace-004-checked")

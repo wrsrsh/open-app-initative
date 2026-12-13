@@ -20,24 +20,47 @@ struct WelcomeRoot: View {
     @EnvironmentObject private var store: PracticeStore
     @State private var loading = true
     @State private var breath = false
+
+    // Slow simulator launches can finish after the first two screens have passed.
+    // Only the screenshot test advances those two screens by tapping.
+    private var capturingLaunch: Bool {
+        #if DEBUG
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-headspace-test") && arguments.contains("-headspace-splash")
+        #else
+        return false
+        #endif
+    }
+
+    private func finishSplash() {
+        breath = !store.journal.onboarded
+        loading = false
+    }
+
     @State private var confirmReset = false
     @Environment(\.scenePhase) private var phase
 
     var body: some View {
         Group {
             if loading {
-                Wordmark().accessibilityIdentifier("splash")
+                Wordmark()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .contentShape(Rectangle())
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("splash")
+                    .onTapGesture { if capturingLaunch { finishSplash() } }
                     .task {
-                        let delay = ProcessInfo.processInfo.arguments.contains("-headspace-splash") ? 2.4 : 0.65
-                        try? await Task.sleep(for: .seconds(delay))
-                        breath = !store.journal.onboarded
-                        loading = false
+                        guard !capturingLaunch else { return }
+                        do { try await Task.sleep(for: .seconds(0.65)) } catch { return }
+                        finishSplash()
                     }
             } else if breath {
                 BreathLaunch()
+                    .contentShape(Rectangle())
+                    .onTapGesture { if capturingLaunch { breath = false } }
                     .task {
-                        try? await Task.sleep(for: .seconds(ProcessInfo.processInfo.arguments.contains("-headspace-splash") ? 2.4 : 1.1))
+                        guard !capturingLaunch else { return }
+                        do { try await Task.sleep(for: .seconds(1.1)) } catch { return }
                         breath = false
                     }
             } else if store.unreadable {
