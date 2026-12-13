@@ -12,6 +12,10 @@ struct LibraryView: View {
     @State private var selectedShelf: Shelf?
     @State private var selectedCollection: UUID?
 
+    private var starters: [Book] {
+        shelf.visibleBooks(["pride", "gatsby", "garden"]).filter { $0.url != nil && !shelf.owns($0) }
+    }
+
     private var books: [Book] {
         let data = shelf.data
         var books = shelf.library + shelf.visibleBooks(data.samples)
@@ -31,13 +35,21 @@ struct LibraryView: View {
         ScrollView {
             Color.clear.frame(height: 14)
             if books.isEmpty {
-                ContentUnavailableView {
-                    Label("Your Library Is Empty", systemImage: "books.vertical")
-                } description: {
-                    Text("Find a free title in the Book Store or add a file from your device.")
-                } actions: {
-                    Button("Import File") { importing = true }.buttonStyle(.bordered)
-                }.padding(.top, 45)
+                VStack(spacing: 12) {
+                    Text("Library is Empty").bookHeading()
+                    Text("Visit the store to add books and audiobooks to your library.")
+                        .multilineTextAlignment(.center).frame(maxWidth: 260)
+                    if !starters.isEmpty {
+                        Button("Add Starter Books") {
+                            let choices = starters
+                            for book in choices.reversed() { shelf.acquire(book) }
+                        }.buttonStyle(.borderedProminent)
+                            .accessibilityIdentifier("library.starters")
+                            .accessibilityHint(starters.map(\.title).joined(separator: ", "))
+                            .padding(.top, 20)
+                    }
+                    Button("Import File") { importing = true }
+                }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 95)
             } else if shelf.data.list {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(books) { book in
@@ -66,8 +78,10 @@ struct LibraryView: View {
                     }
                 } else { jacketGrid(books) }
             }
-            Text("\(books.count) \(books.count == 1 ? "Item" : "Items")").font(.footnote)
-                .foregroundStyle(.secondary).padding(.vertical, 22)
+            if !books.isEmpty {
+                Text("\(books.count) \(books.count == 1 ? "Item" : "Items")").font(.footnote)
+                    .foregroundStyle(.secondary).padding(.vertical, 22)
+            }
         }
         .contentMargins(.horizontal, 26, for: .scrollContent)
         .navigationTitle("Library").toolbarTitleDisplayMode(.inlineLarge)

@@ -6,6 +6,9 @@ struct HomeView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                if shelf.library.isEmpty && shelf.recent.isEmpty && shelf.wants.isEmpty {
+                    FirstLibraryGallery()
+                }
                 if !shelf.recent.isEmpty {
                     Text("Continue").bookHeading().padding(.horizontal, 32).padding(.top, 18)
                     ScrollView(.horizontal) {
@@ -79,6 +82,53 @@ struct HomeView: View {
                 }.accessibilityLabel("Reading Goals").accessibilityIdentifier("books.goals")
             }.sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) { AccountButton() }.sharedBackgroundVisibility(.hidden)
+        }
+    }
+}
+
+private struct FirstLibraryGallery: View {
+    @Environment(Bookshelf.self) private var shelf
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text("More to Explore").bookHeading().padding(.top, 26)
+                row("Fiction & Literature", key: "fiction", ids: ["gatsby", "gulliver", "pride", "dalloway", "dorian"])
+                    .padding(.top, 13)
+                row("Non-Fiction", key: "nonfiction", ids: ["meditations", "walden", "douglass"])
+                    .padding(.top, 38)
+            }
+            .padding(.horizontal, 31).padding(.bottom, 31)
+            .background(shelfGradient)
+            CoverShelf(title: "All-Time Bestsellers", books: shelf.visibleBooks(["meditations", "pride", "holmes", "garden", "gatsby"]))
+        }
+    }
+
+    @ViewBuilder
+    private func row(_ title: String, key: String, ids: [String]) -> some View {
+        let books = shelf.visibleBooks(ids)
+        if !books.isEmpty {
+            NavigationLink(value: Destination.list(title, books)) {
+                HStack(spacing: 4) {
+                    Text(title).font(.system(.title3, design: .serif, weight: .bold))
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 17)
+                    GeometryReader { frame in
+                        ZStack(alignment: .topLeading) {
+                            ForEach(Array(books.prefix(3).enumerated()), id: \.element.id) { index, book in
+                                Cover(book: book, width: 115)
+                                    .offset(x: 9 + CGFloat(index) * frame.size.width * 0.31, y: 18)
+                            }
+                        }
+                    }.frame(maxWidth: .infinity)
+                }
+                .frame(minHeight: 179)
+                .background(Color(.systemBackground))
+                .clipShape(.rect(cornerRadius: 12))
+                .shadow(color: .black.opacity(0.18), radius: 9, y: 6)
+                .shadow(color: .black.opacity(0.1), radius: 2, y: 1)
+            }.buttonStyle(.plain).accessibilityLabel(title)
+                .accessibilityIdentifier("explore." + key)
         }
     }
 }

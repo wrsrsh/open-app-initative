@@ -46,19 +46,21 @@ struct NotificationsView: View {
     @Environment(\.openURL) private var openURL
     @Environment(\.scenePhase) private var phase
     @State private var denied = false
+    @State private var example = false
     var body: some View {
         @Bindable var shelf = shelf
         Form {
             if !shelf.data.alerts.enabled {
                 Section {
                     Button("Allow Notifications on This iPhone") {
+                        if Bookshelf.isStudying { example = true; return }
                         Task {
                             let granted = await ReaderAlerts.ask()
                             shelf.data.alerts.enabled = granted
                             denied = !granted
                         }
-                    }
-                    if denied {
+                    }.accessibilityIdentifier("notifications.enable")
+                    if denied && !Bookshelf.isStudying {
                         Button("Open Settings") { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } }
                     }
                 } footer: { Text("To get updates from OpenAppleBooks, allow notifications on this iPhone.") }
@@ -74,8 +76,14 @@ struct NotificationsView: View {
         }
         .navigationTitle("Notifications").navigationBarTitleDisplayMode(.inline)
         .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("Close", systemImage: "xmark") { shelf.accountVisible = false } } }
+        .alert("Preview reading notifications?", isPresented: $example) {
+            Button("Allow Preview") { shelf.data.alerts.enabled = true; denied = false }
+            Button("Not Now", role: .cancel) { denied = true }
+        } message: {
+            Text("Try these controls in the sample library. No notifications will be sent.")
+        }
         .task(id: phase) {
-            guard phase == .active else { return }
+            guard phase == .active && !Bookshelf.isStudying else { return }
             let permission = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
             let enabled = permission == .authorized || permission == .provisional || permission == .ephemeral
             denied = permission == .denied
@@ -89,7 +97,7 @@ struct NotificationsView: View {
                 Text(title)
                 Text(description).font(.subheadline).foregroundStyle(.secondary)
             }.padding(.vertical, 7)
-        }.tint(.green)
+        }.tint(.green).accessibilityIdentifier("notifications." + title)
     }
 }
 
@@ -98,6 +106,7 @@ struct Welcome: View {
     @State private var next = false
     @State private var policy = false
     @State private var waiting = false
+    @State private var example = false
     var body: some View {
         Group {
             if next { notificationIntro }
@@ -120,6 +129,12 @@ struct Welcome: View {
             }
         }
         .interactiveDismissDisabled()
+        .alert("Preview reading notifications?", isPresented: $example) {
+            Button("Allow Preview") { finish(true) }
+            Button("Not Now", role: .cancel) { finish(false) }
+        } message: {
+            Text("The sample library lets you explore reminders without sending a notification.")
+        }
         .sheet(isPresented: $policy) {
             NavigationStack {
                 ScrollView {
@@ -129,6 +144,13 @@ struct Welcome: View {
                     .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
             }.presentationDetents([.medium])
         }
+    }
+
+    private func finish(_ granted: Bool) {
+        shelf.data.alerts.enabled = granted
+        shelf.data.alerts.recommendations = granted
+        shelf.data.alerts.schedule()
+        shelf.data.welcomed = true
     }
 
     private var notificationIntro: some View {
@@ -163,14 +185,9 @@ struct Welcome: View {
                 .padding(.horizontal, 29)
             Spacer()
             Button {
+                if Bookshelf.isStudying { example = true; return }
                 waiting = true
-                Task {
-                    let granted = await ReaderAlerts.ask()
-                    shelf.data.alerts.enabled = granted
-                    shelf.data.alerts.recommendations = granted
-                    shelf.data.alerts.schedule()
-                    shelf.data.welcomed = true
-                }
+                Task { finish(await ReaderAlerts.ask()) }
             } label: { action("Continue") }
                 .padding(.horizontal, 38).disabled(waiting)
                 .accessibilityIdentifier("welcome.allow")

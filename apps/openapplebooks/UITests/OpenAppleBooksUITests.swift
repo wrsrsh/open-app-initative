@@ -10,10 +10,11 @@ final class OpenAppleBooksUITests: XCTestCase {
         app = XCUIApplication()
     }
 
-    func start(clean: Bool = true, welcome: Bool = false) {
+    func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
+        if empty { app.launchArguments.append("-EmptyLibrary") }
         app.launch()
     }
 

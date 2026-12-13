@@ -1,6 +1,56 @@
 import XCTest
 
 extension OpenAppleBooksUITests {
+    func testOptionalDiscoveryAlerts() {
+        start()
+        tap("books.account")
+        snap(250, "before-alerts", "account.books")
+        tap("Notifications")
+        snap(254, "permission", "notifications.enable")
+        tap("notifications.enable")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 4))
+        snap(255, "permission-preview")
+        app.alerts.firstMatch.buttons["Allow Preview"].tap()
+        XCTAssertTrue(element("notifications.enable").waitForNonExistence(timeout: 4))
+        snap(256, "alerts-allowed", "notifications.Recommendations")
+        XCTAssertTrue(enableSwitch("notifications.Recommendations"))
+        snap(257, "recommendations-on")
+        XCTAssertTrue(enableSwitch("notifications.Book Club"))
+        snap(258, "club-on")
+        app.terminate()
+        start(clean: false)
+        tap("books.account")
+        tap("Notifications")
+        XCTAssertEqual(expect("notifications.Recommendations").value as? String, "1")
+        XCTAssertEqual(expect("notifications.Book Club").value as? String, "1")
+    }
+
+    func testWelcomeWithPermissionChoice() {
+        start(welcome: true, empty: true)
+        snap(1, "beginning", "welcome.start")
+        tap("welcome.start")
+        snap(2, "discover", "welcome.allow")
+        tap("welcome.allow")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout: 5))
+        snap(3, "alert-preview")
+        app.alerts.firstMatch.buttons["Not Now"].tap()
+        snap(4, "reader-home", "explore.fiction")
+        XCTAssertFalse(element("continue.prideAudio").exists)
+        XCTAssertTrue(tab("Library"))
+        snap(185, "first-library", "library.starters")
+        XCTAssertFalse(element("library.gatsby").exists)
+        tap("library.starters")
+        snap(186, "library-ready", "library.gatsby")
+        XCTAssertFalse(element("library.starters").exists)
+        app.terminate()
+        start(clean: false)
+        XCTAssertTrue(tab("Library"))
+        expect("library.pride")
+        expect("library.gatsby")
+        expect("library.garden")
+    }
+
+
     func testReadingCard() {
         start()
         tap("books.account")

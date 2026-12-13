@@ -133,14 +133,12 @@ struct CollectionItem: Identifiable, Codable {
 struct LibraryData: Codable {
     var welcomed = false
     var alerts = ReaderAlerts()
-    var library = ["prideAudio", "gatsby", "garden", "frankenstein"]
-    var recent = ["prideAudio", "gatsby"]
-    var want = ["pride", "holmes", "dorian", "treasure"]
+    var library = [String]()
+    var recent = [String]()
+    var want = [String]()
     var samples = [String]()
     var imports = [Book]()
-    var reads: [String: ReadingState] = [
-        "gatsby": ReadingState(fraction: 0.01)
-    ]
+    var reads = [String: ReadingState]()
     var collections = [CollectionItem]()
     var searches = [String]()
     var minutesGoal = 5
@@ -236,7 +234,18 @@ final class Bookshelf {
         if let saved = store.data(forKey: restoredGuest ? Self.guestKey : Self.readerKey),
            let state = try? JSONDecoder().decode(LibraryData.self, from: saved) {
             data = state
-        } else { data = LibraryData() }
+        } else {
+            var initial = LibraryData()
+            #if DEBUG
+            if testing && !arguments.contains("-EmptyLibrary") {
+                initial.library = ["prideAudio", "gatsby", "garden", "frankenstein"]
+                initial.recent = ["prideAudio", "gatsby"]
+                initial.want = ["pride", "holmes", "dorian", "treasure"]
+                initial.reads["gatsby"] = ReadingState(fraction: 0.01)
+            }
+            #endif
+            data = initial
+        }
         if testing && arguments.contains("-SkipWelcome") { data.welcomed = true }
         player.shelf = self
         // One clock owns both media. A full-screen reader may hide its presenting tab view.
