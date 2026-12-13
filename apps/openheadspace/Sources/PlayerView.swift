@@ -139,8 +139,8 @@ struct PlayerView: View {
     private func stage(_ item: Practice) -> some View {
         let video = item.kind == .animation
         let breathing = item.kind == .breathing
-        let showSkips = video || item.kind == .podcast
-        let fg = video ? Color.white : Color.ink
+        let showSkips = video || breathing || item.kind == .podcast
+        let fg = (video || breathing) ? Color.white : Color.ink
         let guiding = GuideChoice(guided: player.guided, alternate: player.alternate)
         let period = item.id == "reset" ? max(1, player.duration / 5) : 8
         let inhaling = player.position.truncatingRemainder(dividingBy: period) < period / 2
@@ -148,7 +148,10 @@ struct PlayerView: View {
         let phase = reduceMotion ? 0 : -cos(player.position / period * .pi * 2)
         return ZStack {
             Group {
-                if breathing { SkyArt(.breathingFlower, phase: phase) }
+                if breathing {
+                    SkyArt(.breathingFlower, phase: phase)
+                        .overlay(Color.black.opacity(hideOverlays ? 0 : 0.55).allowsHitTesting(false))
+                }
                 else if video {
                     MorningFilm(player: player, item: item)
                         .overlay(Color.black.opacity(hideOverlays ? 0.09 : 0.47).allowsHitTesting(false))
@@ -159,7 +162,7 @@ struct PlayerView: View {
             if !hideOverlays {
                 VStack(spacing: 0) {
                     HStack {
-                        SymbolButton("chevron.down", "Minimize player", dark: video, filled: false) {
+                        SymbolButton("chevron.down", "Minimize player", dark: video || breathing, filled: false) {
                             store.showingPlayer = false
                         }.accessibilityIdentifier("player-minimize")
                         Spacer()
@@ -181,13 +184,13 @@ struct PlayerView: View {
                             Spacer()
                         }
                         if breathing {
-                            SymbolButton("heart.text.clipboard", "About the Care preview", filled: false) {
+                            SymbolButton("heart.text.clipboard", "About the Care preview", dark: true, filled: false) {
                                 restartAfterIntro = player.playing
                                 player.pause()
                                 careIntro = true
                             }.accessibilityIdentifier("breath-care-info")
                         }
-                        SymbolButton("xmark", "End session", dark: video, filled: false) { requestStop = true }
+                        SymbolButton("xmark", "End session", dark: video || breathing, filled: false) { requestStop = true }
                             .accessibilityIdentifier("player-end")
                     }.padding(.horizontal, 15).padding(.top, 9)
                     Text(video ? "Wake Up" : item.kind.rawValue).font(.display(16, weight: .regular)).padding(.top, 11)
@@ -231,9 +234,9 @@ struct PlayerView: View {
                     Button { player.toggle() } label: {
                         Image(systemName: player.playing ? "pause.fill" : "play.fill")
                             .font(.system(size: 26, weight: .bold))
-                            .foregroundStyle(video ? Color.ink : .white)
-                            .frame(width: breathing ? 62 : 96, height: breathing ? 62 : 96)
-                            .background(fg.opacity(breathing && player.playing ? 0.49 : 1), in: Circle())
+                            .foregroundStyle((video || breathing) ? Color.ink : .white)
+                            .frame(width: 96, height: 96)
+                            .background(fg, in: Circle())
                     }.buttonStyle(.plain).accessibilityLabel(player.playing ? "Pause" : "Play")
                         .accessibilityIdentifier("player-toggle")
                     if showSkips { skip(true) }
@@ -267,13 +270,24 @@ struct PlayerView: View {
                         Text(PracticePlayer.clock(player.duration - progress))
                     }.font(.display(13, weight: .medium)).monospacedDigit()
                     HStack(spacing: 0) {
+                        if breathing {
+                            let saved = store.journal.favorites.contains(item.id)
+                            Button {
+                                store.journal.toggleFavorite(item.id)
+                            } label: {
+                                Image(systemName: saved ? "heart.fill" : "heart").frame(maxWidth: .infinity, minHeight: 48)
+                            }
+                            .accessibilityLabel(saved ? "Remove from Favorites" : "Add to Favorites")
+                            .accessibilityIdentifier("breath-favorite")
+                            .accessibilityAddTraits(saved ? .isSelected : [])
+                        }
                         ShareLink(item: "\(item.title) • \(item.detail)\n\(item.about)\nOpenHeadspace") {
                             Image(systemName: "square.and.arrow.up").frame(maxWidth: .infinity, minHeight: 48)
                         }.accessibilityLabel("Share session")
                         Button { presented = .info } label: {
                             Image(systemName: "info.circle").frame(maxWidth: .infinity, minHeight: 48)
                         }.accessibilityLabel("Session information").accessibilityIdentifier("player-info")
-                        AudioRouteButton(dark: video).frame(width: 40, height: 40).frame(maxWidth: .infinity)
+                        AudioRouteButton(dark: video || breathing).frame(width: 40, height: 40).frame(maxWidth: .infinity)
                         Button { presented = .settings } label: {
                             Image(systemName: "gearshape").frame(maxWidth: .infinity, minHeight: 48)
                         }.accessibilityLabel("Playback settings").accessibilityIdentifier("player-settings")
