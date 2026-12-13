@@ -40,7 +40,7 @@ struct Book: Identifiable, Codable, Hashable, Sendable {
     var publisher: String { imported != nil ? "Imported" : kind == .audio ? "LibriVox" : "Standard Ebooks" }
     var button: String { kind == .audio ? "Listen" : "Read" }
 
-    static let catalog: [Book] = [
+    static let catalog: [Book] = ([
         Book("pride", "Pride and Prejudice", "Jane Austen", "Romance", 1813, 0x933F26,
              """
              A Standard Ebooks edition.
@@ -90,7 +90,7 @@ struct Book: Identifiable, Codable, Hashable, Sendable {
              "A visitor explains, with unsettling precision, what happened in an old man’s room. Only one sound threatens to break the silence.", kind: .audio, narrator: "Don Morgan"),
         Book("cat", "The Black Cat", "Edgar Allan Poe", "Horror", 1843, 0x273649,
              "A condemned man looks back on two cats and a chain of disturbing events he insists can be explained.", kind: .audio, narrator: "Tom Yates")
-    ].filter { $0.url != nil }
+    ] + poems).filter { $0.url != nil }
 }
 
 struct Annotation: Identifiable, Codable, Equatable {

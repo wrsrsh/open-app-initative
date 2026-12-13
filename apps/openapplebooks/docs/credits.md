@@ -26,7 +26,7 @@ These 15 complete EPUBs retain their original contents, metadata and cover artwo
 
 ## Spoken editions
 
-[LibriVox](https://librivox.org/pages/public-domain/) describes its recordings as public domain in the United States. The distribution files use mono AAC at 22,050 Hz, approximately 36 kbps. The source projects below identify the readers. The bundled audio files cover three complete short stories and three chapters of one novel.
+[LibriVox](https://librivox.org/pages/public-domain/) describes its recordings as public domain in the United States. The distribution files use mono AAC at 22,050 Hz, approximately 36 kbps. The source projects below identify the readers. The bundled audio files cover three complete short stories, eight poems and three chapters of one novel.
 
 | Local M4A | Source | Read by | Approximate duration |
 | --- | --- | --- | --- |
@@ -36,6 +36,19 @@ These 15 complete EPUBs retain their original contents, metadata and cover artwo
 | `prideAudio01` | [Pride and Prejudice by Jane Austen, version 4](https://librivox.org/4023), chapter 1 | Elizabeth Klett | 5 min 28 s |
 | `prideAudio02` | [Pride and Prejudice](https://librivox.org/4023), chapter 2 | Elizabeth Klett | 4 min 56 s |
 | `prideAudio05` | [Pride and Prejudice](https://librivox.org/4023), chapter 5 | Elizabeth Klett | 5 min 44 s |
+
+The poetry selections come from [LibriVox Short Poetry Collection 001](https://librivox.org/short-poetry-collection-001/). The complete readings include their introductions. See the [source collection](https://archive.org/details/short_poetry_001_librivox) for the original files. The app draws new covers in SwiftUI.
+
+| File | Track | Title | Author | Reader | Time |
+| --- | ---: | --- | --- | --- | ---: |
+| `daffodils` | 7 | Daffodils | William Wordsworth | Aldon Hynes | 1:48 |
+| `dover` | 9 | Dover Beach | Matthew Arnold | Catharine Eastman | 2:34 |
+| `shadow` | 22 | My Shadow | Robert Louis Stevenson | Henry Frigon | 1:36 |
+| `kingfishers` | 3 | As Kingfishers Catch Fire | Gerard Manley Hopkins | Dave Foss | 1:40 |
+| `kubla` | 16 | Kubla Khan | Samuel Taylor Coleridge | Peter Yearsley | 3:39 |
+| `rose` | 18 | The Last Rose of Summer | Thomas Moore | Peter Yearsley | 1:29 |
+| `beauty` | 14 | I Died for Beauty, but Was Scarce | Emily Dickinson | Annie Coleman Rothenberg | 1:10 |
+| `abou` | 1 | Abou Ben Adhem | Leigh Hunt | Peter Yearsley | 1:48 |
 
 All 61 chapters are indexed in the player. Choosing another chapter or letting playback advance to an uncached chapter requests the corresponding MP3 from the [Internet Archive recording](https://archive.org/details/prideandprejudice_1005_librivox). The player checks the HTTP response, decodability and duration before moving the file into its cache. Playback of a bundled or previously cached chapter can continue offline. No catalog search, annotation, account or library data is sent with the media request.
 

@@ -14,7 +14,7 @@ extension Book {
         case "magi": parts.append("13 min")
         case "heart": parts.append("18 min")
         case "cat": parts.append("27 min")
-        default: parts.append(publisher)
+        default: parts.append(poemLength ?? publisher)
         }
         return parts.joined(separator: "  •  ")
     }
