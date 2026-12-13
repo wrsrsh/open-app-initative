@@ -12,5 +12,17 @@
       "sha256": "2c48737333ebc4c6c7dd6462b329c2ee49a5b00bd427b501665af8340afac188",
       "reason": "The slideshow underneath the menu was captured after Loop dismissed the menu. The image does not show the new checkmark and cannot verify screen 072."
     }
+  },
+  "photos-13": {
+    "photos-072-loop-changed": {
+      "reference": "072",
+      "sha256": "2c48737333ebc4c6c7dd6462b329c2ee49a5b00bd427b501665af8340afac188",
+      "reason": "The slideshow underneath the menu was captured after Loop dismissed the menu. The image does not show the new checkmark and cannot verify screen 072."
+    },
+    "memory-menu": {
+      "reference": "071",
+      "sha256": "a6460e83c0be553c01a95b92d2eb0683ebfe012c2f8ca9375bed28a2e0f29af9",
+      "reason": "Loop is already checked in the starting menu. The reference begins with Loop off. The separate playback retest records both states."
+    }
   }
 }
