@@ -412,6 +412,7 @@ private struct InfoPanel: View {
     let actions: PhotoActions
     let close: () -> Void
     @State private var caption = ""
+    @State private var categories = false
     @FocusState private var focused: Bool
     private var size: String {
         let url = library.mediaURL(item)
@@ -449,6 +450,21 @@ private struct InfoPanel: View {
                             }
                         }.padding(.vertical, 7)
                         row(item.accessibilityText.isEmpty ? "Add an image description…" : item.accessibilityText, route: .description)
+                        if item.visible && !item.isVideo {
+                            Button {
+                                focused = false
+                                categories = true
+                            } label: {
+                                HStack {
+                                    Label("Photo Categories", systemImage: "tag")
+                                    Spacer()
+                                    let count = (item.categoryLabels ?? CategoryLabels()).categories(for: item.originalTags).count
+                                    if count > 0 { Text(String(count)).foregroundStyle(.secondary) }
+                                    Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                                }
+                                .padding(16).background(Color(uiColor: .secondarySystemBackground), in: .rect(cornerRadius: 24))
+                            }.accessibilityIdentifier("info.categories")
+                        }
                         let names = library.albums.filter { $0.items.contains(item.id) }.map(\.name)
                         if !names.isEmpty {
                             LabeledContent("In Albums", value: names.joined(separator: ", "))
@@ -469,6 +485,7 @@ private struct InfoPanel: View {
         }
         .scrollDismissesKeyboard(.interactively)
         .onAppear { caption = item.caption }
+        .sheet(isPresented: $categories) { PhotoCategoryEditor(item: item) }
         .onChange(of: focused) { _, editing in if !editing { save() } }
         .onDisappear(perform: save)
         .simultaneousGesture(DragGesture().onEnded { value in

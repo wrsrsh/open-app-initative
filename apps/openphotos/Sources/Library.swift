@@ -30,6 +30,7 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
     var accessibilityText = ""
     var indexedText: String?
     var keywords = ""
+    var categoryLabels: CategoryLabels?
     var location = ""
     var coordinate: PlaceCoordinate?
     var cameraFacts: CameraFacts?
@@ -66,22 +67,22 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
         return max(0, Int(ceil(deletedAt.addingTimeInterval(Self.retention).timeIntervalSinceNow / 86_400)))
     }
     static let retention: TimeInterval = 30 * 86_400
-    var isScreenshot: Bool {
-        originalName.localizedCaseInsensitiveContains("screenshot") ||
-        keywords.localizedCaseInsensitiveContains("screenshot")
+    var isScreenshot: Bool { tags.contains("screenshot") }
+    var originalTags: Set<String> {
+        var values = Set([sample?.tags ?? "", keywords].joined(separator: " ").lowercased()
+            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
+        if originalName.localizedCaseInsensitiveContains("screenshot") { values.insert("screenshot") }
+        return values
     }
 
-    var tags: Set<String> {
-        Set([sample?.tags ?? "", keywords].joined(separator: " ").lowercased()
-            .split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init))
-    }
+    var tags: Set<String> { (categoryLabels ?? CategoryLabels()).tags(for: originalTags) }
     var isPetOrPerson: Bool { !tags.isDisjoint(with: ["dog", "pet", "cat", "person", "portrait", "people"]) }
 
     func matches(_ query: String, albums: [Album]) -> Bool {
         let terms = query.split(whereSeparator: { $0.isWhitespace })
         if terms.isEmpty { return true }
         let facts = [
-            caption, accessibilityText, sample?.label ?? "", sample?.tags ?? "", keywords, location, sourceDescription,
+            caption, accessibilityText, sample?.label ?? "", tags.sorted().joined(separator: " "), location, sourceDescription,
             originalName, indexedText ?? "", isVideo ? "video videos movie" : "photo photos image",
             favorite ? "favorite favorites" : "", edited ? "edited" : "",
             format(.dateTime.weekday(.wide).year().month(.wide).day()),
@@ -341,7 +342,7 @@ final class Library {
         case .people: visible.filter(\.isPetOrPerson)
         case .noAlbum: visible.filter { item in !albums.contains { $0.items.contains(item.id) } }
         case .photos: visible.filter { !$0.isVideo }
-        case .portraits: visible.filter { $0.keywords.localizedStandardContains("portrait") }
+        case .portraits: visible.filter { $0.tags.contains("portrait") }
         case .panorama: visible.filter { $0.width > 2 * $0.height }
         case .featured: featured
         case .duplicate: Dictionary(grouping: visible, by: \.file).values.filter { $0.count > 1 }.flatMap { $0 }.sorted { $0.added < $1.added }
