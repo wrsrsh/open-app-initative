@@ -1,0 +1,83 @@
+{
+  "trackName": "iA Writer: Focused Writing",
+  "trackId": 775737172,
+  "bundleId": "pro.writer",
+  "artistName": "Information Architects AG",
+  "sellerName": "Information Architects AG",
+  "trackViewUrl": "https://apps.apple.com/us/app/ia-writer-focused-writing/id775737172?uo=4",
+  "version": "8.2.5",
+  "currentVersionReleaseDate": "2026-12-10T10:38:05Z",
+  "minimumOsVersion": "15.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/a1/3b/e5a13b1b-fce8-6158-fe6b-5a2e78debe88/iPhone__U00286.9-inch_U0029_01.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "001.jpg",
+      "sha256": "c6b7362acf3b786d3f80c0a784a9f398f26bba8974799ac25b2e68a09cee1d40"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5f/54/23/5f542353-32ba-a833-4fe1-67f49a054930/iPhone__U00286.9-inch_U0029_02.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "002.jpg",
+      "sha256": "1d06a58c82531fcfc8785ddda3393e8cf8267999d802972dc1aa342d3c06f7be"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/75/3d/d1/753dd11e-a0f3-6d82-6541-331e449c9cbf/iPhone__U00286.9-inch_U0029_03.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "003.jpg",
+      "sha256": "65064f6c0816c031fd56268a2f137b8d36234400d17e52dbe374c2c99568d147"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8d/86/5b/8d865bb5-6b6d-a52a-1949-a8e29db4b539/iPhone__U00286.9-inch_U0029_04.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "004.jpg",
+      "sha256": "8f52c47b9e9e62e31deffa6140e7d3a604de47c53f80d2b649b422bc381ca59a"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d9/aa/97/d9aa9752-2561-a60b-d2fd-658245b7e015/iPhone__U00286.9-inch_U0029_05.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "005.jpg",
+      "sha256": "f5fee78b878e241b1f2b191c55dfe5793e01bcf70668fdcd229d7ed2ad6d3a07"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6c/1a/2c/6c1a2cb8-b787-dc2c-fa24-23237f326431/iPhone__U00286.9-inch_U0029_06.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "006.jpg",
+      "sha256": "8fd6f8457b0a40485790eb9ff478aaf8b5a93f66f5e526da910cf28c5e25f0ee"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d3/ca/53/d3ca5388-8d8d-9297-6b69-6d5fb5c9a576/iPhone__U00286.9-inch_U0029_07.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "007.jpg",
+      "sha256": "00a04ff8d1b7f20f445323f9af53c8688ec6111f38faeac148b67c71cda9eb50"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d8/17/fc/d817fc7d-2267-75b3-f052-d2c08a90b270/iPhone__U00286.9-inch_U0029_08.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "008.jpg",
+      "sha256": "8f697e6e17e2445e6c190f31bb9f2b5739be28663d0ddd6f8e20f29b65177fca"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1c/4c/4d/1c4c4de3-5c29-1f42-85bf-5beab1325f99/iPhone__U00286.9-inch_U0029_09.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "009.jpg",
+      "sha256": "695331a7058d5d615a21b80b20350ea162c444059eff92bba87ca8589f29e2de"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f9/0a/98/f90a98ae-999a-d4c5-5191-78bae3b2abc1/iPhone__U00286.9-inch_U0029_10.png/320x480bb.jpg",
+      "width": 320,
+      "height": 148,
+      "file": "010.jpg",
+      "sha256": "d30930c137174f66335ab42dd24c8488ab1632ffa857218ad6333fb6f762b726"
+    }
+  ]
+}

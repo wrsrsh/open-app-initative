@@ -1,0 +1,34 @@
+{
+  "trackName": "Allume — for focused thinking",
+  "trackId": 1501563902,
+  "bundleId": "com.musesoftware.museios-appstore",
+  "artistName": "Milestone Made, LLC",
+  "sellerName": "Milestone Made, LLC",
+  "trackViewUrl": "https://apps.apple.com/us/app/allume-for-focused-thinking/id1501563902?uo=4",
+  "version": "4.0.2",
+  "currentVersionReleaseDate": "2026-07-06T16:21:58Z",
+  "minimumOsVersion": "15.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "ed188452d1c8c5fac3f3193455ebba68a08d013b660840cfa3b98d6ba955eedf"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a7/a6/f5/a7a6f55f-049f-5519-9204-53f5ea817130/4fa1dce5-58fc-45da-98ce-ac0eeda0ec1b_iPhone_6.5_-_12.jpg/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "502e907671411d815142bce84a36013e05ab2dd6552c2b6cd5aadad284dacecd"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f1/33/a8f1332b-1fa9-416e-8268-0c70a7a3add4/9417cfeb-36c8-419d-a1d2-88d9f85eb8bb_iPhone_6.5_-_13.jpg/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "49c67924dcf60d60a52642bda4aec6ad8280ff746df6bc9badce4eb0188860a8"
+    }
+  ]
+}

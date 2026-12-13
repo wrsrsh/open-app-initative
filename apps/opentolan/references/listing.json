@@ -1,0 +1,62 @@
+{
+  "trackName": "Tolan: Your Friendly Guide",
+  "trackId": 6477549878,
+  "bundleId": "ai.portola.portola",
+  "artistName": "Portola",
+  "sellerName": "AQP, Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/tolan-your-friendly-guide/id6477549878?uo=4",
+  "version": "26.49.0",
+  "currentVersionReleaseDate": "2026-12-12T01:07:22Z",
+  "minimumOsVersion": "18.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b7/77/38/b77738c3-6fd3-e3b2-6937-f59f9c9b18fe/1_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "40959e4a360fefe84d97766ebab5775892802aab10c6e63686061bc2419bad6b"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/2c/ff/78/2cff7818-2e2c-43c3-4b48-26c604fa792b/2_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "a59756c03900eec12f6683c8912be985ef0e1659597e520b2078b23ec4903cae"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/eb/ec/ea/ebecea30-1177-3b54-b997-db8d6e1136ef/3_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "71010a0fe50d665035bd7bba292b1dc4a4a21da8e8921cf8481ebe9d7ae5748c"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/35/15/f7/3515f730-f310-a750-23a2-dd0ad20451bd/4_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "c8b2e45439902f4a9621c2dc365b814ba2ba588a47bf88c7eae68b76b3c5f6a2"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b8/25/2a/b8252af5-7606-d999-27bb-888eb7b090bd/5_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "98719d9dee25f0325de2cf39dd31666d266be671d35dc569ff48b2a2fa576659"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f8/16/50/f816507c-021c-cddc-722e-6564968fb49c/6_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "006.jpg",
+      "sha256": "b870f5d79e31a430847a86f89ec4f4abb66052be995b65e572ffd60a22a58ec8"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d4/3c/2a/d43c2a17-c2b9-16b9-9a7d-8379b17b51ab/7_-_6.5.png/320x480bb.jpg",
+      "width": 222,
+      "height": 480,
+      "file": "007.jpg",
+      "sha256": "110d6c6995396db1aaae59137c054b143d54e881fcda236933a63aa5cd6c2535"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "trackName": "Pinterest",
+  "trackId": 429047995,
+  "bundleId": "pinterest",
+  "artistName": "Pinterest, Inc.",
+  "sellerName": "Pinterest, Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/pinterest/id429047995?uo=4",
+  "version": "14.47",
+  "currentVersionReleaseDate": "2026-12-09T16:13:06Z",
+  "minimumOsVersion": "16.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/29/2d/51/292d512e-65a2-71c6-ebc0-95306c5b0e01/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_1.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "edb7986395e360df09e734dc52e464e47481304df151739225ccb3dd192f4c4c"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1e/e8/4b/1ee84b52-9c1c-b8f5-3cac-3758633720a1/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_2.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "9bbf2fa4e736597844672eb3b5c6f03aac8d0050b9dcb73c222a60b703136cdf"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b7/ff/97/b7ff979f-e5b3-27ca-44db-d22643178178/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_3.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "7b26ba8b0562e5e1473baa11bb77359cd6d4abf19f9fefa25e65d99974a4cbfa"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/82/eb/38/82eb38bf-f8f4-46ff-ac30-a5f258c10cba/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_4.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "a8221c8a37ce5f5648d3223154dade557898929390fc7d80ea4cb496e9bf9b58"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/92/9d/a7/929da7c2-8ac6-ebf9-a396-3643f66a668a/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_5.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "57d5d46712b997fa28fe4a05edac984b2ad74b5bb7bbeab18fb4f3ed436204a2"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f6/3d/49/f63d4918-f3da-9c0e-ef73-b74692e44769/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_6.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "006.jpg",
+      "sha256": "9b1f5ebda0a18fef176ac849b5cba509c9721cd3ce7b4c6de7cbe7e47ea218c4"
+    }
+  ]
+}

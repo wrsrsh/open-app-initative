@@ -1,0 +1,83 @@
+{
+  "trackName": "Procreate",
+  "trackId": 425073498,
+  "bundleId": "au.com.savageinteractive.procreate",
+  "artistName": "Savage Interactive Pty Ltd",
+  "sellerName": "Savage Interactive Pty Ltd",
+  "trackViewUrl": "https://apps.apple.com/us/app/procreate/id425073498?uo=4",
+  "version": "5.4.15",
+  "currentVersionReleaseDate": "2026-11-09T10:48:27Z",
+  "minimumOsVersion": "16.3",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0a/ff/53/0aff5369-6507-af49-9372-78312812bfd0/2.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "001.jpg",
+      "sha256": "04635526d5cbc3eea6037a81ea4242bbfe7e032513b017cd8e89774b99f61f90"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a0/59/7d/a0597dfa-434b-e969-13bd-d7363146cebb/3.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "002.jpg",
+      "sha256": "9698f6046f329553b6ecf98a3653a6a5f0fbbf6a0db5bd1fa929af5e8b2ce8f3"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ae/c3/95/aec395b1-d24f-73e6-7065-e0452d2fdf60/4.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "003.jpg",
+      "sha256": "42ff438dbaf18947d6366909b72a6ed28553e3ad7cff7fff2ff0319e8878145c"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b6/1d/69/b61d6918-774e-83bc-3f2f-71eee9717842/5.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "004.jpg",
+      "sha256": "2695e9a709f6e3727efcf20a90eaafb3118c920ea904076a9c657955861b9d79"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/13/e1/ce/13e1ce1c-f3c1-47c0-4016-21f31b7da5e5/6.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "005.jpg",
+      "sha256": "7f06e5ea4e2ed463f7ea2e2f0a7a083faea15cde58114a64ce2644b51c111a42"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1c/04/d0/1c04d0e6-d696-c54a-ef3c-d3e21b16fa1e/7.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "006.jpg",
+      "sha256": "9d648b1c606ad6eab2c1347ed862566e80c1fc07c06534f0b2e2e541bc63fa76"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d4/1a/b7/d41ab75b-260b-ab1b-fa70-ecb7935e8a7b/8.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "007.jpg",
+      "sha256": "3622c7c358cc1f385372e43b5f6e634ba2e39bb4540f34688ba1a2e1777ea7e0"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/75/c1/f5/75c1f555-14cb-db0e-e463-afe4f30b95bc/9.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "008.jpg",
+      "sha256": "eaa4a7de285abdc9a74b381d4726aa987c279aafee0ead8eaf6cd64e4c9c5386"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c9/31/d4/c931d4b6-3ee2-3e93-0876-75e228e4b09a/10.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "009.jpg",
+      "sha256": "821a0526c6a62156b5676d7dce255cb9daddb7e334051982f85315a858997cec"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/05/2f/82/052f82b8-9948-d971-b065-54c5ef39f31c/11.png/552x414bb.png",
+      "width": 552,
+      "height": 414,
+      "file": "010.jpg",
+      "sha256": "f7f909cd23ade44decf1b5f3d0f1f8a4e1b821ca972ca18906cf96730e83b5a4"
+    }
+  ]
+}

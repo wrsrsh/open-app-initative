@@ -1,0 +1,69 @@
+{
+  "trackName": "(Not Boring) Weather",
+  "trackId": 1531063436,
+  "bundleId": "com.andyworks.weather",
+  "artistName": "Not Boring Software LLC",
+  "sellerName": "Not Boring Software LLC",
+  "trackViewUrl": "https://apps.apple.com/us/app/not-boring-weather/id1531063436?uo=4",
+  "version": "3.55(0)",
+  "currentVersionReleaseDate": "2026-12-07T23:02:27Z",
+  "minimumOsVersion": "18.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b1/1b/10/b11b1055-ba4b-7dc9-bf1a-c63e5b090850/331bbcb8-fbae-482d-88b2-878a4f823c53_weather-iphoneB-1.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "4add3758598cde95df1bbb611752494965fc5b2ca1e02e60e0117c06cadd1f73"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6b/ab/1e/6bab1e8e-2705-4718-5ff9-2e9b0e579589/81964e46-2d92-4644-96ce-d3a864bb5d58_weather-iphoneB-2.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "181d5f1ebc8c6b7ab00409bf3a9aa6c1cb30e1f0b4f27a5ca5ca2538097b360e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/30/46/a5/3046a5c8-044e-22ce-4950-0686367d52b7/b3638168-cb21-475b-b123-4162c0e4ebbf_weather-iphoneB-3.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "0535667d54e5442ae28756d9591467b0e522d4bcc31228a651ff6d1b75d5d384"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fb/12/69/fb1269a1-b04a-5246-5eaa-c6dd5b7abb22/fa6d8b5e-5729-4829-98fb-99b540bb6f5c_weather-iphoneB-4.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "8694d26837c1df2e9d41d48b1ccc484819e46e3b043f71e2b6bf72b044192f3a"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/22/dd/9a/22dd9a9a-fc3c-6a3b-30a8-f7618c1265ed/d2f825d8-6ad6-47fe-a991-20568ed51554_weather-iphoneB-5.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "044fd8642e7ca16a529acac4076ffe557d318e0ed4541188599a0f47e70d5664"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8c/2a/15/8c2a15e6-8e51-a545-f9f4-f13dde740631/bcd4dd21-d6b1-430a-bf04-bc4040d7a4c9_weather-iphoneB-6.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "006.jpg",
+      "sha256": "1ebcbb0b6a527a213a843433eec08a9fac4280b116a1f76a7f3e63d8cb7c5b74"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0e/c7/aa/0ec7aac6-c745-468b-0a84-9e68693a81f9/813f4bf8-b25f-4296-9042-2446d82f960b_weather-iphoneB-7.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "007.jpg",
+      "sha256": "1c9706cd39d16a679b0661314a1ca63618a3a698e1942149c9f1d3e815eedaca"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/70/47/33/704733e3-d2cc-80d2-ccbc-93f0da5af64c/e5c7abc1-8200-4b00-9e71-c1db97d75fdc_weather-iphoneB-8.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "008.jpg",
+      "sha256": "abdb712fee63bcd92f907477bd75dac048a0c4832162e33700b9dd364a63d653"
+    }
+  ]
+}

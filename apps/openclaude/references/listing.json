@@ -1,0 +1,76 @@
+{
+  "trackName": "Claude by Anthropic",
+  "trackId": 6473753684,
+  "bundleId": "com.anthropic.claude",
+  "artistName": "Anthropic PBC",
+  "sellerName": "Anthropic PBC",
+  "trackViewUrl": "https://apps.apple.com/us/app/claude-by-anthropic/id6473753684?uo=4",
+  "version": "1.261209.19",
+  "currentVersionReleaseDate": "2026-12-10T10:23:29Z",
+  "minimumOsVersion": "18.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f7/89/01/f78901f3-b6ee-2520-1a13-ab6e7174ffa8/Useful_answers.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "001.jpg",
+      "sha256": "d3350ec14495c08073b034a2e31f0615e4bf709eee1d19b1c202babd2eb55887"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/71/dd/16/71dd1672-4474-0296-d748-a99cd462525e/Voice_Mode.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "002.jpg",
+      "sha256": "47219dc3bcbd15597539cb46b936aaaf529007d7d3cf27c8fb18fc3fb4d00d6c"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/2b/12/67/2b1267e4-2f28-6e1e-5557-a8a2836ef523/Tools.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "003.jpg",
+      "sha256": "20438859a5a4ec3a1abd0fdbfe6d2107bc23b6ddd83715e9577f436fde0af2cb"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0d/d4/29/0dd42900-1921-0a99-001e-d4f6122850a2/Build_App.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "004.jpg",
+      "sha256": "c058747b775368d7d777f7269c2542ef6fe06cfdf0d4c09af6f9207dac02942f"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e4/ad/b6/e4adb622-b16a-684d-ba0e-7a6c1e2462e8/Ideas_-__Files.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "005.jpg",
+      "sha256": "1687096eba6d282eb441eeb54b2833088dd93d205c28fd4852e3d644467fdffe"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/07/fc/8d/07fc8d42-3bf2-7587-d32c-2b311201bd54/Dispatch.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "006.jpg",
+      "sha256": "8c07018901194287f6d78c48514e4951a746f183217feb8e63221582a1751b00"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5f/18/58/5f1858e7-99cc-59eb-c7fe-92ff4e5414e0/Code_Review.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "007.jpg",
+      "sha256": "c5888ee862222ed28447fd3c566b45d39e5442a4fcc0c274811c22fcd774d028"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/8f/6f/df8f6f5f-e0c2-7386-05c5-a537aa5f3d7f/Write.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "008.jpg",
+      "sha256": "2aa66ca0882f17525a34ce4d4fc0309501161f63ff4c8112b2628da74798fffb"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d6/e8/3e/d6e83e0b-c652-8f8f-a71f-cba79c094d0b/End_Card.png/392x696bb.png",
+      "width": 392,
+      "height": 696,
+      "file": "009.jpg",
+      "sha256": "071a1ac6eb43ebde6314868add092d9ada7dfc547840129e86f66cefddf4db04"
+    }
+  ]
+}

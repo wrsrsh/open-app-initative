@@ -1,0 +1,62 @@
+{
+  "trackName": "Linear Mobile",
+  "trackId": 1645587184,
+  "bundleId": "com.linear.ios",
+  "artistName": "Linear",
+  "sellerName": "Linear Orbit, Inc.",
+  "trackViewUrl": "https://apps.apple.com/us/app/linear-mobile/id1645587184?uo=4",
+  "version": "1.112.2",
+  "currentVersionReleaseDate": "2026-12-10T05:29:45Z",
+  "minimumOsVersion": "26.0",
+  "marketing": [
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "001.jpg",
+      "sha256": "ae9d400db1d809dd9d446157e95a91d0a374ba184e5aba12cd070423e1d2a00e"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7f/ee/d8/7feed884-5d24-9a29-4850-a1301f0f761a/inbox.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "002.jpg",
+      "sha256": "8352f16e94f7aa7699332b682244b37c81697a71fa7922c4841c84b742812e45"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f6/5e/a8f65e4f-b0e7-c142-cd2e-38d4b295391f/agent.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "003.jpg",
+      "sha256": "d6b00e149f78e9031bf6dfbb9ffb793ee327634db6bbbd58e5ac89ca960c1cb9"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/42/e1/c3/42e1c354-8a85-1c79-82ff-03a2a3f4f190/issues.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "004.jpg",
+      "sha256": "73952f5b2e6d5c1bdd546c3e24d51e26a7d65387e85f2b438f62a9712a2402da"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/f0/f0/69f0f075-ea8f-4e7b-4037-ba50a9f2f03a/notifications.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "005.jpg",
+      "sha256": "04f1c5f1addabca24fc2a60bbe98e4b02016abc552407e260104ab5b6722fdda"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/57/66/29/57662942-c3b8-202c-ead9-48e27a9889be/projects.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "006.jpg",
+      "sha256": "73c0b086e90a9a21089bd4077d130e7249bb0e58d4f038a008b2a18982966d2a"
+    },
+    {
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/66/14/b0/6614b0f6-e692-cc34-10eb-8aa7d3b545d8/projects-2.png/320x480bb.jpg",
+      "width": 221,
+      "height": 480,
+      "file": "007.jpg",
+      "sha256": "22080c47d64a870ccde940221abb7063527fa46a2da4183259c7727d430a3b4d"
+    }
+  ]
+}
