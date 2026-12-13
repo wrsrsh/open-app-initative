@@ -1,0 +1,54 @@
+{
+  "flo-04": {
+    "flo-091-weight": {
+      "reference": "091",
+      "sha256": "36ad864d7bf4c0ed7ebadfb5ad5f0453d588184e45cbfe47f4a034e319dd2331",
+      "reason": "The sheet is entering from below. The selected weight and confirmation control are outside the capture."
+    },
+    "flo-012-birth-year": {
+      "reference": "012",
+      "sha256": "f4be9c931c600bf744ea1f85604299357d7693e274641c3b6cfb7595fdd0c8b0",
+      "reason": "The wheel still reads Select while the birth year is changing. It has not displayed the chosen year yet."
+    },
+    "flo-037-height-picked": {
+      "reference": "037",
+      "sha256": "33a220ca9b6e5ca1589422cf2cb528fa5f0b5adb10590fb02f84dec671335306",
+      "reason": "The height field and wheel show different values, neither of them the final selection."
+    },
+    "flo-249-partner-linked": {
+      "reference": "249",
+      "sha256": "c2a48ee2455783a35666a804ce7b28fe24f37568109a08f4ca615c3e7904691f",
+      "reason": "The previous pairing code is still on screen. The linked profile has not appeared."
+    },
+    "flo-274-how-long": {
+      "reference": "274",
+      "sha256": "2e8f9fe129df44125026ec81f90731d9d820b9b73af4209a7fb73475c1db08c5",
+      "reason": "Settings covers most of the frame while the planning form is entering. Its choices are still below the viewport."
+    },
+    "flo-279-pregnancy": {
+      "reference": "279",
+      "sha256": "67de96229891bd4f7cce16ae0cbea67b34b996b679981a0cacba7924435ff55b",
+      "reason": "The introduction is outside the frame. Settings still fills the screen."
+    },
+    "flo-282-selected-week": {
+      "reference": "282",
+      "sha256": "f0f7b78ef5882c8b58acfc417a50ca37adcc92357a0209a9101689b176f7ce3d",
+      "reason": "The center of the picker still reads Select. The chosen week has not scrolled into place."
+    },
+    "flo-208-confirmation": {
+      "reference": "208",
+      "sha256": "79bbafb5d6376764cb4508b988236f1704c1ead5c32ed78a2276c2a41936bbe2",
+      "reason": "The receipt is still below the viewport. Only the preceding conversation and the tip of its checkmark appear."
+    },
+    "flo-272-signed-out": {
+      "reference": "272",
+      "sha256": "3f74382724f036341031bf3932a656bd7ea61dae002e084d2f5fe4a164ab4389",
+      "reason": "The profile remains visible during sign-out. The signed-out page has not appeared."
+    },
+    "flo-065-period": {
+      "reference": "065",
+      "sha256": "3e24f424eeb6d9714aaf495ce6402b3a64470555c975361f734bf44e537ce89a",
+      "reason": "The dismissing journal assistant still covers the Today feed. Separate launches also captured the period screen."
+    }
+  }
+}

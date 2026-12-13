@@ -41,7 +41,7 @@ extension OpenFloUITests {
         shot(279,"pregnancy","goal-next");tap("goal-next")
         shot(280,"choose-week","pick-week");tap("pick-week")
         shot(281,"week-picker","pregnancy-week")
-        app.pickerWheels.firstMatch.adjust(toPickerWheelValue:"2")
+        chooseWheel(app.pickerWheels.firstMatch,"2")
         shot(282,"selected-week");tap("goal-next")
         shot(283,"program");tap("goal-next")
         shot(284,"stress","goal-Rarely");tap("goal-Rarely");tap("goal-next")

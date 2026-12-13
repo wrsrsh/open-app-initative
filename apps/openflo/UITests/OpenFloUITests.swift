@@ -68,7 +68,23 @@ final class OpenFloUITests:XCTestCase {
         add(attachment)
     }
     func shot(_ number:Int,_ name:String,_ id:String?=nil,file:StaticString = #filePath,line:UInt = #line) {
-        proof(String(format:"%03d-",number)+name,waiting:id,file:file,line:line)
+        if let id { need(id,file:file,line:line) }
+        // Existence precedes the final composited frame of a sheet, wheel or tab.
+        // Keep the intentionally brief loading and intermediate states observable.
+        let transient: Set<Int> = [76,77,83,99,100,138,139,140,156,165,190,222,246,257,286,288,332,340,354]
+        if !transient.contains(number) {
+            let delay = [12,37,249,272,274,279,282].contains(number) ? 0.82 : 0.5
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: delay))
+        }
+        proof(String(format:"%03d-",number)+name,file:file,line:line)
+    }
+    func chooseWheel(_ wheel:XCUIElement,_ value:String,file:StaticString = #filePath,line:UInt = #line) {
+        wheel.adjust(toPickerWheelValue:value)
+        let until=Date().addingTimeInterval(4)
+        while Date() < until && wheel.value as? String != value {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.1))
+        }
+        XCTAssertEqual(wheel.value as? String,value,file:file,line:line)
     }
     func settings(_ id:String=""){
         tap("profile")
@@ -96,7 +112,7 @@ final class OpenFloUITests:XCTestCase {
         tap("setup-next");shot(9,"hello","greeting");tap("greeting")
         shot(10,"user","setup-self");tap("setup-self")
         shot(11,"year","birth-year")
-        app.pickerWheels.firstMatch.adjust(toPickerWheelValue:"1995")
+        chooseWheel(app.pickerWheels.firstMatch,"1995")
         shot(12,"birth-year");tap("setup-next")
         shot(13,"quote");tap("setup-next")
         shot(14,"goals","interest-2");tap("interest-2");tap("interest-3");shot(15,"chosen")
@@ -117,7 +133,7 @@ final class OpenFloUITests:XCTestCase {
         shot(33,"symptoms","top-tag-Fatigue");tap("top-tag-Fatigue");shot(34,"symptoms-selected")
         tap("setup-next");shot(35,"partner","setup-invite");tap("setup-no-invite")
         shot(36,"height","height-inches")
-        app.pickerWheels.element(boundBy:1).adjust(toPickerWheelValue:"6 in")
+        chooseWheel(app.pickerWheels.element(boundBy:1),"6 in")
         shot(37,"height-picked");tap("setup-next");shot(38,"night");tap("setup-next")
         shot(39,"sleep","sleep-choice-2");tap("sleep-choice-2");shot(40,"sleep-summary")
         tap("setup-next");shot(41,"progress");tap("setup-next");shot(42,"comparison");tap("setup-next")
