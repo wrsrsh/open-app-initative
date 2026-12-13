@@ -395,20 +395,53 @@ struct EbbView: View {
     }
 
     private var micSheet: some View {
-        VStack(spacing: 17) {
-            EbbFace().frame(width: 120, height: 120)
-            Text("Talk it out with Ebb").font(.display(22))
-            Text("English speech is transcribed on this device when supported. Review your words before saving. You can stop listening at any time.")
-                .font(.display(16, weight: .regular)).multilineTextAlignment(.center).lineSpacing(4)
-            Button("See how voice works") { tour = true }
-                .buttonStyle(.plain).underline().font(.display(15, weight: .medium)).frame(minHeight: 39)
-                .accessibilityIdentifier("voice-tour")
-            PrimaryButton(store.isTest ? "Start sample session" : "Enable mic access") {
-                beginAfterDismiss = true
-                micDialog = false
-            }.accessibilityIdentifier("voice-start")
-            OutlineButton("Text instead") { micDialog = false; composing = true }.accessibilityIdentifier("ebb-text")
-        }.padding(24).presentationDetents([.height(542), .large]).presentationDragIndicator(.visible)
+        ZStack {
+            Color.black.opacity(0.34).ignoresSafeArea()
+            ViewThatFits(in: .vertical) {
+                micInvitation
+                ScrollView { micInvitation }
+            }
+            .frame(maxWidth: 402)
+            .background(.white, in: .rect(cornerRadius: 23))
+            .clipShape(.rect(cornerRadius: 23))
+            .padding(.horizontal, 24).padding(.vertical, 10)
+        }
+        .presentationDetents([.large])
+        .presentationBackground(.clear)
+        .presentationDragIndicator(.hidden)
+    }
+
+    private var micInvitation: some View {
+        VStack(spacing: 0) {
+            ZStack(alignment: .bottom) {
+                LinearGradient(colors: [Color(hex: 0xff7c26), Color(hex: 0xff9db5)],
+                               startPoint: .top, endPoint: .bottom)
+                EbbFace(voice: store.journal.ebbVoice)
+                    .frame(width: 203, height: 203).offset(y: 78)
+                Label("Let me think out loud.", systemImage: "waveform")
+                    .font(.display(16, weight: .medium)).symbolRenderingMode(.multicolor)
+                    .padding(.horizontal, 21).padding(.vertical, 14)
+                    .background(.white, in: .rect(cornerRadius: 16)).shadow(radius: 6, y: 3)
+                    .frame(maxHeight: .infinity, alignment: .top).padding(.top, 25)
+            }.frame(height: 194).clipped().accessibilityHidden(true)
+            VStack(spacing: 13) {
+                Text("Talk it out with Ebb").font(.display(22))
+                Text("Speak in English and review the transcript before saving. You can change your words or switch to typing at any time.")
+                    .font(.display(16, weight: .regular)).lineSpacing(3)
+                Text(store.isTest ? "This preview uses a sample. The microphone stays off." :
+                     "Speech needs on-device recognition. If it’s unavailable, you can type instead.")
+                    .font(.display(14, weight: .regular)).foregroundStyle(.secondary)
+                Button("See how voice works") { tour = true }
+                    .buttonStyle(.plain).underline().font(.display(15, weight: .medium)).frame(minHeight: 39)
+                    .accessibilityIdentifier("voice-tour")
+                PrimaryButton(store.isTest ? "Start sample session" : "Enable mic access") {
+                    beginAfterDismiss = true
+                    micDialog = false
+                }.accessibilityIdentifier("voice-start")
+                OutlineButton("Text instead") { micDialog = false; composing = true }.accessibilityIdentifier("ebb-text")
+            }
+            .multilineTextAlignment(.center).padding(20)
+        }
     }
 
     private func submit() {
@@ -454,21 +487,28 @@ private struct VoiceWalkthrough: View {
         ("Find your options", "Open the menu to choose a prompt voice, review past reflections, or learn how the local journal works.")
     ]
 
+    private var dim: Color { Color(white: step == 3 ? 0.63 : 0.31) }
+
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(hex: 0xfe95ca), Color(hex: 0xffb477), .white],
                            startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             EbbFace(voice: store.journal.ebbVoice).frame(width: 244, height: 244)
+                .accessibilityHidden(true)
+            Color.black.opacity(step == 3 ? 0.36 : 0.70).ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 13) {
                 HStack {
                     Image(systemName: "ellipsis").frame(width: 42, height: 42).background(.white, in: Circle())
+                        .colorMultiply(step == 2 ? .white : dim)
+                        .accessibilityHidden(true)
                     Spacer()
-                    Text("Preview · Microphone off").font(.display(14))
+                    Text("Preview · Microphone off").font(.display(13)).foregroundStyle(.white)
                     Spacer()
-                    SymbolButton("xmark", "Close walkthrough") { end() }
+                    SymbolButton("xmark", "Close walkthrough", dark: true, filled: false) { end() }
+                        .accessibilityIdentifier("voice-tour-close")
                 }
                 if step == 2 { tip }
-                Spacer()
+                Spacer(minLength: 0)
                 if step < 2 { tip }
                 if step == 3 {
                     VStack(spacing: 14) {
@@ -478,18 +518,22 @@ private struct VoiceWalkthrough: View {
                         PrimaryButton("Read prompts aloud") {
                             store.journal.spokenPrompts = true
                             end()
-                        }
+                        }.accessibilityIdentifier("voice-tour-enable")
                         OutlineButton("I’ll decide later") { end() }.accessibilityIdentifier("voice-tour-later")
                     }.padding(19).background(.white, in: .rect(cornerRadius: 20))
                 } else {
                     HStack(spacing: 12) {
                         Text("Talk or type").font(.display(15, weight: .regular))
+                            .padding(.horizontal, 10).frame(height: 42)
+                            .background(.white, in: Capsule()).colorMultiply(step == 1 ? .white : dim)
                         Spacer()
                         Image(systemName: "mic.fill").frame(width: 42, height: 42).background(Color.milk, in: Circle())
-                        Text("Stop").font(.display(15)).padding(.horizontal, 20).frame(height: 42).background(Color.milk, in: Capsule())
-                    }.padding(14).background(.white, in: .rect(cornerRadius: 18)).accessibilityHidden(true)
+                            .colorMultiply(step == 0 ? .white : dim)
+                        Text("Stop").font(.display(15)).padding(.horizontal, 20).frame(height: 42)
+                            .background(Color.milk, in: Capsule()).colorMultiply(dim)
+                    }.padding(14).background(dim, in: .rect(cornerRadius: 18)).accessibilityHidden(true)
                 }
-            }.padding(18)
+            }.padding(16)
         }.foregroundStyle(Color.ink)
     }
 
@@ -501,11 +545,12 @@ private struct VoiceWalkthrough: View {
                 .fixedSize(horizontal: false, vertical: true)
             HStack {
                 Text("\(step + 1) of 3").font(.display(14, weight: .medium))
+                    .accessibilityIdentifier("voice-tip-number")
                 if step > 0 {
                     SymbolButton("chevron.left", "Previous tip", dark: true, filled: false) { step -= 1 }
                 }
                 Spacer()
-                Button(step == 2 ? "Finish" : "Next") { step += 1 }
+                Button(step == 2 ? "Get started" : "Next") { step += 1 }
                     .buttonStyle(.plain).font(.display(16)).padding(.horizontal, 24)
                     .frame(minWidth: 109, minHeight: 46).background(Color.action, in: Capsule())
                     .accessibilityIdentifier("voice-tip-next")
