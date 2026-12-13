@@ -1,7 +1,7 @@
 """Rank confirmed screenshot pairs, and score visual coverage in reference order.
 
 Only the explicit mapping between a test step and its reference is scored.
-Video timestamps are approximate capture times, not interpolated frame matches.
+Video links use calibrated positions when available and omit uncertain matches.
 Reference files are read locally and are never bundled into the team export.
 """
 from __future__ import annotations
@@ -192,7 +192,7 @@ def compare(run):
                "uncapturedPairs": sorted(set(pairs) - {r["name"] for r in screens})}
     return {"run": run.name, "app": slug, "scheme": meta["scheme"], "status": meta["status"],
             "device": meta["device"], "method": METHOD, "summary": summary,
-            "recording": meta["video"], "screens": screens, "flows": flows}
+            "recording": meta["video"], "alignment": meta.get("alignment"), "screens": screens, "flows": flows}
 
 
 def write_csv(file, rows, columns):
@@ -240,7 +240,11 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
     if summary["archiveTotal"]:
         head += f"""<p>{summary['archiveMatched']} / {summary['archiveTotal']} archive screens covered.
         {summary['completeOrderedFlows']} / {summary['flows']} flows captured in full reference order in a single test.</p>"""
-    head += f"""<p>{escape(METHOD)}</p><p>Video links seek to an approximate time in the original test sequence.</p>
+    calibration = result.get("alignment")
+    timing = escape(calibration["method"]) if calibration else "Video links seek to an approximate time in the original test sequence."
+    if calibration:
+        timing += f' {len(calibration["review"])} of {calibration["stills"]} test screenshots need timing review.'
+    head += f"""<p>{escape(METHOD)}</p><p>{timing}</p>
 <a href="screens.csv">Screen data</a> · <a href="flows.csv">Flow data</a> · <a href="comparison.json">Complete JSON</a></header>{video}</section>"""
     if result.get("motion",{}).get("intervals"):
         motion = result["motion"]
@@ -274,8 +278,14 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
             anchor = f'<a href="{escape(row["source"])}">Source {escape(target)}</a>' if row["source"] else f"Reference {escape(target)}"
             info = f"{anchor} · SSIM {row['ssim']:.3f} · MAE {row['mae']:.1f}<br>Largest color gap in the {row['biggestColorGap']}"
         seek = f'<button data-seek="{row["elapsed"]}">▶ {clock(row["elapsed"])}</button>' if video and row["elapsed"] is not None else ""
+        if row.get("timingReview"):
+            seek = "Timing uncertain · still only"
         img = escape(row["file"])
         caption = "Remote build"
+        if row.get("videoError") is not None:
+            caption = f"Remote build · Frame {row['videoFrame']} · Timeline MAE {row['videoError']:.1f}"
+            if row["videoError"] > 10:
+                info += "<br>Check video alignment for this transition."
         if row.get("origin") == "recording":
             caption = f"Recording frame {row['frameIndex']} · {row['frameRate']:g} fps"
             info += f"<br>Fixed sample at {row['fraction'] * 100:g}% of the gesture interval"
@@ -305,7 +315,8 @@ def write(run, result, bundle=False):
     (run / "comparison.json").write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n")
     ranked = sorted(result["screens"], key=lambda a: (a["score"] is None, -(a["score"] or 0)))
     write_csv(run / "screens.csv", ranked, ["name", "reference", "score", "ssim", "mae", "biggestColorGap", "elapsed", "test", "source", "sha256",
-                                             "origin", "frameIndex", "frameRate", "fromCapture", "toCapture", "fraction", "recordingSHA256"])
+                                             "origin", "frameIndex", "frameRate", "fromCapture", "toCapture", "fraction", "recordingSHA256",
+                                             "testElapsed", "videoFrame", "initialVideoError", "videoError", "timingReview", "clockJump"])
     write_csv(run / "flows.csv", sorted(result["flows"], key=lambda a: -(a["orderedScore"] or 0)), [
         "number", "name", "count", "matched", "coverage", "pairedMean", "inOrder", "orderedScore", "sequence", "missing", "test", "url"])
     extra = []
@@ -318,6 +329,11 @@ def write(run, result, bundle=False):
     if bundle:
         with zipfile.ZipFile(run / (run.name + "-review.zip"), "w") as z:
             z.writestr("index.html", report(run, result, local=False), compress_type=zipfile.ZIP_DEFLATED)
+            if result.get("alignment"):
+                original = run / "capture-original.json"
+                if sha(original) != result["alignment"]["rawManifestSHA256"]:
+                    raise ValueError("Raw manifest changed")
+                extra.append(original.name)
             for key in ["comparison.json", "screens.csv", "flows.csv", "capture.json", "flow.mp4", *extra]:
                 if (run / key).is_file():
                     z.write(run / key, key)

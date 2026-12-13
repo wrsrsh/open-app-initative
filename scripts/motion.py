@@ -112,6 +112,9 @@ def evaluate(run: Path, refs: Path, result, measure, sha):
         if following is None or row["elapsed"] is None or following["elapsed"] is None:
             record["reason"]="No next checkpoint in this test"
             continue
+        if row.get("timingReview") or following.get("timingReview") or following.get("clockJump"):
+            record["reason"]="Recording timing needs review"
+            continue
         length = following["elapsed"] - row["elapsed"]
         if length <= 0 or following["elapsed"] >= info[1]/info[0]:
             record["reason"]="Incomplete interval in this recording"

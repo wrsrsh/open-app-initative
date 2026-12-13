@@ -88,6 +88,8 @@ def segment(rows, references, names=(), seconds=85):
         independent=set()
         for j in range(idx,len(rows)):
             row=rows[j]
+            if row.get("timingReview") or (j>idx and row.get("clockJump")):
+                break
             if row["test"] != first["test"] or row["elapsed"]-first["elapsed"]>seconds:
                 break
             if row.get("reference") in references or row["name"] in names:

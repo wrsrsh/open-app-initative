@@ -48,6 +48,8 @@ def bracket(captures, gesture, rate, count):
     if (last["name"] != gesture.end or test != last["test"] or
             not re.search(r"(?:^|/)" + re.escape(gesture.test) + r"(?:\(\))?$", test)):
         return None
+    if first.get("timingReview") or last.get("timingReview") or last.get("clockJump"):
+        return None
     a, b = first["elapsed"], last["elapsed"]
     if a is None or b is None or a < 0 or not gesture.minimum <= b - a <= gesture.maximum:
         return None
@@ -58,7 +60,7 @@ def bracket(captures, gesture, rate, count):
                 fromCapture=first["name"], toCapture=last["name"], fraction=gesture.fraction)
 
 
-def extract(run: Path, scheme, captures, movie, epoch, digest):
+def extract(run: Path, scheme, captures, movie, epoch, digest, *, aligned=False):
     applicable = [g for g in SEQUENCES.get(scheme, ())
                   if any(c["name"] == g.start for c in captures)]
     if not applicable or not movie or not epoch:
@@ -73,7 +75,7 @@ def extract(run: Path, scheme, captures, movie, epoch, digest):
             continue
         if any(c["name"] == item.name for c in captures):
             raise ValueError("Gesture frame conflicts with an XCTest capture")
-        dest = run / "screens" / (item.name + ".png")
+        dest = run / "screens" / (item.name + ("-aligned.png" if aligned else ".png"))
         # Seek to the exact presentation timestamp on the constant-rate recording.
         subprocess.run(["ffmpeg", "-nostdin", "-y", "-v", "error",
                         "-ss", f"{match['frameIndex'] / match['frameRate']:.9f}", "-i", str(path),
