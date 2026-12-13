@@ -16,15 +16,31 @@ extension OpenPhotosUITests {
         XCTAssertTrue(value.hasPrefix("0:06 / 0:12"), "Unexpected playback position \(value)")
     }
 
+    private func enterTime(_ endpoint: String, _ value: String, invalid: Bool = false) {
+        tap(endpoint + ".edit")
+        let input = require("trim.time")
+        input.tap()
+        input.typeText(value)
+        let apply = require("trim.time.apply")
+        if invalid {
+            XCTAssertFalse(apply.isEnabled)
+            tap("trim.time.cancel")
+        } else {
+            XCTAssertTrue(apply.isEnabled)
+            apply.tap()
+        }
+        XCTAssertTrue(input.waitForNonExistence(timeout: 5))
+    }
+
     private func setTrimmedRange() -> [String] {
         let start = require("trim.start")
         let end = require("trim.end")
         XCTAssertFalse(require("trim.save").isEnabled)
-        start.adjust(toNormalizedSliderPosition: 0.20)
-        end.adjust(toNormalizedSliderPosition: 0.80)
+        enterTime("trim.start", "2.4")
+        enterTime("trim.end", "9.6")
         XCTAssertTrue(require("trim.save").isEnabled)
         let readings = [start, end, require("trim.duration")].map { $0.value as? String ?? "" }
-        XCTAssertTrue(readings.allSatisfy { !$0.isEmpty })
+        XCTAssertEqual(readings, ["0:02.4", "0:09.6", "0:07.2"])
         return readings
     }
 
@@ -34,7 +50,7 @@ extension OpenPhotosUITests {
         XCTAssertTrue(save.waitForNonExistence(timeout: 30))
         require("viewer.back")
         let value = playbackValue()
-        XCTAssertTrue(value.hasSuffix("/ 0:07") || value.hasSuffix("/ 0:06") || value.hasSuffix("/ 0:08"),
+        XCTAssertTrue(value.hasSuffix("/ 0:07"),
                       "Unexpected duration after trimming \(value)")
     }
 
@@ -54,7 +70,11 @@ extension OpenPhotosUITests {
         tap("viewer.edit")
         require("trim.start")
         record("movie-original-strip", settle: 0.9)
-        _ = setTrimmedRange()
+        enterTime("trim.end", "13", invalid: true)
+        let slider = require("trim.start")
+        slider.adjust(toNormalizedSliderPosition: 0.20)
+        XCTAssertTrue(require("trim.save").isEnabled)
+        XCTAssertNotEqual(slider.value as? String, "0:00.0")
         tap("trim.reset")
         XCTAssertFalse(require("trim.save").isEnabled)
         let selected = setTrimmedRange()
@@ -63,13 +83,14 @@ extension OpenPhotosUITests {
         XCTAssertTrue(require("movie.play").wait(for: \.label, toEqual: "Pause", timeout: 4))
         record("movie-preview")
         XCTAssertTrue(require("movie.play").wait(for: \.label, toEqual: "Play", timeout: 11))
+        XCTAssertTrue(playbackValue().hasPrefix("0:07 / 0:07"))
         record("movie-preview-ended")
         saveTrim()
         record("movie-saved-trim")
         open(reset: false)
         tap(movie)
         require("movie.play")
-        XCTAssertFalse(playbackValue().hasSuffix("/ 0:12"))
+        XCTAssertTrue(playbackValue().hasSuffix("/ 0:07"))
         tap("viewer.edit")
         require("trim.revert")
         let restored = ["trim.start", "trim.end", "trim.duration"].map { require($0).value as? String ?? "" }
@@ -114,15 +135,17 @@ extension OpenPhotosUITests {
         tap("viewer.edit")
         require("trim.start")
         _ = setTrimmedRange()
+        record("movie-audible-range")
         tap("movie.mute")
         tap("trim.preview")
+        XCTAssertTrue(require("movie.play").wait(for: \.label, toEqual: "Pause", timeout: 4))
         record("movie-audible-preview")
         saveTrim()
         record("movie-audible-export")
         open(reset: false, audible: true)
         tap(movie)
         require("movie.play")
-        XCTAssertFalse(playbackValue().hasSuffix("/ 0:12"))
+        XCTAssertTrue(playbackValue().hasSuffix("/ 0:07"))
         tap("movie.mute")
         record("movie-audible-reopened")
     }
