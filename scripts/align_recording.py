@@ -27,6 +27,8 @@ WIDTH, HEIGHT = 72, 156
 METHOD = ("Align the app’s own XCTest stills to its recording at 72 × 156 in grayscale, excluding the "
           "status region and home indicator. Optimize an ordered sequence with a stable clock offset, "
           "allowing discontinuities. Refine within 0.8 seconds of that path to account for animations. "
+          "A poor match bracketed by two reliable anchors in the same test may move at most 2 seconds "
+          "between those anchors if the error falls by half to at most 6 levels. "
           "No reference images enter this step. Timestamps in the source "
           "manifest are preserved. A held gesture is always sampled at its predeclared fraction "
           "between the two aligned UI checkpoints. Stills above 10 gray levels of mean error have no "
@@ -94,6 +96,28 @@ def align(clocks, grid, shifts, rate):
     return solve(clocks, costs(local, ceiling=4.5), shifts)
 
 
+def refine_stalls(rows, clocks, grid, shifts, selected, rate):
+    """Restore a short, delayed transition only when its neighboring timestamps are trustworthy."""
+    refined = selected.copy()
+    first_error = grid[np.arange(len(selected)), selected]
+    locations = clocks + shifts[selected]
+    for i in range(1, len(rows) - 1):
+        if first_error[i] <= 10 or max(first_error[i-1], first_error[i+1]) > 10:
+            continue
+        if not rows[i].get("test") or not rows[i-1].get("test") == rows[i]["test"] == rows[i+1].get("test"):
+            continue
+        if abs(shifts[selected[i-1]] - shifts[selected[i+1]]) > rate:
+            continue
+        times = clocks[i] + shifts
+        delta = np.abs(times - locations[i])
+        credible = ((times > locations[i-1]) & (times < locations[i+1]) & (delta <= 2 * rate)
+                    & (grid[i] <= min(6.0, first_error[i] / 2)))
+        if credible.any():
+            # Repeated frames within the transition should move as little as possible.
+            refined[i] = np.argmin(np.where(credible, grid[i] + delta * 0.01, np.inf))
+    return refined
+
+
 def decode(source, path, total):
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-threads", "3", "-filter_threads", "1",
                     "-i", str(source), "-map", "0:v:0", "-vf", f"scale={WIDTH}:{HEIGHT}:flags=area,format=gray",
@@ -147,6 +171,7 @@ def calibrate(folder, radius=30, apply=False):
         grid = errors(folder, rows, frames, clocks, shifts)
         del frames
     selected = align(clocks, grid, shifts, rate)
+    selected = refine_stalls(rows, clocks, grid, shifts, selected, rate)
     indices = np.arange(len(rows))
     aligned = clocks + shifts[selected]
     if not (0 <= aligned[0] and aligned[-1] < total and np.all(np.diff(aligned) > 0)):

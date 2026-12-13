@@ -28,6 +28,35 @@ class RecorderClockTests(unittest.TestCase):
         np.testing.assert_array_equal(shifts[selected], expected)
         self.assertTrue((np.diff(clocks + shifts[selected]) > 0).all())
 
+    def test_delayed_transition_requires_good_same_test_anchors_and_stays_between_them(self):
+        shifts = np.arange(-65, 66)
+        clocks = np.array([100, 125, 185])
+        center = np.array([65, 65, 65])
+        rows = [{"test": "Case"} for _ in clocks]
+        grid = np.full((3, len(shifts)), 30.0)
+        grid[[0, 2], 65] = 2
+        grid[1, [5, 120]] = 0  # Outside the bracket or further than two seconds.
+        grid[1, 95] = 3
+
+        def result():
+            return timing.refine_stalls(rows, clocks, grid, shifts, center, 20).tolist()
+
+        self.assertEqual(result(), [65, 95, 65])
+        rows[2]["test"] = "Other"
+        self.assertEqual(result(), center.tolist())
+        rows[2]["test"] = "Case"
+        grid[2, 65] = 14
+        self.assertEqual(result(), center.tolist())
+        grid[2, 65] = 2
+        clocks[2] = 155  # Exactly on the next anchor, so no legal transition.
+        self.assertEqual(result(), center.tolist())
+        clocks[2] = 185
+        grid[1, 95] = 8
+        self.assertEqual(result(), center.tolist())
+        grid[1, 95] = 5.9
+        grid[1, 65] = 11
+        self.assertEqual(result(), center.tolist())
+
     def test_simultaneous_stills_and_invalid_inputs(self):
         shifts = np.arange(-2, 3)
         selected = timing.solve(np.array([12, 12, 12]), np.zeros((3, 5)), shifts)
