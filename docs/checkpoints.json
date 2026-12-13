@@ -14,7 +14,7 @@
   },
   "openphotos": {
     "issue": "HUG-176",
-    "status": "On the AWS Mac, 27 of 29 tests passed. The latest run covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The duplicate album chooser and removing a newly added pin need retesting. New tests also cover private video frames, movie edits, viewer gestures and local grouping.",
+    "status": "The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The seventh run on e3f1642 is underway. It has surfaced four failures involving calendar position, the hidden album count, preview playback and the selected movie length. Follow-up changes need a new simulator run.",
     "runs": {
       "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
       "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
@@ -42,12 +42,16 @@
       "f0c90d4": "Keep the entire starting set in Show Selected while editing its checkmarks. The single-photo review brings all 34 native reference screens into the test plan.",
       "8f06c27": "Play slides full screen with a thumbnail strip, centered transport and a grid for adding, reordering and removing items. Cancel preserves the previous sequence.",
       "1768aba": "Preview combinations of music and looks on swipeable cards. Listen, adjust the look, reset and either apply the combination or discard the draft.",
-      "f18e0d7": "Carry a visible date between the day grid and Months or Years, choose covers and verify that hidden or filtered items cannot supply a cover. The AWS type checks passed. A simulator run is pending."
+      "f18e0d7": "Carry a visible date between the day grid and Months or Years, choose covers and verify that hidden or filtered items cannot supply a cover. The AWS type checks passed. A simulator run is pending.",
+      "5699792": "Use a separate starting position for year and month grids to retain the chosen cover. The seventh run predates this change.",
+      "f9f41d7": "Check individual movie and frame IDs and reopen the album after relaunch. The original test found three accessibility matches when it expected one movie.",
+      "46296df": "Validate exact source times and export duration with frame and audio packet tolerances. Pure Swift checks passed for 7,688 boundary combinations.",
+      "5d83976": "Allow numeric start and end times. Wait for a seek to finish before previewing, and keep the original file when an exported duration differs."
     }
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 181 screens and 33 ordered paths. Device widget pinning, camera input and hosted services remain unverified.",
+    "status": "The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 192 screens and 37 ordered paths. Device widget pinning, camera input and hosted services remain unverified.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
@@ -74,17 +78,23 @@
       "70210d5": "Check the bestseller route, publisher sheet and companion acquisition. The app, tests and widget passed Xcode type checks at this revision.",
       "bd1d6fb": "Keep the series action and edition title visible while scrolling. Check that the library filter and title sort change the rows.",
       "b8f5ad4": "Support an optional private review nickname. Public nickname availability is outside the local profile.",
-      "88f0cf9": "Exercise rating history, nickname persistence and permanent removal through relaunch."
+      "88f0cf9": "Exercise rating history, nickname persistence and permanent removal through relaunch.",
+      "4220457": "Add eight complete LibriVox poetry recordings and original SwiftUI covers. Verified the 14 audio files and 15 EPUBs against the resource manifest on obl.",
+      "b910a52": "Verify replaceable reading indexes with a 61-chapter fixture including Unicode, corrupt data and isolation checks.",
+      "41cec6c": "Prepare free local EPUB editions with confirmation, measured chapter progress, cancellation and restoration.",
+      "5c5fd17": "Use a common finished-book setup to verify four separate paths through Continue, Store, Hide and Restore.",
+      "6deccdf": "Store prepared text separately from progress and imports. A reader can clear it without deleting notes or bookmarks."
     }
   },
   "openheadspace": {
     "issue": "HUG-231",
-    "status": "The latest AWS run passed 16 of 17 tests. Its 273 screenshots covered 223 of 240 reference screens and 58 of 59 ordered journeys. Mean similarity was 75.62 out of 100 across 263 pairs. The only failed journey was onboarding. The next build has a capture-specific launch sequence and an independent check of normal startup.",
+    "status": "All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 comparisons against all 240 distinct reference screens and 11 extras. Mean visual similarity was 76.30 out of 100. All 59 journeys appeared in order in individual tests. The lowest scoring path, watching a program video, scored 56.91. The film and sound are independent productions. Care, profile and plan previews use local sample data. Live clinical, payment and hosted sign-in services remain outside this build.",
     "runs": {
       "headspace-01": "Captured 194 distinct reference screens. The activity completion and local sign-out paths stopped early. The first player clips are attached to their feature issues.",
       "headspace-02": "Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset.",
       "headspace-03": "All 17 tests passed. Screen 079 is still missing. At 25:58, XCTest captured the connecting state for 099, but the simulator recording skipped from 25:57.20 to 26:00.42. The still is in the ranking and review bundle. Issue clips exclude that interval. The voice example leaves the microphone off. The Care sample uses fictional data throughout.",
-      "headspace-04": "The sleep introduction played, paused, showed captions and a transcript and returned to the program. The Care preview and course replay passed. HUG-231 holds the walkthrough, three rankings and a full review bundle. Eight feature issues have updated clips. A brief message above the empty calendar differs between the screenshot for 151 and its recorded frame, so the clip generator skipped that frame. The first screenshot request came after the splash had closed, leaving 001 through 016 and 018 uncaptured."
+      "headspace-04": "The sleep introduction played, paused, showed captions and a transcript and returned to the program. The Care preview and course replay passed. HUG-231 holds the walkthrough, three rankings and a full review bundle. Eight feature issues have updated clips. A brief message above the empty calendar differs between the screenshot for 151 and its recorded frame, so the clip generator skipped that frame. The first screenshot request came after the splash had closed, leaving 001 through 016 and 018 uncaptured.",
+      "headspace-05": "Tested e3f1642. Automatic startup passed separately from the two paused debug captures. The onboarding trace contains the 19 expected steps. No frame needed manual timing correction. All 13 motion references have a comparison. One repeated farewell at the end of a test had no successor, so its motion comparison uses the other farewell. HUG-231 holds the walkthrough, three rankings and full review bundle. All 25 feature issues have a reviewed video and paired stills from this run."
     },
     "commits": {
       "d8f7ff7": "Implemented the guided practice library, journal, player, original voice and ambient tracks, local care preview and research guide.",

@@ -35,7 +35,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-On the AWS Mac, 27 of 29 tests passed. The latest run covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The duplicate album chooser and removing a newly added pin need retesting. New tests also cover private video frames, movie edits, viewer gestures and local grouping.
+The sixth run passed 27 of 29 tests and covered 127 of 128 Mobbin screens and 50 of 52 ordered flows. Mean similarity measured 71.57 across 161 Mobbin pairs and 78.33 across 33 Apple Photos runtime pairs. The seventh run on e3f1642 is underway. It has surfaced four failures involving calendar position, the hidden album count, preview playback and the selected movie length. Follow-up changes need a new simulator run.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -61,6 +61,10 @@ On the AWS Mac, 27 of 29 tests passed. The latest run covered 127 of 128 Mobbin 
 
 ### Source milestones
 
+- [5d83976](https://github.com/wrsrsh/open-app-initative/commit/5d83976) Allow numeric start and end times. Wait for a seek to finish before previewing, and keep the original file when an exported duration differs.
+- [46296df](https://github.com/wrsrsh/open-app-initative/commit/46296df) Validate exact source times and export duration with frame and audio packet tolerances. Pure Swift checks passed for 7,688 boundary combinations.
+- [f9f41d7](https://github.com/wrsrsh/open-app-initative/commit/f9f41d7) Check individual movie and frame IDs and reopen the album after relaunch. The original test found three accessibility matches when it expected one movie.
+- [5699792](https://github.com/wrsrsh/open-app-initative/commit/5699792) Use a separate starting position for year and month grids to retain the chosen cover. The seventh run predates this change.
 - [f18e0d7](https://github.com/wrsrsh/open-app-initative/commit/f18e0d7) Carry a visible date between the day grid and Months or Years, choose covers and verify that hidden or filtered items cannot supply a cover. The AWS type checks passed. A simulator run is pending.
 - [1768aba](https://github.com/wrsrsh/open-app-initative/commit/1768aba) Preview combinations of music and looks on swipeable cards. Listen, adjust the look, reset and either apply the combination or discard the draft.
 - [8f06c27](https://github.com/wrsrsh/open-app-initative/commit/8f06c27) Play slides full screen with a thumbnail strip, centered transport and a grid for adding, reordering and removing items. Cancel preserves the previous sequence.
@@ -89,7 +93,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenAppleBooks · Builds and verification
 
-The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 181 screens and 33 ordered paths. Device widget pinning, camera input and hosted services remain unverified.
+The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 192 screens and 37 ordered paths. Device widget pinning, camera input and hosted services remain unverified.
 
 [Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
@@ -111,6 +115,11 @@ The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. T
 
 ### Source milestones
 
+- [6deccdf](https://github.com/wrsrsh/open-app-initative/commit/6deccdf) Store prepared text separately from progress and imports. A reader can clear it without deleting notes or bookmarks.
+- [5c5fd17](https://github.com/wrsrsh/open-app-initative/commit/5c5fd17) Use a common finished-book setup to verify four separate paths through Continue, Store, Hide and Restore.
+- [41cec6c](https://github.com/wrsrsh/open-app-initative/commit/41cec6c) Prepare free local EPUB editions with confirmation, measured chapter progress, cancellation and restoration.
+- [b910a52](https://github.com/wrsrsh/open-app-initative/commit/b910a52) Verify replaceable reading indexes with a 61-chapter fixture including Unicode, corrupt data and isolation checks.
+- [4220457](https://github.com/wrsrsh/open-app-initative/commit/4220457) Add eight complete LibriVox poetry recordings and original SwiftUI covers. Verified the 14 audio files and 15 EPUBs against the resource manifest on obl.
 - [88f0cf9](https://github.com/wrsrsh/open-app-initative/commit/88f0cf9) Exercise rating history, nickname persistence and permanent removal through relaunch.
 - [b8f5ad4](https://github.com/wrsrsh/open-app-initative/commit/b8f5ad4) Support an optional private review nickname. Public nickname availability is outside the local profile.
 - [bd1d6fb](https://github.com/wrsrsh/open-app-initative/commit/bd1d6fb) Keep the series action and edition title visible while scrolling. Check that the library filter and title sort change the rows.
@@ -140,7 +149,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenHeadspace · Builds and verification
 
-The latest AWS run passed 16 of 17 tests. Its 273 screenshots covered 223 of 240 reference screens and 58 of 59 ordered journeys. Mean similarity was 75.62 out of 100 across 263 pairs. The only failed journey was onboarding. The next build has a capture-specific launch sequence and an independent check of normal startup.
+All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 comparisons against all 240 distinct reference screens and 11 extras. Mean visual similarity was 76.30 out of 100. All 59 journeys appeared in order in individual tests. The lowest scoring path, watching a program video, scored 56.91. The film and sound are independent productions. Care, profile and plan previews use local sample data. Live clinical, payment and hosted sign-in services remain outside this build.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openheadspace)
 
@@ -152,9 +161,11 @@ The latest AWS run passed 16 of 17 tests. Its 273 screenshots covered 223 of 240
 | headspace-02 · retest | 2/2 | 21/21 | 70.96 | 21/240 | 1/59 |
 | headspace-03 | 17/17 | 272/280 | 75.85 | 239/240 | 54/59 |
 | headspace-04 | 16/17 | 263/273 | 75.62 | 223/240 | 58/59 |
+| headspace-05 | 18/18 | 285/296 | 76.30 | 240/240 | 59/59 |
 
 ### What changed
 
+- **headspace-05** Tested e3f1642. Automatic startup passed separately from the two paused debug captures. The onboarding trace contains the 19 expected steps. No frame needed manual timing correction. All 13 motion references have a comparison. One repeated farewell at the end of a test had no successor, so its motion comparison uses the other farewell. HUG-231 holds the walkthrough, three rankings and full review bundle. All 25 feature issues have a reviewed video and paired stills from this run.
 - **headspace-04** The sleep introduction played, paused, showed captions and a transcript and returned to the program. The Care preview and course replay passed. HUG-231 holds the walkthrough, three rankings and a full review bundle. Eight feature issues have updated clips. A brief message above the empty calendar differs between the screenshot for 151 and its recorded frame, so the clip generator skipped that frame. The first screenshot request came after the splash had closed, leaving 001 through 016 and 018 uncaptured.
 - **headspace-03** All 17 tests passed. Screen 079 is still missing. At 25:58, XCTest captured the connecting state for 099, but the simulator recording skipped from 25:57.20 to 26:00.42. The still is in the ranking and review bundle. Issue clips exclude that interval. The voice example leaves the microphone off. The Care sample uses fictional data throughout.
 - **headspace-02** Only the activity completion and local sign-out cases ran. Both passed. Its visual scores cover that subset.
