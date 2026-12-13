@@ -124,6 +124,8 @@ struct ProgramSessions: View {
     @State private var options = false
     @State private var leaving = false
     @State private var requestedLeave = false
+    @State private var introduction = false
+    @State private var beginAfterPreview = false
     private var next: Practice { store.journal.next(path) }
     private var done: Set<String> { store.journal.completed(path) }
 
@@ -148,6 +150,12 @@ struct ProgramSessions: View {
                     Text(done.count == path.sessions.count ? "PROGRAM COMPLETE" : "PART \((index + 1)/2)  •  SESSION \(index)")
                         .font(.display(12, weight: .medium)).tracking(1.35).foregroundStyle(.secondary)
                     Text(done.count == path.sessions.count ? "Keep practicing" : "Easing in").font(.display(23))
+                    if path.id == "sleepplan" {
+                        GuideWelcomeCard(compact: done.contains("unwind")) {
+                            store.player.pause()
+                            introduction = true
+                        }
+                    }
                     ForEach(path.practices) { item in
                         Button { store.begin(item, course: path) } label: {
                             if item.id == next.id {
@@ -179,6 +187,17 @@ struct ProgramSessions: View {
                         }.buttonStyle(.plain).multilineTextAlignment(.leading).accessibilityIdentifier("program-play-" + item.id)
                     }
                 }.padding(24)
+            }
+        }
+        .fullScreenCover(isPresented: $introduction, onDismiss: {
+            if beginAfterPreview {
+                beginAfterPreview = false
+                store.begin(next, course: path)
+            }
+        }) {
+            EveningIntroduction {
+                beginAfterPreview = true
+                introduction = false
             }
         }
         .sheet(isPresented: $options, onDismiss: {

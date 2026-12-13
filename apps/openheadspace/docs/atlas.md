@@ -62,6 +62,14 @@ The four Explore topic buttons open Meditate, Sleep, Move and Focus. A collectio
 
 [Programs.swift](../Sources/Programs.swift) distinguishes a program overview, three parts, an active session, a smaller sequence of later practices, and a leave confirmation. One selected course or program is emphasized on Today. The same catalog supports a two-episode original show, **Open Radio**, with individual playback controls.
 
+### A guide to the first evening
+
+After joining the sleep program, open the portrait above the first practice. Lily introduces a quiet place to sit. Tap the picture to reveal playback controls. Pause or drag the playhead to hear a phrase again. Closed captions follow the playhead, with an independent transcript available while paused. Returning to the program leaves the first practice unplayed. Starting the practice ends the film before the session audio begins. The introduction earns no minutes or course credit.
+
+[EveningIntroduction.swift](../Sources/EveningIntroduction.swift) plays a ten-second portrait movie made for this project. The illustrated guide, hair, sweater, mug, sofa, window and lamp are three-dimensional objects animated in [render_intro.py](../tools/render_intro.py). The virtual camera moves forward as the guide speaks. Two original voice clips from the unwind session drive the facial animation. The [poster](../Sources/Resources/EveningPoster.jpg) comes from the first frame of the [movie](../Sources/Resources/EveningIntro.mp4). The character is fictional.
+
+To rebuild, use Python with Blender’s bpy 5.3.1 package and FFmpeg. Run `python tools/render_intro.py /tmp/guide --width 720 --samples 20` from this app directory. Add `--resume` to reuse previously rendered frames. Run `python tools/verify_intro.py /tmp/guide` before copying the two media files to Sources/Resources. Verification decodes both streams, checks all 200 video timestamps, compares both parts of the narration with their original cue times, and inspects the 500-pixel poster.
+
 ### Playback, sleep and audio provenance
 
 [MorningFilm.swift](../Sources/MorningFilm.swift) renders an original two-part story with a moving sun, reflected light on water, and a blue glass projecting a patch of color onto a wooden table. The playhead drives the projection and the final moving leaf pattern. The same drawing can be paused, scrubbed or advanced with the chapter buttons. The independent [application icon](../Sources/Resources/Assets.xcassets/AppIcon.appiconset/OpenHeadspace.png) is a 1024-pixel opaque sRGB render of the [original vector drawing](../tools/render_icon.swift).
@@ -129,14 +137,14 @@ The following appendix is generated from [individually written screen notes](../
 
 ## Capture inventory
 
-The archive contains **240 frames across 59 named flows**. The UI suite defines **272 comparison attachments** for 239 distinct frames and 8 additional local-only captures. Only exported results establish which tests ran or passed.
+The archive contains **240 frames across 59 named flows**. The UI suite defines **285 comparison attachments** for 240 distinct frames and 10 additional local-only captures. Only exported results establish which tests ran or passed.
 
 | Classification | Screen notes | Meaning |
 |---|---:|---|
 | Native | 82 | The control and corresponding behavior exist in the local implementation. |
-| Adapted | 86 | An original asset, different transition or limited data source changes the behavior or presentation. |
+| Adapted | 87 | An original asset, different transition or limited data source changes the behavior or presentation. |
 | Preview | 71 | A fictional local process demonstrates the interaction with no service transaction. |
-| Reference | 1 | The captured state is documented without a corresponding live feature. |
+| Reference | 0 | The captured state is documented without a corresponding live feature. |
 
 These classifications describe source coverage. They make no claim about pixel similarity or service parity.
 
@@ -144,12 +152,12 @@ These classifications describe source coverage. They make no claim about pixel s
 
 | UI test | Indexed frames | Supplemental captures |
 |---|---|---|
-| testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [136](#screen-136) · [137](#screen-137) · [117](#screen-117) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [155](#screen-155) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [165](#screen-165) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [170](#screen-170) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [120](#screen-120) · [121](#screen-121) · [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [186](#screen-186) · [187](#screen-187) · [176](#screen-176) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [117](#screen-117) · [178](#screen-178) | — |
-| testCollectionsAndPrograms | [032](#screen-032) · [067](#screen-067) · [073](#screen-073) · [074](#screen-074) · [075](#screen-075) · [076](#screen-076) · [077](#screen-077) · [078](#screen-078) · [080](#screen-080) · [081](#screen-081) · [082](#screen-082) · [083](#screen-083) · [068](#screen-068) · [084](#screen-084) · [085](#screen-085) · [086](#screen-086) · [087](#screen-087) · [088](#screen-088) · [089](#screen-089) | — |
-| testCourseProgressAndReplay | [054](#screen-054) · [055](#screen-055) · [051](#screen-051) · [052](#screen-052) | — |
+| testCareSampleJourney | [028](#screen-028) · [114](#screen-114) · [115](#screen-115) · [116](#screen-116) · [122](#screen-122) · [123](#screen-123) · [124](#screen-124) · [125](#screen-125) · [126](#screen-126) · [127](#screen-127) · [128](#screen-128) · [129](#screen-129) · [130](#screen-130) · [131](#screen-131) · [132](#screen-132) · [133](#screen-133) · [134](#screen-134) · [135](#screen-135) · [136](#screen-136) · [137](#screen-137) · [117](#screen-117) · [175](#screen-175) · [177](#screen-177) · [137](#screen-137) · [138](#screen-138) · [139](#screen-139) · [140](#screen-140) · [141](#screen-141) · [142](#screen-142) · [148](#screen-148) · [149](#screen-149) · [150](#screen-150) · [151](#screen-151) · [152](#screen-152) · [153](#screen-153) · [143](#screen-143) · [144](#screen-144) · [145](#screen-145) · [146](#screen-146) · [147](#screen-147) · [154](#screen-154) · [155](#screen-155) · [157](#screen-157) · [159](#screen-159) · [161](#screen-161) · [164](#screen-164) · [167](#screen-167) · [165](#screen-165) · [156](#screen-156) · [158](#screen-158) · [160](#screen-160) · [162](#screen-162) · [163](#screen-163) · [166](#screen-166) · [168](#screen-168) · [169](#screen-169) · [170](#screen-170) · [171](#screen-171) · [172](#screen-172) · [173](#screen-173) · [174](#screen-174) · [118](#screen-118) · [182](#screen-182) · [119](#screen-119) · [120](#screen-120) · [121](#screen-121) · [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [186](#screen-186) · [187](#screen-187) · [175](#screen-175) · [176](#screen-176) · [177](#screen-177) · [179](#screen-179) · [180](#screen-180) · [181](#screen-181) · [117](#screen-117) · [178](#screen-178) | — |
+| testCollectionsAndPrograms | [032](#screen-032) · [067](#screen-067) · [073](#screen-073) · [074](#screen-074) · [075](#screen-075) · [076](#screen-076) · [077](#screen-077) · [078](#screen-078) · [079](#screen-079) · [080](#screen-080) · [081](#screen-081) · [082](#screen-082) · [083](#screen-083) · [068](#screen-068) · [069](#screen-069) · [084](#screen-084) · [085](#screen-085) · [086](#screen-086) · [087](#screen-087) · [088](#screen-088) · [089](#screen-089) | `sleep-guide-caption`, `sleep-guide-transcript` |
+| testCourseProgressAndReplay | [037](#screen-037) · [045](#screen-045) · [046](#screen-046) · [047](#screen-047) · [048](#screen-048) · [049](#screen-049) · [054](#screen-054) · [055](#screen-055) · [050](#screen-050) · [051](#screen-051) · [052](#screen-052) | — |
 | testDailyActivitiesAndCompletion | [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) · [025](#screen-025) · [026](#screen-026) · [036](#screen-036) · [037](#screen-037) · [038](#screen-038) · [027](#screen-027) · [059](#screen-059) · [060](#screen-060) · [061](#screen-061) · [062](#screen-062) · [063](#screen-063) · [064](#screen-064) · [065](#screen-065) · [066](#screen-066) · [028](#screen-028) · [029](#screen-029) · [030](#screen-030) · [031](#screen-031) · [196](#screen-196) · [207](#screen-207) · [208](#screen-208) | — |
 | testDailyRecommendations | [031](#screen-031) · [029](#screen-029) · [030](#screen-030) · [069](#screen-069) · [235](#screen-235) | — |
-| testExploreAndSearch | [032](#screen-032) · [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [209](#screen-209) · [236](#screen-236) | — |
+| testExploreAndSearch | [209](#screen-209) · [235](#screen-235) · [032](#screen-032) · [067](#screen-067) · [070](#screen-070) · [071](#screen-071) · [072](#screen-072) · [047](#screen-047) · [050](#screen-050) · [209](#screen-209) · [236](#screen-236) | — |
 | testLocalPlanAndLogout | [211](#screen-211) · [209](#screen-209) · [210](#screen-210) · [213](#screen-213) · [217](#screen-217) · [218](#screen-218) · [219](#screen-219) · [220](#screen-220) · [216](#screen-216) · [221](#screen-221) · [212](#screen-212) · [237](#screen-237) · [222](#screen-222) · [238](#screen-238) · [239](#screen-239) · [240](#screen-240) · [032](#screen-032) | — |
 | testOfflineSupportAndAttachment | [183](#screen-183) · [184](#screen-184) · [185](#screen-185) · [186](#screen-186) · [187](#screen-187) · [188](#screen-188) · [189](#screen-189) | — |
 | testOnboarding | [001](#screen-001) · [002](#screen-002) · [003](#screen-003) · [004](#screen-004) · [005](#screen-005) · [006](#screen-006) · [007](#screen-007) · [008](#screen-008) · [009](#screen-009) · [010](#screen-010) · [011](#screen-011) · [012](#screen-012) · [013](#screen-013) · [014](#screen-014) · [015](#screen-015) · [016](#screen-016) · [017](#screen-017) · [018](#screen-018) · [019](#screen-019) · [022](#screen-022) · [023](#screen-023) · [024](#screen-024) | — |
@@ -715,6 +723,8 @@ Pausing reveals the category, centered title, two pale choice pills, a black pla
 
 Checkpoint `headspace-037-before-completing` in `testDailyActivitiesAndCompletion`.
 
+Checkpoint `headspace-037-before-course` in `testCourseProgressAndReplay`.
+
 Checkpoint `headspace-037-paused` in `testTodayAndPractice`.
 
 <a id="screen-038"></a>
@@ -815,6 +825,8 @@ A compact sheet contains a miniature illustration, title and metadata plus one l
 
 Checkpoint `headspace-045-information` in `testTodayAndPractice`.
 
+Checkpoint `headspace-045-practice-info` in `testCourseProgressAndReplay`.
+
 <a id="screen-046"></a>
 
 #### 046 · Individual practice
@@ -825,6 +837,8 @@ A room illustration spans most of the width. A short heading and duration preced
 
 [Mobbin screen](https://mobbin.com/screens/378f6a74-1e76-4f96-9d13-7c3fc3ecfda0) · [Local PNG](../references/mobbin/screens/046.png) · [Flow 10](https://mobbin.com/flows/5ae153d3-7453-4bc6-97b2-84f509b6ee1c)
 
+Checkpoint `headspace-046-learn-more` in `testCourseProgressAndReplay`.
+
 Checkpoint `headspace-046-practice` in `testTodayAndPractice`.
 
 <a id="screen-047"></a>
@@ -833,11 +847,13 @@ Checkpoint `headspace-046-practice` in `testTodayAndPractice`.
 
 The yellow-orange hero uses an oversized smiling curve. Course title, type, time and a short explanation lead to guide choices above a sticky start button.
 
-**Native** · The ten original lessons offer length selection and numbered progression.
+**Native** · Continue learning on the Perspective detail page opens the ten original lessons. Return to the practice to save it, then open the course to begin.
 
 [Mobbin screen](https://mobbin.com/screens/df2335f6-1f6f-4ce4-85a2-9683a533ae0a) · [Local PNG](../references/mobbin/screens/047.png) · [Flow 10](https://mobbin.com/flows/5ae153d3-7453-4bc6-97b2-84f509b6ee1c)
 
 Checkpoint `headspace-047-basics` in `testExploreAndSearch`.
+
+Checkpoint `headspace-047-preview-course` in `testCourseProgressAndReplay`.
 
 <a id="screen-048"></a>
 
@@ -851,6 +867,8 @@ The individual detail page has scrolled far enough to expose its download block 
 
 Checkpoint `headspace-048-before-download` in `testTodayAndPractice`.
 
+Checkpoint `headspace-048-offline-option` in `testCourseProgressAndReplay`.
+
 <a id="screen-049"></a>
 
 #### 049 · Download saved
@@ -863,6 +881,8 @@ The action changes from an unfilled cloud to a green completed cloud. Guide sele
 
 Checkpoint `headspace-049-after-download` in `testTodayAndPractice`.
 
+Checkpoint `headspace-049-offline-ready` in `testCourseProgressAndReplay`.
+
 <a id="screen-050"></a>
 
 #### 050 · Course overview
@@ -872,6 +892,8 @@ Ten numbered circles form two rows. The first has a blue play control and later 
 **Adapted** · Numbered controls show completed and next lessons. Any lesson can be selected for practice.
 
 [Mobbin screen](https://mobbin.com/screens/7b8764c9-fc7c-4242-adad-24ab3e553dd4) · [Local PNG](../references/mobbin/screens/050.png) · [Flow 10](https://mobbin.com/flows/5ae153d3-7453-4bc6-97b2-84f509b6ee1c)
+
+Checkpoint `headspace-050-before-first-session` in `testCourseProgressAndReplay`.
 
 Checkpoint `headspace-050-course-overview` in `testExploreAndSearch`.
 
@@ -1109,6 +1131,8 @@ Further down the same list, mindfulness, eating, wake-up and video themes share 
 
 Checkpoint `headspace-069-all-collections` in `testDailyRecommendations`.
 
+Checkpoint `headspace-069-lower-collections` in `testCollectionsAndPrograms`.
+
 <a id="screen-070"></a>
 
 #### 070 · Search in focus
@@ -1225,9 +1249,11 @@ Checkpoint `headspace-078-enrolled` in `testCollectionsAndPrograms`.
 
 A full-screen portrait video introduces the guide against a softly lit interior. The overlay gives the speaker’s name and role.
 
-**Reference** · No reference footage, real teacher voice or teacher likeness is included. The local program uses original narrated exercises.
+**Adapted** · Play a ten-second portrait introduction to Lily, a fictional animated guide. The film uses an original room and character, with voice cues from the local evening practice. Tap to pause, scrub, switch on captions or read a transcript. Closing leaves progress unchanged. Starting the practice opens the next session.
 
 [Mobbin screen](https://mobbin.com/screens/23e63801-e7a2-45bd-86bb-dd07b6a36d31) · [Local PNG](../references/mobbin/screens/079.png) · [Flow 19](https://mobbin.com/flows/0546c8a1-12c6-4bdf-a672-0b0adb2799d1)
+
+Checkpoint `headspace-079-sleep-guide` in `testCollectionsAndPrograms`.
 
 <a id="screen-080"></a>
 
@@ -2393,9 +2419,11 @@ Checkpoint `headspace-174-success` in `testCareSampleJourney`.
 
 The All sessions view splits Upcoming from History. The active underline sits on Upcoming above an illustrated scheduling card.
 
-**Preview** · The empty upcoming view reuses the same scheduling entry as the dashboard.
+**Preview** · When no visit is scheduled the same booking entry appears here and on Care. Canceling a future sample adds Undo cancellation below the card. Starting a new booking or passing the start time removes this option.
 
 [Mobbin screen](https://mobbin.com/screens/dd6d2211-bc3b-4818-86cc-1712fff6c146) · [Local PNG](../references/mobbin/screens/175.png) · [Flow 37](https://mobbin.com/flows/8a2b0fcd-54d3-4c37-8b7a-1cef42fb7bf1)
+
+Checkpoint `headspace-175-after-canceling` in `testCareSampleJourney`.
 
 Checkpoint `headspace-175-no-visit` in `testCareSampleJourney`.
 
@@ -2421,6 +2449,8 @@ The History underline becomes active. A small illustration and a centered explan
 
 [Mobbin screen](https://mobbin.com/screens/c4e6dadb-722c-4f50-9fed-9c52c18bfba2) · [Local PNG](../references/mobbin/screens/177.png) · [Flow 37](https://mobbin.com/flows/8a2b0fcd-54d3-4c37-8b7a-1cef42fb7bf1)
 
+Checkpoint `headspace-177-after-restoring` in `testCareSampleJourney`.
+
 Checkpoint `headspace-177-no-history` in `testCareSampleJourney`.
 
 <a id="screen-178"></a>
@@ -2429,7 +2459,7 @@ Checkpoint `headspace-177-no-history` in `testCareSampleJourney`.
 
 A compact historical row appears without active calendar or cancellation controls. The active underline remains under History.
 
-**Preview** · Past and canceled examples are listed read-only. They can never initiate a real call.
+**Preview** · History identifies canceled samples even after their start time. Undo removes only the most recent eligible cancellation. Past visits and older cancellations remain read-only.
 
 [Mobbin screen](https://mobbin.com/screens/2288b9a7-debb-4a38-a380-228d749ec9ae) · [Local PNG](../references/mobbin/screens/178.png) · [Flow 37](https://mobbin.com/flows/8a2b0fcd-54d3-4c37-8b7a-1cef42fb7bf1)
 
@@ -2827,6 +2857,8 @@ Checkpoint `headspace-209-before-downloads` in `testExploreAndSearch`.
 
 Checkpoint `headspace-209-before-guest` in `testLocalPlanAndLogout`.
 
+Checkpoint `headspace-209-offline-settings` in `testExploreAndSearch`.
+
 Checkpoint `headspace-209-settings` in `testProfileSettings`.
 
 <a id="screen-210"></a>
@@ -3143,9 +3175,11 @@ Checkpoint `headspace-234-today-spanish` in `testProfileSettings`.
 
 A back control and centered heading sit above a large empty area. A small illustration and help text direct users to a download affordance on detail pages.
 
-**Adapted** · The local shelf explains how to save a session for quick access. Bundled media is playable even before pinning.
+**Adapted** · The empty library invites exploration. Return after saving a course to verify it remains available after relaunch. All local media plays before pinning.
 
 [Mobbin screen](https://mobbin.com/screens/c344dbac-03c6-47c5-baad-42e0503cba0d) · [Local PNG](../references/mobbin/screens/235.png) · [Flow 57](https://mobbin.com/flows/46bf43ce-aa1f-4f99-b9c6-d3adbce5f7e1)
+
+Checkpoint `headspace-235-before-saving` in `testExploreAndSearch`.
 
 Checkpoint `headspace-235-empty-offline` in `testDailyRecommendations`.
 

@@ -1,7 +1,7 @@
 """Build and animate an original miniature set for OpenHeadspace’s evening practice.
 
 Run on the render host with Python, bpy 5.3.1 and FFmpeg. A sample invocation:
-  python render_intro.py /tmp/guide --width 540 --samples 14
+  python render_intro.py /tmp/guide --width 720 --samples 20
 Pass --frames 0 62 164 to inspect poses without encoding. No image or character imports.
 """
 import argparse
@@ -424,7 +424,7 @@ def soundtrack(root):
         args += ["-i",str(MEDIA / f"voice_unwind_{n:02}.m4a")]
     filters = ("[0:a]aresample=48000,adelay=650:all=1[a];"
                "[1:a]aresample=48000,adelay=6200:all=1[b];"
-               "[a][b]amix=inputs=2:normalize=0,apad,atrim=duration=10,alimiter=limit=0.92")
+               "[a][b]amix=inputs=2:normalize=0,apad,atrim=duration=10,alimiter=limit=0.92:attack=5")
     subprocess.run(args+["-filter_complex",filters,"-ac","1",str(output)],check=True)
     raw = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-i",str(output),
                                    "-ac","1","-ar","16000","-f","f32le","-"])
@@ -513,6 +513,11 @@ def main():
         bpy.ops.render.render(write_still=True)
         print("Frame",frame,round(time.monotonic()-start,2),"seconds",flush=True)
     if not options.frames:
+        unit = options.width/720
+        crop = f"crop={round(626*unit)}:{round(626*unit)}:{round(47*unit)}:{round(49*unit)}"
+        subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-i",str(root/"evening-0000.png"),
+                        "-vf",crop+",scale=500:500:flags=lanczos","-frames:v","1","-q:v","2",
+                        str(root/"EveningPoster.jpg")],check=True)
         subprocess.run(["ffmpeg","-v","error","-nostdin","-y","-framerate",str(FPS),"-i",str(root/"evening-%04d.png"),
                         "-i",str(root/"intro.wav"),"-map","0:v:0","-map","1:a:0","-t",str(LENGTH),
                         "-c:v","libx264","-threads","3","-crf","16","-preset","slow","-pix_fmt","yuv420p",
