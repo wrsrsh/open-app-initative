@@ -140,8 +140,12 @@ extension OpenPhotosUITests {
     func testPhotoSharedCollection(){
         open(portrait:true,small:true)
         tab("Collections");tap("collection.Albums")
-        tap("Shared");tap("albums.begin")
+        tap("Shared")
+        snap(98,"before-new-collection","albums.begin")
+        tap("albums.begin")
         let field=require("shared.name")
+        XCTAssertFalse(require("shared.save").isEnabled)
+        snap(101,"empty-collection","shared.people")
         field.tap();field.typeText("Hills")
         snap(102,"ready-to-create")
         tap("shared.save")

@@ -301,6 +301,7 @@ final class OpenPhotosUITests: XCTestCase {
         tap(pier)
         tap("viewer.more")
         tap("Feature Less")
+        snap(5,"before-hide","viewer.info")
         tap("viewer.more")
         snap(60,"hide-menu","Hide")
         tap("Hide")
