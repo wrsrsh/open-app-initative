@@ -31,8 +31,10 @@ final class OpenHeadspaceUITests: XCTestCase {
     @discardableResult
     private func visible(_ id: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let result = element(id)
-        if !result.waitForExistence(timeout: 3) { app.swipeUp() }
-        XCTAssertTrue(result.waitForExistence(timeout: 5), "Missing \(id)", file: file, line: line)
+        // Existence polling takes a full interval even when the button is ready.
+        // Keep the original timeouts for slow screens and wait separately for photo checkpoints.
+        if !result.exists && !result.waitForExistence(timeout: 3) { app.swipeUp() }
+        XCTAssertTrue(result.exists || result.waitForExistence(timeout: 5), "Missing \(id)", file: file, line: line)
         for _ in 0..<5 where !result.isHittable {
             if result.frame.midY < app.frame.midY { app.swipeDown(velocity: .slow) }
             else { app.swipeUp(velocity: .slow) }
@@ -43,7 +45,8 @@ final class OpenHeadspaceUITests: XCTestCase {
 
     private func tap(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
         let target = visible(id, file: file, line: line)
-        XCTAssertTrue(target.isEnabled, "Disabled \(id)", file: file, line: line)
+        XCTAssertTrue(target.isEnabled || target.wait(for: \.isEnabled, toEqual: true, timeout: 3),
+                      "Disabled \(id)", file: file, line: line)
         target.tap()
     }
 
