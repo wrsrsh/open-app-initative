@@ -555,9 +555,15 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard tab("Book Store"), tap("store.sections") else { return }
             capture("books-229-sections")
             guard choose("Top Charts") else { return }
+            expect("charts.expand")
             capture("books-224-charts")
-            app.swipeUp()
+            tap("charts.expand")
+            expect("row.pride")
             capture("books-228-chart-list")
+            tap("row.pride")
+            expect("books.get")
+            choose("Close")
+            expect("row.pride")
         }
     }
 

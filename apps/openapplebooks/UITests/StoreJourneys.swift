@@ -46,6 +46,43 @@ extension OpenAppleBooksUITests {
         expect("editorial.book.pride")
     }
 
+
+    func testChartSelection() {
+        start(empty: true)
+        XCTAssertTrue(tab("Book Store"))
+        let preview = position("store.charts")
+        snap(221, "before-charts", "row.pride")
+        preview.tap()
+        let cover = expect("charts.cover.pride")
+        XCTAssertTrue(cover.label.hasPrefix("1, Pride and Prejudice"))
+        snap(224, "chart-covers", "charts.expand")
+        position("charts.category", near: 0.22)
+        snap(225, "chart-by-genre", "row.gatsby")
+        position("charts.classics", near: 0.24)
+        snap(226, "classics-list", "ribbon.Fiction")
+        position("ribbon.Nonfiction", near: 0.51)
+        snap(227, "nonfiction-chart")
+        tap("charts.menu")
+        choose("Highest Rated")
+        expect("charts.reset")
+        capture("chart-no-ratings")
+        tap("charts.reset")
+        expect("charts.cover.pride")
+        tap("charts.menu")
+        choose("Genres")
+        choose("Fiction & Literature")
+        XCTAssertTrue(expect("charts.cover.gatsby").label.hasPrefix("1, The Great Gatsby"))
+        XCTAssertFalse(element("charts.cover.pride").exists)
+        capture("chart-genre-filter")
+        tap("charts.expand")
+        expect("row.gatsby")
+        XCTAssertFalse(element("row.pride").exists)
+        tap("row.gatsby")
+        expect("books.get")
+        choose("Close")
+        expect("row.gatsby")
+    }
+
     func testAudiobookStore() {
         start()
         snap(7, "leave-home-for-audio", "home.picks.0")

@@ -13,9 +13,45 @@
     "books-013-home-goal-earned"
   ],
   "Build the Book Store, sections and nested genres": [
-    "books-219-store",
-    "books-229-sections",
-    "books-224-charts"
+    "books-219-before-sections",
+    "books-229-genre-menu",
+    "books-230-genre-list",
+    "books-231-literature",
+    "books-232-reader-favorites",
+    "books-233-fiction-rail",
+    "books-234-fiction-categories",
+    "books-235-club-grid"
+  ],
+  "Rank and filter book charts": [
+    "books-221-before-charts",
+    "books-224-chart-covers",
+    "books-225-chart-by-genre",
+    "books-226-classics-list",
+    "books-227-nonfiction-chart",
+    "chart-no-ratings",
+    "chart-genre-filter"
+  ],
+  "Browse the audiobook storefront and category grids": [
+    "books-236-audio-spotlight",
+    "books-237-new-listens",
+    "books-238-explore-listens",
+    "books-239-audio-genres",
+    "books-240-short-listens",
+    "books-241-audio-terms",
+    "books-236-before-audio-picks",
+    "books-242-listening-introduction",
+    "books-243-listening-grid",
+    "books-244-poetry"
+  ],
+  "Distinguish removing from Continue, offloading and hiding": [
+    "books-162-before-offload",
+    "books-166-local-copy-choices",
+    "books-167-reading-copy-removed",
+    "books-168-restore-available",
+    "books-162-before-drop",
+    "books-165-removed-from-continue",
+    "books-166-hide-choice",
+    "books-167-hidden-from-shelves"
   ],
   "Protect hidden titles and define hosted-service boundaries": [
     "books-250-profile-hidden",
