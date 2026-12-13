@@ -275,6 +275,8 @@ struct CollectionsView: View {
                     HStack {
                         Image(systemName: "text.alignleft").foregroundStyle(.secondary)
                         TextField("Collection Name", text: $name)
+                            .autocorrectionDisabled()
+                            .textInputAutocapitalization(.never)
                             .focused($focused).submitLabel(.done).onSubmit { saveName() }
                             .accessibilityIdentifier("books.collectionName")
                             .onAppear { focused = true }
