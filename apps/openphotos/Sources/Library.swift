@@ -46,6 +46,8 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
     var edit = Adjustment()
     var trimmedFile: String?
     var trimmedDuration: Double?
+    var trimmedStart: Double?
+    var trimmedEnd: Double?
 
     enum Kind: String, Codable, Sendable { case image, video }
 

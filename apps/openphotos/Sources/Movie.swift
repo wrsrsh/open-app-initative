@@ -158,102 +158,193 @@ struct MovieControls: View {
 struct MovieEditor: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     let item: Photo
+    private let initial: MovieSelection
+    @State private var range: MovieSelection
     @State private var movie = MoviePlayer()
-    @State private var start = 0.0
-    @State private var end = 0.0
-    @State private var saving = false
+    @State private var exporting = false
+    @State private var request: UUID?
     @State private var error: String?
     @State private var confirmRevert = false
-    private var minimum: Double { min(0.1, item.duration / 5) }
+
+    init(item: Photo) {
+        self.item = item
+        let saved = MovieSelection(duration: item.duration, start: item.trimmedStart, end: item.trimmedEnd)
+        initial = saved
+        _range = State(initialValue: saved)
+    }
+
+    private var source: URL { library.mediaURL(item, original: true) }
+    private var canSave: Bool { range.duration > 0 && range != initial && !exporting }
+    private var playable: Bool { range.length > 0 }
+
     var body: some View {
         NavigationStack {
-            VStack {
+            VStack(spacing: 8) {
                 PlayerSurface(player: movie.player)
-                MovieControls(movie: movie)
-                VStack(spacing: 10) {
-                    HStack {
-                        Text("Start \(start.playbackLabel)")
-                        Spacer()
-                        Text((end - start).playbackLabel).foregroundStyle(.secondary)
-                        Spacer()
-                        Text("End \(end.playbackLabel)")
-                    }
-                    .font(.subheadline.monospacedDigit())
-                    Slider(value: Binding(get: { start }, set: {
-                        movie.pause()
-                        start = min($0, end - minimum)
-                        movie.seek(start)
-                    }), in: 0...item.duration).accessibilityLabel("Start Time")
-                    Slider(value: Binding(get: { end }, set: {
-                        movie.pause()
-                        end = max($0, start + minimum)
-                        movie.seek(max(start, end - 0.05))
-                    }), in: 0...item.duration).accessibilityLabel("End Time")
-                    HStack {
-                        Button("Preview", systemImage: "play.fill") {
-                            movie.seek(start)
-                            movie.play()
-                        }.buttonStyle(.glass)
-                        Spacer()
-                        if item.trimmedFile != nil {
-                            Button("Revert", role: .destructive) { confirmRevert = true }
-                        }
-                    }
-                }.padding(24).tint(.yellow)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(.black)
+                MovieControls(movie: movie).disabled(!playable)
+                controls.padding(.horizontal, 20).padding(.bottom, 10)
             }
             .navigationTitle("Trim Video").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(role: .cancel) { dismiss() }.accessibilityIdentifier("trim.cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { Task { await trim() } }
-                        .disabled(start <= 0 && end >= item.duration)
-                }
-            }
-            .disabled(saving)
-            .overlay { if saving { ProgressView("Saving…").padding().glassEffect() } }
-            .onAppear {
-                end = item.duration
-                movie.open(library.mediaURL(item, original: true), duration: item.duration, autoplay: false)
-            }
-            .onChange(of: movie.position) { _, position in if position >= end { movie.pause() } }
-            .onDisappear { movie.stop() }
-            .confirmationDialog("Revert to original video?", isPresented: $confirmRevert) {
-                Button("Revert to Original", role: .destructive) {
-                    if library.update([item.id], { $0.trimmedFile = nil; $0.trimmedDuration = nil }) {
-                        if let old = item.trimmedFile { library.removeUnused(old) }
-                        dismiss()
+                    Button(role: .confirm) {
+                        if range.isOriginal { confirmRevert = true }
+                        else { request = UUID() }
                     }
+                    .accessibilityIdentifier("trim.save")
+                    .disabled(!canSave)
                 }
+            }
+            .disabled(exporting)
+            .overlay {
+                if exporting {
+                    VStack(spacing: 12) {
+                        ProgressView("Saving…")
+                        Button("Cancel Export", role: .cancel) { request = nil }
+                            .accessibilityIdentifier("trim.cancel-export")
+                    }.padding(20).glassEffect(.regular, in: .rect(cornerRadius: 20))
+                }
+            }
+            .onAppear {
+                movie.open(source, duration: range.duration, autoplay: false)
+                movie.select(range, at: range.start)
+            }
+            .onChange(of: phase) { _, next in if next != .active { movie.pause() } }
+            .onDisappear { movie.stop() }
+            .task(id: request) {
+                guard let ticket = request else { return }
+                await trim(ticket)
+            }
+            .confirmationDialog("Revert to original video?", isPresented: $confirmRevert) {
+                Button("Revert to Original", role: .destructive) { revert() }
+                Button("Cancel", role: .cancel) {}
             }
             .alert("Couldn’t Save Video", isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button("OK", role: .cancel) {}
             } message: { Text(error ?? "") }
         }
+        .preferredColorScheme(.dark)
+        .interactiveDismissDisabled(exporting)
     }
 
-    private func trim() async {
+    private var controls: some View {
+        VStack(spacing: 6) {
+            MovieStrip(url: source, range: range, position: movie.position,
+                       changeStart: moveStart, changeEnd: moveEnd) { position in
+                movie.pause()
+                movie.seek(position)
+            }
+            endpoint("Start", "trim.start", range.start, moveStart)
+            endpoint("End", "trim.end", range.end, moveEnd)
+            HStack(spacing: 12) {
+                Button("Preview", systemImage: "play.fill") {
+                    movie.seek(range.start)
+                    movie.play()
+                }.buttonStyle(.glass).accessibilityIdentifier("trim.preview")
+                Spacer(minLength: 0)
+                Text(time(range.length)).font(.subheadline.monospacedDigit())
+                    .accessibilityLabel("Selected duration").accessibilityValue(time(range.length))
+                    .accessibilityIdentifier("trim.duration")
+                Spacer(minLength: 0)
+                if item.trimmedFile != nil {
+                    Button("Revert", role: .destructive) { movie.pause(); confirmRevert = true }
+                        .accessibilityIdentifier("trim.revert")
+                } else {
+                    Button("Reset") { range = initial; movie.select(range, at: range.start) }
+                        .disabled(range == initial).accessibilityIdentifier("trim.reset")
+                }
+            }
+        }
+        .disabled(!playable)
+    }
+
+    private func time(_ seconds: Double) -> String {
+        let tenths = Int((seconds * 10).rounded())
+        return Double(tenths / 10).playbackLabel + "." + String(tenths % 10)
+    }
+
+    private func endpoint(_ name: String, _ id: String, _ timeValue: Double,
+                          _ change: @escaping (Double) -> Void) -> some View {
+        HStack(spacing: 10) {
+            Text(name).frame(width: 40, alignment: .leading)
+            Slider(value: Binding(get: { timeValue }, set: change), in: 0...max(0.001, range.duration))
+                .tint(.yellow).accessibilityLabel(name + " Time")
+                .accessibilityValue(time(timeValue)).accessibilityIdentifier(id)
+            Text(time(timeValue)).monospacedDigit().frame(minWidth: 50, alignment: .trailing)
+        }.font(.subheadline)
+    }
+
+    private func moveStart(_ value: Double) {
+        range.moveStart(to: value)
+        movie.select(range, at: range.start)
+    }
+
+    private func moveEnd(_ value: Double) {
+        range.moveEnd(to: value)
+        movie.select(range, at: max(range.start, range.end - 0.035))
+    }
+
+    private func revert() {
+        guard let current = library.photo(item.id), current.deletedAt == nil, current.trimmedFile == item.trimmedFile,
+              library.update([item.id], { photo in
+                  photo.trimmedFile = nil
+                  photo.trimmedDuration = nil
+                  photo.trimmedStart = nil
+                  photo.trimmedEnd = nil
+              }) else {
+            error = MediaError.cannotSave.localizedDescription
+            return
+        }
+        if let old = current.trimmedFile { library.removeUnused(old) }
+        dismiss()
+    }
+
+    private func trim(_ ticket: UUID) async {
+        guard request == ticket, canSave else { return }
         movie.pause()
-        saving = true
-        defer { saving = false }
-        let asset = AVURLAsset(url: library.mediaURL(item, original: true))
+        exporting = true
+        defer { exporting = false }
+        let selection = range
+        let asset = AVURLAsset(url: source)
         guard let export = AVAssetExportSession(asset: asset, presetName: AVAssetExportPresetHighestQuality) else {
             error = MediaError.failedToExport.localizedDescription
             return
         }
         let target = library.root.appendingPathComponent(UUID().uuidString + ".mov")
-        export.timeRange = CMTimeRange(start: CMTime(seconds: start, preferredTimescale: 600),
-                                       end: CMTime(seconds: end, preferredTimescale: 600))
+        export.timeRange = CMTimeRange(start: CMTime(seconds: selection.start, preferredTimescale: 600),
+                                       end: CMTime(seconds: selection.end, preferredTimescale: 600))
         do {
+            try Task.checkCancellation()
             try await export.export(to: target, as: .mov)
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.complete], ofItemAtPath: target.path)
-            if library.update([item.id], { $0.trimmedFile = target.lastPathComponent; $0.trimmedDuration = end - start }) {
-                if let old = item.trimmedFile { library.removeUnused(old) }
-                dismiss()
-            } else { library.removeUnused(target.lastPathComponent) }
+            let output = AVURLAsset(url: target)
+            let length = try await output.load(.duration).seconds
+            guard length.isFinite, length > 0,
+                  !(try await output.loadTracks(withMediaType: .video)).isEmpty else { throw MediaError.unreadable }
+            if !(try await asset.loadTracks(withMediaType: .audio)).isEmpty,
+               (try await output.loadTracks(withMediaType: .audio)).isEmpty { throw MediaError.failedToExport }
+            try Task.checkCancellation()
+            guard request == ticket else { throw CancellationError() }
+            guard let current = library.photo(item.id), current.deletedAt == nil,
+                  current.trimmedFile == item.trimmedFile else { throw MediaError.unavailable }
+            guard library.update([item.id], { photo in
+                photo.trimmedFile = target.lastPathComponent
+                photo.trimmedDuration = length
+                photo.trimmedStart = selection.start
+                photo.trimmedEnd = selection.end
+            }) else { throw MediaError.cannotSave }
+            if let old = current.trimmedFile { library.removeUnused(old) }
+            dismiss()
         } catch {
             library.removeUnused(target.lastPathComponent)
-            self.error = error.localizedDescription
+            if !Task.isCancelled && request == ticket { self.error = error.localizedDescription }
         }
     }
 }
