@@ -16,7 +16,7 @@ export function preferences() {
   const raw = read("settings") || {};
   const number = (v, lo, hi, fallback) => Number.isFinite(v) && v >= lo && v <= hi ? v : fallback;
   return {
-    quality: Math.round(number(raw.quality,0,2,2)),
+    quality: Math.round(number(raw.quality,0,3,3)),
     fov: number(raw.fov,55,95,65),
     sensitivity: number(raw.sensitivity,.3,2.5,1),
     audio: raw.audio !== false,

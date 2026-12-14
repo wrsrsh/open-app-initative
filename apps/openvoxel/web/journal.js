@@ -129,7 +129,7 @@ function pause(name, state, saved) {
 
 function settings(options) {
   return '<label>Scenery<select id="quality">' +
-    ["Fast · simple water", "Balanced · shadows", "Full · reflections"].map((label,i) =>
+    ["Fast · simple water", "Balanced · shadows", "Full · reflections", "Auto · adapt to speed"].map((label,i) =>
       '<option value="' + i + '" ' + (i === options.quality ? "selected" : "") + '>' + label + '</option>'
     ).join("") + '</select></label>' +
     '<label>Look sensitivity<input type="range" id="sensitivity" min="0.3" max="2.5" step="0.1" value="' +

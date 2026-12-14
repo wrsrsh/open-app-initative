@@ -1,6 +1,7 @@
 import { createEngine } from "./engine.js";
 import { renderView } from "./view.js";
 import { icon } from "./icons.js";
+import { frameBudget } from "./quality.js";
 import { preferences, worlds, write, pack, unpack, download, soundscape } from "./device.js";
 import { journal, paintMap } from "./journal.js";
 import { updateHud, tell, toast } from "./hud.js";
@@ -10,6 +11,7 @@ import { drawGuide, steer, stopGuidance, track } from "./guide.js";
 const $ = name => document.getElementById(name);
 const canvas = $("valley"), book = $("book");
 const options = preferences();
+const budget = frameBudget();
 const slots = worlds();
 const sounds = soundscape();
 const measure = new URL(location.href).searchParams.has("metrics");
@@ -63,10 +65,8 @@ function issue(command, value = 0) {
   sync();
 }
 
-function resize() {
-  const ratio = [ .70, .90, 1.35 ][options.quality];
-  const cap = [800,1280,2048][options.quality];
-  const scale = Math.min(devicePixelRatio, ratio, cap / Math.max(innerWidth,innerHeight));
+function resize({ density, limit }) {
+  const scale = Math.min(devicePixelRatio, density, limit / Math.max(innerWidth,innerHeight));
   const w = Math.max(1,Math.round(innerWidth*scale)), h = Math.max(1,Math.round(innerHeight*scale));
   if (canvas.width !== w || canvas.height !== h) {
     canvas.width = w; canvas.height = h;
@@ -331,7 +331,8 @@ function frame(now) {
       if (now - lastSave > 12000) persist();
       if (options.audio) sounds.ambient(state.hour);
     }
-    resize();
+    const graphics = budget(now,playing ? options.quality : Math.min(options.quality,2),active() && !document.hidden);
+    resize(graphics);
     if (repaint || (!playing && !page && now - lastPaint > 65 && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
       time += Math.min(.16,(now-lastPaint)*.001);
       lastPaint = now;
@@ -340,9 +341,10 @@ function frame(now) {
         if (vertical > 0 && vertical < 1.25 && state.grounded) cameraY += vertical*(1-Math.exp(-18*dt));
         else cameraY = state.eye[1];
         const eye = [state.eye[0],cameraY,state.eye[2]];
-        render({...state,eye},time,{...options,hideAim:photo});
+        render({...state,eye},time,{...options,quality:graphics.quality,hideAim:photo});
         if (measure) {
           const detail = {
+            timestamp:now, quality:graphics.quality, surface:[canvas.width,canvas.height],
             seed:state.seed, position:[...state.eye], speed:[...state.speed], yaw:state.yaw, pitch:state.pitch,
             signals:state.signals, near:state.near, items:[...state.items], revision:state.revision,
             changed:[...state.changed], cellAfterEdit:state.cellAfterEdit,
@@ -357,7 +359,7 @@ function frame(now) {
       } else {
         const portrait = canvas.width < canvas.height;
         const view = { ...state, eye: [70.5,21,103], pitch: portrait ? -.19 : -.143, yaw: portrait ? -.25 : -.58 };
-        render(view,time,{ quality: options.quality, hideAim: true, fov: portrait ? 76 : 64 });
+        render(view,time,{ quality: graphics.quality, hideAim: true, fov: portrait ? 76 : 64 });
       }
       repaint = false;
     }
