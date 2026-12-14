@@ -122,12 +122,12 @@ private struct MuseOutbox: View {
                     Text(item.title).font(.subheadline.weight(.medium)).lineLimit(1)
                 }
                 Button { library.openCard(item.id) } label: {
-                    if item.kind == .fieldPaper {
-                        HStack(spacing:7) {
+                    if item.kind == .fieldPaper && item.page == nil {
+                        HStack(alignment: .top, spacing: 5) {
                             FieldPaper()
-                            MeasurementPlate()
+                            FieldPaper(page: 1)
                         }
-                        .padding(13).background(.white)
+                        .padding(.horizontal, 5).padding(.vertical, 6).background(.white)
                     } else {
                         MuseCardFace(library:library,card:item)
                             .frame(minHeight:item.kind == .link ? 73 : nil)
@@ -214,7 +214,7 @@ struct MuseCardFace: View {
             switch card.kind {
             case .plate: FinchPlate()
             case .measurements: MeasurementPlate()
-            case .fieldPaper: FieldPaper()
+            case .fieldPaper: FieldPaper(page: card.page ?? 0)
             case .text:
                 Text(card.text)
                     .font(.system(size:17)).lineSpacing(2)

@@ -361,6 +361,8 @@ struct CardReader: View {
                                     .font(.subheadline).foregroundStyle(.secondary)
                             } else { ProgressView() }
                         }
+                    case .fieldPaper:
+                        FieldReader(library: library, card: card)
                     case .audio:
                         ScrollView {
                             VStack(spacing: 24) {
@@ -469,10 +471,12 @@ struct CardReader: View {
     }
 
     private func keepExcerpt(of card: MuseCard) {
-        var excerptCard = MuseCard(excerpt.isEmpty ? .pdf : .text,"\(card.title) · p. \(page+1)",text:excerpt)
-        excerptCard.excerptSource = card.id
-        excerptCard.page = page
-        if excerpt.isEmpty { excerptCard.asset = card.asset; excerptCard.type = card.type }
+        guard var excerptCard = library.workspace.excerpt(of: card.id, page: page, count: pageCount,
+                                                          text: excerpt) else {
+            failure = "This page couldn’t be kept. Try reopening the document."
+            return
+        }
+        if library.page == .outbox { excerptCard.capturedAt = Date() }
         library.add(excerptCard)
     }
 }

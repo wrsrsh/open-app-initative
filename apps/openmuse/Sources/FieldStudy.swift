@@ -126,41 +126,145 @@ struct MeasurementPlate: View {
     }
 }
 
+/// Two original notebook pages laid out in print coordinates. The same
+/// page scales into an outbox spread, a full reader and a board excerpt.
 struct FieldPaper: View {
-    private let paragraphs = [
-        "A short, deep beak and a narrow one can look equally effective in a sketch. The contrast becomes apparent when each bird begins to feed. On the edge of the path the larger finches rested briefly on stones before collecting and opening seeds.",
-        "We drew each profile in the order it appeared. A field sketch records the apparent angle of the mandible, the position of the eye and the slope of the forehead. Repeated observations are essential because perspective alone can change the apparent outline.",
-        "For the next visit, mark the dominant plants in each feeding patch. Record the sizes of the available seeds and the time spent opening each one. Keep a separate count for insects taken near the water.",
-        "This notebook is an invitation to observe. The sample measurements illustrate a method of comparison and do not describe a surveyed population."
-    ]
+    var page = 0
+    private let accent = Color(red: 0.62, green: 0.12, blue: 0.36)
+    private let print = Color(red: 0.12, green: 0.11, blue: 0.10)
+
     var body: some View {
         GeometryReader { geo in
-            let zoom = min(geo.size.width/500,geo.size.height/645)
-            VStack(alignment:.leading,spacing:15) {
-                Text("FIELD NOTES      /      NATURAL HISTORY").font(.system(size:9,weight:.semibold)).tracking(2)
-                Divider()
-                Text("Foraging along the shore").font(.system(size:28,weight:.bold,design:.serif))
-                Text("Observations on the shape and use of a finch’s bill")
-                    .font(.system(size:15,design:.serif)).italic()
-                Divider()
-                HStack(alignment:.top,spacing:18) {
-                    ForEach(0..<2,id:\.self) { column in
-                        VStack(alignment:.leading,spacing:12) {
-                            Text(column == 0 ? "1    Habitat" : "2    Next steps").bold()
-                            Text(paragraphs[column*2])
-                            if column == 1 { FinchPlate().frame(height:119) }
-                            Text(paragraphs[column*2+1])
-                        }.frame(width:208,alignment:.leading)
-                    }
+            let zoom = min(geo.size.width / 500, geo.size.height / 645)
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("COASTAL SURVEY").tracking(1.7)
+                    Spacer()
+                    Text("FIELD NOTES   /   04")
                 }
-                .font(.system(size:12,design:.serif)).lineSpacing(2)
-                Spacer()
-                Divider()
-                Text("Coastal survey        •        Notebook 01").font(.system(size:10))
+                .font(.system(size: 10, weight: .bold)).foregroundStyle(page == 0 ? Color.white : print)
+                .padding(.horizontal, 10).frame(height: 24)
+                .background(page == 0 ? accent : Color(white: 0.94))
+                if page == 0 { introduction } else { comparisons }
+                Spacer(minLength: 0)
+                Divider().overlay(print.opacity(0.55))
+                HStack {
+                    Text("Natural history notebook")
+                    Spacer()
+                    Text("Profile studies")
+                    Text("0\(page + 1)").fontWeight(.bold).foregroundStyle(accent)
+                }.font(.system(size: 9, weight: .medium))
             }
-            .padding(30).foregroundStyle(.black)
-            .frame(width:500,height:645,alignment:.topLeading)
-            .scaleEffect(zoom,anchor:.topLeading)
-        }.background(.white).aspectRatio(500/645,contentMode:.fit)
+            .foregroundStyle(print)
+            .padding(.horizontal, 25).padding(.vertical, 22)
+            .frame(width: 500, height: 645, alignment: .topLeading)
+            .background(.white)
+            .environment(\.colorScheme, .light)
+            .scaleEffect(zoom, anchor: .topLeading)
+        }
+        .aspectRatio(500.0 / 645.0, contentMode: .fit)
+    }
+
+    private var introduction: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Field observations on beak shape")
+                .font(.system(size: 27, weight: .bold, design: .serif)).lineLimit(1).minimumScaleFactor(0.84)
+            Text("Four finches at the edge of a cove")
+                .font(.system(size: 16, design: .serif)).italic()
+            Divider()
+            Text("On the shore, a change in the food underfoot can be enough to change how a bird feeds. A profile sketch gives us a way to follow that change across several visits.")
+                .font(.system(size: 13, weight: .medium, design: .serif)).lineSpacing(1.5)
+            Divider()
+            HStack(alignment: .top, spacing: 18) {
+                column {
+                    heading("A patch of dry grass")
+                    Text("Early in the morning, a small flock followed the path down toward the water. Some birds stayed near the dry seed heads. One settled on a flat stone and rolled a seed between the two halves of its bill.")
+                    Text("We sketched first and counted later. The first drawing caught the seed at the widest part of the bill. A moment later, the bird had turned its head and the same bill looked much narrower.")
+                    heading("Choosing an angle")
+                    Text("A strict side view allows a fairer comparison. Look for the near edge of the upper mandible and check that the far edge is hidden behind it. Mark the eye before drawing the curve of the brow.")
+                }
+                column {
+                    Text("A single angle can mislead. Two more sketches help distinguish the outline of the bird from the tilt of its head.")
+                    heading("Drawing in sequence")
+                    Text("Follow one individual until it leaves the patch. Draw each change of posture on the same sheet and write the time beneath the last sketch.")
+                    Text("The finches in the next plate are arranged by the depth of their bills. Start with the upper pair, then compare the lower pair at the tip.")
+                    Divider()
+                    Text("Notebook question").font(.system(size: 12, weight: .bold)).foregroundStyle(accent)
+                    Text("How often does a bird change its grip before opening a seed?").italic()
+                }
+            }
+        }
+    }
+
+    private var comparisons: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            Text("Comparing the profiles").font(.system(size: 24, weight: .bold, design: .serif))
+            HStack(alignment: .top, spacing: 18) {
+                column {
+                    FinchPlate().frame(width: 216, height: 166)
+                    Text("FIG. 1   Four profiles drawn at the same scale. Compare the position of the eye with the base of the bill.")
+                        .font(.system(size: 10, design: .serif)).italic()
+                    Divider()
+                    heading("At the tip")
+                    Text("Trace the upper edge from its base to its tip. In the last profile the curve is shallow and the two edges nearly meet. The tip reaches into narrow spaces between the stones.")
+                    Text("In the first drawing, the short, deep outline is visible even when the head is turned slightly toward the viewer.")
+                }
+                column {
+                    heading("At the base")
+                    Text("Depth is easiest to compare near the face. Draw a vertical line at the point where the feathers meet the lower bill. Use a second line to mark the distance from that point to the tip.")
+                    BillDiagram().frame(width: 216, height: 137)
+                    Text("FIG. 2   Reference lines for depth (D) and length (L) on a seed bill.")
+                        .font(.system(size: 10, design: .serif)).italic()
+                    heading("Returning to the cove")
+                    Text("Time how long it takes to open each seed. Record insects from the waterline in a separate row.")
+                    Text("The drawings and notes are examples for a practice notebook.").italic()
+                }
+            }
+        }
+    }
+
+    private func column<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 9, content: content)
+            .font(.system(size: 12.4, design: .serif)).lineSpacing(1.15)
+            .frame(width: 216, alignment: .topLeading)
+    }
+
+    private func heading(_ value: String) -> some View {
+        Text(value).font(.system(size: 13, weight: .bold, design: .serif))
+    }
+}
+
+private struct BillDiagram: View {
+    var body: some View {
+        Canvas { context, size in
+            context.scaleBy(x: size.width / 484, y: size.height / 306)
+            context.translateBy(x: 45, y: 0)
+            let bird = FinchPortrait.studies[0]
+            let head = FinchStudyPrint.outline(bird.head)
+            let beak = FinchStudyPrint.outline(bird.bill)
+            context.fill(head, with: .color(Color(white: 0.90)))
+            context.stroke(head, with: .color(.black), lineWidth: 2.5)
+            context.fill(beak, with: .color(.white))
+            context.stroke(beak, with: .color(.black), lineWidth: 3)
+            let eye = Path(ellipseIn: CGRect(x: 205, y: 87, width: 26, height: 26))
+            context.fill(eye, with: .color(.black))
+            var rule = Path()
+            for (a, b) in [(CGPoint(x: 5, y: 183), CGPoint(x: 5, y: 265)),
+                           (CGPoint(x: 134, y: 62), CGPoint(x: 134, y: 265)),
+                           (CGPoint(x: 5, y: 248), CGPoint(x: 134, y: 248)),
+                           (CGPoint(x: -11, y: 77), CGPoint(x: 154, y: 77)),
+                           (CGPoint(x: -11, y: 215), CGPoint(x: 154, y: 215)),
+                           (CGPoint(x: -4, y: 77), CGPoint(x: -4, y: 215))] {
+                rule.move(to: a)
+                rule.addLine(to: b)
+            }
+            let color = Color(red: 0.53, green: 0.09, blue: 0.29)
+            context.stroke(rule, with: .color(color), lineWidth: 2.1)
+            let d = Text("D").font(.system(size: 22, design: .serif)).italic().foregroundStyle(color)
+            let l = Text("L").font(.system(size: 22, design: .serif)).italic().foregroundStyle(color)
+            context.draw(d, at: CGPoint(x: -21, y: 146))
+            context.draw(l, at: CGPoint(x: 66, y: 267))
+        }
+        .accessibilityLabel("A side view of a seed bill showing its length and depth")
     }
 }
