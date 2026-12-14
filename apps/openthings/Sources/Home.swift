@@ -348,6 +348,12 @@ private struct PlannerSettings: View {
                 } footer: {
                     Text("Share only the titles and IDs shown in the widget, task counts, and evening and deadline indicators. Tap a task in the preview to open it.")
                 }
+                Section {
+                    Button("Replay Introduction", systemImage: "play.circle") {
+                        dismiss()
+                        planner.replayTour()
+                    }.accessibilityIdentifier("things.tour")
+                }
                 Section("Lists") {
                     ForEach([Bucket.tomorrow, .deadlines, .trash]) { bucket in
                         ListButton(list: .smart(bucket)) { dismiss(); planner.path.append(.smart(bucket)) }

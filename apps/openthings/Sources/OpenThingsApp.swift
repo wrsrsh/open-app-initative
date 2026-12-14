@@ -96,6 +96,7 @@ struct AgendaItem: Identifiable {
 final class Planner: ObservableObject {
     @Published private(set) var book = TaskBook()
     @Published var onboarding = false
+    @Published private(set) var replayingTour = false
     @Published private(set) var today = Calendar.current.startOfDay(for: Date())
     @Published private(set) var agenda: [Date: [AgendaItem]] = [:]
     @Published private(set) var calendarEnabled = false
@@ -148,9 +149,16 @@ final class Planner: ObservableObject {
         }
     }
 
+    func replayTour() {
+        path = []
+        replayingTour = true
+        onboarding = true
+    }
+
     func finishTour(keepTutorial: Bool) {
         if keepTutorial && !edit({ $0.addTutorial() }) { return }
         if !sample { UserDefaults.standard.set(true, forKey: "introFinished") }
+        replayingTour = false
         onboarding = false
     }
 

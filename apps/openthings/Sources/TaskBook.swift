@@ -35,6 +35,7 @@ struct Project: Identifiable, Codable, Equatable {
     var area: UUID?
     var headings: [Heading] = []
     var start: ProjectStart?
+    var isIntro: Bool?
 
     func placement(at now: Date, calendar: Calendar = .current) -> Bucket {
         switch start {
@@ -329,6 +330,27 @@ struct TaskBook: Codable, Equatable {
             for i in todos.indices { todos[i].tags.removeAll { $0 == tag } }
         default: break
         }
+    }
+}
+
+extension TaskBook {
+    var tutorial: Project? {
+        projects.first { $0.isIntro == true } ?? projects.first { $0.title == "Meet Things for iPhone" }
+    }
+
+    mutating func addTutorial() {
+        guard tutorial == nil else { return }
+        let project = Project(title: "Meet Things for iPhone", isIntro: true)
+        projects.insert(project, at: 0)
+        let lessons = [
+            ("Tap this to-do", "You’re looking at a to-do. Check the box on the left to complete it. You’ll find finished to-dos in your Logbook."),
+            ("Create your first to-do", "Tap the blue plus button, give the new to-do a name, and save it."),
+            ("Put this to-do in Today", "Swipe to the right and choose Today. A star marks your plan for the day."),
+            ("Make a checklist", "Open the checklist control below to break a task down into smaller steps."),
+            ("Organize related work", "Tap the project menu and choose New Heading to group to-dos."),
+            ("Find anything", "Pull down on a list to search for tasks, tags, and projects.")
+        ]
+        for entry in lessons { save(Todo(title: entry.0, notes: entry.1, project: project.id, inbox: false)) }
     }
 }
 

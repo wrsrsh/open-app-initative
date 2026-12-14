@@ -1,21 +1,6 @@
 import SwiftUI
 
 extension TaskBook {
-    mutating func addTutorial() {
-        guard !projects.contains(where: { $0.title == "Meet Things for iPhone" }) else { return }
-        let project = Project(title: "Meet Things for iPhone")
-        projects.insert(project, at: 0)
-        let lessons = [
-            ("Tap this to-do", "You’re looking at a to-do. Check the box on the left to complete it. You’ll find finished to-dos in your Logbook."),
-            ("Create your first to-do", "Tap the blue plus button, give the new to-do a name, and save it."),
-            ("Put this to-do in Today", "Swipe to the right and choose Today. A star marks your plan for the day."),
-            ("Make a checklist", "Open the checklist control below to break a task down into smaller steps."),
-            ("Organize related work", "Tap the project menu and choose New Heading to group to-dos."),
-            ("Find anything", "Pull down on a list to search for tasks, tags, and projects.")
-        ]
-        for entry in lessons { save(Todo(title: entry.0, notes: entry.1, project: project.id, inbox: false)) }
-    }
-
     static func practice() -> Self {
         let now = Calendar.current.startOfDay(for: Date())
         let family = Area(title: "Family", collapsed: true)
@@ -41,7 +26,9 @@ extension TaskBook {
 
 struct IntroTour: View {
     @EnvironmentObject private var planner: Planner
+    @Environment(\.dynamicTypeSize) private var typeSize
     @State private var step = 0
+    private var existing: Project? { planner.book.tutorial }
     private let headings = ["", "Keep your mind clear", "Make the most of your day", "All done", "Projects"]
     private let messages = [
         "Welcome. Here’s a quick tour to help you get started.",
@@ -52,6 +39,43 @@ struct IntroTour: View {
     ]
 
     var body: some View {
+        GeometryReader { geometry in
+            if typeSize >= .xxLarge || geometry.size.height < 580 {
+                compactTour
+            } else {
+                positionedTour
+            }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if planner.replayingTour {
+                HStack {
+                    Spacer()
+                    Button("Close Tour") { planner.finishTour(keepTutorial: false) }
+                        .accessibilityIdentifier("tour.close")
+                }
+                .padding(.horizontal, 20).padding(.vertical, 8)
+                .background(Color(uiColor: .systemGroupedBackground))
+            }
+        }
+    }
+
+    private var compactTour: some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                if step == 1 { highlight(1, values: [.inbox], row: 44) }
+                if step == 2 { highlight(2, values: [.today, .upcoming, .anytime, .someday], row: 44) }
+                if step == 3 { highlight(3, values: [.logbook], row: 44) }
+                card
+                if step == 4 {
+                    Label(existing?.title ?? "Meet Things for iPhone", systemImage: "circle")
+                        .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                        .overlay { ring(true) }
+                }
+            }.padding(20)
+        }.id(step).background(Color(uiColor: .systemGroupedBackground).ignoresSafeArea())
+    }
+
+    private var positionedTour: some View {
         GeometryReader { geometry in
             let row = min(47, max(32, geometry.size.height * 0.061))
             let top = max(30, geometry.size.height * 0.076)
@@ -68,7 +92,7 @@ struct IntroTour: View {
                             Divider().padding(.vertical, 6)
                             HStack(spacing: 9) {
                                 Image(systemName: "circle").foregroundStyle(.secondary)
-                                Text("Meet Things for iPhone")
+                                Text(existing?.title ?? "Meet Things for iPhone").lineLimit(1)
                                 Spacer()
                             }.padding(.horizontal, 12).frame(height: row)
                                 .overlay { ring(true) }
@@ -92,9 +116,9 @@ struct IntroTour: View {
             ForEach(values) { bucket in
                 HStack(spacing: 7) {
                     ListIcon(list: .smart(bucket), size: 21)
-                    Text(bucket.rawValue).font(.system(size: 18, weight: .semibold))
+                    Text(bucket.rawValue).font(.headline)
                     Spacer()
-                }.frame(height: row)
+                }.frame(minHeight: row)
             }
         }.padding(.horizontal, 10).overlay { ring(step == index) }
     }
@@ -120,17 +144,17 @@ struct IntroTour: View {
             } else {
                 Text(headings[step]).font(.headline.bold()).accessibilityAddTraits(.isHeader)
             }
-            Text(messages[step]).foregroundStyle(.primary.opacity(0.79)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
+            Text(step == 4 && existing != nil ? "Your tutorial project and completed to-dos are just as you left them." : messages[step]).foregroundStyle(.primary.opacity(0.79)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
             Button {
                 if step == 4 { planner.finishTour(keepTutorial: true) } else { step += 1 }
             } label: {
-                Text(step == 0 ? "Let’s Go!" : step == 4 ? "Sure!" : "Continue")
+                Text(step == 0 ? "Let’s Go!" : step == 4 ? (existing == nil ? "Sure!" : "Done") : "Continue")
                     .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 42)
                     .background(ThingsColor.blue, in: RoundedRectangle(cornerRadius: 6))
             }
             .accessibilityIdentifier("tour.next.\(step)")
             .padding(.top, 8)
-            if step == 4 {
+            if step == 4 && existing == nil {
                 Button { planner.finishTour(keepTutorial: false) } label: {
                     Text("No Thanks").foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 42)
                         .background(Color.gray, in: RoundedRectangle(cornerRadius: 6))
@@ -138,7 +162,7 @@ struct IntroTour: View {
             }
         }.foregroundStyle(.primary).tint(.white)
             .padding(.horizontal, 25).padding(.top, 25).padding(.bottom, 19)
-            .frame(maxWidth: 290)
+            .frame(maxWidth: typeSize >= .xxLarge ? .infinity : 290)
             .background {
                 ZStack {
                     if step > 0 {
