@@ -11,16 +11,8 @@ struct FlightReportStatistics: Sendable {
         case airline = "Airline", route = "Route", aircraft = "Aircraft"
         case cabin = "Cabin", seat = "Seat", registration = "Registration"
         var id: String { rawValue }
-    }
-    var totalMinutes: Int {
-        trips.reduce(0) { $0 + Int($1.touchdown.timeIntervalSince($1.takeoff) / 60) }
-    }
-    var early: Int { trips.reduce(0) { $0 + max(0, -$1.arrivalDelay) } }
-    var late: Int { trips.reduce(0) { $0 + max(0, $1.arrivalDelay) } }
-
-    func ranked(_ field: Rank) -> [(String, Int)] {
-        let keys = trips.map { item -> String in
-            let value = switch field {
+        func value(for item: Trip) -> String {
+            let value = switch self {
             case .airline: item.airline
             case .route: item.compact
             case .aircraft: item.aircraft
@@ -29,7 +21,16 @@ struct FlightReportStatistics: Sendable {
             case .registration: item.tail
             }
             return value.trimmingCharacters(in: .whitespacesAndNewlines)
-        }.filter { !$0.isEmpty }
+        }
+    }
+    var totalMinutes: Int {
+        trips.reduce(0) { $0 + Int($1.touchdown.timeIntervalSince($1.takeoff) / 60) }
+    }
+    var early: Int { trips.reduce(0) { $0 + max(0, -$1.arrivalDelay) } }
+    var late: Int { trips.reduce(0) { $0 + max(0, $1.arrivalDelay) } }
+
+    func ranked(_ field: Rank) -> [(String, Int)] {
+        let keys = trips.map(field.value(for:)).filter { !$0.isEmpty }
         return Dictionary(grouping: keys, by: { $0 }).map { ($0.key, $0.value.count) }
             .sorted { a, b in a.1 == b.1 ? a.0 < b.0 : a.1 > b.1 }
     }

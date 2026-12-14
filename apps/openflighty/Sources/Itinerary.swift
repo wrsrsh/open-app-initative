@@ -244,6 +244,11 @@ struct RouteExample {
             t.seat = ["12A","23F","7C"][i%3]; t.cabin = ["Economy","Economy","Business"][i%3]
             if i==0 { t.tail="JA731J"; t.terminal="3";t.gate="112";t.arrivalTerminal="I";t.exitGate="A8" }
             if i==2 { t.delay=25; t.arrivalDelay=18; t.gate="32" }
+            // Two archived examples keep early and late results distinct.
+            if i == 5 { t.delay = 20; t.arrivalDelay = 37; t.tail = "EX-777" }
+            if i == 6 { t.arrivalDelay = -17; t.tail = "EX-321" }
+            if i == 7 { t.tail = "EX-380" }
+
             return t
         } + [("Maya",14,132),("Sam",15,360)].map { person,idx,delta in
             var t=catalog[idx].trip(now)
