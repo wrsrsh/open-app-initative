@@ -48,6 +48,7 @@ private struct MixChoice: Equatable {
 }
 
 struct MemoryMixer: View {
+    @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
     @State private var player = MusicPlayer()
@@ -78,7 +79,7 @@ struct MemoryMixer: View {
         let saved = MixChoice(song: song, look: look)
         initial = saved
         var options = stills.isEmpty
-            ? Music.allCases.map { MixChoice(song: $0, look: .original) }
+            ? Music.builtIns.map { MixChoice(song: $0, look: .original) }
             : MixChoice.presets
         if !options.contains(saved) { options.insert(saved, at: 0) }
         _cards = State(initialValue: options)
@@ -242,7 +243,7 @@ struct MemoryMixer: View {
     }
 
     private func previewAudio() {
-        do { try player.update(song: choice.song, active: phase == .active, muted: false) }
+        do { try player.update(song: choice.song, root: library.root, active: phase == .active, muted: false) }
         catch { audioError = error.localizedDescription }
     }
 }

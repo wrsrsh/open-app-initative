@@ -15,30 +15,26 @@ struct MemorySettings: Codable, Hashable, Sendable {
     }
 }
 
-enum Music: String, Identifiable, CaseIterable, Codable, Sendable {
-    case none, Stillwater, Footsteps, BlueHour
-    var id: Self { self }
-    var label: String {
+extension Music {
+    func source(in root: URL) throws -> URL? {
         switch self {
-        case .none: "No Music"
-        case .BlueHour: "Blue Hour"
-        default: rawValue
+        case .none: return nil
+        case .imported(let track): return track.url(in: root)
+        default:
+            guard let url = Bundle.main.photoResource(id + ".m4a") else {
+                throw CocoaError(.fileNoSuchFile)
+            }
+            return url
         }
     }
-    var detail: String {
-        switch self {
-        case .none: "Hear just the videos"
-        case .Stillwater: "Warm · 72 BPM"
-        case .Footsteps: "Bright · 100 BPM"
-        case .BlueHour: "Reflective · 84 BPM"
-        }
-    }
+
     var color: Color {
         switch self {
         case .none: .gray
         case .Stillwater: .teal
         case .Footsteps: .orange
         case .BlueHour: .indigo
+        case .imported: .pink
         }
     }
 }
@@ -48,13 +44,10 @@ final class MusicPlayer {
     private var player: AVAudioPlayer?
     private var current: Music = .none
 
-    func update(song: Music, active: Bool, muted: Bool) throws {
+    func update(song: Music, root: URL, active: Bool, muted: Bool) throws {
         if song != current {
             stop()
-            if song != .none {
-                guard let url = Bundle.main.photoResource(song.rawValue + ".m4a") else {
-                    throw CocoaError(.fileNoSuchFile)
-                }
+            if let url = try song.source(in: root) {
                 let next = try AVAudioPlayer(contentsOf: url)
                 next.numberOfLoops = -1
                 next.volume = 0.5
@@ -79,7 +72,7 @@ struct SoundtrackPicker: View {
 
     var body: some View {
         NavigationStack {
-            List(Music.allCases) { track in
+            List(Music.builtIns) { track in
                 Button {
                     song = track
                 } label: {
@@ -97,7 +90,7 @@ struct SoundtrackPicker: View {
                         }
                     }.contentShape(Rectangle())
                 }
-                .buttonStyle(.plain).accessibilityIdentifier("music.\(track.rawValue)")
+                .buttonStyle(.plain).accessibilityIdentifier("music.\(track.id)")
                 .accessibilityAddTraits(song == track ? .isSelected : [])
             }
             .navigationTitle("Music").navigationBarTitleDisplayMode(.inline)

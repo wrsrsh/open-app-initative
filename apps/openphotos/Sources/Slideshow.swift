@@ -92,7 +92,7 @@ struct Slideshow: View {
         .environment(\.colorScheme, .dark)
         .statusBarHidden(!controls)
         .onChange(of: musicState, initial: true) { _, state in
-            do { try audio.update(song: state.track, active: state.active, muted: state.muted) }
+            do { try audio.update(song: state.track, root: library.root, active: state.active, muted: state.muted) }
             catch { library.message = error.localizedDescription }
             if movie.muted != settings.muted { movie.toggleMuted() }
         }
