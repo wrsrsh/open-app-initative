@@ -43,6 +43,41 @@ targets:
     scheme:
       testTargets:
         - OpenThingsUITests
+    dependencies:
+      - target: OpenThingsWidget
+        embed: true
+    entitlements:
+      path: apps/openthings/OpenThings.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenThings]
+    info:
+      path: apps/openthings/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: org.openapps.OpenThings
+            CFBundleURLSchemes: [openthings]
+  OpenThingsWidget:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenThings.Widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: apps/openthings/Widgets/OpenThingsWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenThings]
+    info:
+      path: apps/openthings/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OpenThings
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: apps/openthings/Widgets/OpenThingsWidget.swift
+      - path: apps/openthings/Sources/ThingsWidgetData.swift
   OpenThingsUITests:
     templates: [ui]
     sources:
@@ -183,6 +218,51 @@ targets:
     sources:
       - path: apps/openmuse/Share
       - path: apps/openmuse/Sources/MuseShareQueue.swift
+  OpenChantlings:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Listen to your pitch when you choose Sing. Your voice stays on this device."
+    sources:
+      - path: apps/openchantlings/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenChantlingsUITests
+  OpenChantlingsUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openchantlings/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenChantlings
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenChantlings
+  OpenLinear:
+    templates: [iPhone]
+    sources:
+      - path: apps/openlinear/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenLinearUITests
+    info:
+      path: apps/openlinear/Info.plist
+      properties:
+        CFBundleURLTypes:
+          - CFBundleURLName: org.openapps.OpenLinear
+            CFBundleURLSchemes: [openlinear]
+  OpenLinearUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openlinear/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenLinear
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenLinear
   OpenFlighty:
     templates: [iPhone]
     settings:
