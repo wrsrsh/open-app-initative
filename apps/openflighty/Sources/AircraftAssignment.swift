@@ -60,3 +60,56 @@ struct AircraftAssignment {
         return result
     }
 }
+
+/// Choose an illustrated silhouette from the recorded model name. This is
+/// artwork, not an equipment lookup. Never infer a model from a registration.
+enum AirframeProfile: String, CaseIterable, Sendable {
+    case a220 = "A220", a320 = "A320", a321 = "A321", a350 = "A350", a380 = "A380"
+    case b737 = "737", b747 = "747", b757 = "757", b767 = "767", b777 = "777", b787 = "787"
+
+    init?(model: String) {
+        var name = model.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        for prefix in ["AIRBUS ", "BOEING "] where name.hasPrefix(prefix) {
+            name = String(name.dropFirst(prefix.count)).trimmingCharacters(in: .whitespaces)
+            break
+        }
+        if name.hasPrefix("B7") { name.removeFirst() }
+        let token = String(name.prefix { !$0.isWhitespace && $0 != "-" })
+        if token == "A320NEO" || token == "A321NEO" {
+            self.init(rawValue: String(token.prefix(4)))
+        } else {
+            self.init(rawValue: token)
+        }
+    }
+
+    enum Deck: Sendable { case single, upperNose, double }
+    var deck: Deck {
+        switch self {
+        case .a380: .double
+        case .b747: .upperNose
+        default: .single
+        }
+    }
+
+    /// Proportions are artboard units for a 350 × 92 pt side view. These
+    /// values are not physical dimensions and are never displayed as specs.
+    var crown: CGFloat {
+        switch self {
+        case .a380: 24
+        case .b747: 34
+        case .a350, .b777: 33
+        case .b767, .b787: 34
+        case .a220, .a320, .b737: 36
+        case .a321, .b757: 39
+        }
+    }
+    var engineRadius: CGFloat {
+        switch self {
+        case .a380, .b747: 9.5
+        case .a350, .b777, .b787: 12.5
+        case .b767, .b757: 10
+        case .a321, .a320, .a220, .b737: 9
+        }
+    }
+    var sweptWing: Bool { self == .b787 || self == .a350 || self == .b777 }
+}

@@ -47,6 +47,28 @@ import Foundation
                 precondition(a.value(for: metric) >= b.value(for: metric))
             }
         }
+        let jumbo = report.breakdown(.aircraft, named: "Airbus A380")!
+        precondition(jumbo.flights.map(\.flight) == ["SQ 322", "QF 1", "EK 203"])
+        precondition(jumbo.totals.flights == 3 && jumbo.totals.minutes == 2145)
+        precondition(report.breakdown(.registration, named: "EX-380")!.flights.map(\.flight) == ["SQ 322"])
+        precondition(report.breakdown(.aircraft, named: "EX-380") == nil)
+        precondition(report.breakdown(.registration, named: "Airbus A380") == nil)
+        precondition(PassportMetrics(trips: dec.trips).breakdown(.aircraft, named: "Airbus A380") == nil)
+        let monthly = PassportMetrics(trips: dec.trips).breakdown(.aircraft, named: "Boeing 737")!
+        precondition(monthly.totals.flights == 2 && monthly.totals.minutes == 413)
+        for field in FlightReportStatistics.Rank.allCases {
+            for period in archive.periods {
+                let stats = PassportMetrics(trips: archive.trips(in: period))
+                for row in stats.ranked(field) {
+                    let match = stats.breakdown(field, named: row.id)!
+                    precondition(match.flights.count == row.flights && match.totals.id == row.id)
+                    precondition(match.flights.allSatisfy { !($0.isFriend) && field.value(for: $0) == row.id })
+                    for metric in PassportMetrics.Metric.allCases {
+                        precondition(match.totals.value(for: metric) == row.value(for: metric))
+                    }
+                }
+            }
+        }
         precondition(report.aircraftTimes.count == 9)
         precondition(report.aircraftTimes.first!.minutes == history.map { Int($0.touchdown.timeIntervalSince($0.takeoff) / 60) }.min())
         precondition(report.aircraftTimes.last!.minutes == history.map { Int($0.touchdown.timeIntervalSince($0.takeoff) / 60) }.max())
@@ -65,6 +87,9 @@ import Foundation
         prior.aircraft = "Airbus A321"
         prior.tail = " EX-555 "
         let details = PassportMetrics(trips: [latest, prior])
+        let selected = details.breakdown(.registration, named: " EX-555 ")!
+        precondition(selected.totals.flights == 2)
+        precondition(selected.flights.map(\.id.uuidString) == [latest, prior].map(\.id.uuidString).sorted())
         precondition(details.registrations.count == 1 && details.registrations.first?.flights == 2)
         precondition(details.registrations.first?.models == ["Airbus A320", "Airbus A321"])
         precondition(details.registrations.first?.airlines == ["Example Air", "Example North"])
@@ -87,6 +112,8 @@ import Foundation
         precondition(sparse.aircraftTimes.isEmpty && sparse.registrations.isEmpty)
         for field in [FlightReportStatistics.Rank.seat, .cabin, .aircraft, .registration] {
             precondition(sparse.ranked(field).isEmpty)
+            precondition(sparse.breakdown(field, named: "") == nil)
+            precondition(sparse.breakdown(field, named: " \n") == nil)
         }
         let bar = Date(timeIntervalSince1970: 1_798_747_200) // in 2026 UTC, 2027 in Tokyo
         var tokyo = examples[0]

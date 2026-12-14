@@ -124,6 +124,30 @@ struct PassportMetrics: Sendable {
 }
 
 extension PassportMetrics {
+    struct Breakdown: Identifiable, Sendable {
+        let field: FlightReportStatistics.Rank
+        let totals: Totals
+        let flights: [Trip]
+        var id: String { field.rawValue + "|" + totals.id }
+    }
+
+    /// Use exactly the same key and period as the visible rank. A matching
+    /// registration in another month or in a friend's library must not be
+    /// pulled in by looking at the unfiltered archive again.
+    func breakdown(_ field: FlightReportStatistics.Rank, named name: String) -> Breakdown? {
+        let key = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !key.isEmpty else { return nil }
+        let entries = trips.filter { field.value(for: $0) == key }.sorted {
+            if $0.departure != $1.departure { return $0.departure > $1.departure }
+            if $0.flight != $1.flight { return $0.flight < $1.flight }
+            return $0.id.uuidString < $1.id.uuidString
+        }
+        guard !entries.isEmpty else { return nil }
+        var total = Totals(id: key)
+        for flight in entries { total.add(flight) }
+        return Breakdown(field: field, totals: total, flights: entries)
+    }
+
     struct AircraftTime: Equatable, Sendable {
         let model: String
         let minutes: Int

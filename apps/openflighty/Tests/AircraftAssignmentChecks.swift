@@ -2,6 +2,22 @@ import Foundation
 
 @main enum AircraftAssignmentChecks {
     static func main() throws {
+        let catalog = Set(RouteExample.catalog.compactMap { AirframeProfile(model: $0.frame) })
+        precondition(catalog == Set(AirframeProfile.allCases))
+        precondition(RouteExample.catalog.allSatisfy { AirframeProfile(model: $0.frame) != nil })
+        precondition(AirframeProfile(model: " AIRBUS   A321neo ") == .a321)
+        precondition(AirframeProfile(model: "B737-800") == .b737)
+        precondition(AirframeProfile(model: "Boeing 787-9")?.sweptWing == true)
+        precondition(AirframeProfile(model: "Airbus A380")?.deck == .double)
+        precondition(AirframeProfile(model: "747")?.deck == .upperNose)
+        precondition(AirframeProfile(model: "B777")?.deck == .single)
+        for missing in ["", "Not recorded", "EX-777", "Boeing", "7770", "A32", "Unknown 737"] {
+            precondition(AirframeProfile(model: missing) == nil)
+        }
+        for profile in AirframeProfile.allCases {
+            precondition((24...39).contains(profile.crown))
+            precondition(66 + profile.engineRadius < 91)
+        }
         let seed = RouteExample.samples(Date(timeIntervalSince1970: 1_797_159_600))
         var current = seed[0]
         precondition(current.tail == "JA731J")
