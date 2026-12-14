@@ -105,6 +105,13 @@ final class OpenChantlingsUITests: XCTestCase {
         shot("013-touch-after-denial")
     }
 
+    private func confirm(_ action:String) {
+        let destructive = app.buttons[action].firstMatch
+        XCTAssertTrue(destructive.waitForExistence(timeout:7))
+        destructive.tap()
+        XCTAssertTrue(element("replay-toggle").waitForNonExistence(timeout:6))
+    }
+
     func testKeepReplayAndRemove() {
         launch()
         tap("stage-Hold")
@@ -115,7 +122,7 @@ final class OpenChantlingsUITests: XCTestCase {
         tap("stage-Stop")
         XCTAssertTrue(element("take-discard").waitForExistence(timeout:5))
         tap("take-discard")
-        tap("Discard")
+        confirm("Discard take")
         tap("stage-Takes")
         XCTAssertTrue(app.staticTexts["No performances"].waitForExistence(timeout:5))
         shot("015-discarded")
@@ -151,7 +158,7 @@ final class OpenChantlingsUITests: XCTestCase {
         tap("replay-toggle")
         shot("022-resumed",delay:0.2)
         tap("take-delete")
-        tap("Delete")
+        confirm("Delete take permanently")
         tap("stage-Takes")
         XCTAssertTrue(app.staticTexts["No performances"].waitForExistence(timeout:6))
         shot("023-deleted")

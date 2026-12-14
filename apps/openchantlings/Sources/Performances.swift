@@ -62,7 +62,7 @@ struct ReplayBar: View {
         .background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:22))
         .confirmationDialog(conductor.reviewing ? "Discard the new take?" : "Delete this performance?",
                             isPresented:$confirmDelete,titleVisibility:.visible) {
-            Button(conductor.reviewing ? "Discard" : "Delete",role:.destructive) {
+            Button(conductor.reviewing ? "Discard take" : "Delete take permanently",role:.destructive) {
                 if conductor.reviewing { conductor.leaveReview() } else { conductor.remove(take.id) }
             }
             Button("Cancel",role:.cancel) {}
