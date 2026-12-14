@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3e9">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%231a423e'/%3E%3Cpath fill='%23f9da81' d='M11 7l14 9-14 9Z'/%3E%3C/svg%3E">
+  <title>Duskvale &amp; Kiteyard</title>
+  <style>
+    :root{font:16px/1.5 system-ui,sans-serif;color:#162d32;background:#f5f3e9}
+    *{box-sizing:border-box}
+    body{margin:0;display:flex;min-height:100vh;min-height:100svh}
+    main{margin:auto;width:min(92%,1100px);padding:clamp(24px,5vh,56px) 0}
+    header,summary,.title{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    header{margin-bottom:clamp(20px,3.5vh,38px)}
+    h1,h2,h3,p{margin:0}
+    h1{font-weight:720;letter-spacing:-.05em;font-size:clamp(1.7rem,3.4vw,2.7rem);line-height:1.1}
+    .offline{display:flex;gap:8px;align-items:center;font-weight:650;color:#2c604e;font-size:.88rem}
+    .offline:before{content:"";width:9px;height:9px;border-radius:50%;background:#398267;box-shadow:0 0 0 4px #39826717}
+    .shelf,.notes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(15px,2.4vw,30px)}
+    a{
+      text-decoration:none;color:inherit;display:flex;flex-direction:column;overflow:hidden;
+      border-radius:24px;background:#fffefa;box-shadow:0 0 0 1px #1a442f15,0 7px 0 #24413610;
+      transition:transform .2s,box-shadow .2s;-webkit-tap-highlight-color:transparent;
+    }
+    .dusk{--ink:#1a423e;--gold:#ffdb7e}
+    .kite{--ink:#192f56;--gold:#fffdf5}
+    .scene{display:block;aspect-ratio:2/1;width:100%;height:auto}
+    section{padding:clamp(18px,2.4vw,30px);flex:1}
+    .title{color:var(--ink);line-height:1.15}
+    .dusk h2{font:500 clamp(2.1rem,4vw,3.25rem)/1.06 Georgia,serif;letter-spacing:-.052em}
+    .kite h2{font-size:clamp(2rem,3.65vw,3rem);letter-spacing:-.069em;font-weight:840}
+    .play{display:grid;place-items:center;border-radius:50%;background:var(--ink);width:52px;height:52px}
+    .play svg{width:23px;fill:var(--gold);margin-left:3px}
+    section p,.notes p{font-size:clamp(.95rem,1.4vw,1.06rem);color:#53646b;text-wrap:pretty;margin-top:12px}
+    details{margin-top:30px;border-top:1px solid #263f331f}
+    summary{list-style:none;padding:17px 1px;cursor:pointer;font-size:.95rem;font-weight:680}
+    summary::-webkit-details-marker{display:none}
+    summary svg{width:19px;stroke:currentColor;fill:none;stroke-width:2}
+    details[open] summary svg{transform:rotate(180deg)}
+    .notes{padding:0 0 12px}
+    .notes h3{font-size:.94rem;line-height:1.2}
+    .notes p{font-size:.93rem;margin-top:6px}
+    a:focus-visible,summary:focus-visible{outline:3px solid #24635a;outline-offset:5px}
+    @media(hover:hover) and (prefers-reduced-motion:no-preference){
+      a:hover{transform:translateY(-4px);box-shadow:0 0 0 1px #1a442f20,0 12px 0 #2441360f}
+    }
+    @media(max-width:700px), (max-width:980px) and (orientation:portrait){
+      main{width:min(91%,max(460px,50vh),550px);padding-block:24px}
+      header{margin-bottom:19px}
+      .shelf,.notes{grid-template-columns:1fr}
+      .offline{font-size:.78rem}
+      .play{width:41px;height:41px}
+      .play svg{width:19px}
+      section{padding:13px 18px 18px}
+      section p{margin-top:6px;font-size:.91rem}
+      details{margin-top:20px}
+      a{border-radius:19px}
+    }
+    @media(max-width:350px){
+      h1{font-size:1.36rem}
+      .offline{font-size:.73rem}
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header><h1>Choose a game</h1><div class="offline">Plays offline</div></header>
+  <div class="shelf">
+    <a class="dusk" href="./Duskvale.html" aria-label="Play Duskvale">
+      <svg class="scene" viewBox="0 0 600 300" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="evening" x2="0" y2="1">
+            <stop stop-color="#456694"/><stop offset=".32" stop-color="#d09898"/>
+            <stop offset=".6" stop-color="#ffd083"/><stop offset="1" stop-color="#ffcb73"/>
+          </linearGradient>
+          <linearGradient id="lake" x2="0" y2="1">
+            <stop stop-color="#e4a96d"/><stop offset=".37" stop-color="#438d91"/><stop offset="1" stop-color="#164659"/>
+          </linearGradient>
+          <radialGradient id="flare">
+            <stop stop-color="#ffed94" stop-opacity=".86"/><stop offset="1" stop-color="#ffd688" stop-opacity="0"/>
+          </radialGradient>
+          <path id="fir" d="M0 0h7v9h7v12h8v12h-7v7h10v12h7v13H8v19H0V65h-24V52h7V40h10v-7h-7V21h8V9h6Z"/>
+          <g id="lamp">
+            <path d="M-6 0v54H6V0Z" fill="#372f38"/>
+            <path d="M-11-17H11V6H-11Z" fill="#2c2731"/>
+            <path d="M-8-14H8V3H-8Z" fill="#ffaa40"/><path d="M-5-14H4V1h-9Z" fill="#fff69d"/>
+            <circle cy="-7" r="32" fill="url(#flare)" opacity=".55"/>
+          </g>
+        </defs>
+        <path fill="url(#evening)" d="M0 0h600v300H0Z"/>
+        <path fill="#ffd89f" opacity=".4" d="M103 65h62V51h41v6h45v12h32v5H103ZM405 33h58V21h27v4h50v13H405Z"/>
+        <path fill="#ffe6b5" opacity=".5" d="M68 102h110V89h46v5h65v8h35v4H68ZM274 117h119v-7h54v11H274Z"/>
+        <circle cx="222" cy="127" r="119" fill="url(#flare)"/>
+        <circle cx="222" cy="127" r="32" fill="#fff5b9"/>
+        <path fill="#a17781" d="M0 64h63v17h28v10h15v14h31v17h29v13h38v12h27v6h38v-9h29v-11h26v-15h23V98h25V83h20V69h48v21h21v9h34V82h26V59h24V46h55v164H0Z"/>
+        <path fill="#6d697d" d="M0 95h55v22h63v17h37v12h24v12h64v4h68v-16h46v-12h50v-12h36v-9h29V94h52V77h38V56h38v156H0Z"/>
+        <path fill="url(#lake)" d="M0 167h600v133H0Z"/>
+        <path fill="#ffd687" opacity=".76" d="M179 169h80v4h-80Zm19 7h78v3h-78Zm-13 10h64v4h-64Zm30 10h56v3h-56Zm-34 10h60v2h-60Zm38 9h35v4h-35Zm-46 8h39v2h-39Zm23 7h31v3h-31Z"/>
+        <g fill="#334e56">
+          <use href="#fir" transform="translate(130 119) scale(.63)"/>
+          <use href="#fir" transform="translate(158 133) scale(.48)"/>
+          <use href="#fir" transform="translate(417 94) scale(.93)"/>
+          <use href="#fir" transform="translate(299 131) scale(.5)"/>
+          <path d="M0 109h53v24h35v12h31v15h45v7h45v12H0ZM600 82h-60v25h-65v16h-58v28h-63v10h-63v6h-33v8h342Z"/>
+        </g>
+        <g transform="translate(345 96)">
+          <path d="M-29 61V19h10v42Zm48 0V19h10v42Z" fill="#744a41"/>
+          <path d="M-20 61V19h4v42Zm45 0V19h5v42Z" fill="#453741"/>
+          <path d="M-36 20h72V8H23V-3H10V-12H2v-8h-7v8h-9v9h-12V8h-10Z" fill="#a95038"/>
+          <path d="M-36 8h10v-11h12v-9h9v-8h7v9h-4v8h-9V8h-15v5h-10Z" fill="#ffaf55"/>
+          <path d="M-36 14h72v7h-72ZM-40 56h80v11h-80Z" fill="#37414c"/>
+          <path d="M-5-20h3v-33h-3Z" fill="#ffec91"/>
+          <path d="M-3-72 8-61-3-50-14-61Z" fill="none" stroke="#ffde63" stroke-width="3"/>
+          <path d="M-3-66 2-61-3-56-8-61Z" fill="#fff5c4"/>
+          <circle cx="-3" cy="-61" r="31" fill="url(#flare)" opacity=".52"/>
+          <rect x="-9" y="40" width="17" height="16" fill="#eb9941"/>
+          <rect x="-6" y="42" width="9" height="11" fill="#fff6b1"/>
+        </g>
+        <path d="M0 157h85v11h48v11h28v8h25v8H0ZM600 137h-76v10h-68v15h-71v9h-34v13h-40v7h289Z" fill="#273d49"/>
+        <g fill="#203840">
+          <use href="#fir" transform="translate(105 72) scale(1.45)"/>
+          <use href="#fir" transform="translate(46 30) scale(2.1)"/>
+          <use href="#fir" transform="translate(516 33) scale(1.85)"/>
+          <use href="#fir" transform="translate(452 76) scale(1.28)"/>
+        </g>
+        <path fill="#163336" d="M0 181h57v31h69v13h31v9H0ZM600 168h-77v17h-34v17h-55v11h-26v6h192Z"/>
+        <path fill="#ffc76c" opacity=".8" d="M334 192h18v4h-18Zm-13 9h22v3h-22Zm11 10h24v4h-24Zm4 14h9v9h-9Z"/>
+        <path d="M92 207h43m-80 41h97m-14-10h38m197-34h36m46 31h85m-183 13h92m-325 27h70m-33-17h37" stroke="#83caba" stroke-width="4" opacity=".55"/>
+        <g fill="#132c32">
+          <use href="#fir" transform="translate(560 31) scale(3.1)"/>
+          <use href="#fir" transform="translate(35 104) scale(2.3)"/>
+          <path d="M0 269h91v-13h56v23h53v21H0ZM600 254H458v23h-47v23h189Z"/>
+        </g>
+        <path d="M255 218h77l90 82H166Z" fill="#af6843"/>
+        <path d="M269 218h52l44 82H227Z" fill="#dc8d44"/>
+        <path d="M247 227h92m-103 10h115m-130 13h145m-166 19h183m-208 24h239" stroke="#734137" stroke-width="4"/>
+        <use href="#lamp" transform="translate(243 222) scale(.77)"/>
+        <use href="#lamp" transform="translate(342 222) scale(.77)"/>
+        <use href="#lamp" transform="translate(191 271) scale(1.46)"/>
+        <use href="#lamp" transform="translate(397 271) scale(1.46)"/>
+      </svg>
+      <section>
+        <div class="title"><h2>Duskvale</h2><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 22 12 4 22Z"/></svg></span></div>
+        <p>Build a lakeside home, gather amber and restore three towers to light up the northern sky.</p>
+      </section>
+    </a>
+    <a class="kite" href="./Kiteyard.html" aria-label="Play Kiteyard">
+      <svg class="scene" viewBox="0 0 600 300" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="lagoon" x2="0" y2="1">
+            <stop stop-color="#3fa9ed"/><stop offset=".78" stop-color="#a1f4f5"/><stop offset="1" stop-color="#f2fff4"/>
+          </linearGradient>
+          <linearGradient id="helmet" x2=".4" y2="1">
+            <stop stop-color="#ff8a4f"/><stop offset=".68" stop-color="#ff5848"/><stop offset="1" stop-color="#cc3842"/>
+          </linearGradient>
+          <path id="cloud" d="M7 39a17 17 0 0 1 9-32q12-18 34-7Q78-44 105-5q26-10 35 12 30-7 32 13t-23 21Z"/>
+          <g id="pad">
+            <path d="M0 0h123v20q0 8-8 8H8q-8 0-8-8Z" fill="#9d5143"/>
+            <rect width="123" height="19" rx="7" fill="#ef7648"/>
+            <rect y="-6" width="123" height="17" rx="8" fill="#fffce8"/>
+            <path d="M14 0h95" stroke="#ffe0be" stroke-width="6" stroke-linecap="round"/>
+            <path d="M17 22h12m69 0h9" stroke="#ffc762" stroke-width="4" stroke-linecap="round"/>
+          </g>
+          <g id="ribbon">
+            <path d="M1 9-7 18l-5 1 2-4-6-1 10-9M0 10l8 9 6 1-2-5 5-1L6 5" fill="#fc8839"/>
+            <path d="M0-17 14 0 0 13-14 0Z" fill="#ffad0f"/>
+            <path d="M0-17 14 0H0L-14 0Z" fill="#fff8b4"/>
+            <path d="M0-11 9 0 0 8-9 0Z" fill="#ffcc30"/>
+            <path d="M0-5 4 0 0 4-4 0Z" fill="#fffce9"/>
+          </g>
+          <g id="sail">
+            <path d="M0 0Q-48-65-129-49L-115-6-45 31Z" fill="#193a66"/>
+            <path d="M-9 1Q-44-50-123-46l10 34 66 37Z" fill="#ffba2b"/>
+            <path d="M-9 1Q-44-50-123-46l42 38Z" fill="#fff3c0"/>
+            <path d="M-123-46-47 25-24 4Z" fill="#ffc246"/>
+            <path d="M-103-43-65-7-47-17-82-40Z" fill="#fff9ee"/>
+            <path d="M-119-44-8 1" stroke="#e37938" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </defs>
+        <path d="M0 0H600V300H0Z" fill="url(#lagoon)"/>
+        <g fill="#e9fcff">
+          <use href="#cloud" transform="translate(405 54) scale(1.3)"/>
+          <use href="#cloud" transform="translate(-25 40) scale(.82)"/>
+          <use href="#cloud" transform="translate(107 148) scale(.57)"/>
+        </g>
+        <g fill="#fff">
+          <use href="#cloud" transform="translate(395 52) scale(1.3 .92)"/>
+          <use href="#cloud" transform="translate(-45 36) scale(.97 .53)"/>
+          <use href="#cloud" transform="translate(142 38) scale(.55 .38)"/>
+        </g>
+        <path d="M0 162Q35 82 73 157L135 227q26-86 72-48l35 51 78-37 25 16q45-124 81-60l49 40q95-133 125 2v109H0Z" fill="#64ccdd"/>
+        <path d="M0 213q58-48 109 9l59 39q65-102 133-39l70 35q49-77 70-57l59 46q48-114 100-55v109H0Z" fill="#50b5d2"/>
+        <g transform="translate(86 96) rotate(-7)">
+          <path d="m-10 28 5 17H6l5-17" stroke="#283f61" fill="none" stroke-width="2"/>
+          <path d="M-8 43H8l-2 10H-5Z" fill="#934140"/>
+          <path d="M-11 34Q-60-25 0-36 60-25 11 34Z" fill="#ffad24"/>
+          <path d="M-8 34Q-33-20 0-36 33-20 8 34Z" fill="#fffbde"/>
+          <path d="M-3 34Q-14-20 0-36 14-20 3 34Z" fill="#ff7c38"/>
+        </g>
+        <g transform="translate(451 193) rotate(6)">
+          <path d="M51 0v-73" stroke="#184662" stroke-width="6"/>
+          <path d="M53-71q22-8 39 1t25 4l-15 17 13 11q-25 6-38-3t-24-1Z" fill="#00b2ae"/>
+          <path d="M53-71q23-7 35 0l-4 29q-16-8-31 0Z" fill="#0adac9"/>
+          <circle cx="51" cy="-74" r="6" fill="#ffd851"/>
+          <use href="#pad"/>
+        </g>
+        <use href="#pad" transform="translate(21 248) rotate(-5) scale(1.2)"/>
+        <use href="#pad" transform="translate(382 273) rotate(4) scale(1.5)"/>
+        <use href="#ribbon" transform="translate(72 204) rotate(-12) scale(1.02)"/>
+        <use href="#ribbon" transform="translate(128 171) rotate(-6) scale(.87)"/>
+        <use href="#ribbon" transform="translate(458 119) rotate(8) scale(1.18)"/>
+        <g transform="translate(286 157) rotate(12)">
+          <path d="M-38 36q-75 63-120 21t-80-8" fill="none" stroke="#ff6744" stroke-width="10" stroke-linecap="round"/>
+          <path d="M-35 46q-59 72-128 37t-60-8" fill="none" stroke="#fff7cf" stroke-width="5" stroke-linecap="round"/>
+          <use href="#sail" transform="translate(-26 17) rotate(5)"/>
+          <use href="#sail" transform="translate(31 11) scale(-1 1) rotate(27)"/>
+          <path d="M-31 47l-26 26M23 51l11 24" stroke="#1f3656" stroke-width="24" stroke-linecap="round"/>
+          <rect x="-85" y="64" width="42" height="22" rx="11" fill="#ffb716" transform="rotate(11 -63 73)"/>
+          <rect x="18" y="65" width="44" height="24" rx="12" fill="#ffba23" transform="rotate(-16 40 77)"/>
+          <path d="M-12 19q-34 25-55 9M30 12q27 15 44-1" stroke="#fff4d9" stroke-width="29" fill="none" stroke-linecap="round"/>
+          <ellipse cy="29" rx="47" ry="51" fill="#e43e3f"/>
+          <ellipse cx="8" cy="37" rx="33" ry="40" fill="#fff6df"/>
+          <ellipse cx="14" cy="47" rx="22" ry="24" fill="#fffefa"/>
+          <path d="M-48 4Q-61-6-85-52l2-12 14 3 38 38" fill="#ffda67"/>
+          <path d="M-38 4Q-65-3-80-49q10-10 19-4l47 45" fill="#fff9e9"/>
+          <path d="M-3-75l-8-41" stroke="#213455" stroke-width="7"/>
+          <circle cx="-11" cy="-116" r="11" fill="#ffbb2d"/>
+          <circle cx="-14" cy="-120" r="4" fill="#fff3a7"/>
+          <ellipse cy="-30" rx="70" ry="64" fill="url(#helmet)"/>
+          <ellipse cx="9" cy="-23" rx="62" ry="55" fill="#fff0cf"/>
+          <ellipse cx="14" cy="-28" rx="53" ry="43" fill="#172b4a"/>
+          <ellipse cx="-2" cy="-32" rx="8" ry="14" fill="#94e7f8"/>
+          <ellipse cx="38" cy="-32" rx="8" ry="14" fill="#94e7f8"/>
+          <g fill="#fff"><circle cx="0" cy="-38" r="5"/><circle cx="40" cy="-38" r="5"/></g>
+          <path d="M5-13 18-25 31-13 18-7Z" fill="#ffcd3c"/>
+          <path d="M5-13 18-7 31-13Z" fill="#f59233"/>
+          <ellipse cx="-20" cy="-15" rx="6" ry="3.5" fill="#ff7554"/>
+          <ellipse cx="51" cy="-15" rx="6" ry="3.5" fill="#ff7554"/>
+          <path d="M-54-65Q-31-109 31-91l37 21q8 14-13 13Q1-73-54-65Z" fill="#ff6149"/>
+          <path d="M-47-67q76-19 120-3 29 14-1 17Q25-65-47-67Z" fill="#ce3544"/>
+          <path d="M-49-70q77-19 123-3 22 7 8 16Q34-70-49-70Z" fill="#ff7952"/>
+          <ellipse cx="-59" cy="-26" rx="20" ry="26" fill="#223454"/>
+          <ellipse cx="-63" cy="-25" rx="13" ry="20" fill="#ffbe31"/>
+          <path d="M-68-34q-7 6-3 15" stroke="#fff1ac" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      </svg>
+      <section>
+        <div class="title"><h2>Kiteyard</h2><span class="play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 2 22 12 4 22Z"/></svg></span></div>
+        <p>Glide between floating islands, chase a personal best or design a course of your own.</p>
+      </section>
+    </a>
+  </div>
+  <details>
+    <summary>Controls and saves<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></summary>
+    <div class="notes">
+      <div><h3>Duskvale</h3>
+        <p>Choose Find to follow the trail. Use WASD and the mouse, or move with the left stick and swipe to look. Hold Q or the hand button to gather.</p>
+        <p>Pause and choose Save file to keep a copy of your valley.</p>
+      </div>
+      <div><h3>Kiteyard</h3>
+        <p>Start with Flight school. Move with WASD or the stick. Press Space or the jump button to leap. Hold through the descent to glide.</p>
+        <p>Use the editor’s file menu to take your course to another device.</p>
+      </div>
+    </div>
+    <div class="notes"><p>Progress stays in this browser when storage is available.</p><p>Use your browser’s Back button to switch games.</p></div>
+  </details>
+</main>
+</body>
+</html>

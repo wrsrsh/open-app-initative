@@ -1,0 +1,188 @@
+"""Verify the archive, then play isolated copies of both HTML files offline."""
+
+import argparse
+from hashlib import sha256
+from http.client import HTTPConnection
+from http.server import ThreadingHTTPServer
+from importlib.util import module_from_spec, spec_from_file_location
+import json
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.parse import urlsplit
+from zipfile import ZipFile
+
+from playwright.sync_api import sync_playwright
+
+from package import ARCHIVE, GAMES, ROOT, checksums
+
+
+def module(name, path):
+    spec = spec_from_file_location(name, path)
+    loaded = module_from_spec(spec)
+    spec.loader.exec_module(loaded)
+    return loaded
+
+
+def verify(bundle, stage):
+    pages = {"index.html", "Duskvale.html", "Kiteyard.html"}
+    expected = pages | {"SHA256SUMS", "serve.py", "README.txt"}
+    with ZipFile(bundle / ARCHIVE) as archive:
+        assert archive.namelist() == sorted(expected)
+        files = {name: archive.read(name) for name in expected}
+    for name, data in files.items():
+        assert (bundle / name).read_bytes() == data
+        (stage / name).write_bytes(data)
+    assert files.pop("SHA256SUMS") == checksums(files)
+
+    # Smoke-test the optional Python launcher using loopback only.
+    launch = module("local_launcher", stage / "serve.py")
+    with ThreadingHTTPServer(("127.0.0.1", 0), launch.GamePage) as server:
+        worker = Thread(target=server.serve_forever, daemon=True)
+        worker.start()
+        try:
+            for name in ["/", "/Duskvale.html", "/Kiteyard.html"]:
+                connection = HTTPConnection("127.0.0.1", server.server_port, timeout=10)
+                connection.request("GET", name)
+                response = connection.getresponse()
+                assert response.status == 200
+                assert response.read() == files[name[1:] or "index.html"]
+                connection.close()
+        finally:
+            server.shutdown()
+            worker.join()
+    return {name: sha256(files[name]).hexdigest() for name in sorted(pages)}
+
+
+class Offline:
+    """The usual walkthroughs can only load their own local file."""
+
+    def __init__(self, browser):
+        self.browser = browser
+        self.files = []
+        self.unexpected = []
+
+    def log(self, request):
+        address = urlsplit(request.url)
+        if address.scheme == "file" and request.resource_type == "document":
+            self.files.append(Path(address.path).name)
+        elif address.scheme not in ("data", "blob"):
+            self.unexpected.append(request.url[:180])
+
+    def new_page(self, **options):
+        page = self.browser.new_page(offline=True, **options)
+        page.on("request", self.log)
+        return page
+
+
+def play_single(browser, title, document, touch, out, record):
+    out.mkdir(parents=True, exist_ok=True)
+    app = GAMES[title][0]
+    tests = module(app + "_tests", ROOT / "apps" / app / "tests" / "play.py")
+    uri = document.as_uri()
+    initial = len(browser.files)
+    if title == "Duskvale":
+        game = tests.Walkthrough(browser, uri, out, touch, record)
+        if touch:
+            game.free_build()
+        else:
+            game.expedition()
+        game.finish("play")
+    else:
+        # Use the same release-facing controls as the hosted walkthroughs.
+        game = tests.Session(browser, uri, touch, out, record)
+        game.build()
+        game.held_key()
+        game.fly()
+        game.reload()
+        game.finish()
+    loaded = browser.files[initial:]
+    assert loaded and set(loaded) == {document.name}, loaded
+    assert not browser.unexpected, browser.unexpected
+    return {"documents": loaded, "captures": game.frames}
+
+
+def launcher(browser, stage, out, w, h):
+    out.mkdir(parents=True, exist_ok=True)
+    mobile = w < 1100
+    page = browser.new_page(
+        viewport={"width": w, "height": h}, has_touch=mobile, is_mobile=mobile,
+        reduced_motion="reduce",
+    )
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto((stage / "index.html").as_uri())
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("document.documentElement.scrollHeight <= innerHeight + 1")
+    page.screenshot(path=out / f"{w}-collection.png", full_page=True)
+    page.locator("summary").click()
+    page.wait_for_selector("details[open] .notes")
+    page.locator("summary").click()
+    visits = []
+    for name in GAMES:
+        link = page.locator(f'a[href="./{name}.html"]')
+        if mobile:
+            link.tap()
+        else:
+            link.click()
+        page.wait_for_selector("body[data-screen=title], body[data-screen=lobby]")
+        assert page.title() == name
+        if name == "Duskvale":
+            control = page.locator("#enter")
+            next_screen = "play"
+        else:
+            control = page.locator("#school")
+            next_screen = "race"
+        if mobile:
+            control.tap()
+        else:
+            control.click()
+        page.wait_for_selector(f"body[data-screen={next_screen}]")
+        assert page.evaluate('document.body.classList.contains("touch")') == mobile
+        if w == 768:
+            page.screenshot(path=out / f"{w}-{name}.png")
+        visits.append(name)
+        page.go_back()
+        page.wait_for_selector("main a")
+    page.context.close()
+    assert not errors, errors
+    assert not browser.unexpected, browser.unexpected
+    return {"viewport": [w, h], "games": visits}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("bundle", type=Path)
+    parser.add_argument("--out", type=Path, default=ROOT / "checkpoints" / "rust-games-play")
+    parser.add_argument("--record", action="store_true")
+    args = parser.parse_args()
+    out = args.out.resolve()
+    out.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=out) as folder, sync_playwright() as playwright:
+        stage = Path(folder)
+        report = {"sha256": verify(args.bundle.resolve(), stage), "offline": True}
+        chromium = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])
+        browser = Offline(chromium)
+        try:
+            report["launcher"] = [
+                launcher(browser, stage, out / "gallery", w, h)
+                for w, h in [(1200,750), (390,844), (768,1024)]
+            ]
+            for title, (app, _, _) in GAMES.items():
+                single = stage / app
+                single.mkdir()
+                document = single / (title + ".html")
+                document.write_bytes((stage / document.name).read_bytes())
+                for mode, touch in [("desktop", False), ("touch", True)]:
+                    label = title.lower() + "-" + mode
+                    print("Playing", label, flush=True)
+                    report[label] = play_single(browser, title, document, touch, out / label, args.record)
+            report["unexpected_requests"] = browser.unexpected
+        finally:
+            chromium.close()
+    (out / "journey.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
+    print("Archive, optional launcher, offline gallery and four offline playthroughs passed.")
+
+
+if __name__ == "__main__":
+    main()

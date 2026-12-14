@@ -1,0 +1,55 @@
+Duskvale and Kiteyard
+
+Start playing
+
+Extract the ZIP and open index.html in a browser to choose a game. Each game
+also works directly from its own HTML file. You can copy Duskvale.html or
+Kiteyard.html to another device without the rest of the collection.
+
+Use a browser with JavaScript, WebAssembly and WebGL 2 enabled. These games
+run on this device. The HTML files contain their own engines and artwork.
+No account, installation or internet connection is needed.
+
+On a phone or tablet, open the file in a browser that runs local HTML.
+Some file preview apps display a static page. If your browser restricts
+local files, serve this folder on the same device with a local web server.
+With Python 3 available, run
+
+    python3 serve.py
+
+Then open http://127.0.0.1:8172/ on that device. The optional server listens
+only on loopback. Stop it with Ctrl+C. You can use a different port with
+python3 serve.py --port 8180.
+
+Duskvale
+
+Begin journey starts a valley expedition. Choose Find and follow the
+instructions to gather amber and sand. Make a sun lens, then follow the
+compass to a tower. Free build is available from Worlds.
+
+Move with WASD or the left stick. Turn with the mouse, arrows or a swipe.
+Hold the left mouse button, Q or the hand button to gather. Use right click,
+V or the cube button to place a block. Pause to open the field camera.
+
+Kiteyard
+
+Try Flight school on Sunfish Pier to learn the first jump. Use WASD, the
+arrow keys or the stick. Tap Space or the jump button to leap. Hold it on
+the way down to glide. Visit every flag before reaching the arch.
+
+Build a world starts an editable course. Use Test to fly it. Remix makes
+a copy of a gallery course. Choose the helmet to change your pilot colors.
+
+Your saves
+
+Progress stays in the current browser profile when storage is available.
+Moving a file, changing the address, clearing site data or using a private
+window can affect access to your saves. Before moving the games, keep a
+backup of each world you want to take with you.
+
+Duskvale    Pause > Save file. Import a .dusk file through Worlds.
+Kiteyard    Open the course in the editor and download its .kite file.
+            Use Build a world to import it. Times, rewards and replays
+            belong to the current browser profile.
+
+Use your browser's Back action to return to the collection.
