@@ -45,7 +45,15 @@
     "linear-039-activity",
     "linear-040-edited-comment",
     "linear-059-cancel-archive",
-    "linear-060-subissue"
+    "linear-060-subissue",
+    "linear-063-find-dependency",
+    "linear-064-linked-issue",
+    "linear-065-inverse-link",
+    "linear-066-linked-activity",
+    "linear-067-unlinked-activity",
+    "linear-071-reply-thread",
+    "linear-072-cancel-deletion",
+    "linear-073-comment-removed"
   ],
   "Customize navigation and pin a view": [
     "linear-024-customize",
@@ -67,6 +75,9 @@
     "linear-055-board",
     "linear-058-text-search",
     "linear-061-archived-issue",
-    "linear-062-recovered-issue"
+    "linear-062-recovered-issue",
+    "linear-068-unfinished-reply",
+    "linear-069-reply-in-search",
+    "linear-070-reply-after-relaunch"
   ]
 }
