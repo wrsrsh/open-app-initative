@@ -11,15 +11,17 @@ struct ConversationRoot: View {
             }
             if let notice = desk.notice {
                 HStack(spacing: 11) {
-                    Image(systemName: "list.clipboard")
-                    Text(notice).font(.subheadline).accessibilityIdentifier("chat.notice")
+                    Image(systemName: "list.clipboard").font(.system(size: 17))
+                    Text(notice).font(.system(size: 14, weight: .medium)).accessibilityIdentifier("chat.notice")
                     Spacer()
                     Button { desk.notice = nil } label: { Image(systemName: "xmark").frame(width: 30, height: 30) }
                         .accessibilityLabel("Dismiss message").accessibilityIdentifier("notice.close")
                 }.padding(.leading, 16).padding(.trailing, 11).padding(.vertical, 12)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
+                    .background(Clay.card.opacity(0.50), in: RoundedRectangle(cornerRadius: 15))
+                    .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 15))
                     .shadow(color: .black.opacity(0.09), radius: 18, y: 5)
-                    .padding(.horizontal, 15).padding(.top, 2).transition(.opacity.combined(with: .move(edge: .top)))
+                    .frame(maxWidth: 820)
+                    .padding(.horizontal, 13).padding(.top, 1).transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -67,9 +69,19 @@ private struct ConversationPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            header
-            if thread.messages.isEmpty { greeting }
-            else { transcript }
+            if thread.messages.isEmpty {
+                header
+                greeting
+            } else {
+                transcript.safeAreaInset(edge: .top, spacing: 0) {
+                    header.background {
+                        LinearGradient(colors: [Clay.paper.opacity(0.91), Clay.paper.opacity(0.65), Clay.paper.opacity(0)],
+                                       startPoint: .top, endPoint: .bottom)
+                            .ignoresSafeArea(edges: .top)
+                            .allowsHitTesting(false)
+                    }
+                }
+            }
             if thread.archived {
                 Button("Restore chat") { desk.edit { $0.archived = false } }
                     .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
@@ -182,6 +194,7 @@ private struct ConversationPage: View {
                 }.padding(.horizontal, 19).padding(.top, 15)
             }
             .scrollDismissesKeyboard(.interactively)
+            .scrollIndicators(.hidden)
             .onScrollGeometryChange(for: Bool.self) { geometry in
                 geometry.contentOffset.y + geometry.containerSize.height + 74 >= geometry.contentSize.height
             } action: { _, atBottom in follow = atBottom }
@@ -231,9 +244,16 @@ private struct ConversationPage: View {
             }
             HStack(alignment: .top, spacing: 6) {
                 let hint = thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude"
-                TextField(hint, text: desk.promptText(thread.id), selection: $cursor,
-                          prompt: Text(hint).foregroundStyle(Clay.quiet), axis: .vertical)
+                TextField("", text: desk.promptText(thread.id), selection: $cursor, axis: .vertical)
                     .font(.system(size: 18)).lineLimit(1...7).focused($typing).autocorrectionDisabled()
+                    .overlay(alignment: .leading) {
+                        if thread.draft.text.isEmpty {
+                            Text(hint).font(.system(size: 17)).foregroundStyle(Clay.quiet)
+                                .lineLimit(1).minimumScaleFactor(0.85)
+                                .allowsHitTesting(false).accessibilityHidden(true)
+                        }
+                    }
+                    .accessibilityLabel(hint)
                     .accessibilityIdentifier("chat.prompt").padding(.horizontal, 4)
                     .onAppear { cursor = thread.draft.textSelection }
                     .onChange(of: cursor) { _, next in
@@ -287,10 +307,10 @@ private struct ConversationPage: View {
                 }
             }
         }
-        .padding(.horizontal, 10).padding(.top, 17).padding(.bottom, 8)
+        .padding(.horizontal, 10).padding(.top, 16).padding(.bottom, 7)
         .background(Clay.card, in: RoundedRectangle(cornerRadius: 25))
         .overlay(RoundedRectangle(cornerRadius: 25).stroke(.primary.opacity(0.04)))
         .shadow(color: .black.opacity(0.075), radius: 16, y: 5)
-        .padding(.horizontal, thread.messages.isEmpty ? 13 : 18).padding(.top, 9).padding(.bottom, 1)
+        .padding(.horizontal, thread.messages.isEmpty ? 13 : 18).padding(.top, 16).padding(.bottom, 1)
     }
 }
