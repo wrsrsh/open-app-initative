@@ -13,7 +13,17 @@ struct TaskPage: View {
     let list: TaskList
     @State private var sheet: PlannerSheet?
     @State private var filter: String?
-    @State private var expanded: Todo?
+    // The List can keep an editor alive for its removal animation. Its binding
+    // must remain valid until SwiftUI releases that row.
+    @State private var expandedDraft = Todo()
+    @State private var expandedID: UUID?
+    private var expanded: Todo? {
+        get { expandedID == nil ? nil : expandedDraft }
+        nonmutating set {
+            if let newValue { expandedDraft = newValue }
+            expandedID = newValue?.id
+        }
+    }
     @State private var selected: Set<UUID> = []
     @State private var deleting = false
     @State private var bounds: [UUID: CGRect] = [:]
@@ -59,7 +69,8 @@ struct TaskPage: View {
                 }
             }
         }
-        .overlay(alignment: .bottom) { controls }
+        .safeAreaInset(edge: .bottom, spacing: 0) { if expanded != nil { controls } }
+        .overlay(alignment: .bottom) { if expanded == nil { controls } }
         .sheet(item: $sheet, onDismiss: { selected.removeAll() }) {
             PlannerModal(sheet: $sheet, content: $0)
         }
@@ -302,8 +313,8 @@ struct TaskPage: View {
 
     @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
         ForEach(items) { item in
-            if let draft = Binding($expanded), draft.wrappedValue.id == item.id {
-                ExpandedTodo(draft: draft, save: { closeExpanded() }, open: {
+            if expandedID == item.id {
+                ExpandedTodo(draft: $expandedDraft, save: { closeExpanded() }, open: {
                     if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
                 }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
                     .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
