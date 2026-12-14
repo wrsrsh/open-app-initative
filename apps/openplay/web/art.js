@@ -1,6 +1,8 @@
 import { ink, trails } from "./engine.js";
 
 const paths = {
+  book: "M3 4h6q3 0 3 2 0-2 3-2h6v15h-6q-3 0-3 2 0-2-3-2H3ZM12 6v15M6 9h3M6 13h3M15 9h3M15 13h3",
+  lock: "M5 10h14v10H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v2",
   helmet: "M3 14V11a9 9 0 1 1 18 0v3M3 14q0-5 9-5t9 5q0 6-9 6t-9-6ZM9 13v2m6-2v2M12 2V0",
   folder: "M3 19V5h7l2 3h9v11ZM3 11h18",
   settings: "M10 3h4l1 2 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 2h-4l-1-2-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1Zm5 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
@@ -53,12 +55,12 @@ export function button(id,label,style="bare",glyph=id,value=null) {
     (style.includes("icon-only")?"":esc(label))+'</button>';
 }
 
-export function card(i) {
+export function postcard(i) {
   const sky=["#5ed9f4","#ffb0a4","#ffd763","#7061c5"][i];
   const floor=["#1eaace","#bd70a0","#65c4aa","#4456a2"][i];
   const mountain=["#21b69f","#f17e61","#fc9b53","#6752ab"][i];
   const flags=["#ff5a53","#8652b5","#16b9ac","#f8579b"];
-  const image = '<svg aria-hidden="true" viewBox="0 0 88 70">' +
+  return '<svg aria-hidden="true" viewBox="0 0 88 70">' +
     '<rect width="88" height="70" fill="'+sky+'"/><circle cx="65" cy="19" r="10" fill="#fffaad"/>' +
     '<path fill="#fff" opacity=".8" d="M1 13q3-6 8-3 6-9 12 0 8-2 9 4H1ZM54 32q1-5 5-4 2-6 7-3 7-10 12 1 5-1 8 6Z"/>' +
     '<path fill="'+mountain+'" d="M-12 64 23 22l20 23 11-9 15 13 17-11 8 26Z"/>' +
@@ -67,7 +69,10 @@ export function card(i) {
     '<path fill="#fff7df" d="m16 48 27-8 27 8-27 9Z"/>' +
     '<path stroke="#253456" stroke-width="3" stroke-linecap="round" d="M39 48V12"/>'+
     '<path fill="'+flags[i]+'" d="M41 13q13-5 22 3l-4 5 3 7q-11-7-21-2Z"/></svg>';
-  return '<button data-act="trail" data-v="'+i+'" aria-label="'+trails[i]+'">'+image+
+}
+
+export function card(i) {
+  return '<button data-act="trail" data-v="'+i+'" aria-label="'+trails[i]+'">'+postcard(i)+
     '<span><small>Course 0'+(i+1)+'</small>'+trails[i]+'</span></button>';
 }
 

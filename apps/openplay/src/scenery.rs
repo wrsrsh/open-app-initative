@@ -379,7 +379,7 @@ pub fn drifting(m: &mut Mesh, course: &Course, clock: f32, editing: bool) {
     }
     let phase = clock * 0.82;
     for (i, (p, a, ink, s)) in [
-        (V(-12., 6., 1.), -0.15, paint, 1.12),
+        (V(-10., 7., 1.), -0.15, paint, 0.99),
         (V(-10., 3.3, -2.), -0.1, BUTTER, 0.68),
         (V(8., 8., -37.), PI + 0.29, AQUA, 0.98),
         (V(20., 5., 25.), -0.22, paint, 1.31),

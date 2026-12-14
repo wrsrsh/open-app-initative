@@ -1,6 +1,7 @@
 import { createEngine, errors } from "./engine.js";
 import { renderView } from "./view.js";
 import { frameBudget } from "./quality.js";
+import { pilotLog } from "./pilot.js";
 import { createEditor } from "./editor.js";
 import { controls } from "./input.js";
 import { createAudio } from "./sound.js";
@@ -14,7 +15,7 @@ const sound=createAudio();
 const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
-let engine,render,input,editor,state,plan,best,result,removed;
+let engine,render,input,editor,state,plan,best,result,removed,log;
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
 
@@ -34,6 +35,7 @@ function save(){
 function applyOptions(){
   document.body.classList.toggle("touch",options.touch);
   engine.appearance(options.outfit,Number(options.ghost));
+  state=engine.state();
   repaint=true;
 }
 
@@ -48,7 +50,7 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log});
 }
 function dismiss(){
   if(dialog.open)dialog.close();
@@ -77,11 +79,12 @@ function gallery(){
   engine.mode(0);
   sync();
   best=store.record(store.signature(engine));
-  cover(engine.name(),state,index,best);
   setScreen("lobby");
+  cover(engine.name(),state,index,best,log);
 }
 
 function bundled(number){
+  learning=false;
   index=number;
   worldID=null;
   engine.open(number,0);
@@ -142,15 +145,18 @@ function action(id,v){
       return play(false);
     case "play": return play(false);
     case "pause": return present("pause",true);
-    case "settings":case "help":case "file":case "outfit":case "rename":case "create":
+    case "outfit":case "logbook":
+      return pages.at(-2)===id?close():present(id);
+    case "settings":case "help":case "file":case "rename":case "create":
       return present(id);
     case "library":return present(id,true);
     case "close":return close();
     case "suit":
+      if(!log.unlocked(n))return;
       options.outfit=n;
       store.write("preferences",options);
       applyOptions();
-      return dismiss();
+      return close();
     case "trail":return bundled(n);
     case "next":return bundled((index+1)%4);
     case "pick":case "edit-world":return local(worlds.find(w=>w.id===n),id==="edit-world");
@@ -304,7 +310,7 @@ function simulate(dt){
   if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
   raceHud(state,testing,options,input.camera().yaw,learning);
   if(state.complete && !result){
-    result=testing||learning?{}:store.complete(store.signature(engine),state,engine);
+    result=testing?{}:log.finish(state,learning);
     input.stop();
   }
   if(state.complete&&state.celebration>=.95)present("finish",true);
@@ -334,7 +340,7 @@ function frame(now){
           position:[...state.feet],speed:[...state.velocity],count:state.length,
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
-          gliding:state.gliding,learning,event:state.event,
+          gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
           pads:state.mode===1?plan.map(p=>({...p})):null,
           selection:state.mode===2 && state.selected>=0 ? {...plan[state.selected]} : null,
           view:{eye:view.eye,ahead:view.ahead,across:view.across,above:view.above,lens:view.lens}};
@@ -354,6 +360,8 @@ function fail(error){
 }
 try{
   engine=await createEngine();
+  log=pilotLog(engine);
+  if(!log.unlocked(options.outfit))options.outfit=0;
   render=renderView(canvas,engine);
   decorate();
   bind();

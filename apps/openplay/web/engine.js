@@ -26,6 +26,7 @@ export async function createEngine(){
   return {
     open: w.open_course, mode: w.mode, advance:w.advance, recover:w.recover,
     appearance:w.appearance, refresh:w.refresh, select:w.select,
+    swatch:i=>[0,1].map(part=>"#"+w.swatch(i,part).toString(16).padStart(6,"0")),
     clearPreview:w.clear_preview, pick:(origin,dir)=>w.pick(...origin,...dir),
     edit:(name,value=0)=>Object.hasOwn(edits,name)?w.edit(edits[name],value):8,
     name:()=>new TextDecoder().decode(bytes(w.name_ptr(),w.name_len())),

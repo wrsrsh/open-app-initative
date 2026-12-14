@@ -1,9 +1,7 @@
-import { button, card, clock, esc, icon } from "./art.js";
+import { button, card, clock, esc, icon, postcard } from "./art.js";
 import { themes, trails } from "./engine.js";
 
 const $=id=>document.getElementById(id);
-const tones=["Coral","Mint","Orchid","Marigold"];
-const pairs=[["#ff5c49","#ffc42e"],["#10bdae","#99f266"],["#8053e6","#ff81ac"],["#ffb320","#2a85db"]];
 const plural=(n,name)=>n+" "+name+(n===1?"":"s");
 
 export function decorate(){
@@ -12,16 +10,33 @@ export function decorate(){
   $("flags").innerHTML=icon("flag")+"<b></b>";
   $("ribbons").innerHTML=icon("ribbon")+"<b></b>";
 }
-export function cover(name,state,index,best){
+export function cover(name,state,index,best,log){
   $("course-name").textContent=name;
   $("school").hidden=index!==0;
+  $("school").classList.toggle("passed",log.unlocked(4));
+  $("booklet").hidden=index<0;
   $("difficulty").textContent=index<0?"My world":["Easy","Medium","Medium","Expert"][index];
   $("difficulty").dataset.level=String(index<0?3:[0,1,1,2][index]);
   $("personal").innerHTML=best?icon("clock")+clock(best.seconds):"";
   $("badges").innerHTML='<span>'+icon("flag")+plural(state.flags,"flag")+'</span><span>'+
     icon("ribbon")+plural(state.ribbons,"ribbon")+'</span>';
   $("remix-label").textContent=index<0?"Edit":"Remix";
-  [...$("cards").children].forEach((card,i)=>card.setAttribute("aria-pressed",String(i===index)));
+  [...$("cards").children].forEach((card,i)=>{
+    const {result}=log.routes[i];
+    card.setAttribute("aria-pressed",String(i===index));
+    const status=result?.clean?"Clean flight":result?"Finished":"Course 0"+(i+1);
+    card.querySelector("small").textContent=status;
+    card.setAttribute("aria-label",trails[i]+", "+status);
+    card.classList.toggle("clean",!!result?.clean);
+  });
+  // Moving on from a race or the log can select a card beyond the scroll area.
+  const row=$("cards"), selected=row.children[index];
+  if(selected && row.scrollWidth>row.clientWidth){
+    const item=selected.getBoundingClientRect(), track=row.getBoundingClientRect();
+    if(item.left<track.left||item.right>track.right){
+      row.scrollLeft+=item.left-track.left+(item.width-track.width)/2;
+    }
+  }
 }
 
 const messages=["","","","Paper is tearing!","Speed boost","Ride the updraft","Spring jump",
@@ -88,8 +103,40 @@ export function raceHud(state,test,options,angle,learning){
   if(messages[state.event])toast(messages[state.event]);
 }
 
+function wardrobe(log,current){
+  const suit=({name,paint:[coat,trim]},i)=>{
+    const hint=log.requirement(i);
+    const active=current===i;
+    return '<button data-act="suit" data-v="'+i+'" class="livery'+(active?" active":"")+
+      '" aria-pressed="'+active+'" '+(hint?"disabled":"")+'>'+
+      '<b style="background:linear-gradient(125deg,'+coat+' 55%,'+trim+' 56%)"></b>'+
+      '<span>'+name+(hint?'<small>'+hint+'</small>':"")+'</span>'+
+      (active?icon("check"):hint?icon("lock"):"")+'</button>';
+  };
+  const buttons=log.outfits.map(suit);
+  return '<div class="columns">'+buttons.slice(0,4).join("")+'</div>'+
+    '<h3 class="reward-title">Flight rewards</h3>'+buttons.slice(4).join("")+
+    button("logbook","Flight log · "+log.finished()+"/4","navy","book");
+}
+
+function passport(log){
+  const routes=log.routes.map(({name,total,result},i)=>{
+    const note=result?result.ribbons+"/"+total+" ribbons"+(result.clean?" · Clean flight":""):"No time yet";
+    return '<button class="flight-row" data-act="trail" data-v="'+i+'">'+
+      '<span class="postcard">'+postcard(i)+(result?.clean?'<i>'+icon("check")+'</i>':"")+'</span>'+
+      '<span class="flight-info">'+name+'<small>'+note+'</small></span>'+
+      (result?'<time>'+clock(result.seconds)+'</time>':icon("arrow"))+'</button>';
+  }).join("");
+  return '<div class="flight-total">'+icon("wing")+'<div><h3>'+log.finished()+
+    ' of 4 courses finished</h3><small>'+plural(log.clean(),"clean flight")+'</small></div></div>'+
+    '<p>Collect every ribbon and finish without falling or resetting to earn a gold seal.</p>'+
+    routes+button("outfit","Pilot colors","navy","helmet");
+}
+
 export function modal(page,context){
-  const {state,name,index,test,learning,options,worlds,result,removed}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed,log}=context;
+  const prize=result?.earned?.length?
+    button("outfit","New colors · "+result.earned.join(" and "),"prize","helmet"):"";
   const dismiss=button("close","Resume","primary","play");
   const select=(id,label,list,value) => '<label>'+label+'<select id="'+id+'" name="'+id+'">'+
     list.map((item,i)=>'<option value="'+i+'" '+(i===value?"selected":"")+'>'+esc(item)+'</option>').join("")+
@@ -97,7 +144,7 @@ export function modal(page,context){
   const check=(id,label)=>'<label class="line">'+label+'<input type="checkbox" id="'+id+'" '+(options[id]?"checked":"")+'></label>';
   const text=value=>'<label>World name<input type="text" maxlength="28" required name="name" value="'+esc(value)+'"></label>';
   const title={
-    settings:"Settings",outfit:"Pilot colors",pause:"Taking a breather",finish:learning?"Ready to race!":"Course complete!",
+    settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:learning?"Ready to race!":"Course complete!",
     help:state.mode===2?"Build your course":"How to fly",create:"Build a world",library:"My worlds",
     file:"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
   }[page];
@@ -110,15 +157,17 @@ export function modal(page,context){
   }else if(page==="finish"&&learning){
     body='<div class="score"><small>Flight school</small><b>Wings earned!</b></div>'+
       '<p>You reached the flag and glided to the arch. In a race, jump before the edge. The flags will save your place.</p>'+
-      button("start-race","Race Sunfish Pier","primary","play")+
+      prize+button("start-race","Race Sunfish Pier","primary","play")+
       button("restart","Practice again","outline","restart")+
-      button("home","Course gallery","bare","home");
+      button("home","Course gallery","bare","home")+
+      (result?.saved===false?"<small>Your colors are available until you leave this page.</small>":"");
   }else if(page==="finish"){
     body='<div class="score"><small>'+(test?"Playtest":result?.faster?"New personal best":"Finish time")+
       '</small><b>'+clock(state.seconds)+'</b></div><div class="line"><span>'+state.collected+'/'+state.ribbons+
       ' ribbons</span><span>'+state.passed+'/'+state.flags+' flags</span><span>'+plural(state.falls,"return")+'</span></div>'+
-      (test?button("back-edit","Return to editor","primary","brush"):
+      prize+(test?button("back-edit","Return to editor","primary","brush"):
         index>=0&&index<3?button("next","Next course","primary","arrow"):"")+
+      (!test&&index>=0?button("logbook","Flight log","outline","book"):"")+
       button("restart","Race again","outline","restart")+button("home","Course gallery","bare","home")+
       (result?.saved===false?"<small>Your record could not be saved in this browser.</small>":"");
   }else if(page==="settings"){
@@ -126,9 +175,9 @@ export function modal(page,context){
       check("audio","Sound effects")+check("ghost","Race your fastest replay")+
       check("touch","Touch controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){
-    body=tones.map((label,i)=>'<button data-act="suit" data-v="'+i+'" class="livery '+
-      (options.outfit===i?"active":"")+'"><b style="background:linear-gradient(125deg,'+pairs[i][0]+' 55%,'+pairs[i][1]+
-      ' 56%)"></b>'+label+(options.outfit===i?icon("check"):"<span></span>")+'</button>').join("");
+    body=wardrobe(log,options.outfit);
+  }else if(page==="logbook"){
+    body=passport(log);
   }else if(page==="create"){
     body='<form id="new-form">'+text("My skyway")+select("template","Starting point",["Blank yard","Generated trail","Copy this course"],0)+
       '<label hidden id="seed-field">Seed<input type="number" min="0" max="4294967295" step="1" name="seed" value="'+

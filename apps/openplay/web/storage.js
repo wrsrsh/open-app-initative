@@ -12,7 +12,7 @@ export const write = (key,value) => {
 export function preferences(){
   const obj=read("preferences")||{};
   return {
-    outfit:[0,1,2,3].includes(obj.outfit)?obj.outfit:0,
+    outfit:Number.isInteger(obj.outfit)?obj.outfit:0,
     quality:[0,1,2,3].includes(obj.quality)?obj.quality:3,
     audio:obj.audio!==false,
     ghost:obj.ghost!==false,
@@ -32,6 +32,7 @@ export const signature = engine => {
   const bytes=engine.save();
   return [...bytes.subarray(bytes.length-4)].map(b=>b.toString(16).padStart(2,"0")).join("");
 };
+export const graduated = () => read("school")===true;
 export function record(key){
   const obj=read("best."+key);
   if(!Number.isFinite(obj?.seconds)||obj.seconds<=0)return null;
@@ -43,6 +44,8 @@ export function complete(key,state,engine){
   const data={
     seconds:faster?state.seconds:best.seconds,
     bestRibbons:Math.max(best?.bestRibbons||0,state.collected),
+    // These two goals must be met in one flight, even if it was slower.
+    clean:best?.clean===true || (state.falls===0 && state.collected===state.ribbons),
     path:faster?pack(engine.trace()):best.path,
     fewestFalls:Math.min(best?.fewestFalls??Infinity,state.falls)
   };

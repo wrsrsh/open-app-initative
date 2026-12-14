@@ -2,11 +2,14 @@
 use crate::{flight::Flyer, math::*, mesh::*};
 use std::f32::consts::PI;
 
-pub const LIVERIES: [(Color, Color); 4] = [
+pub const LIVERIES: [(Color, Color); 7] = [
     (0xff5c49, 0xffc42e),
     (0x10bdae, 0x99f266),
     (0x8053e6, 0xff81ac),
     (0xffb320, 0x2a85db),
+    (0x357ce5, 0xffdd5a),
+    (0x117567, 0xeffa79),
+    (0x30266b, 0x7ff4f0),
 ];
 
 // Each arm unfolds a four-panel kite. Match the frame and cloth to the
@@ -50,6 +53,58 @@ fn sail(m: &mut Mesh, side: f32, reach: f32, clock: f32, coat: Color, trim: Colo
             if i == 5 { WHITE } else { trim },
         );
         a = b;
+    }
+}
+
+// The three flight rewards also change the little marker on the cap.
+fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
+    let center = V(0., 0.69, 0.42);
+    let stem = V(0., 0.38, 0.262);
+    if outfit == 5 {
+        for side in [-1., 1.] {
+            let lamp = center + X * (side * 0.12) + Y * (0.025 * (clock * 4. + side).sin());
+            m.pole(stem, lamp, 0.018, INK);
+            m.ball(lamp, V(0.078, 0.078, 0.078), color, 10);
+            m.ball(
+                lamp + V(0.016, 0.033, 0.056),
+                V(0.021, 0.018, 0.017),
+                WHITE,
+                8,
+            );
+        }
+        return;
+    }
+    m.pole(stem, center, 0.025, INK);
+    if outfit == 6 {
+        // A five-pointed star with a ridge on each side.
+        m.group(
+            Transform::shift(center).roll(0.2 * (clock * 2.).sin()),
+            |m| {
+                let point = |i: u32| {
+                    let a = i as f32 * PI / 5.;
+                    let r = if i.is_multiple_of(2) { 0.177 } else { 0.084 };
+                    V(a.sin() * r, a.cos() * r, 0.)
+                };
+                for i in 0u32..10 {
+                    let shade = if i.is_multiple_of(2) {
+                        BUTTER
+                    } else {
+                        0xffeb88
+                    };
+                    for side in [-1., 1.] {
+                        m.tri_n(Z * (side * 0.048), point(i), point(i + 1), Z * side, shade);
+                    }
+                }
+            },
+        );
+    } else {
+        m.ball(center, V(0.084, 0.084, 0.084), color, 10);
+        if outfit == 4 {
+            for side in [-1., 1.] {
+                let wing = V(side * 0.15, 0.09, 0.);
+                m.taper(center, center + wing, 0.055, 0.018, WHITE, 8);
+            }
+        }
     }
 }
 
@@ -228,8 +283,7 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
                     );
                     m.ball(V(0., 0.315, -0.262), V(0.496, 0.102, 0.355), coat, 14);
                     m.ball(V(0., 0.44, 0.01), V(0.135, 0.102, 0.14), trim, 10);
-                    m.pole(V(0., 0.38, 0.262), V(0., 0.682, 0.42), 0.025, INK);
-                    m.ball(V(0., 0.69, 0.42), V(0.084, 0.084, 0.084), trim, 10);
+                    cap_marker(m, outfit, trim, clock);
                     // Embroidered kite on the back of the pilot's cap.
                     m.ball(V(0., 0.04, 0.487), V(0.154, 0.165, 0.042), WHITE, 12);
                     crate::pads::diamond(m, V(0., 0.04, 0.53), 0.13, trim);

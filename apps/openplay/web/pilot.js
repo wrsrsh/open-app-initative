@@ -1,0 +1,52 @@
+// The passport refers to the same course checksums as the race records.
+// A player upgrading with existing times keeps credit for those finishes.
+import { trails } from "./engine.js";
+import * as store from "./storage.js";
+
+const colors = ["Coral","Mint","Orchid","Marigold","Bluebird","Firefly","Starlight"];
+
+// Only retain the fields needed for the log. Load a replay when starting a race.
+function summary(record,total){
+  if(!record)return null;
+  return {
+    seconds:record.seconds, clean:record.clean===true,
+    ribbons:Math.min(total,Math.max(0,Number(record.bestRibbons)|0))
+  };
+}
+
+export function pilotLog(engine){
+  const routes=trails.map((name,i)=>{
+    engine.open(i,0);
+    const key=store.signature(engine), total=engine.state().ribbons;
+    return {name,key,total,result:summary(store.record(key),total)};
+  });
+  let school=store.graduated();
+  const finished=()=>routes.filter(r=>r.result).length;
+  const clean=()=>routes.filter(r=>r.result?.clean).length;
+  function requirement(i){
+    if(i===4&&!school)return "Complete Flight school";
+    if(i===5&&finished()<routes.length)return "Finish all four courses";
+    if(i===6&&clean()<routes.length)return "Fly all four courses clean";
+    return "";
+  }
+  function unlocked(i){
+    return Number.isInteger(i)&&i>=0&&i<colors.length&&!requirement(i);
+  }
+  const outfits=colors.map((name,i)=>({name,paint:engine.swatch(i)}));
+  function finish(state,learning){
+    const prior=colors.map((_,i)=>unlocked(i));
+    let result;
+    if(learning){
+      school=true;
+      result={saved:store.write("school",true)};
+    }else{
+      const key=store.signature(engine);
+      result=store.complete(key,state,engine);
+      const route=routes.find(r=>r.key===key);
+      if(route)route.result=summary(result.data,route.total);
+    }
+    const earned=colors.filter((_,i)=>!prior[i]&&unlocked(i));
+    return {...result,earned};
+  }
+  return {routes,outfits,finished,clean,unlocked,requirement,finish};
+}

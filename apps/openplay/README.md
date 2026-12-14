@@ -28,6 +28,10 @@ In a regular race, jump just before the edge. Move with WASD or the arrow keys a
 
 Springs launch the courier and updrafts provide a longer lift. Boost arrows add speed in their facing direction. Paper tears away after a short delay. A shuttle carries its rider. Ribbons are optional. The clock starts with the first movement or jump. Picking a different course or changing its design starts a separate record.
 
+Open **Flight log** from the gallery to check times, ribbons and gold seals. Select a course in the log to jump to its poster. A seal takes one run with every ribbon and no falls or returns to a flag. A slower clean flight still earns a seal and leaves your fastest replay intact. Earlier race records retain their times and ribbon counts. They earn a seal once you complete a clean flight in this version.
+
+Use the helmet button to pick **Pilot colors**. Finish Flight school for the winged Bluebird cap, complete all four gallery courses for Firefly, and collect all four gold seals for Starlight. These rewards and your color choice stay in this browser.
+
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
 
 ## Build
@@ -69,6 +73,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/scenery.py --record
 .venv/bin/python tests/school.py --record
 .venv/bin/python tests/routes.py --record
+.venv/bin/python tests/awards.py --record
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes all four trails, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
@@ -78,6 +83,8 @@ Native tests run the actual 120 Hz simulation. A directional controller finishes
 `tests/routes.py` plays all four published courses in the phone layout. A controller reads the pad positions from the frame event, aims the visible joystick with one touch and uses a second contact for takeoff and glide. It checks all twelve ribbons, eight flags and four finishes without a fall. The browser clock advances in 135 ms steps.
 
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
+
+`tests/awards.py` starts with a blank phone profile and wins all three reward outfits through the lesson and four courses. It checks that colors and seals survive a reload. A separate disposable profile checks earlier records and confirms that a clean flight can earn a seal without replacing a faster replay.
 
 The second walkthrough covers resizing and rotating a platform from three angles, duplicating two pieces and branching edit history, falling before and after a flag, skipping a required flag, improving a recorded time, and opening an exported course on a new touch profile. Select a group with `--case editor`, `--case checkpoint`, `--case records` or `--case library`. The default output is `../../checkpoints/openplay-scenarios/`.
 

@@ -131,9 +131,16 @@ pub extern "C" fn recover() {
 #[unsafe(no_mangle)]
 pub extern "C" fn appearance(outfit: u32, ghost: u32) {
     with(|s| {
-        s.view.outfit = outfit as usize % 4;
+        s.view.outfit = outfit as usize % crate::courier::LIVERIES.len();
         s.view.show_ghost = ghost != 0;
     });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn swatch(index: u32, part: u32) -> u32 {
+    use crate::courier::LIVERIES;
+    let (coat, trim) = LIVERIES[index as usize % LIVERIES.len()];
+    if part == 0 { coat } else { trim }
 }
 
 #[unsafe(no_mangle)]

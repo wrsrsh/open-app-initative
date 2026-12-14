@@ -101,12 +101,18 @@ footer{bottom:max(env(safe-area-inset-bottom),var(--space))}
 #personal{color:var(--soft);font-size:.84rem;font-variant-numeric:tabular-nums}
 #personal .icon{width:16px}
 #poster > .line{gap:6px}
+#poster .stats{white-space:nowrap}
 #personal:empty{display:none}
 #school{
   border-radius:11px;font-size:.84rem;gap:5px;padding:9px 11px;margin:-6px 0;
   color:#673e00;background:#ffe9a3;box-shadow:0 2px 0 #e5b343;white-space:nowrap;
 }
 #school .icon{width:17px;height:17px}
+#school.passed{color:#125d55;background:#d5f5ed;box-shadow:0 2px 0 #92cec1}
+#booklet{margin:-8px -6px -8px 0;padding:9px 6px;gap:5px;font-size:.83rem;color:#34609b}
+#booklet .icon{width:17px;height:17px}
+#cards .clean small{color:#97610e}
+#cards .clean small::before{content:"◆";color:#ebb025;margin-right:4px}
 #course-name{
   font-size:clamp(35px,3.35vw,49px);letter-spacing:-.055em;
   margin:17px 0 13px;text-wrap:balance;overflow-wrap:anywhere;
@@ -274,9 +280,41 @@ input[type="text"],input[type="number"],select{
 }
 input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
 #warning:not(:empty){color:#b43443;margin-top:16px;font-size:.93rem}
-#content .livery{display:flex;align-items:center;justify-content:space-between;border:2px solid var(--line);box-shadow:none;background:white}
-.livery b{border-radius:50%;width:29px;height:29px;border:2px solid #182e4c2a}
+#content .livery,#content .flight-row{
+  display:flex;align-items:center;justify-content:flex-start;text-align:left;
+  border:2px solid var(--line);box-shadow:none;background:white;
+}
+#content .livery{gap:11px;padding:10px 13px}
+.livery .icon,.flight-row>.icon{margin-left:auto;width:18px;height:18px}
+.livery b{flex:none;border-radius:50%;width:29px;height:29px;border:2px solid #182e4c2a}
+#content .livery small,.flight-row small{display:block;font-weight:650;margin-top:4px;letter-spacing:0}
 #content .livery.active{background:#e5f2ff;border-color:#2467c7}
+#content .livery:disabled{background:#f2f5f9;color:#54657e;opacity:1}
+.reward-title{margin-top:6px}
+#content .prize{background:#fff0c3;color:#815109;box-shadow:none}
+.flight-total{display:flex;align-items:center;gap:15px;background:var(--ink);color:white;padding:15px;border-radius:17px}
+.flight-total .icon{width:39px;height:39px;color:var(--gold)}
+.flight-total small{display:block;color:#85ece0;margin-top:5px}
+#content .flight-row{gap:14px;padding:9px 12px}
+.postcard{display:inline-flex;position:relative;flex:none}
+.postcard>svg{width:51px;display:block;border-radius:9px}
+.postcard i{
+  position:absolute;right:-5px;bottom:-4px;display:grid;place-items:center;
+  width:20px;height:20px;background:var(--gold);color:var(--ink);
+  border-radius:50%;box-shadow:0 0 0 2px white;
+}
+.postcard .icon{width:14px;height:14px;stroke-width:3}
+.flight-info{flex:1}
+.flight-row time{font-variant-numeric:tabular-nums;font-size:.92rem}
+@media(hover:hover){
+  #content .livery:hover:enabled,#content .flight-row:hover:enabled{border-color:#8ab7ef}
+}
+@media(orientation:landscape) and (max-width:1150px){
+  #badges{gap:11px;font-size:.84rem}
+  #badges span{gap:5px}
+  #booklet{font-size:.78rem}
+  #school{padding-inline:9px}
+}
 @media(max-width:1210px){
   #lobby footer{gap:9px}
   #cards{gap:8px}
@@ -401,8 +439,15 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   .touch #lesson{max-width:calc(100vw - 235px)}
   #lesson-number{width:34px}
   #school{padding:7px 8px}
+  #booklet span{display:none}
 }
 @media(max-width:420px){
+  #content .livery{font-size:.94rem;padding:9px;gap:7px}
+  .livery b{width:25px;height:25px}
+  #content .flight-row{padding:9px;gap:10px}
+  .postcard>svg{width:42px}
+  .flight-row small{font-size:.74rem}
+  .flight-row time{font-size:.85rem}
   #race .top{left:10px;right:10px}
   #race nav{gap:5px}
   #race nav .square{width:36px;height:38px;border-radius:13px}
@@ -411,7 +456,11 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #lap .icon{width:15px}
 }
 @media(max-width:355px){
-  #lap .icon,#school .icon{display:none}
+  #lap .icon,#school .icon,#booklet span{display:none}
+  #content .livery{gap:5px;padding:8px}
+  .livery b{width:22px;height:22px}
+  .livery .icon{width:14px}
+  #content .columns:has(.livery){gap:7px}
   #school{padding-inline:7px}
   #lobby .top{left:9px;right:9px;gap:4px}
   #lobby nav{gap:4px}
