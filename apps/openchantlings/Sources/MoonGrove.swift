@@ -39,11 +39,11 @@ struct GroveSeating: Sendable {
     let compression: Double
 
     init(size: CGSize = CGSize(width:414,height:896), controlsTop: Double? = nil) {
-        let fit = min(size.width / 414, size.height / 896)
+        let fit = min(Double(size.width) / 414, Double(size.height) / 896)
         scale = fit
         offset = CGPoint(x:(size.width - 414 * fit) / 2, y:(size.height - 896 * fit) / 2)
         if let edge = controlsTop, edge.isFinite, edge > 0, fit > 0 {
-            let baseline = (edge - offset.y - 10) / fit
+            let baseline = (edge - Double(offset.y) - 10) / fit
             compression = min(1, max(0.39, (baseline - 88) / (822 - 88)))
         } else {
             compression = 1

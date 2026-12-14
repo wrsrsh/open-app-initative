@@ -116,46 +116,69 @@ struct GroveStage: View {
     var intro: Bool
     var closeUp = false
     var controlsY: CGFloat?
+
     var body: some View {
         GeometryReader { geo in
-            let size = geo.size
-            let limit = controlsY.map { $0 - geo.frame(in:.global).minY }
-            let seating = GroveSeating(size:size,controlsTop:closeUp || intro ? nil : limit)
+            let cast = placement(in:geo)
             ZStack(alignment:.topLeading) {
-                let replay = conductor.current
-                let paused = intro || (replay != nil && !conductor.playing)
-                TimelineView(.animation(minimumInterval:reduced ? 1/12 : 1/30,paused:paused)) { timeline in
-                    let playhead = conductor.elapsed
-                    let sound = replay?.frame(at:playhead) ?? conductor.frame
-                    let beat = replay?.pulse(at:playhead) ?? max(0,1-(conductor.now-conductor.beatAt)/0.27)
-                    let clock = replay == nil ? timeline.date.timeIntervalSinceReferenceDate : playhead
-                    let expression = GrovePose(energy:sound.gain,pitch:sound.pitch,vowel:sound.vowel,
-                                               beat:beat,reduced:reduced,clock:clock,
-                                               enabled:replay == nil ? conductor.settings.enabled : 15,prologue:intro,seating:seating)
-                    let focused = closeUp
-                    Canvas(opaque:true,rendersAsynchronously:true) { canvas, target in
-                        canvas.withCGContext { context in
-                            GroveRenderer.draw(expression,context:context,target:target,closeUp:focused)
-                        }
-                    }
-                    .allowsHitTesting(false)
-                }
-                .frame(width:size.width,height:size.height)
+                animation(cast)
+                    .frame(width:geo.size.width,height:geo.size.height)
                 if !intro && conductor.current == nil {
                     ForEach(Singer.allCases) { singer in
-                        let pad = seating.pad(singer)
-                        let enabled = singer == .pip || conductor.settings.enabled(singer)
-                        PlayPad(name:singer.name+", "+singer.description,identifier:"sing-"+singer.name,
-                                value:enabled ? (conductor.active(singer) ? "Singing" : "Ready") : "Muted") { down in
-                            if enabled { conductor.press(singer,down:down) }
-                            else if down { conductor.preference { $0.toggle(singer) }; conductor.press(singer,down:true) }
-                        }
-                        .frame(width:pad.width,height:pad.height)
-                        .position(x:pad.midX,y:pad.midY)
+                        instrument(singer,in:cast)
                     }
                 }
             }
         }
+    }
+
+    private func placement(in geo: GeometryProxy) -> GroveSeating {
+        guard !closeUp, !intro, let controlsY else { return GroveSeating(size:geo.size) }
+        let localTop = Double(controlsY - geo.frame(in:.global).minY)
+        return GroveSeating(size:geo.size,controlsTop:localTop)
+    }
+
+    private func animation(_ cast: GroveSeating) -> some View {
+        let paused = intro || (conductor.current != nil && !conductor.playing)
+        let interval: TimeInterval = reduced ? 1.0/12.0 : 1.0/30.0
+        let focused = closeUp
+        return TimelineView(.animation(minimumInterval:interval,paused:paused)) { timeline in
+            let expression = pose(at:timeline.date,cast:cast)
+            Canvas(opaque:true,rendersAsynchronously:true) { canvas, target in
+                canvas.withCGContext { context in
+                    GroveRenderer.draw(expression,context:context,target:target,closeUp:focused)
+                }
+            }
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func pose(at date: Date, cast: GroveSeating) -> GrovePose {
+        let take = conductor.current
+        let playhead = conductor.elapsed
+        let sound = take?.frame(at:playhead) ?? conductor.frame
+        let beat = take?.pulse(at:playhead) ?? max(0,1-(conductor.now-conductor.beatAt)/0.27)
+        let time = take == nil ? date.timeIntervalSinceReferenceDate : playhead
+        let enabled = take == nil ? conductor.settings.enabled : 15
+        return GrovePose(energy:sound.gain,pitch:sound.pitch,vowel:sound.vowel,beat:beat,
+                         reduced:reduced,clock:time,enabled:enabled,prologue:intro,seating:cast)
+    }
+
+    private func instrument(_ singer: Singer, in cast: GroveSeating) -> some View {
+        let pad = cast.pad(singer)
+        let enabled = singer == .pip || conductor.settings.enabled(singer)
+        let state = enabled ? (conductor.active(singer) ? "Singing" : "Ready") : "Muted"
+        return PlayPad(name:singer.name+", "+singer.description,identifier:"sing-"+singer.name,
+                       value:state) { down in
+            if enabled {
+                conductor.press(singer,down:down)
+            } else if down {
+                conductor.preference { $0.toggle(singer) }
+                conductor.press(singer,down:true)
+            }
+        }
+        .frame(width:pad.width,height:pad.height)
+        .position(x:pad.midX,y:pad.midY)
     }
 }
 
