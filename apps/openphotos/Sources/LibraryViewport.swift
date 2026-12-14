@@ -54,3 +54,42 @@ struct LibraryViewport: Equatable {
         return Destination(index:index,anchorY:anchor,start:pinch == nil && index < next)
     }
 }
+
+/// Position cards using the full scrolling viewport. A year's cover stays
+/// within the current overview. A month's heading opens below the status bar.
+struct PeriodPlacement: Equatable {
+    let viewport: CGSize
+    let isYear: Bool
+    let titleHeight: CGFloat
+    let topInset: CGFloat
+    let sideInset: CGFloat = 20
+    let bottomInset: CGFloat = 62
+    let gap: CGFloat = 30
+    let captionGap: CGFloat = 9
+
+    var cardHeight: CGFloat {
+        let width = max(1, viewport.width - 2 * sideInset)
+        return isYear ? width * 0.75 : width / 1.5 + titleHeight + captionGap
+    }
+
+    var step: CGFloat { cardHeight + gap }
+
+    func initialAnchor(index: Int?, count: Int) -> CGFloat {
+        guard let index, count > 1, (0..<count).contains(index) else { return 1 }
+        if isYear {
+            return count - index <= 3 ? 1 : CGFloat(index) / CGFloat(count - 1)
+        }
+        let length = topInset + CGFloat(count) * step - gap + bottomInset
+        let travel = max(1, length - viewport.height)
+        return min(1, CGFloat(index) * step / travel)
+    }
+
+    /// ScrollViewReader aligns the same fractional point in the target
+    /// and the viewport. Solve for the header inset, and use a top anchor
+    /// for a card taller than the available space.
+    var destinationAnchor: CGFloat {
+        guard !isYear else { return 0.24 }
+        let travel = viewport.height - cardHeight
+        return travel > topInset ? topInset / travel : 0
+    }
+}

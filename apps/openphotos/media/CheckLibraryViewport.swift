@@ -44,6 +44,35 @@ struct CheckLibraryViewport {
                 }
             }
         }
+        var monthCases = 0
+        for (w,h) in sizes {
+            for caption: CGFloat in [22, 26, 33, 49, 65] {
+                for inset: CGFloat in [62, 70, 88] {
+                    let monthly = PeriodPlacement(viewport: CGSize(width:w,height:h), isYear:false,
+                                                  titleHeight:caption, topInset:inset)
+                    let yearly = PeriodPlacement(viewport: CGSize(width:w,height:h), isYear:true,
+                                                 titleHeight:caption, topInset:inset)
+                    precondition(monthly.initialAnchor(index: nil, count: 0) == 1)
+                    precondition(yearly.initialAnchor(index: 5, count: 8) == 1)
+                    precondition(yearly.initialAnchor(index: 0, count: 8) == 0)
+                    for total in [2, 4, 9, 36, 105] {
+                        let movement = max(0, inset + CGFloat(total) * monthly.step - monthly.gap + monthly.bottomInset - h)
+                        for i in 0..<total {
+                            let first = monthly.initialAnchor(index:i, count:total)
+                            let resolved = monthly.destinationAnchor
+                            precondition((0...1).contains(first) && (0...1).contains(resolved))
+                            let target = min(movement, CGFloat(i) * monthly.step)
+                            precondition(abs(first*movement-target) < 1e-6)
+                            if monthly.cardHeight + inset < h {
+                                precondition(abs(resolved * (h-monthly.cardHeight)-inset) < 1e-6)
+                            } else { precondition(resolved == 0) }
+                            monthCases += 1
+                        }
+                    }
+                }
+            }
+        }
+        print("Verified \(monthCases) month positions, including oversized cards and end-of-year limits")
         let empty = LibraryViewport(width:390,height:844,offset:0,header:133,columns:3,count:0)
         precondition(empty.zoom(to:2) == nil && empty.zoom(to:3) == nil)
         print("Verified \(cases) menu and pinch targets across all densities, partial rows and five viewport sizes")
