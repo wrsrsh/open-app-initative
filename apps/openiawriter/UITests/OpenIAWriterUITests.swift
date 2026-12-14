@@ -1,0 +1,164 @@
+import XCTest
+
+@MainActor
+final class OpenIAWriterUITests: XCTestCase {
+    private func launch() -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["--sample-library", UUID().uuidString]
+        app.launch()
+        return app
+    }
+
+    private func capture(_ name: String) {
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "iawriter-" + name + "--at-" + String(Int64(Date().timeIntervalSince1970 * 1000))
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+    }
+
+    @discardableResult
+    private func visible(_ item: XCUIElement, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        XCTAssertTrue(item.waitForExistence(timeout: 8), item.debugDescription, file: file, line: line)
+        return item
+    }
+
+    private func tap(_ app: XCUIApplication, _ name: String) {
+        visible(app.buttons[name]).tap()
+    }
+
+    private func workingDraft(_ app: XCUIApplication) {
+        tap(app, "writer.list.Favorites")
+        tap(app, "writer.file.A Working Draft.txt")
+        visible(app.textViews["writer.editor"])
+    }
+
+    func testLibraryPreviewAndLinks() {
+        let app = launch()
+        visible(app.buttons["writer.list.Alice in Wonderland"])
+        capture("001-library")
+        tap(app, "writer.list.Alice in Wonderland")
+        visible(app.buttons["writer.file.01. Into the Rabbit Hole.txt"])
+        capture("002-folder")
+        tap(app, "writer.file.01. Into the Rabbit Hole.txt")
+        visible(app.textViews["writer.editor"])
+        capture("003-editor")
+        tap(app, "writer.outline")
+        visible(app.buttons["writer.outline.The Long Fall"])
+        capture("004-outline")
+        tap(app, "writer.panelDone")
+        tap(app, "writer.preview")
+        visible(app.staticTexts["Into the Rabbit Hole"])
+        capture("005-preview")
+        let link = app.buttons["writer.link.02. The Pool of Tears"]
+        if !link.isHittable { app.swipeUp() }
+        visible(link).tap()
+        let editor = visible(app.textViews["writer.editor"])
+        XCTAssertTrue((editor.value as? String)?.contains("Curiouser") == true)
+        capture("006-wikilink")
+    }
+
+    func testWriteAndReopen() {
+        let app = launch()
+        tap(app, "writer.new")
+        let editor = visible(app.textViews["writer.editor"])
+        editor.tap()
+        editor.typeText("A winter walk")
+        tap(app, "writer.heading")
+        editor.typeText("\n\nSnow fell on the old railway station.")
+        capture("007-formatting")
+        tap(app, "writer.commands")
+        visible(app.buttons["Heading"])
+        capture("008-command-palette")
+        tap(app, "writer.panelDone")
+        if app.buttons["writer.hideKeyboard"].exists { tap(app, "writer.hideKeyboard") }
+        tap(app, "writer.more")
+        tap(app, "Rename")
+        let input = visible(app.alerts.textFields.firstMatch)
+        input.tap()
+        let old = input.value as? String ?? ""
+        input.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        input.typeText("Winter.md")
+        app.alerts.buttons["Save"].tap()
+        tap(app, "writer.stats")
+        visible(app.staticTexts["Words"])
+        capture("009-statistics")
+        tap(app, "writer.panelDone")
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        app.terminate()
+        app.launch()
+        tap(app, "writer.list.Recents")
+        tap(app, "writer.file.Winter.md")
+        let written = visible(app.textViews["writer.editor"]).value as? String ?? ""
+        XCTAssertTrue(written.contains("# A winter walk"))
+        XCTAssertTrue(written.contains("railway station"))
+        capture("010-reopened")
+    }
+
+    func testFocusStyleAndSources() {
+        let app = launch()
+        workingDraft(app)
+        tap(app, "writer.focus")
+        visible(app.staticTexts["Sentence"]).tap()
+        capture("011-focus-controls")
+        tap(app, "writer.panelDone")
+        visible(app.textViews["writer.editor"])
+        capture("012-sentence")
+        tap(app, "writer.focus")
+        visible(app.staticTexts["Off"]).tap()
+        visible(app.switches["writer.syntax"]).tap()
+        tap(app, "writer.panelDone")
+        capture("013-syntax")
+        tap(app, "writer.focus")
+        visible(app.switches["writer.style"]).tap()
+        let authors = app.switches["writer.authors"]
+        if !authors.isHittable { app.swipeUp() }
+        visible(authors).tap()
+        tap(app, "writer.panelDone")
+        capture("014-style-authorship")
+        tap(app, "writer.export")
+        visible(app.buttons["Markdown"])
+        capture("015-export")
+        tap(app, "Copy Markdown")
+        visible(app.staticTexts["Markdown copied"])
+    }
+
+    func testTasksAndReplacement() {
+        let app = launch()
+        tap(app, "writer.list.On My iPhone")
+        tap(app, "writer.file.Field Notes.md")
+        tap(app, "writer.preview")
+        tap(app, "writer.task.Compare the editions")
+        capture("016-interactive-tasks")
+        tap(app, "writer.preview")
+        let editor = visible(app.textViews["writer.editor"])
+        XCTAssertTrue((editor.value as? String)?.contains("[x] Compare") == true)
+        tap(app, "writer.more")
+        tap(app, "Find and Replace")
+        let search = visible(app.textFields["writer.find"])
+        search.tap()
+        search.typeText("editions")
+        let replacement = visible(app.textFields["writer.replace"])
+        replacement.tap()
+        replacement.typeText("printings")
+        capture("017-find-and-replace")
+        tap(app, "writer.replaceAll")
+        visible(app.buttons["writer.more"])
+        XCTAssertTrue((editor.value as? String)?.contains("printings") == true)
+        tap(app, "writer.more")
+        tap(app, "Versions")
+        tap(app, "Save Current Version")
+        visible(app.buttons["Restore"].firstMatch)
+        capture("018-history")
+    }
+
+    func testDarkAppearance() {
+        let app = launch()
+        tap(app, "writer.settings")
+        tap(app, "Dark")
+        capture("019-settings")
+        tap(app, "Done")
+        workingDraft(app)
+        capture("020-dark-draft")
+    }
+}
