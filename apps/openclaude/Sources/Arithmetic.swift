@@ -80,7 +80,8 @@ struct LocalTable {
     let rows: [[String]]
 
     init?(_ source: String) {
-        let sample = source.prefix(180_000)
+        guard source.count <= 180_000 else { return nil }
+        let sample = source
         let delimiter: Character = sample.prefix(400).contains("\t") ? "\t" : ","
         var rows: [[String]] = []
         var row: [String] = []
@@ -111,12 +112,45 @@ struct LocalTable {
         self.rows = rows
     }
 
+    private func cell(_ value: String) -> String {
+        var result = ""
+        for character in value.prefix(100) {
+            if character.isNewline { result += " ↵ "; continue }
+            if "\\|*_\u{60}[]<>~".contains(character) { result.append("\\") }
+            result.append(character)
+        }
+        if value.count > 100 { result += "…" }
+        return result
+    }
+
+    private var preview: String {
+        let visible = Array(headers.indices.prefix(6))
+        let sample = rows.prefix(8)
+        let titles = visible.map { headers[$0].isEmpty ? "Column \($0 + 1)" : headers[$0] }
+        let alignments = visible.map { column in
+            let nonempty = rows.lazy.map { $0[column] }.filter { !$0.isEmpty }
+            return !nonempty.isEmpty && nonempty.allSatisfy { Double($0)?.isFinite == true } ? "---:" : "---"
+        }
+        func row(_ values: [String]) -> String {
+            "| " + values.map(cell).joined(separator: " | ") + " |"
+        }
+        var body = [row(titles), row(alignments)]
+        for values in sample {
+            body.append(row(visible.map { values[$0] }))
+        }
+        var caption = "### Preview"
+        if sample.count != rows.count || visible.count != headers.count {
+            caption += " · first \(sample.count) rows and \(visible.count) columns"
+        }
+        return caption + "\n\n" + body.joined(separator: "\n")
+    }
+
     var summary: String {
         var lines = ["## Table summary", "\(rows.count) rows · \(headers.count) columns"]
         for (index, title) in headers.enumerated() {
             let values = rows.map { $0[index] }.filter { !$0.isEmpty }
             let numbers = values.compactMap(Double.init).filter(\.isFinite)
-            let field = title.isEmpty ? "Column \(index + 1)" : title
+            let field = title.isEmpty ? "Column \(index + 1)" : cell(title)
             guard !values.isEmpty else { lines.append("- **\(field)**  Empty"); continue }
             if numbers.count == values.count {
                 let sum = numbers.reduce(0, +)
@@ -126,6 +160,7 @@ struct LocalTable {
                 lines.append("- **\(field)**  \(Set(values).count) distinct values · \(rows.count - values.count) missing")
             }
         }
+        lines.append(preview)
         return lines.joined(separator: "\n\n")
     }
 }

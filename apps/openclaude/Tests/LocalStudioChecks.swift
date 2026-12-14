@@ -46,6 +46,27 @@ struct LocalStudioChecks {
         precondition(table.rows[0][0] == "Books, pens" && table.rows.count == 3)
         let analysis = answer("Analyze these numbers:\n" + csv)
         precondition(analysis.text.contains("Total 240") && analysis.text.contains("mean 80"))
+        guard let block = ReplyBlock.parse(analysis.text).last, case .table(let data) = block.kind else {
+            preconditionFailure("Missing Markdown preview")
+        }
+        precondition(data.rows == [table.headers] + table.rows)
+        precondition(data.columns == [.leading, .trailing])
+        let example = "Name | Symbol | Amount\n:--- | :---: | ---:\nA\\|B | \u{60}x|y\u{60} | 42\n\nNext"
+        let parts = ReplyBlock.parse(example)
+        guard case .table(let symbols) = parts[0].kind else { preconditionFailure() }
+        precondition(parts.count == 2 && parts[1].text == "Next")
+        precondition(symbols.columns == [.leading, .center, .trailing])
+        precondition(symbols.rows.last == ["A|B", "\u{60}x|y\u{60}", "42"])
+        precondition(ReplyBlock.parse("A | B\n--- | invalid\n1 | 2").first?.kind == .paragraph)
+        precondition(ReplyBlock.parse("~~~txt\n" + example + "\n~~~").first?.kind == .code("txt"))
+        let rows = String(repeating: "A|B,25\n", count: 10)
+        let sample = answer("Analyze CSV:\nItem,Count\n" + rows)
+        precondition(sample.text.contains("first 8 rows") && sample.text.contains("Total 250"))
+        guard case .table(let preview) = ReplyBlock.parse(sample.text).last?.kind else { preconditionFailure() }
+        precondition(preview.rows.count == 9 && preview.rows[1][0] == "A|B")
+        precondition(LocalTable("A,B\n" + String(repeating: "1,2\n", count: 46_000)) == nil)
+        let incomplete = answer("Analyze CSV:\nItem,Count\nBad,10\nMissing")
+        precondition(incomplete.artifact == nil && incomplete.text.contains("matching columns"))
         let code = answer("JSON list:\nFirst item\nSecond item")
         let array = try JSONDecoder().decode([String].self, from: Data(code.artifact!.content.utf8))
         precondition(array == ["First item", "Second item"])

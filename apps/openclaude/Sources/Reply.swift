@@ -139,6 +139,8 @@ struct ReplyMarkdown: View {
                     }.fixedSize(horizontal: false, vertical: true)
                 case .code(let language):
                     code(part.text, language: language)
+                case .table(let data):
+                    table(data, source: part.text)
                 case .divider: Divider()
                 }
             }
@@ -155,6 +157,59 @@ struct ReplyMarkdown: View {
     private func inline(_ string: String) -> some View {
         let parsed = try? AttributedString(markdown: string, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
         return Text(parsed ?? AttributedString(string)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func table(_ data: ReplyBlock.Table, source: String) -> some View {
+        let widths = data.columns.indices.map { i -> CGFloat in
+            let longest = data.rows.map { $0[i].count }.max() ?? 0
+            return CGFloat(min(27, max(9, longest + 3))) * bodySize * 0.46
+        }
+        return VStack(spacing: 0) {
+            HStack {
+                Text("\(data.rows.count - 1) rows").foregroundStyle(Clay.quiet)
+                Spacer()
+                Button {
+                    desk.copy(source, label: "Table copied")
+                } label: {
+                    Label("Copy table", systemImage: "doc.on.doc")
+                }
+                .accessibilityIdentifier("answer.copyTable")
+            }
+            .font(.system(size: 13, weight: .medium))
+            .padding(.horizontal, 13).padding(.vertical, 11)
+            Divider()
+            ScrollView(.horizontal) {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(data.rows.indices, id: \.self) { index in
+                        if index > 0 { Divider() }
+                        tableRow(data, index: index, widths: widths)
+                    }
+                }
+                .frame(minWidth: widths.reduce(0, +) + CGFloat(widths.count) * 22, alignment: .leading)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Clay.bubble, in: RoundedRectangle(cornerRadius: 14))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func tableRow(_ data: ReplyBlock.Table, index: Int, widths: [CGFloat]) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            ForEach(data.columns.indices, id: \.self) { column in
+                let style = data.columns[column]
+                let alignment: Alignment = style == .leading ? .leading : style == .center ? .center : .trailing
+                let value = data.rows[index][column]
+                inline(value.isEmpty ? "—" : value)
+                    .font(.system(size: bodySize * 0.86, weight: index == 0 ? .semibold : .regular))
+                    .monospacedDigit()
+                    .multilineTextAlignment(style == .leading ? .leading : style == .center ? .center : .trailing)
+                    .frame(width: widths[column], alignment: alignment)
+                    .padding(.horizontal, 11).padding(.vertical, 9)
+                    .accessibilityLabel(index == 0 ? value : data.rows[0][column] + ", " + (value.isEmpty ? "Empty" : value))
+                    .accessibilityIdentifier("answer.cell.\(index).\(column)")
+            }
+        }
+        .background(index == 0 ? Clay.quiet.opacity(0.08) : Color.clear)
     }
 
     private func code(_ text: String, language: String) -> some View {

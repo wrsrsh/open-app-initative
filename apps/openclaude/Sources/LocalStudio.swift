@@ -32,9 +32,21 @@ enum LocalStudio {
         let lines = sentences(source)
         func asks(_ words: [String]) -> Bool { words.contains { lower.contains($0) } }
 
-        if asks(["make a table", "analyze", "analyse", "total", "csv", "statistics", "sum"]) || material.first?.name.lowercased().hasSuffix(".csv") == true,
-           let table = LocalTable(source) {
-            return result("Table summary", body: table.summary)
+        let suppliedTable = material.count == 1 && material.first.map {
+            ["csv", "tsv"].contains(($0.name as NSString).pathExtension.lowercased())
+        } == true
+        if asks(["make a table", "analyze", "analyse", "total", "csv", "statistics", "sum"]) || suppliedTable {
+            // Totals must cover the whole attachment, including records beyond
+            // the short extract used for document searches.
+            let full = material.count == 1 ? material[0].body : source
+            if let table = LocalTable(full) {
+                return result("Table summary", body: table.summary)
+            }
+            if suppliedTable || asks(["csv", "tsv"]) {
+                return LocalAnswer(text: full.count > 180_000
+                    ? "This table is too large for a local analysis. Choose a file with up to 180,000 characters."
+                    : "I couldn’t read a complete table. Use a header, matching columns and closed quotes in each row.")
+            }
         }
         if asks(["word count", "how many words", "count words", "reading time"]) {
             let count = source.split(whereSeparator: \.isWhitespace).count

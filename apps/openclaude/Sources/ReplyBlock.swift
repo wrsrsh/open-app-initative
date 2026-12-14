@@ -2,8 +2,73 @@ import Foundation
 
 struct ReplyBlock: Equatable, Identifiable {
     enum Kind: Equatable {
-        case heading(Int), paragraph, bullet(String), quote, code(String), divider
+        case heading(Int), paragraph, bullet(String), quote, code(String), table(Table), divider
     }
+    struct Table: Equatable {
+        enum Column: Equatable { case leading, center, trailing }
+        let columns: [Column]
+        let rows: [[String]]
+
+        /// Leading and trailing pipes are optional. An inline code span can
+        /// contain a pipe, as can a cell that escapes it with a backslash.
+        static func cells(_ input: String) -> [String] {
+            var line = input.trimmed[...]
+            if line.first == "|" { line = line.dropFirst() }
+            var values: [String] = []
+            var current = ""
+            var fence = 0
+            var ended = false
+            while let char = line.popFirst() {
+                ended = false
+                if char == "\\", let next = line.first {
+                    if next != "|" { current.append(char) }
+                    current.append(next)
+                    line = line.dropFirst()
+                } else if char == "\u{60}" {
+                    let count = 1 + line.prefix { $0 == char }.count
+                    if fence == count { fence = 0 }
+                    else if fence == 0 { fence = count }
+                    current += String(repeating: char, count: count)
+                    line = line.dropFirst(count - 1)
+                } else if char == "|" && fence == 0 {
+                    values.append(current.trimmed)
+                    current.removeAll(keepingCapacity: true)
+                    ended = true
+                } else {
+                    current.append(char)
+                }
+            }
+            if !ended { values.append(current.trimmed) }
+            return values
+        }
+
+        static func parse(_ lines: [String], start: Int) -> (value: Table, end: Int)? {
+            guard start + 1 < lines.count, lines[start + 1].contains("|") else { return nil }
+            let rule = cells(lines[start + 1])
+            let head = cells(lines[start])
+            guard head.count >= 2, head.count == rule.count else { return nil }
+            var columns: [Column] = []
+            for marker in rule {
+                var bars = marker[...]
+                let left = bars.first == ":"
+                if left { bars = bars.dropFirst() }
+                let right = bars.last == ":"
+                if right { bars = bars.dropLast() }
+                guard bars.count >= 3 && bars.allSatisfy({ $0 == "-" }) else { return nil }
+                columns.append(right ? (left ? .center : .trailing) : .leading)
+            }
+            var rows = [head]
+            var cursor = start + 2
+            while cursor < lines.count && lines[cursor].contains("|") {
+                let row = cells(lines[cursor])
+                guard row.count == head.count else { break }
+                rows.append(row)
+                cursor += 1
+            }
+            return (Table(columns: columns, rows: rows), cursor)
+        }
+    }
+
     let id: Int
     let kind: Kind
     let text: String
@@ -31,6 +96,10 @@ struct ReplyBlock: Equatable, Identifiable {
                 }
                 kind = .code(language)
                 content = body.joined(separator: "\n")
+            } else if line.contains("|"), let match = Table.parse(lines, start: start) {
+                index = match.end
+                kind = .table(match.value)
+                content = lines[start..<index].joined(separator: "\n")
             } else if line.first == "#", units.count <= 6, line.dropFirst(units.count).first == " " {
                 kind = .heading(units.count)
                 content = String(line.dropFirst(units.count + 1))
