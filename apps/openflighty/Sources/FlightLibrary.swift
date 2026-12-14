@@ -30,6 +30,8 @@ struct FlightArchive: Codable {
     var trips = [Trip]()
     var settings = TravelSettings()
     var plans: [UUID:DeparturePlan]?
+    var exampleCopies: [FlightEvent]?
+    var calendarCopies: Set<String>?
 }
 
 struct TripSummary {
@@ -117,6 +119,7 @@ final class FlightLibrary: ObservableObject {
         if preferences.notifications { Task { await updateNotifications() } }
         return true
     }
+    var exampleEvents: [FlightEvent] { FlightEvent.examples(at: now) + (archive.exampleCopies ?? []) }
     func savePlan(_ plan: DeparturePlan?, for id: UUID) {
         guard trip(id) != nil else { return }
         var plans = archive.plans ?? [:]
@@ -126,6 +129,7 @@ final class FlightLibrary: ObservableObject {
     }
     func remove(_ t:Trip) {
         if archive.settings.glanceID == t.id { archive.settings.glanceID = nil }
+        archive.calendarCopies?.remove(t.flightKey)
         archive.plans?[t.id] = nil
         archive.trips.removeAll{$0.id==t.id}
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:FlightAlerts.identifiers(t))
@@ -138,6 +142,7 @@ final class FlightLibrary: ObservableObject {
             if let id = archive.settings.glanceID, removedIDs.contains(id) { archive.settings.glanceID = nil }
             archive.plans = archive.plans?.filter { !removedIDs.contains($0.key) }
             archive.trips.removeAll{$0.source == .example}
+            archive.exampleCopies = nil
             preferences.sampleMode=false
         } else {
             archive=FlightArchive()

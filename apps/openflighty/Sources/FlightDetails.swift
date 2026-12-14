@@ -99,7 +99,7 @@ struct FlightDetails:View {
             toolbar
         }
         .sheet(item:$sharing){FlightShare(brief:$0)}
-        .sheet(isPresented:$calendar){SaveEvent(trip:t)}
+        .sheet(isPresented:$calendar){CalendarExport(trip:t)}
         .sheet(isPresented:$surfaces){FlightSurfacePanel(surfaces: library.surfaces, id: t.id)}
         .sheet(isPresented:$planning) {
             DeparturePlanner(trip: t, plan: library.archive.plans?[t.id] ?? DeparturePlan())

@@ -285,38 +285,3 @@ struct TravelerPicker:View {
         }.presentationDetents([.medium,.large])
     }
 }
-struct CalendarImport: View {
-    @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var library:FlightLibrary
-    var onSave:(Trip)->Void
-    @State private var message="Check the next six months for titles such as BA178 JFK → LHR. Only an itinerary that you approve will be saved."
-    @State private var trips=[Trip]()
-    @State private var busy=false
-    @State private var selection:Trip?
-    var body:some View {
-        NavigationStack{
-            List{
-                Section {
-                    Text(message)
-                    Button("Review calendar events",systemImage:"calendar.badge.clock"){
-                        busy=true
-                        Task {
-                            defer{ busy=false }
-                            do {
-                                trips=try await CalendarReader.upcoming()
-                                message=trips.isEmpty ? "No matching flight titles found." : "Review each route before importing."
-                            } catch {message="Calendar access is unavailable. You can change permissions in Settings or add a flight manually."}
-                        }
-                    }.disabled(busy)
-                    if busy { ProgressView() }
-                }
-                ForEach(trips){ t in
-                    Button {selection=t} label:{SearchResultRow(trip:t)}
-                }
-            }
-            .navigationTitle("Import flights").navigationBarTitleDisplayMode(.inline)
-            .toolbar {ToolbarItem(placement:.cancellationAction){Button("Cancel"){dismiss()}}}
-            .sheet(item:$selection){t in FlightEditor(initial:t,onSave:onSave)}
-        }
-    }
-}

@@ -143,14 +143,15 @@ actor AirlineService {
 
 struct SaveEvent: UIViewControllerRepresentable {
     let trip:Trip
+    var saved: () -> Void
     @Environment(\.dismiss) var dismiss
     final class Delegate: NSObject, EKEventEditViewDelegate {
         let store=EKEventStore()
-        var done:()->Void
-        init(_ action:@escaping ()->Void) { done=action }
-        func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) { done() }
+        var done:(Bool)->Void
+        init(_ action:@escaping (Bool)->Void) { done=action }
+        func eventEditViewController(_ controller: EKEventEditViewController, didCompleteWith action: EKEventEditViewAction) { done(action == .saved) }
     }
-    func makeCoordinator() -> Delegate { Delegate{ dismiss() } }
+    func makeCoordinator() -> Delegate { Delegate { didSave in if didSave { saved() }; dismiss() } }
     func makeUIViewController(context:Context) -> EKEventEditViewController {
         let controller=EKEventEditViewController()
         controller.eventStore=context.coordinator.store
@@ -168,24 +169,14 @@ struct SaveEvent: UIViewControllerRepresentable {
 }
 
 enum CalendarReader {
-    static func extract(_ title:String,start:Date,end:Date)->Trip? {
-        let text=title.uppercased()
-        let words=text.components(separatedBy:CharacterSet.letters.inverted)
-        let airports=words.filter { $0.count==3 && Airport.byCode[$0] != nil }
-        guard airports.count>=2,let a=airports.dropLast().last,let b=airports.last,a != b else {return nil}
-        let match=text.range(of:#"\b[A-Z0-9]{2}\s?[0-9]{1,4}[A-Z]?\b"#,options:.regularExpression)
-        let flight=match.map{ String(text[$0]) } ?? "Flight"
-        let t=Trip(flight:flight,airline:"Calendar",origin:a,destination:b,departure:start,arrival:end,source:.calendar)
-        return t.isValid ? t : nil
-    }
-    static func upcoming() async throws -> [Trip] {
+    static func upcoming() async throws -> [FlightEvent] {
         let store=EKEventStore()
         guard try await store.requestFullAccessToEvents() else { throw FlightError.unavailable }
         let start=Date.now
         let predicate=store.predicateForEvents(withStart:start,end:start.addingTimeInterval(180*86400),calendars:nil)
         return store.events(matching:predicate).compactMap { event in
-            guard !event.isAllDay,let title=event.title else {return nil}
-            return extract(title,start:event.startDate,end:event.endDate)
-        }.sorted { $0.departure<$1.departure }
+            guard let title = event.title, let start = event.startDate, let end = event.endDate else { return nil }
+            return FlightEvent(title, start: start, end: end, allDay: event.isAllDay)
+        }
     }
 }
