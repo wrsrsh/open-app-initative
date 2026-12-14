@@ -75,7 +75,8 @@
     "flighty-147-cancelled",
     "flighty-148-diverted",
     "flighty-149-landed",
-    "flighty-150-landed-history"
+    "flighty-150-landed-history",
+    "flighty-205-updated-gate-times"
   ],
   "Validate data freshness and offline recovery": [
     "flighty-037-report",
@@ -99,7 +100,14 @@
   "Inspect aircraft assignment and timetable uncertainty": [
     "flighty-015-journey",
     "flighty-016-inbound",
-    "flighty-017-timeline"
+    "flighty-017-timeline",
+    "flighty-199-unique-plane",
+    "flighty-200-matching-registration",
+    "flighty-201-library-timetable",
+    "flighty-202-unassigned",
+    "flighty-203-new-registration",
+    "flighty-204-after-relaunch",
+    "flighty-205-updated-gate-times"
   ],
   "Follow a transfer and test missed-connection boundaries": [
     "flighty-010-tracking",

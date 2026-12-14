@@ -1098,6 +1098,63 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-198-preserved-copy")
     }
 
+    func testAircraftRegistrationChangesAndLocalMatches() {
+        launch("-fresh", "-sample")
+        tap("flight-JL2")
+        func openAircraft() {
+            reveal("aircraft")
+            tap("aircraft")
+            XCTAssertTrue(element("aircraft.model").waitForExistence(timeout: 5))
+        }
+        func changeRegistration(_ value: String) {
+            tap("aircraft.edit-tail")
+            if element("registration.clear").waitForExistence(timeout: 2) { tap("registration.clear") }
+            if !value.isEmpty { tap("registration.field").typeText(value) }
+            tap("registration.save")
+            XCTAssertTrue(element("registration.save").waitForNonExistence(timeout: 5))
+        }
+        openAircraft()
+        XCTAssertTrue(element("aircraft.tail").label.contains("JA731J"))
+        XCTAssertTrue(element("aircraft.none").exists)
+        shot("flighty-199-unique-plane")
+        changeRegistration("EX-777")
+        XCTAssertTrue(element("aircraft.match.EK 568").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("aircraft.previous").label.contains("JA731J"))
+        shot("flighty-200-matching-registration")
+        tap("aircraft.match.EK 568")
+        XCTAssertTrue(element("timeline.DXB").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("timeline.BLR").exists)
+        shot("flighty-201-library-timetable")
+        app.navigationBars.buttons.element(boundBy: 0).tap()
+        changeRegistration("")
+        XCTAssertTrue(element("aircraft.unassigned").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("aircraft.match.EK 568").exists)
+        shot("flighty-202-unassigned")
+        changeRegistration("JA810A")
+        XCTAssertTrue(element("aircraft.none").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("aircraft.tail").label.contains("JA810A"))
+        shot("flighty-203-new-registration")
+        app.terminate()
+        launch()
+        tap("flight-JL2")
+        openAircraft()
+        XCTAssertTrue(element("aircraft.tail").label.contains("JA810A"))
+        XCTAssertTrue(element("aircraft.previous").label.contains("EX-777"))
+        shot("flighty-204-after-relaunch")
+    }
+
+    func testChangedGateTimesInTimeline() {
+        launch("-fresh", "-sample")
+        tap("flight-AA101")
+        reveal("timeline")
+        tap("timeline")
+        let departure = element("timeline.JFK"), arrival = element("timeline.LAX")
+        XCTAssertTrue(departure.waitForExistence(timeout: 5))
+        XCTAssertTrue(departure.label.contains("10:10") && departure.label.contains("10:35"))
+        XCTAssertTrue(arrival.label.contains("13:29") && arrival.label.contains("13:47"))
+        shot("flighty-205-updated-gate-times")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)
