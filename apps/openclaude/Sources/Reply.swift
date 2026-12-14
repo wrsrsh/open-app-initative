@@ -136,7 +136,7 @@ struct ReplyMarkdown: View {
                         }
                         inline(part.text)
                     }
-                    .padding(.leading, 10)
+                    .padding(.leading, 9)
                 case .quote:
                     HStack(spacing: 12) {
                         RoundedRectangle(cornerRadius: 2).fill(Clay.quiet.opacity(0.45)).frame(width: 3)
@@ -150,7 +150,7 @@ struct ReplyMarkdown: View {
                 }
             }
         }
-        .font(.system(size: bodySize, design: .serif)).lineSpacing(5)
+        .font(.system(size: bodySize, design: .serif)).lineSpacing(6)
         .tint(Clay.coral)
         .environment(\.openURL, OpenURLAction { url in
             guard ReplyBlock.webLink(url) else { return .discarded }

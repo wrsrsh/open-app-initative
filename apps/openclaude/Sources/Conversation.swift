@@ -236,15 +236,18 @@ private struct ConversationPage: View {
     private var transcript: some View {
         ScrollViewReader { reader in
             ScrollView {
-                LazyVStack(alignment: .leading, spacing: 26) {
+                LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(thread.turns) { turn in
-                        if let prompt = turn.prompt { userBubble(prompt) }
+                        if let prompt = turn.prompt { userBubble(prompt).padding(.bottom, 26) }
                         if let last = turn.attempts.last {
-                            ResponseHistory(turn: turn, latest: thread.messages.last?.id == last.id)
+                            let latest = thread.messages.last?.id == last.id
+                            ResponseHistory(turn: turn, latest: latest)
+                                .padding(.bottom, latest ? 5 : 26)
                         }
                     }
+                    // Scrolling to the end should not add another message gap.
                     Color.clear.frame(height: 1).id("end")
-                }.padding(.horizontal, 19).padding(.top, 15)
+                }.padding(.horizontal, 17).padding(.top, 15)
             }
             .scrollDismissesKeyboard(.interactively)
             .scrollIndicators(.hidden)

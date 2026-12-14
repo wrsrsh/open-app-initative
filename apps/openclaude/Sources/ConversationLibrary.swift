@@ -11,41 +11,39 @@ struct ConversationLibrary: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ZStack {
-                HStack {
-                    Button { desk.history = false } label: { ClayCircle(image: "line.3.horizontal.decrease") }
-                        .accessibilityLabel("Back to chat").accessibilityIdentifier("history.back")
-                    Spacer()
-                    HStack(spacing: 0) {
-                        Menu {
-                            filterOption(.drafts)
-                            filterOption(.artifacts)
-                            filterOption(.archived)
-                            if !desk.book.projects.isEmpty {
-                                Section("Projects") {
-                                    ForEach(desk.book.projects, id: \.self) { item in
-                                        Button(item, systemImage: item == project ? "checkmark" : "folder") {
-                                            filter = .all
-                                            project = item
-                                        }
+            HStack(spacing: 10) {
+                Button { desk.history = false } label: { ClayCircle(image: "line.3.horizontal.decrease") }
+                    .accessibilityLabel("Back to chat").accessibilityIdentifier("history.back")
+                Spacer(minLength: 8)
+                HStack(spacing: 0) {
+                    Menu {
+                        filterOption(.drafts)
+                        filterOption(.artifacts)
+                        filterOption(.archived)
+                        if !desk.book.projects.isEmpty {
+                            Section("Projects") {
+                                ForEach(desk.book.projects, id: \.self) { item in
+                                    Button(item, systemImage: item == project ? "checkmark" : "folder") {
+                                        filter = .all
+                                        project = item
                                     }
                                 }
                             }
-                        } label: {
-                            Image(systemName: inCollection ? "folder.fill" : "folder")
-                                .frame(width: 42, height: 46).contentShape(Rectangle())
                         }
-                        .accessibilityLabel("Drafts, artifacts, archive and projects")
-                        .accessibilityIdentifier("history.collections")
-                        Button { desk.panel = .settings } label: {
-                            Image(systemName: "gearshape").frame(width: 42, height: 46).contentShape(Rectangle())
-                        }
-                        .accessibilityLabel("Settings").accessibilityIdentifier("history.settings")
+                    } label: {
+                        Image(systemName: inCollection ? "folder.fill" : "folder")
+                            .frame(width: 42, height: 46).contentShape(Rectangle())
                     }
-                    .font(.system(size: 17, weight: .medium))
-                    .background(Clay.card, in: Capsule())
-                    .shadow(color: .black.opacity(0.065), radius: 14, y: 6)
+                    .accessibilityLabel("Drafts, artifacts, archive and projects")
+                    .accessibilityIdentifier("history.collections")
+                    Button { desk.panel = .settings } label: {
+                        Image(systemName: "gearshape").frame(width: 42, height: 46).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Settings").accessibilityIdentifier("history.settings")
                 }
+                .font(.system(size: 17, weight: .medium))
+                .background(Clay.card, in: Capsule())
+                .shadow(color: .black.opacity(0.065), radius: 14, y: 6)
                 Menu {
                     filterOption(.all)
                     filterOption(.starred)
@@ -53,7 +51,11 @@ struct ConversationLibrary: View {
                     HStack(spacing: 7) {
                         Text(project ?? filter.rawValue).font(.system(size: 18, weight: .medium)).lineLimit(1)
                         Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
-                    }.frame(maxWidth: 132, minHeight: 44).contentShape(Rectangle())
+                    }
+                    .frame(maxWidth: 128, minHeight: 46)
+                    .background(Clay.card, in: Capsule())
+                    .shadow(color: .black.opacity(0.065), radius: 14, y: 6)
+                    .contentShape(Capsule())
                 }.accessibilityIdentifier("history.filter")
             }.padding(.horizontal, 16).padding(.bottom, 8).padding(.top, 1)
             if results.isEmpty {
