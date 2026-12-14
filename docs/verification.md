@@ -24,6 +24,12 @@ All five tests in the last full run passed. We aligned the recording with all 36
 
 ### Source milestones
 
+- [e7998f2](https://github.com/wrsrsh/open-app-initative/commit/e7998f2) Preserve a damaged archive and recover valid flights separately.
+- [a0930c6](https://github.com/wrsrsh/open-app-initative/commit/a0930c6) Cover traveler changes and retiring a friend after arrival.
+- [8b768c5](https://github.com/wrsrsh/open-app-initative/commit/8b768c5) Remove a personal departure reminder if a flight is assigned to a friend.
+- [600b44c](https://github.com/wrsrsh/open-app-initative/commit/600b44c) Exercise swapping departure and arrival airports and saving the same route on another day.
+- [936723c](https://github.com/wrsrsh/open-app-initative/commit/936723c) Filter by departure date, route and airline.
+- [34b3e5f](https://github.com/wrsrsh/open-app-initative/commit/34b3e5f) Distinguish repeated departures and traveler identities in local airport time.
 - [521740f](https://github.com/wrsrsh/open-app-initative/commit/521740f) Map 159 planned states to 28 feature tickets. The 20 publisher pairings require a new run.
 - [4e0cce1](https://github.com/wrsrsh/open-app-initative/commit/4e0cce1) Show departure and arrival times, clock changes and trip progress.
 - [4158ca3](https://github.com/wrsrsh/open-app-initative/commit/4158ca3) Review annual and monthly reports for aircraft, delays and early arrivals.
@@ -385,6 +391,9 @@ The third walkthrough passed all eleven tests, including local file transfer, sy
 
 ### Source milestones
 
+- [2f7d717](https://github.com/wrsrsh/open-app-initative/commit/2f7d717) Exercise undo, rotation and the focus settings in a real editor.
+- [d04c688](https://github.com/wrsrsh/open-app-initative/commit/d04c688) Keep paragraph focus and cursor navigation aligned after undo.
+- [dcb987f](https://github.com/wrsrsh/open-app-initative/commit/dcb987f) Restore selections after changing a paragraph containing Unicode characters.
 - [edd8636](https://github.com/wrsrsh/open-app-initative/commit/edd8636) Verify embedded links and reopening without changing the source document.
 - [bf9b9b1](https://github.com/wrsrsh/open-app-initative/commit/bf9b9b1) Preview a paginated PDF, change paper settings and save it to the local Files library.
 - [0637256](https://github.com/wrsrsh/open-app-initative/commit/0637256) Render paginated PDF files and inspect link annotations and printed pages.
@@ -449,6 +458,8 @@ The first recording covered 17 of 18 public frames and one complete sequence. Th
 
 ### Source milestones
 
+- [e886ffc](https://github.com/wrsrsh/open-app-initative/commit/e886ffc) Guide Mica toward the floating prism. The trail and wings respect the pause control.
+- [7043a92](https://github.com/wrsrsh/open-app-initative/commit/7043a92) Make the practice age wheel readable and show the software keyboard after selecting the name or code field.
 - [c67a0b7](https://github.com/wrsrsh/open-app-initative/commit/c67a0b7) Correct age wheel contrast and record the second launch independently.
 - [d1672da](https://github.com/wrsrsh/open-app-initative/commit/d1672da) Present explicit cancellation for history and profile removal.
 
@@ -502,6 +513,9 @@ The stage and pitch fallback passed with simulated input. Microphone quality and
 
 ### Source milestones
 
+- [2be0101](https://github.com/wrsrsh/open-app-initative/commit/2be0101) Map all three publisher stills to full-stage or playback views for the next run.
+- [c527e88](https://github.com/wrsrsh/open-app-initative/commit/c527e88) Follow the recorded percussion during replay and preserve poses when paused.
+- [18fb53a](https://github.com/wrsrsh/open-app-initative/commit/18fb53a) Move each vocalist independently on the illustrated stage.
 - [10e7fd2](https://github.com/wrsrsh/open-app-initative/commit/10e7fd2) Disambiguate discard and wait for replay to close before opening saved takes.
 
 ### How to read these results
@@ -528,6 +542,9 @@ This study uses example forecasts. The first recording included 18 of 20 public 
 
 ### Source milestones
 
+- [887168a](https://github.com/wrsrsh/open-app-initative/commit/887168a) Use wind direction and speed to move the vane.
+- [500f89d](https://github.com/wrsrsh/open-app-initative/commit/500f89d) Scrub individual hourly readings with the gust or feels-like value alongside them.
+- [a6c00c0](https://github.com/wrsrsh/open-app-initative/commit/a6c00c0) Keep the companion readings on a common scale without filling in missing data.
 - [731d821](https://github.com/wrsrsh/open-app-initative/commit/731d821) Wait for the system icon dialog before proceeding to the hourly forecast.
 - [74e270a](https://github.com/wrsrsh/open-app-initative/commit/74e270a) Dismiss city search before changing the unit system and verify the demonstration skip.
 
@@ -555,6 +572,10 @@ The first three drawing tests passed. The captures cover finger input and sample
 
 ### Source milestones
 
+- [574b141](https://github.com/wrsrsh/open-app-initative/commit/574b141) Lock layers and test reordering and undo across different stacks.
+- [f66e317](https://github.com/wrsrsh/open-app-initative/commit/f66e317) Decode the actual exported image or document to inspect dimensions and transparency.
+- [01fd709](https://github.com/wrsrsh/open-app-initative/commit/01fd709) Test dragging color and undoing a selection transform.
+- [5b72823](https://github.com/wrsrsh/open-app-initative/commit/5b72823) Resize rotated selections using their corner handles and a separate pivot.
 - [24eba84](https://github.com/wrsrsh/open-app-initative/commit/24eba84) Drag the active swatch onto artwork and adjust the preview before committing a fill.
 - [202efd9](https://github.com/wrsrsh/open-app-initative/commit/202efd9) Preview connected paint areas while adjusting the fill threshold.
 - [6ad4131](https://github.com/wrsrsh/open-app-initative/commit/6ad4131) Preview a shape correction and support Pencil gestures.
@@ -641,6 +662,8 @@ All transfers and balances belong to an isolated example ledger. The first recor
 
 ### Source milestones
 
+- [51e7c89](https://github.com/wrsrsh/open-app-initative/commit/51e7c89) Open the selected day, filter pending items and inspect an individual receipt.
+- [287497b](https://github.com/wrsrsh/open-app-initative/commit/287497b) Reconcile the example opening and closing balances with posted charges and separate holds.
 - [c172554](https://github.com/wrsrsh/open-app-initative/commit/c172554) Keep the entire typed memo and present explicit decisions about the card status.
 
 ### How to read these results
@@ -651,7 +674,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenLinear · Builds and verification
 
-The workspace here is a local issue tracker demo. The first recording includes 10 comparable frames out of 25 public previews.
+The recorded demo workspace passed nine of ten tests. Opening a pinned view worked, but its Display action was unavailable. A follow-up moves Display beside the filters and checks the board heading. Thirteen public preview states have direct comparisons.
 
 [Watch the recordings and download rankings on HUG-437](https://linear.app/taicu/issue/HUG-437) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openlinear)
 
@@ -660,13 +683,16 @@ The workspace here is a local issue tracker demo. The first recording includes 1
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | linear-01 | 3/5 | 10/34 | 79.33 | 10/25 | 0/1 |
+| linear-02 | 9/10 | 13/66 | 81.69 | 13/25 | 0/1 |
 
 ### What changed
 
+- **linear-02** All 66 screenshots aligned and all eight feature tickets have excerpts. The board check stopped after reopening the saved project view. The twelve missing reference states include account and onboarding screens.
 - **linear-01** Three tests passed. Project navigation and the combined issue, comment and filter case stopped early.
 
 ### Source milestones
 
+- [0ff5f06](https://github.com/wrsrsh/open-app-initative/commit/0ff5f06) Present pinned views at full height, check dismissal and place the nested Display control beside the filters.
 - [e2a48c4](https://github.com/wrsrsh/open-app-initative/commit/e2a48c4) Verify sub-issues, saved views, triage and archive recovery.
 - [0d7845e](https://github.com/wrsrsh/open-app-initative/commit/0d7845e) Pin grouped issue views and reopen them on other navigation surfaces.
 
@@ -678,7 +704,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenDuolingo · Builds and verification
 
-The two exercise retests reproduced a crash when a sentence was replaced by a shorter exercise. The transition has been fixed in code and passed model and SDK checks. The next iOS test will check both routes again.
+A targeted run completed both previously interrupted exercises after the word-bank fix. Each of the eight feature tickets now has recorded examples. The first full run covered 63 of 64 public frames. The remaining notification prompt needs a fresh device state.
 
 [Watch the recordings and download rankings on HUG-367](https://linear.app/taicu/issue/HUG-367) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openduolingo)
 
@@ -688,9 +714,11 @@ The two exercise retests reproduced a crash when a sentence was replaced by a sh
 | --- | --- | --- | --- | --- | --- |
 | duolingo-01 | 5/7 | 63/86 | 78.93 | 63/64 | 2/3 |
 | duolingo-02 · retest | 0/2 | 0/10 | — | — | — |
+| duolingo-03 · retest | 2/2 | 0/21 | — | — | — |
 
 ### What changed
 
+- **duolingo-03** Both tests passed. All 21 captures aligned, including finishing the lesson, reviewing the missed word and completing placement. Three clips show these exercises. They have no matching public reference images.
 - **duolingo-02** Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews.
 - **duolingo-01** Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips.
 
