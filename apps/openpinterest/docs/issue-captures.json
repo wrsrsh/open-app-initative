@@ -72,7 +72,20 @@
     "pinterest-052-moved",
     "pinterest-053-undone",
     "pinterest-054-reopened-board",
-    "pinterest-076-product-reopened"
+    "pinterest-076-product-reopened",
+    "pinterest-083-organize-selection",
+    "pinterest-084-review-secret-move",
+    "pinterest-085-confirm-move",
+    "pinterest-086-empty-source",
+    "pinterest-087-move-reopened",
+    "pinterest-088-reopen-undo",
+    "pinterest-089-restored-collection",
+    "pinterest-090-copy-review",
+    "pinterest-091-both-boards-saved",
+    "pinterest-092-copy-duplicates",
+    "pinterest-093-section-review",
+    "pinterest-094-section-reopened",
+    "pinterest-095-scoped-selection"
   ],
   "Arrange a local collage and cancel a draft": [
     "pinterest-020-collage-start",

@@ -26,6 +26,8 @@ The [publisher listing](https://apps.apple.com/us/app/pinterest/id429047995) ide
 
 The following index covers 23 public Mobbin frames from 6 pages. A number belongs to this guide. The step in a linked flow identifies the original frame within that page.
 
+The comparison set pairs 18 public previews. Steps 005–007 show password entry, 010 shows a notification prompt and 017 shows a tracking prompt. Local profile, reminder and activity controls have distinct behavior and stay outside those comparisons. The organizer attachments below exercise the local boards and have no public preview pair.
+
 ## Discovery
 
 ### Build the welcome and sample sign-up route
@@ -89,6 +91,18 @@ Use Save on a pin, create a named board and add a section. Save again, then move
 Save one item to a new board. Add a section, move the item into it and then move the item to a different board. Follow the short undo action and check the contents of both boards. A saved item and its position within the board are different pieces of state.
 
 The target board displays one membership and the right cover. Counts, saved controls and undo stay consistent after restart.
+
+Use **Organize** on a board to move or copy several pins together. Select all applies only to the open section when a section is active. Moving within one board keeps each pin’s saved date and position. Moving to another board removes every selected pin from the source. Copy leaves the originals in place. A pin already on the destination board keeps its section and never creates a duplicate.
+
+The sample **Color studies** board has four pins. **Weekend plans** has five, including one shared pin. Review the two count changes, the new thumbnails and the one existing pin. Adding pins from a secret board to a board without that flag requires a fresh acknowledgment. This choice applies to the current review only. Both boards stay on this device. Cancel leaves the previous undo available.
+
+The app writes both boards and a single undo snapshot together. Undo is available in the brief confirmation or in **Saved → Profile options** after relaunch until the next board edit replaces it. If saving fails, the previous library and undo stay intact.
+
+| Focused UI test | Planned attachments | Expected result |
+| --- | --- | --- |
+| `testOrganizeMoveAndUndoAfterLaunch` | 083–089 | Review a four-pin move twice, confirm the destination contains eight pins, then restore four and five across launches. |
+| `testOrganizeCopyAndCancel` | 090–092 | Cancel first. Copy three new pins, retain four originals and disable a repeat copy. |
+| `testOrganizeSectionAndScopedSelection` | 093–095 | Move two pins into Study, reopen the section and select only those two pins. |
 
 [HUG-407](https://linear.app/taicu/issue/HUG-407) · [Mobbin screen](https://mobbin.com/explore/screens/345bf3a1-a6c7-4dd5-91a1-09b1a6aa36ce) · [Mobbin screen](https://mobbin.com/explore/screens/8f0827ee-f4d1-440e-9d73-4e5c5c0719fd) · [Mobbin screen](https://mobbin.com/explore/screens/26e43cf2-1909-430e-a47d-004b4cac71ad) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f6/3d/49/f63d4918-f3da-9c0e-ef73-b74692e44769/260630_H2-App-Store-Update_EN_iOSApp_Image-Designed_1320x2868_iPhone-6.9_Holiday_6.png/320x480bb.jpg)
 
