@@ -3,6 +3,7 @@ import Foundation
 @main
 struct WeatherChecks {
     static func main() throws {
+        try WeatherSculpture.verifyMaterials(directory:CommandLine.arguments.dropFirst(2).first)
         let clouds = WeatherReport.example(.seattle)
         let index = clouds.index(at:clouds.fetched)
         precondition(clouds.valid && clouds.hours[index].sky == .cloudy && clouds.hours[index].celsius == 9)
