@@ -55,6 +55,7 @@ struct MemoryMixer: View {
     @State private var page: Int
     @State private var cards: [MixChoice]
     @State private var music = false
+    @State private var audition: Music?
     @State private var looks = false
     @State private var audioError: String?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -87,6 +88,7 @@ struct MemoryMixer: View {
     }
 
     private var choice: MixChoice { cards[page] }
+    private var previewSong: Music { audition ?? choice.song }
 
     var body: some View {
         VStack(spacing: 10) {
@@ -97,8 +99,12 @@ struct MemoryMixer: View {
         .padding(.vertical, 6)
         .background(Color.black.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
-        .sheet(isPresented: $music) {
-            SoundtrackPicker(song: $cards[page].song).preferredColorScheme(appearance)
+        .sheet(isPresented: $music, onDismiss: { audition = nil }) {
+            SoundtrackPicker(song: Binding(get: { previewSong }, set: { audition = $0 }),
+                             active: Set(cards.map(\.song) + [initial.song])) { saved in
+                cards[page].song = saved
+            }
+            .preferredColorScheme(appearance)
         }
         .sheet(isPresented: $looks) {
             MemoryLooks(photo: photo, initial: choice.look) { updated in cards[page].look = updated }
@@ -107,7 +113,7 @@ struct MemoryMixer: View {
                 .preferredColorScheme(appearance)
         }
         .onChange(of: phase) { _, _ in previewAudio() }
-        .onChange(of: choice.song, initial: true) { _, _ in previewAudio() }
+        .onChange(of: previewSong, initial: true) { _, _ in previewAudio() }
         .onDisappear { player.stop() }
         .alert("Music unavailable", isPresented: Binding(get: { audioError != nil },
                                                          set: { if !$0 { audioError = nil } })) {
@@ -232,6 +238,7 @@ struct MemoryMixer: View {
                     }.lineLimit(1).minimumScaleFactor(0.7)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("mix.tracks")
+                .accessibilityValue(choice.song.label)
             Spacer(minLength: 0)
             CircleControl("Restore Initial Mix", "arrow.counterclockwise") { cards[page] = initial }
                 .disabled(choice == initial).accessibilityIdentifier("mix.reset")
@@ -243,7 +250,7 @@ struct MemoryMixer: View {
     }
 
     private func previewAudio() {
-        do { try player.update(song: choice.song, root: library.root, active: phase == .active, muted: false) }
+        do { try player.update(song: previewSong, root: library.root, active: phase == .active, muted: false) }
         catch { audioError = error.localizedDescription }
     }
 }

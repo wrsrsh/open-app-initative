@@ -64,49 +64,6 @@ final class MusicPlayer {
     }
 }
 
-struct SoundtrackPicker: View {
-    @Environment(\.dismiss) private var dismiss
-    @Binding var song: Music
-    @State private var initial: Music = .none
-    @State private var confirmed = false
-
-    var body: some View {
-        NavigationStack {
-            List(Music.builtIns) { track in
-                Button {
-                    song = track
-                } label: {
-                    HStack(spacing: 14) {
-                        Image(systemName: track == .none ? "speaker.slash" : "music.note")
-                            .font(.title3.bold()).foregroundStyle(.white)
-                            .frame(width: 48, height: 48).background(track.color.gradient, in: .rect(cornerRadius: 9))
-                        VStack(alignment: .leading) {
-                            Text(track.label).font(.headline)
-                            Text(track.detail).font(.subheadline).foregroundStyle(.secondary)
-                        }
-                        Spacer()
-                        if song == track {
-                            Image(systemName: "checkmark.circle.fill").foregroundStyle(Color.accentColor)
-                        }
-                    }.contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityIdentifier("music.\(track.id)")
-                .accessibilityAddTraits(song == track ? .isSelected : [])
-            }
-            .navigationTitle("Music").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(role: .cancel) { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(role: .confirm) { confirmed = true; dismiss() }.accessibilityIdentifier("music.save")
-                }
-            }
-        }
-        .onAppear { initial = song }
-        .onDisappear { if !confirmed { song = initial } }
-        .presentationDetents([.medium, .large])
-    }
-}
-
 struct SlideOrder: View {
     @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
