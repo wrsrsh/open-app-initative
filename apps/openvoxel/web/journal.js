@@ -99,17 +99,18 @@ export function paintMap(state, survey, mapCanvas) {
 
 function guide(touch) {
   const entries = touch ? [
-    ["Move", "Left stick"],["Look","Swipe"],["Gather","Hold hand"],["Place","Cube"],
+    ["Track objective","Tap Find"],["Move", "Left stick"],["Look","Swipe"],["Gather","Hold hand"],["Place","Cube"],
     ["Swim or fly","↑ / ↓"],["Journal","Bag"]
   ] : [
-    ["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
+    ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Map","M"],
     ["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
-  return '<ol class="notes"><li>Follow the three diamonds on the compass to the old stone towers.</li>' +
+  const start = touch ? "Tap Find on your objective" : "Press G";
+  return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
     '<li>Gather <strong>amber</strong> from the gold-flecked rocks by the jetty and <strong>sand</strong> at the water’s edge.</li>' +
-    '<li>Make a sun lens in the workshop. Stand inside a tower to set it in the cradle.</li>' +
+    '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
     '<li>Return through your map or build a shelter with planks, clay tiles and lanterns. Free build includes unlimited blocks and flight.</li></ol>' +
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
 }

@@ -5,6 +5,7 @@ import { preferences, worlds, write, pack, unpack, download, soundscape } from "
 import { journal, paintMap } from "./journal.js";
 import { updateHud, tell, toast } from "./hud.js";
 import { bindControls } from "./controls.js";
+import { drawGuide, steer, stopGuidance, track } from "./guide.js";
 
 const $ = name => document.getElementById(name);
 const canvas = $("valley"), book = $("book");
@@ -49,7 +50,10 @@ function sync() {
   belt = state.belt;
   tell(state,sounds);
   if (state.event === 4 || state.event === 5) flash = .35;
-  if (playing) updateHud(state,name,belt);
+  if (playing) {
+    updateHud(state,name,belt);
+    drawGuide(state);
+  }
   repaint = true;
 }
 
@@ -70,10 +74,12 @@ function resize() {
 }
 
 function show(next) {
+  $("toast").classList.remove("shown");
   const previous = page;
   page = next;
   if (playing) {
     controls.release();
+    stopGuidance();
     issue(0);
     persist();
   }
@@ -126,7 +132,9 @@ function enter(index, worldName) {
   cameraY = state.eye[1];
   document.body.dataset.screen = "play";
   dismiss();
+  stopGuidance();
   updateHud(state,name,belt);
+  drawGuide(state);
   lastSave = 0;
   persist();
   sounds.cue(6,0);
@@ -172,6 +180,7 @@ function action(id, value = 0) {
     case "open": open(value); break;
     case "new": slot = value; show("new"); break;
     case "capture": controls.capture(); break;
+    case "track": track(engine,state,action,toast); break;
     case "slot": equip(value); break;
     case "cycle": equip((belt.indexOf(state.selected)+value+belt.length)%belt.length); break;
     case "equip": choose(value); break;
@@ -228,6 +237,26 @@ function connect() {
   for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = icon(node.dataset.icon);
   refreshOptions();
   controls = bindControls(canvas,options,active,action);
+  // A tap immediately after a fast swipe may release without a click.
+  // Handle that finger on release, but retain keyboard button activation.
+  const quest = $("quest");
+  let lastTap;
+  quest.addEventListener("pointerup", event => {
+    if (event.pointerType !== "touch" || !active()) return;
+    const target = document.elementFromPoint(event.clientX,event.clientY);
+    if (!quest.contains(target)) return;
+    lastTap = event;
+    action("track");
+  });
+  document.addEventListener("click", event => {
+    // The tap may have opened a modal above the button. Consume only its
+    // synthesized click, before it can dismiss the new dialog.
+    if (!lastTap || !event.detail || Math.abs(event.timeStamp-lastTap.timeStamp)>480) return;
+    if (Math.hypot(event.clientX-lastTap.clientX,event.clientY-lastTap.clientY)>4) return;
+    lastTap = null;
+    event.stopPropagation();
+    event.preventDefault();
+  },true);
   document.addEventListener("click", event => {
     const button = event.target.closest("[data-action]");
     if (button && !button.disabled) action(button.dataset.action,Number(button.dataset.value || 0));
@@ -289,7 +318,9 @@ function frame(now) {
     const dt = Math.min(.2, Math.max(0,(now - lastFrame)/1000));
     lastFrame = now;
     if (active()) {
-      engine.tick(...controls.sample(dt));
+      const commands = controls.sample(dt);
+      steer(engine,state,commands);
+      engine.tick(...commands);
       sync();
       if (now - lastSave > 12000) persist();
       if (options.audio) sounds.ambient(state.hour);

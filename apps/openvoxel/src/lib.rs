@@ -2,6 +2,7 @@
 
 mod bridge;
 pub mod game;
+pub mod guide;
 pub mod material;
 pub mod math;
 pub mod mesh;

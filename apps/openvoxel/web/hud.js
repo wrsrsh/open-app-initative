@@ -49,17 +49,12 @@ export function updateHud(state, name, belt) {
   setText("clock", "Day " + state.day + " · " + time + (state.flying ? " · Flying" : ""));
   setText("location", state.near < 0 ? name : sites[state.near]);
   ticks.forEach((node,i) => dial(node,i*Math.PI/20-state.yaw));
-  let marks = "";
   state.sites.forEach(([x,,z],i) => {
     const node = signals[i];
     const mark = state.signals & (1 << i) ? "◆" : "◇";
-    marks += mark;
     if (node.textContent !== mark) node.textContent = mark;
     dial(node, Math.atan2(x-state.eye[0],state.eye[2]-z)-state.yaw);
   });
-  setHTML("quest", "<span>" + marks + "</span>" + (state.signals === 7 ? "All towers lit" :
-    state.creative ? "Free build" : state.items[21] ? "Reach a tower" :
-    state.items[10] < 2 ? "Gather amber" : state.items[6] < 2 ? "Gather sand" : "Make a lens"));
   const beltState = [state.selected,state.revision,state.creative,...belt,...state.items].join(",");
   if (lastBelt !== beltState) {
     $("belt").innerHTML = beltHTML(state,belt);

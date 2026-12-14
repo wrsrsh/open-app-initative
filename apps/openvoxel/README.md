@@ -17,6 +17,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 
 | Action | Keyboard and mouse |
 | --- | --- |
+| Face the next objective or stop tracking | G |
 | Walk or sprint | W A S D, hold Shift |
 | Look | Mouse or arrow keys |
 | Jump, swim up or rise | Space |
@@ -31,6 +32,8 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Hide or restore the HUD | P |
 | Pause | Escape |
 | Download a backup | Pause and select Save file |
+
+For a guided first lens, tap **Find** or press G to face an exposed deposit. On touch screens hold **Walk** until the deposit is within reach, then hold **Gather**. On a keyboard use W and Q. The expedition starts with one amber in your satchel. Gather one more amber and two sand, then select **Make** on the objective to open the workshop. Look away or press **Stop** to leave the guide at any time.
 
 On a touch device, use the left stick and swipe the scene to look. The hand gathers, the cube places, the arrows control height and the feather toggles flight. Tap the bag for the field journal. Select a quick slot and then a material in the satchel to change your belt. Touch controls and scenery quality can also be set in Settings.
 
@@ -47,6 +50,8 @@ make check
 # After the repository bootstrap has provisioned Playwright
 .venv/bin/python -m playwright install chromium --only-shell
 make playtest PYTHON=.venv/bin/python
+# Gather the first lens with keyboard and touch controls
+.venv/bin/python tests/first_lens.py --record
 # To include recordings of both browser sessions
 .venv/bin/python tests/play.py --record
 ```

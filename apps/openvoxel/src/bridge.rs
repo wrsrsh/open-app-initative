@@ -112,6 +112,7 @@ pub extern "C" fn snapshot() -> *const f32 {
             p.grounded as u8 as f32,
             p.swimming as u8 as f32,
         ]);
+        a[115] = g.objective() as u8 as f32;
         g.event = Event::Quiet;
         for (i, &b) in g.belt.iter().enumerate() {
             a[108 + i] = b as f32;
@@ -147,6 +148,17 @@ pub extern "C" fn snapshot() -> *const f32 {
             a[60 + i * 4..64 + i * 4].copy_from_slice(&[p.0, p.1, p.2, e]);
         }
         a.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn waypoint() -> *const f32 {
+    with(|s| {
+        let Some(point) = s.game.waypoint() else {
+            return std::ptr::null();
+        };
+        s.snapshot[116..119].copy_from_slice(&point.array());
+        s.snapshot[116..].as_ptr()
     })
 }
 

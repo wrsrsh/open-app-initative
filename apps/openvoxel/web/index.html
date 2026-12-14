@@ -40,7 +40,7 @@
         <span id="clockicon"></span>
         <span><b id="location"></b><small id="clock"></small></span>
       </button>
-      <button id="quest" data-action="guide"></button>
+      <button id="quest" data-action="track" title="Current objective (G)"></button>
     </div>
     <div id="compass"><div id="dial"></div><div id="needle"></div></div>
     <div class="titlebar">
@@ -55,6 +55,12 @@
       </svg>
     </div>
     <div id="interact"></div>
+    <div id="guidance" hidden>
+      <strong id="destination"></strong>
+      <small id="guide-key"></small>
+      <button class="gold" id="approach" data-hold="approach" hidden><i data-icon="up"></i>Hold to walk</button>
+      <button class="gold" id="take" data-hold="take" hidden><i data-icon="hand"></i>Hold to gather</button>
+    </div>
     <div id="tools">
       <div id="inspect"></div>
       <div id="belt" class="belt"></div>

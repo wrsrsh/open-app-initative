@@ -26,7 +26,7 @@ def host():
 
 
 class Walkthrough:
-    def __init__(self, browser, url, output, mobile, record):
+    def __init__(self, browser, url, output, mobile, record, *, reduced=True):
         self.output = output
         self.mobile = mobile
         self.errors = []
@@ -36,7 +36,7 @@ class Walkthrough:
             viewport=size,
             is_mobile=mobile,
             has_touch=mobile,
-            reduced_motion="reduce",
+            reduced_motion="reduce" if reduced else "no-preference",
             record_video_dir=output if record else None,
             record_video_size=size if record else None,
         )

@@ -37,7 +37,7 @@ export function bindControls(canvas, options, active, action) {
   function selectedBinding(code) {
     return {
       Escape: "pause", KeyB: "bag", Tab: "bag", KeyC: "craft", KeyM: "map", KeyH: "guide",
-      KeyF: "flight", KeyE: "relight", KeyR: "travel", KeyP: "photo", KeyV: "place"
+      KeyF: "flight", KeyG: "track", KeyE: "relight", KeyR: "travel", KeyP: "photo", KeyV: "place"
     }[code];
   }
   addEventListener("keydown", e => {
@@ -146,12 +146,14 @@ export function bindControls(canvas, options, active, action) {
     const touch = [...held.values()];
     const look = (pressed("ArrowRight")-pressed("ArrowLeft")) * dt * 1.85;
     const tilt = (pressed("ArrowUp")-pressed("ArrowDown")) * dt * 1.55;
+    const approach = touch.includes("approach") && !document.getElementById("approach").hidden;
+    const taking = touch.includes("take") && !document.getElementById("take").hidden;
     const flags = (keys.has("Space") || touch.includes("jump") ? 1 : 0) |
       (keys.has("KeyX") || touch.includes("descend") ? 2 : 0) |
       (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 4 : 0) |
-      (mining || keys.has("KeyQ") || touch.includes("mine") ? 8 : 0);
+      (mining || taking || keys.has("KeyQ") || touch.includes("mine") ? 8 : 0);
     const input = [
-      dt, pressed("KeyW") - pressed("KeyS") + axis.forward,
+      dt, approach ? 1 : pressed("KeyW") - pressed("KeyS") + axis.forward,
       pressed("KeyD") - pressed("KeyA") + axis.right,
       flags, dx * options.sensitivity + look, dy * options.sensitivity + tilt
     ];
