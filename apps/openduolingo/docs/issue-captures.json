@@ -76,7 +76,9 @@
     "duolingo-069-exit",
     "duolingo-070-resume",
     "duolingo-071-continued",
-    "duolingo-115-original-selection"
+    "duolingo-115-original-selection",
+    "duolingo-136-french-resume",
+    "duolingo-137-tree-progress"
   ],
   "Grade picture choices and word-order tasks": [
     "duolingo-101-illustrations",
@@ -142,6 +144,16 @@
     "duolingo-110-wordbook",
     "duolingo-111-search-cafe",
     "duolingo-112-remove-bookmark",
-    "duolingo-113-saved-reopened"
+    "duolingo-113-saved-reopened",
+    "duolingo-129-number-hint",
+    "duolingo-130-number-step",
+    "duolingo-131-practice-best",
+    "duolingo-132-change-worked",
+    "duolingo-133-grid-worked",
+    "duolingo-134-silent-staff",
+    "duolingo-135-staff-answer",
+    "duolingo-138-zero-earned",
+    "duolingo-139-zero-restored",
+    "duolingo-140-improved-best"
   ]
 }
