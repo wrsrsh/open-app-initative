@@ -50,5 +50,44 @@ enum AudioChecks {
         precondition(reopened.cards[item.id]?.kind == .audio && reopened.cards[item.id]?.text == text)
         precondition(reopened.search("north pier").first?.id == item.id)
         print("Verified six-second PCM memo, 96000 samples, nine tapered notes, text search and audio after reload")
+        let original = archive.file(for: item.id)
+        let copy = try RecordingFile.copy(from: original, title: item.name, annotation: text, type: item.type,
+                                          suffix: "WAV", fromWorkspace: true, directory: folder)
+        let other = try RecordingFile.copy(from: original, title: item.name, type: item.type,
+                                           suffix: "wav", fromWorkspace: false, directory: folder)
+        precondition(copy.url != original && copy.url != other.url && copy.url.pathExtension == "wav")
+        precondition(copy.annotation == text && copy.title == item.name && copy.fromWorkspace)
+        let working = try Data(contentsOf: copy.url)
+        precondition(working == wav)
+        copy.discard()
+        let source = try Data(contentsOf: original)
+        let separate = try Data(contentsOf: other.url)
+        precondition(source == separate && source == wav && !FileManager.default.fileExists(atPath: copy.url.path))
+        other.discard()
+        for suffix in ["", ".wav", "../test", "a/b", "%2f", "unrecognizedsuffix"] {
+            do {
+                _ = try RecordingFile.copy(from: original, title: "Invalid", type: item.type, suffix: suffix,
+                                           fromWorkspace: true, directory: folder)
+                preconditionFailure("Accepted a non-extension as the recording format")
+            } catch {}
+        }
+        for local in [false, true] {
+            for ready in [false, true] {
+                for access in OfflineSpeech.Permission.allCases {
+                    let state = OfflineSpeech(local: local, available: ready, permission: access)
+                    precondition((state == .ready) == (local && ready && access == .allowed))
+                    precondition((state == .ask) == (local && ready && access == .unknown))
+                    precondition((state.explanation != nil) == (!local || !ready || access == .denied))
+                }
+            }
+        }
+        for finished in [false, true] {
+            for failed in [false, true] {
+                let words = OfflineSpeech.proposal("  Test note\n", final: finished, failed: failed)
+                precondition(words == (finished && !failed ? "Test note" : nil))
+            }
+        }
+        precondition(OfflineSpeech.proposal(" \n ", final: true, failed: false) == nil)
+        print("Verified recording copies, cleanup, 12 offline speech states and rejection of incomplete results")
     }
 }
