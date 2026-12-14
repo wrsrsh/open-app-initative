@@ -128,6 +128,8 @@ struct SwatchBook: Codable, Equatable {
     var setups: [String:BrushSetup]?
     var responses: [String: BrushDynamics]?
     var savedBrushes: [BrushPreset]?
+    var lastColorTab: String?
+    var harmonyScheme: String?
 
     mutating func keepColor(_ pigment: Pigment) {
         let code = pigment.hex

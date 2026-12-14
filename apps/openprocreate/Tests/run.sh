@@ -11,5 +11,5 @@ swiftc -swift-version 6 -module-cache-path "$work/modules" \
     Sources/PaintModel.swift Sources/ToneAdjustment.swift Sources/ToolResponse.swift \
     Sources/StudyPlate.swift Sources/InkRaster.swift Sources/CanvasViewport.swift \
     Sources/StrokeAssist.swift Sources/TransformControls.swift Sources/CanvasTemplate.swift \
-    Sources/BrushPreset.swift Sources/PaletteLayout.swift Tests/*.swift -o "$work/checks"
+    Sources/BrushPreset.swift Sources/PaletteLayout.swift Sources/ColorDisc.swift Tests/*.swift -o "$work/checks"
 "$work/checks" "$work/studies"
