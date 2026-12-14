@@ -1,0 +1,87 @@
+{
+  "Build the welcome and sample sign-up route": [
+    "pinterest-001-welcome-mosaic",
+    "pinterest-002-address-step",
+    "pinterest-003-sample-email",
+    "pinterest-005-profile-name",
+    "pinterest-006-name-preview",
+    "pinterest-007-fictional-name",
+    "pinterest-008-age-step",
+    "pinterest-009-example-age",
+    "pinterest-026-invalid-address",
+    "pinterest-027-keyboard-dismissed",
+    "pinterest-028-continued-profile"
+  ],
+  "Choose topics and enter the first personalized feed": [
+    "pinterest-010-local-reminders",
+    "pinterest-011-optional-profile",
+    "pinterest-012-choose-country",
+    "pinterest-013-pick-topics",
+    "pinterest-014-five-topics",
+    "pinterest-015-preparing-grid",
+    "pinterest-016-selected-image",
+    "pinterest-017-private-activity",
+    "pinterest-018-personalized-feed",
+    "pinterest-024-topic-removed",
+    "pinterest-025-home-after-launch"
+  ],
+  "Browse a variable-height image grid": [
+    "pinterest-018-personalized-feed",
+    "pinterest-021-watch",
+    "pinterest-033-feed-restored",
+    "pinterest-034-more-pins",
+    "pinterest-035-photography",
+    "pinterest-036-next-poster",
+    "pinterest-037-edge-return",
+    "pinterest-068-unavailable-image",
+    "pinterest-069-grid-rotation"
+  ],
+  "Follow a detail view and related images": [
+    "pinterest-019-color-spots",
+    "pinterest-029-tall-pin",
+    "pinterest-030-description",
+    "pinterest-031-creator",
+    "pinterest-032-related-image",
+    "pinterest-033-feed-restored",
+    "pinterest-038-minimal-interior"
+  ],
+  "Search visually and refine a text query": [
+    "pinterest-039-visual-matches",
+    "pinterest-040-color-selected",
+    "pinterest-041-refine",
+    "pinterest-042-related-search",
+    "pinterest-043-roses",
+    "pinterest-044-no-match",
+    "pinterest-045-remove-history-item",
+    "pinterest-046-discovery"
+  ],
+  "Create a board, choose a section and undo a save": [
+    "pinterest-047-choose-board",
+    "pinterest-048-create-board",
+    "pinterest-049-saved",
+    "pinterest-050-new-section",
+    "pinterest-051-one-section-pin",
+    "pinterest-052-moved",
+    "pinterest-053-undone",
+    "pinterest-054-reopened-board"
+  ],
+  "Arrange a local collage and cancel a draft": [
+    "pinterest-020-collage-start",
+    "pinterest-055-two-pieces",
+    "pinterest-056-transformed",
+    "pinterest-057-caption",
+    "pinterest-058-layers",
+    "pinterest-059-local-preview",
+    "pinterest-060-discard-other",
+    "pinterest-061-reopened-collage"
+  ],
+  "Review profile content and board privacy": [
+    "pinterest-022-created-profile",
+    "pinterest-062-saved-profile",
+    "pinterest-063-edited-privacy",
+    "pinterest-064-renamed-board",
+    "pinterest-065-confirm-deletion",
+    "pinterest-066-other-board-remains",
+    "pinterest-067-other-pins"
+  ]
+}
