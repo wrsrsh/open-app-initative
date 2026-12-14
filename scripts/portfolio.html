@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Open Apps · Private review</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.54 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#193332;background:#f6f5ef}
+body{margin:0 auto;max-width:1470px;padding:2.5vw}h1,h2,h3,p{margin:0}
+a{color:#075f56;text-decoration-thickness:1px;text-underline-offset:3px}
+h1{font:600 clamp(30px,5vw,63px)/1.15 Georgia;letter-spacing:-.036em;margin:19px 0 11px;overflow-wrap:anywhere}
+h2{font-size:20px;letter-spacing:-.03em}nav,footer{display:flex;gap:13px;align-items:center;flex-wrap:wrap}
+header{margin-top:16px;display:grid;gap:12px}header p{max-width:80ch}
+#tools{display:flex;flex-wrap:wrap;gap:9px;padding:16px 0;align-items:center}
+input,select,button{font:inherit;color:inherit;max-width:100%;border:1px solid #c7d3cc;padding:9px 12px;background:white;border-radius:9px}
+input[type=search]{flex:1;min-width:190px}input[type=checkbox]{accent-color:#166154}
+button{cursor:pointer;font-weight:600;min-width:90px}button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #037564;outline-offset:2px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,282px),1fr));gap:16px;margin:9px 0 25px}
+article{background:white;border-radius:16px;padding:15px;box-shadow:0 1px 4px #1232;min-width:0;overflow-wrap:anywhere}
+article h3{font-size:15px;line-height:1.25;letter-spacing:-.01em;margin:8px 0}
+footer{margin-bottom:24px}code,small{font-size:13px;overflow-wrap:anywhere;color:#46645c}
+.art{display:flex;gap:8px;justify-content:center;align-items:flex-start;margin-bottom:12px}
+.art a{flex:1;min-width:0;text-align:center;font-size:12px}
+.art img{width:100%;object-fit:contain;height:clamp(210px,23vw,315px);display:block;background:#e9efea;border-radius:8px;box-shadow:0 0 0 1px #19333210;margin-bottom:5px}
+details{margin-top:12px;border-top:1px solid #cbd4ca;padding-top:10px}
+summary{font-weight:650;cursor:pointer}
+li{overflow-wrap:anywhere;margin-bottom:5px}ul{padding-left:20px}
+.meta{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.tag{background:#e0eee6;border-radius:8px;display:inline-block;padding:4px 8px;color:#195540;font-weight:650}
+.bad{color:#8c2f17;background:#fbdfcf}.muted{background:#eee;color:#4b585b}
+#issues:empty{display:none}#issues{border-left:3px solid #9b442e;padding:6px 16px}
+#count{margin-left:auto}.proof{margin:14px 0 0}article p{font-size:13px}#summary{max-width:100ch}
+@media(max-width:600px){body{padding:20px 15px}.art img{height:325px}input[type=search]{flex-basis:100%}select{flex:1}#count{width:100%}}
+</style>
+<nav><a href="index.html">← Projects</a><a id="project" target="_blank" rel="noopener noreferrer">Hug project ↗</a><a id="log">Source log</a><a id="raw">Review data</a></nav>
+<h1></h1>
+<div class="meta" id="stats"></div>
+<header>
+<p id="summary"></p>
+<small id="stamp"></small>
+<div id="issues"></div>
+<div id="more"></div>
+</header>
+<section id="tools" aria-label="Filter recordings">
+<input id="query" type="search" placeholder="Search a test, screen or issue" aria-label="Search reviews">
+<select id="mode" aria-label="Include screens"><option value="latest">Latest by screen</option><option value="all">All observations</option><option value="down">Score decreased</option><option value="up">Score increased</option><option value="unpaired">Without a score</option><option value="still">Still image only</option></select>
+<select id="order" aria-label="Order"><option value="weak">Lowest score</option><option value="change">Largest drop</option><option value="better">Largest gain</option><option value="label">Screen name</option><option value="run">Run and step</option></select>
+<span id="count" aria-live="polite"></span>
+</section>
+<main id="cards"></main>
+<footer><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></footer>
+<script>
+const data=/*RESULTS*/;
+const get=id=>document.getElementById(id);
+function add(el,tag,text,cls){const child=document.createElement(tag);if(text!=null)child.textContent=text;if(cls)child.className=cls;el.append(child);return child}
+function link(el,title,url){const a=add(el,'a',title);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a}
+function detail(caption,list,fn){
+ if(!list?.length)return;
+ const box=add(get('more'),'details');add(box,'summary',caption+' · '+list.length);
+ const ul=add(box,'ul');for(const item of list)fn(add(ul,'li'),item);
+}
+document.querySelector('h1').textContent=data.name;document.title=data.name+' · Private review';
+if(data.project)get('project').href=data.project;else get('project').hidden=true;
+get('log').href=data.slug+'.log';get('raw').href=data.slug+'.json';
+get('stamp').textContent=data.revision.slice(0,12)+' · '+data.started+' — '+data.finished;
+function tag(t,c=''){add(get('stats'),'span',t,'tag '+c)}
+if(data.exit===0)tag('Source checks passed');else if(data.exit!==null)tag('Open source log','bad');else tag('Review only','muted');
+if(data.counts)tag(data.counts.matched+' / '+data.counts.tests+' historical passes')
+tag(data.rows.length+' observations');
+if(data.attachments)tag(data.attachments+' ticket files');
+get('summary').textContent=data.counts?
+'These passes can span multiple device builds. Scores apply only to explicitly paired images. Changes compare the same screen label against the same reference bytes. Click a capture to inspect it at full size.':
+'Original offline game. The gallery shows the previous recorded sessions and separate release checks. Source checks include a new browser playthrough when enabled. No visual clone score applies.';
+for(const row of data.problems)add(get('issues'),'p',[row.run,row.error].filter(Boolean).join(' · '));
+detail('Tests to verify',data.tests,(li,t)=>{add(li,'b',t.test);add(li,'span',' · '+t.state+' · '+(t.lastRun||'no run'));if(t.missing?.length)add(li,'div',t.missing.join(', '))});
+detail('Checkpoint notes',data.checkpoints?.filter(c=>c.issues.length),(li,x)=>add(li,'span',x.run+' · '+x.issues.join(', ')));
+detail('Bundled sound and video',data.assets,(li,x)=>add(li,'span',x.name+' · '+x.seconds+' s · '+x.codecs.join(', ')));
+detail('Game recordings',data.clips,(li,x)=>link(li,x.title+' · '+x.seconds+' s',x.link));
+detail('Verified offline releases',data.releases?.slice().reverse(),(li,x)=>{link(li,x.release,x.link);add(li,'code',' · '+x.sha256)});
+function shot(el,url,title){
+ const a=link(el,'',url),im=add(a,'img');im.loading='lazy';im.src=url;im.alt=title;add(a,'span',title)
+}
+function card(row){
+ const article=add(get('cards'),'article'),art=add(article,'div',null,'art');
+ if(row.before)shot(art,row.before,row.priorRun);shot(art,row.still,row.run);
+ const m=add(article,'div',null,'meta');
+ if(row.score!=null)add(m,'span',row.score.toFixed(2),'tag');else add(m,'span','Unscored','tag muted');
+ if(row.difference!=null)add(m,'b',(row.difference>0?'+':'')+row.difference.toFixed(2),'tag '+(row.difference<0?'bad':''));
+ add(article,'h3',row.label);add(article,'p',row.test);if(row.gap)add(article,'small',row.score!=null?'Largest color gap · '+row.gap:row.gap);
+ const nav=add(article,'nav',null,'proof');
+ if(row.film)link(nav,'Play here',row.film);
+ if(row.source)link(nav,'Reference ↗',row.source);
+ for(const key of row.tickets)link(nav,key,'https://linear.app/taicu/issue/'+key)
+}
+let page=0;
+function render(){
+ const mode=get('mode').value,query=get('query').value.trim().toLowerCase(),order=get('order').value;
+ const rows=data.rows.filter(r=>{
+  if(query&&![r.test,r.label,r.run,r.reference,...r.tickets].join(' ').toLowerCase().includes(query))return false;
+  return mode==='all'||mode==='latest'&&r.latest||mode==='up'&&r.difference>0||mode==='down'&&r.difference<0||mode==='unpaired'&&r.score==null||mode==='still'&&!r.film;
+ });
+ if(order==='weak')rows.sort((a,b)=>(a.score??101)-(b.score??101));
+ if(order==='change')rows.sort((a,b)=>(a.difference??101)-(b.difference??101));
+ if(order==='better')rows.sort((a,b)=>(b.difference??-101)-(a.difference??-101));
+ if(order==='label')rows.sort((a,b)=>a.label.localeCompare(b.label));
+ const pages=Math.max(1,Math.ceil(rows.length/16));page=Math.min(pages-1,Math.max(0,page));
+ get('count').textContent=rows.length+' results';get('cards').replaceChildren();
+ rows.slice(page*16,page*16+16).forEach(card);
+ if(!rows.length)add(get('cards'),'p','No matching captures.');
+ get('position').textContent=(page+1)+' / '+pages;get('prev').disabled=page===0;get('next').disabled=page>=pages-1;
+}
+for(const id of ['query','mode','order'])get(id).oninput=()=>{page=0;render()};
+for(const [id,move] of [['prev',-1],['next',1]])get(id).onclick=()=>{page+=move;render();get('tools').scrollIntoView()};
+render()
+</script>
+</html>
