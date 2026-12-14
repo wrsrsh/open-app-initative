@@ -3,7 +3,7 @@ import SwiftUI
 enum WriterPanel: String, Identifiable {
     case outline = "Quick Search", stats = "Statistics", settings = "Settings", focus = "Focus"
     case commands = "Command Palette", history = "Versions", links = "Wikilinks", find = "Find and Replace"
-    case export = "Export", author = "Mark As"
+    case export = "Export", author = "Mark As", include = "Content Blocks"
     var id: String { rawValue }
 }
 
@@ -19,12 +19,12 @@ struct DraftEditor: View {
     @State private var baseline: WriterRevision?
     @State private var pending: Task<Void, Never>?
     @State private var dirty = false
-    @State private var exportURL: URL?
     @State private var query = ""
     @State private var replacement = ""
     @State private var selectedRange = NSRange(location: 0, length: 0)
     private var options: WriterOptions { store.library.options }
-    private var stats: WriterStats { WriterStats(draft.text) }
+    private var built: Manuscript { store.library.assemble(draft).document }
+    private var stats: WriterStats { WriterStats(preview ? built.text : draft.text) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -156,14 +156,15 @@ struct DraftEditor: View {
     @ViewBuilder private func contents(_ value: WriterPanel) -> some View {
         switch value {
         case .focus: WriterControls()
-        case .stats: StatisticsPane(file: draft)
+        case .stats: StatisticsPane(file: built)
         case .history: history
         case .links: links
+        case .include: includes
         case .commands: commands
         case .outline: outline
         case .find: finder
         case .author: authors
-        case .export: ExportPane(file: draft)
+        case .export: ExportPane(file: built)
         case .settings: EmptyView()
         }
     }
@@ -183,6 +184,7 @@ struct DraftEditor: View {
             }
             Section {
                 Button("Wikilink", systemImage: "link") { panel = .links }
+                Button("Add Content Block", systemImage: "doc.badge.plus") { panel = .include }.disabled(preview)
                 Button("Mark As", systemImage: "person.2") { panel = .author }
                 Button("Find and Replace", systemImage: "magnifyingglass") { panel = .find }
                 Button("Focus", systemImage: "scope") { panel = .focus }
@@ -247,6 +249,26 @@ struct DraftEditor: View {
             if !query.isEmpty { Button("Insert [[\(query)]]") { insertLink(query) } }
             ForEach(store.library.files.filter { $0.deleted == nil && $0.id != draft.id && $0.matches(query) }) { file in
                 Button(file.stem, systemImage: "doc") { insertLink(file.stem) }
+            }
+        }
+    }
+
+    private var includes: some View {
+        List {
+            TextField("Search Documents", text: $query)
+            ForEach(store.library.files.filter { $0.deleted == nil && $0.id != draft.id && $0.matches(query) }) { file in
+                Button(file.name, systemImage: "doc") {
+                    var parent = file.parent
+                    var folders: [String] = []
+                    var seen: Set<UUID> = []
+                    while let id = parent, seen.insert(id).inserted, let folder = store.library.folder(id) {
+                        folders.insert(folder.name, at: 0)
+                        parent = folder.parent
+                    }
+                    let path = "/" + (folders + [file.name]).joined(separator: "/")
+                    panel = nil
+                    selection.insert("\n\n" + path + "\n\n", replacing: selectedRange)
+                }.accessibilityIdentifier("include." + file.name)
             }
         }
     }

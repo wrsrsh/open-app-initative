@@ -152,6 +152,30 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("018-history")
     }
 
+    func testContentBlocksAndWarnings() {
+        let app = launch()
+        tap(app, "writer.new")
+        let editor = visible(app.textViews["writer.editor"])
+        editor.tap()
+        editor.typeText("# Travel Journal\n\n/Field Notes.md\n\n/Missing.md\n\n/Untitled.md")
+        capture("021-content-source")
+        tap(app, "writer.hideKeyboard")
+        tap(app, "writer.preview")
+        visible(app.buttons["writer.task.Compare the editions"])
+        visible(app.staticTexts["Missing content · Missing.md"])
+        visible(app.staticTexts["Circular content · Untitled.md"])
+        capture("022-content-warnings")
+        tap(app, "writer.task.Compare the editions")
+        tap(app, "writer.preview")
+        XCTAssertTrue((visible(app.textViews["writer.editor"]).value as? String)?.contains("/Field Notes.md") == true)
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        tap(app, "writer.list.On My iPhone")
+        tap(app, "writer.file.Field Notes.md")
+        let linked = visible(app.textViews["writer.editor"])
+        XCTAssertTrue((linked.value as? String)?.contains("[x] Compare the editions") == true)
+        capture("023-content-origin")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")

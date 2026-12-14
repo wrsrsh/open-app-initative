@@ -3,6 +3,7 @@ import UniformTypeIdentifiers
 import CoreText
 
 struct WriterPreview: View {
+    @EnvironmentObject private var store: WriterStore
     @Binding var file: Manuscript
     let template: WriterTemplate
     var follow: (String) -> Void
@@ -15,10 +16,11 @@ struct WriterPreview: View {
     }
 
     var body: some View {
+        let compiled = store.library.assemble(file)
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                ForEach(Markdown.blocks(file.text)) { block in
-                    row(block)
+                ForEach(Markdown.blocks(compiled.document.text)) { block in
+                    row(block, origin: compiled.origins[block.range.location])
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -28,7 +30,7 @@ struct WriterPreview: View {
         }.accessibilityIdentifier("writer.previewBody")
     }
 
-    @ViewBuilder private func row(_ block: MarkdownBlock) -> some View {
+    @ViewBuilder private func row(_ block: MarkdownBlock, origin: WriterAssembly.Origin?) -> some View {
         switch block.kind {
         case .title(let n):
             Text(inline(block.value))
@@ -49,11 +51,16 @@ struct WriterPreview: View {
             HStack(alignment: .firstTextBaseline) { Text(value); Text(inline(block.value)) }
         case .task(let checked):
             Button {
-                let line = (file.text as NSString).substring(with: block.range)
+                guard let origin, var original = origin.id == file.id ? file : store.library.file(origin.id) else { return }
+                let span = NSRange(location: origin.offset, length: block.range.length)
+                guard NSMaxRange(span) <= original.text.utf16.count else { return }
+                let line = (original.text as NSString).substring(with: span)
                 let marker = (line as NSString).range(of: checked ? "[x]" : "[ ]", options: .caseInsensitive)
                 guard marker.location != NSNotFound else { return }
-                file.replace(NSRange(location: block.range.location + marker.location, length: 3),
-                             with: checked ? "[ ]" : "[x]")
+                original.replace(NSRange(location: span.location + marker.location, length: 3),
+                                 with: checked ? "[ ]" : "[x]")
+                if original.id == file.id { file = original }
+                else { store.edit { $0.put(original) } }
             } label: {
                 HStack(alignment: .firstTextBaseline) {
                     Image(systemName: checked ? "checkmark.square.fill" : "square")
