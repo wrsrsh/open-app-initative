@@ -144,10 +144,9 @@ extension OpenFloUITests {
         XCTAssertTrue(result.label.localizedCaseInsensitiveContains(phrase))
         result.tap()
         need("search-reader-close")
-        let answer = app.staticTexts.matching(
-            NSPredicate(format: "label CONTAINS[c] %@", phrase)
-        ).firstMatch
+        let answer = app.staticTexts["answer-1"].firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertTrue(answer.label.localizedCaseInsensitiveContains(phrase))
         assertOpenMatch(answer)
         proof("insights-search-answer")
 
@@ -194,8 +193,9 @@ extension OpenFloUITests {
         tap("result-rest")
         let match = need("reading-match-1")
         XCTAssertTrue(match.wait(for: \.isHittable, toEqual: true, timeout: 4))
-        let heading = app.staticTexts["Name one color"].firstMatch
+        let heading = app.staticTexts["reading-heading-1"].firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 4))
+        XCTAssertEqual(heading.label, "Name one color")
         assertOpenMatch(heading)
         proof("insights-heading-match")
         tap("search-reader-close")

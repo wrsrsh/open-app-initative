@@ -117,6 +117,7 @@ struct InsightsHome: View {
                     }
                 }.padding(.leading,16).padding(.trailing,8).padding(.top,7).padding(.bottom,32)
             }.scrollDismissesKeyboard(.interactively)
+                .accessibilityHidden(selectedResult != nil)
         }.background(Color.paper)
             .fullScreenCover(item:$panel){PanelContent(panel:$0)}
             .fullScreenCover(item: $selectedResult) { result in
@@ -438,11 +439,13 @@ struct ReadingRoom:View {
                         Label("OpenFlo reading guide", systemImage: "book.pages")
                             .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
                         Text(content.sections[i].1).lineSpacing(5)
+                            .accessibilityIdentifier("answer-\(i)")
                         if let source = content.source, let url = URL(string: source) {
                             Link("View the NHS reference", destination: url).font(.subheadline.bold())
                         }
                     }.frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.vertical, 10).accessibilityIdentifier("answer-\(i)")
+                        .padding(.vertical, 10)
+                        .accessibilityElement(children: .contain)
                 } label: {
                     Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical, 7)
                 }.tint(.primary).accessibilityIdentifier("question-\(i)")
@@ -491,6 +494,7 @@ struct ReadingRoom:View {
             VStack(alignment: .leading, spacing: 7) {
                 matchIndicator(i)
                 Text(content.sections[i].0).floHeading(21).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("reading-heading-\(i)")
             }
             Text(content.sections[i].1).lineSpacing(5)
         }
