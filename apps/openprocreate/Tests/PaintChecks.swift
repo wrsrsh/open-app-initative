@@ -8,6 +8,18 @@ struct PaintChecks {
             let pigment = Pigment(rgb), hsv = pigment.hsv
             precondition(Pigment(hue: hsv.h, saturation: hsv.s, value: hsv.v).hex == pigment.hex)
         }
+        var raster = InkRaster(width: 11, height: 13)
+        for y in 0..<13 {
+            let index = (y*11+5)*4
+            raster.bytes[index+3] = 255
+        }
+        precondition(raster.drop(Pigment(0x0074AB), atX: 1, y: 3) == 65)
+        precondition(raster.drop(Pigment(0x0074AB), atX: 1, y: 3) == 0)
+        precondition(raster.drop(Pigment(0x0074AC), atX: 1, y: 3) == 65)
+        precondition(raster.drop(Pigment(0xffffff), atX: -1, y: 0) == 0)
+        precondition(raster.drop(Pigment(0xFA743D), atX: 7, y: 12) == 65)
+        precondition(raster.drop(Pigment(0x112233), atX: 5, y: 6) == 13)
+        precondition(raster.bytes[0] == 0 && raster.bytes[1] == 116 && raster.bytes[2] == 172)
         var shelf = StudioShelf.examples
         let ids = Set(shelf.works.prefix(2).map(\.id))
         shelf.group(ids, into: "Study")
