@@ -1,0 +1,267 @@
+//! A yard is a bounded list of floating pads. Coordinates are whole horizontal
+//! units and half-height steps. Flag order follows the list, independent of view.
+use crate::math::*;
+
+pub const LIMIT: usize = 180;
+pub const BOUND: i16 = 72;
+pub const MIN_H: i16 = -12;
+pub const MAX_H: i16 = 48;
+pub const COLORS: u8 = 8;
+pub const THEMES: u8 = 4;
+pub const REACH: f32 = 7.6;
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Kind {
+    Deck,
+    Spring,
+    Shuttle,
+    Flag,
+    Paper,
+    Draft,
+    Boost,
+    Start,
+    Gate,
+}
+impl Kind {
+    pub const ALL: [Kind; 9] = [
+        Kind::Deck,
+        Kind::Spring,
+        Kind::Shuttle,
+        Kind::Flag,
+        Kind::Paper,
+        Kind::Draft,
+        Kind::Boost,
+        Kind::Start,
+        Kind::Gate,
+    ];
+    pub fn endpoint(self) -> bool {
+        matches!(self, Kind::Start | Kind::Gate)
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Pad {
+    pub kind: Kind,
+    pub x: i16,
+    pub z: i16,
+    pub h: i16,
+    pub w: u8,
+    pub d: u8,
+    pub ink: u8,
+    pub turn: u8,
+    pub ribbon: bool,
+}
+impl Pad {
+    pub fn new(kind: Kind, x: i16, z: i16, h: i16, w: u8, d: u8, ink: u8) -> Self {
+        Self {
+            kind,
+            x,
+            z,
+            h,
+            w,
+            d,
+            ink,
+            turn: 0,
+            ribbon: false,
+        }
+    }
+    pub fn ribbon(mut self) -> Self {
+        self.ribbon = true;
+        self
+    }
+    pub fn turn(mut self, direction: u8) -> Self {
+        self.turn = direction;
+        self
+    }
+    pub fn top(self) -> f32 {
+        self.h as f32 * 0.5
+    }
+    pub fn anchor(self) -> V {
+        V(self.x as f32, self.top(), self.z as f32)
+    }
+    pub fn heading(self) -> V {
+        [-Z, X, Z, -X][(self.turn % 4) as usize]
+    }
+    pub fn half(self) -> V {
+        V(self.w as f32 * 0.5, 0., self.d as f32 * 0.5)
+    }
+    pub fn travel(self) -> V {
+        if self.kind == Kind::Shuttle {
+            if self.turn.is_multiple_of(2) {
+                X * 2.
+            } else {
+                Z * 2.
+            }
+        } else {
+            ZERO
+        }
+    }
+    pub fn center(self, seconds: f32) -> V {
+        if self.kind == Kind::Shuttle {
+            self.anchor() + self.travel() * (seconds * 1.62 + self.x as f32 * 0.41).sin()
+        } else {
+            self.anchor()
+        }
+    }
+    pub fn spans(self, p: V, center: V, pad: f32) -> bool {
+        let delta = p - center;
+        let r = self.half();
+        delta.0.abs() <= r.0 + pad && delta.2.abs() <= r.2 + pad
+    }
+    pub fn valid(self) -> bool {
+        (2..=14).contains(&self.w)
+            && (2..=14).contains(&self.d)
+            && self.turn < 4
+            && self.ink < COLORS
+            && (MIN_H..=MAX_H).contains(&self.h)
+            && (-BOUND..=BOUND).contains(&self.x)
+            && (-BOUND..=BOUND).contains(&self.z)
+    }
+    pub fn overlaps(self, other: Self) -> bool {
+        let a = self.half() + self.travel();
+        let b = other.half() + other.travel();
+        let d = self.anchor() - other.anchor();
+        d.0.abs() < a.0 + b.0 && d.2.abs() < a.2 + b.2 && d.1.abs() < 3.
+    }
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Course {
+    pub name: String,
+    pub theme: u8,
+    pub pads: Vec<Pad>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Error {
+    None,
+    Outside,
+    Crowded,
+    Endpoint,
+    Capacity,
+    NoSelection,
+    EmptyHistory,
+    BadName,
+    Invalid,
+    Damaged,
+}
+
+impl Course {
+    pub fn new(name: &str, theme: u8, pads: Vec<Pad>) -> Self {
+        Self {
+            name: name.to_owned(),
+            theme,
+            pads,
+        }
+    }
+    pub fn start(&self) -> usize {
+        self.pads
+            .iter()
+            .position(|p| p.kind == Kind::Start)
+            .unwrap_or(0)
+    }
+    pub fn goal(&self) -> usize {
+        self.pads
+            .iter()
+            .position(|p| p.kind == Kind::Gate)
+            .unwrap_or(0)
+    }
+    pub fn flags(&self) -> Vec<usize> {
+        self.pads
+            .iter()
+            .enumerate()
+            .filter_map(|(i, p)| (p.kind == Kind::Flag).then_some(i))
+            .collect()
+    }
+    pub fn ribbons(&self) -> usize {
+        self.pads.iter().filter(|p| p.ribbon).count()
+    }
+
+    pub fn check_pad(&self, pad: Pad, replace: Option<usize>) -> Result<(), Error> {
+        if !pad.valid() {
+            return Err(Error::Outside);
+        }
+        if self.pads.len() >= LIMIT && replace.is_none() {
+            return Err(Error::Capacity);
+        }
+        for (i, p) in self.pads.iter().enumerate() {
+            if Some(i) != replace && pad.overlaps(*p) {
+                return Err(Error::Crowded);
+            }
+        }
+        Ok(())
+    }
+
+    pub fn validate(&self) -> Result<(), Error> {
+        if self.name.trim().is_empty()
+            || self.name.chars().count() > 28
+            || self.name.chars().any(char::is_control)
+        {
+            return Err(Error::BadName);
+        }
+        if self.theme >= THEMES || self.pads.len() > LIMIT || self.pads.len() < 2 {
+            return Err(Error::Invalid);
+        }
+        for kind in [Kind::Start, Kind::Gate] {
+            if self.pads.iter().filter(|p| p.kind == kind).count() != 1 {
+                return Err(Error::Endpoint);
+            }
+        }
+        for (i, &pad) in self.pads.iter().enumerate() {
+            self.check_pad(pad, Some(i))?;
+        }
+        Ok(())
+    }
+
+    /// A conservative hint for builders. This is a coarse graph of possible
+    /// jumps, not a guarantee that a moving course can be finished.
+    pub fn isolated(&self) -> Option<usize> {
+        let mut arrived = vec![false; self.pads.len()];
+        let mut queue = vec![self.start()];
+        arrived[queue[0]] = true;
+        while let Some(i) = queue.pop() {
+            let a = self.pads[i];
+            for (j, b) in self.pads.iter().enumerate() {
+                if arrived[j] {
+                    continue;
+                }
+                let rise = b.top() - a.top();
+                let extra = match a.kind {
+                    Kind::Spring => 4.,
+                    Kind::Draft => 5.,
+                    Kind::Boost => 2.,
+                    _ => 0.,
+                };
+                let r = a.half() + a.travel() + b.half() + b.travel();
+                let d = a.anchor() - b.anchor();
+                let gap = (d.0.abs() - r.0).max(0.).hypot((d.2.abs() - r.2).max(0.));
+                if rise <= 2.4 + extra && gap < REACH + extra + (-rise).max(0.) * 1.7 {
+                    arrived[j] = true;
+                    queue.push(j);
+                }
+            }
+        }
+        self.flags()
+            .into_iter()
+            .chain([self.goal()])
+            .find(|&i| !arrived[i])
+    }
+
+    pub fn pick(&self, origin: V, ray: V) -> Option<usize> {
+        let mut result = None;
+        let mut distance = f32::MAX;
+        if ray.1 >= -0.00001 {
+            return None;
+        }
+        for (i, &pad) in self.pads.iter().enumerate() {
+            let t = (pad.top() - origin.1) / ray.1;
+            if t >= 0. && t < distance && pad.spans(origin + ray * t, pad.anchor(), 0.) {
+                distance = t;
+                result = Some(i);
+            }
+        }
+        result
+    }
+}

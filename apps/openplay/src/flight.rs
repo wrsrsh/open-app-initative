@@ -1,0 +1,378 @@
+//! Fixed-step third-person platform physics. Pads have one-way upper surfaces.
+//! A player can jump up through an overhang and land on the way down.
+use crate::{math::*, yard::*};
+
+const DT: f32 = 1. / 120.;
+const WALK: f32 = 8.25;
+const GRAVITY: f32 = 23.5;
+const TAKEOFF: f32 = 10.5;
+const RADIUS: f32 = 0.29;
+const BREAK_DELAY: f32 = 0.78;
+const RESET_DELAY: f32 = 3.1;
+const MAX_GLIDE: f32 = 1.5;
+const MAX_TRACE: usize = 6000;
+pub const TRACE_STEP: f32 = 0.05;
+
+#[derive(Default, Clone, Copy, Debug)]
+pub struct Input {
+    pub forward: f32,
+    pub side: f32,
+    pub jump: bool,
+    pub yaw: f32,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Event {
+    #[default]
+    Quiet,
+    Land,
+    Jump,
+    Tear,
+    Boost,
+    Draft,
+    Spring,
+    Ribbon,
+    OutOfOrder,
+    Locked,
+    Flag,
+    Return,
+    Finish,
+}
+
+#[derive(Clone, Copy, Debug)]
+pub struct Flyer {
+    pub feet: V,
+    pub velocity: V,
+    pub facing: f32,
+    pub stride: f32,
+    pub grounded: Option<usize>,
+    pub gliding: bool,
+    pub wind: f32,
+    pub boost: f32,
+    pub squish: f32,
+    pub wings: f32,
+    boost_axis: V,
+    coyote: f32,
+    buffered: f32,
+    updraft: f32,
+    held: bool,
+}
+
+impl Flyer {
+    fn at(pad: Pad, id: usize, time: f32) -> Self {
+        let heading = pad.heading();
+        Self {
+            feet: pad.center(time),
+            velocity: ZERO,
+            facing: heading.0.atan2(-heading.2),
+            stride: 0.,
+            grounded: Some(id),
+            gliding: false,
+            wind: MAX_GLIDE,
+            boost: 0.,
+            squish: 0.,
+            wings: 0.,
+            boost_axis: ZERO,
+            coyote: 0.,
+            buffered: 0.,
+            updraft: 0.,
+            held: false,
+        }
+    }
+    pub fn wind_level(self) -> f32 {
+        self.wind / MAX_GLIDE
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq)]
+#[repr(C)]
+pub struct TracePoint {
+    pub feet: V,
+    pub facing: f32,
+}
+
+pub fn trace_at(path: &[TracePoint], time: f32) -> Option<TracePoint> {
+    if time < 0. || path.is_empty() {
+        return None;
+    }
+    let step = time / TRACE_STEP;
+    let i = step as usize;
+    let a = *path.get(i)?;
+    let b = path.get(i + 1).copied().unwrap_or(a);
+    let t = step.fract();
+    let angle = b.facing - a.facing;
+    Some(TracePoint {
+        feet: a.feet + (b.feet - a.feet) * t,
+        facing: a.facing + angle.sin().atan2(angle.cos()) * t,
+    })
+}
+
+pub struct Run {
+    pub flyer: Flyer,
+    pub seconds: f32,
+    pub ticks: u32,
+    pub complete: bool,
+    pub falls: u32,
+    pub passed: usize,
+    pub flags: Vec<usize>,
+    pub collected: Vec<bool>,
+    pub count: usize,
+    pub safe: usize,
+    pub event: Event,
+    pub trace: Vec<TracePoint>,
+    pub respawn_flash: f32,
+    pub celebration: f32,
+    broken: Vec<f32>,
+    lowest: f32,
+    accumulator: f32,
+}
+
+impl Run {
+    pub fn new(course: &Course) -> Self {
+        let id = course.start();
+        let flyer = Flyer::at(course.pads[id], id, 0.);
+        let lowest = course.pads.iter().map(|p| p.top()).fold(f32::MAX, f32::min);
+        Self {
+            flyer,
+            seconds: 0.,
+            ticks: 0,
+            complete: false,
+            falls: 0,
+            passed: 0,
+            flags: course.flags(),
+            collected: vec![false; course.pads.len()],
+            count: 0,
+            safe: id,
+            event: Event::Quiet,
+            trace: vec![TracePoint {
+                feet: flyer.feet,
+                facing: flyer.facing,
+            }],
+            respawn_flash: 0.,
+            celebration: 0.,
+            broken: vec![-RESET_DELAY; course.pads.len()],
+            lowest,
+            accumulator: 0.,
+        }
+    }
+
+    pub fn next(&self, course: &Course) -> usize {
+        self.flags
+            .get(self.passed)
+            .copied()
+            .unwrap_or_else(|| course.goal())
+    }
+
+    pub fn paper_age(&self, i: usize) -> f32 {
+        self.seconds - self.broken[i]
+    }
+    pub fn missing(&self, i: usize) -> bool {
+        (BREAK_DELAY..RESET_DELAY).contains(&self.paper_age(i))
+    }
+    pub fn tearing(&self, i: usize) -> bool {
+        self.paper_age(i) < BREAK_DELAY
+    }
+    fn emit(&mut self, e: Event) {
+        if e as u8 > self.event as u8 {
+            self.event = e;
+        }
+    }
+    pub fn take_event(&mut self) -> Event {
+        std::mem::take(&mut self.event)
+    }
+
+    pub fn recover(&mut self, course: &Course) {
+        if self.complete {
+            return;
+        }
+        self.flyer = Flyer::at(course.pads[self.safe], self.safe, self.seconds);
+        self.falls = self.falls.saturating_add(1);
+        self.respawn_flash = 0.42;
+        self.broken.fill(-RESET_DELAY);
+        self.emit(Event::Return);
+    }
+
+    /// Elapsed race time begins on the first movement or jump, after the
+    /// player has had a chance to inspect the course.
+    pub fn advance(&mut self, course: &Course, dt: f32, input: Input) {
+        if self.complete {
+            self.celebration += dt.clamp(0., 0.2);
+            return;
+        }
+        if self.ticks == 0 && !input.jump && input.forward.abs() + input.side.abs() < 0.001 {
+            return;
+        }
+        if input.jump && !self.flyer.held {
+            self.flyer.buffered = 0.14;
+        }
+        self.flyer.held = input.jump;
+        self.accumulator += dt.clamp(0., 0.20);
+        while self.accumulator >= DT && !self.complete {
+            self.accumulator -= DT;
+            self.step(course, input);
+        }
+    }
+
+    fn step(&mut self, course: &Course, input: Input) {
+        let prior = self.seconds;
+        self.ticks = self.ticks.saturating_add(1);
+        self.seconds = self.ticks as f32 * DT;
+        self.respawn_flash = (self.respawn_flash - DT).max(0.);
+        let previous_ground = self.flyer.grounded;
+        if let Some(i) = previous_ground {
+            let p = course.pads[i];
+            if self.missing(i) {
+                self.flyer.grounded = None;
+            } else {
+                self.flyer.feet += p.center(self.seconds) - p.center(prior);
+                self.flyer.coyote = 0.115;
+                self.flyer.wind = MAX_GLIDE;
+            }
+        }
+        let wish = V(input.side, 0., -input.forward).rotate_y(input.yaw);
+        let mut target = wish / wish.length().max(1.) * WALK;
+        let f = &mut self.flyer;
+        if f.boost > 0. {
+            target = f.boost_axis * 11.8 + target * 0.36;
+            f.boost -= DT;
+        }
+        let acceleration = if f.grounded.is_some() { 63. } else { 28. };
+        let horizontal = f.velocity.flat().towards(target, acceleration * DT);
+        f.velocity.0 = horizontal.0;
+        f.velocity.2 = horizontal.2;
+        let speed = horizontal.length();
+        if speed > 0.25 {
+            let turn = horizontal.0.atan2(-horizontal.2) - f.facing;
+            f.facing += turn.sin().atan2(turn.cos()) * 0.18;
+            f.facing = f.facing.sin().atan2(f.facing.cos());
+        }
+        if f.grounded.is_some() {
+            f.stride = (f.stride + speed * DT * 2.45) % std::f32::consts::TAU;
+        }
+        let jumping = f.coyote > 0. && f.buffered > 0.;
+        if jumping {
+            f.velocity.1 = TAKEOFF;
+            f.coyote = 0.;
+            f.buffered = 0.;
+            f.grounded = None;
+        }
+        f.coyote -= DT;
+        f.buffered -= DT;
+        f.gliding = input.jump && f.velocity.1 < 0. && f.grounded.is_none() && f.wind > 0.;
+        f.squish = (f.squish - DT * 4.8).max(0.);
+        f.wings = lerp(f.wings, if f.gliding { 1. } else { 0. }, 0.2);
+        if f.updraft > 0. {
+            f.updraft -= DT;
+            f.velocity.1 = 10.8;
+        } else if f.gliding {
+            f.wind = (f.wind - DT).max(0.);
+            f.velocity.1 = (f.velocity.1 - 5.8 * DT).max(-4.35);
+        } else {
+            f.velocity.1 = (f.velocity.1 - GRAVITY * DT).max(-36.);
+        }
+
+        let from = f.feet;
+        f.feet += f.velocity * DT;
+        f.grounded = None;
+        if jumping {
+            self.emit(Event::Jump);
+        }
+        // Sweep the feet down through every potential landing and keep the
+        // highest crossed surface. A thin pad cannot be skipped by a fast fall.
+        if self.flyer.velocity.1 <= 0. {
+            let mut best = None;
+            let mut top = f32::NEG_INFINITY;
+            for (i, &p) in course.pads.iter().enumerate() {
+                if p.top() > from.1 + 0.0001
+                    || p.top() < self.flyer.feet.1
+                    || p.top() <= top
+                    || self.missing(i)
+                {
+                    continue;
+                }
+                if p.spans(self.flyer.feet, p.center(self.seconds), RADIUS) {
+                    best = Some(i);
+                    top = p.top();
+                }
+            }
+            if let Some(i) = best {
+                self.flyer.feet.1 = top;
+                self.flyer.velocity.1 = 0.;
+                self.flyer.grounded = Some(i);
+                self.flyer.gliding = false;
+                if previous_ground != Some(i) {
+                    self.land(course, i);
+                }
+            }
+        }
+        for (i, &p) in course.pads.iter().enumerate() {
+            if !p.ribbon || self.collected[i] {
+                continue;
+            }
+            let d = self.flyer.feet - p.center(self.seconds);
+            if d.flat().length() < 1.52 && (-0.35..=2.2).contains(&d.1) {
+                self.collected[i] = true;
+                self.count += 1;
+                self.emit(Event::Ribbon);
+            }
+        }
+        if self.flyer.feet.1 < self.lowest - 8. {
+            self.recover(course);
+        }
+        if self.ticks.is_multiple_of(6) && self.trace.len() < MAX_TRACE {
+            self.trace.push(TracePoint {
+                feet: self.flyer.feet,
+                facing: self.flyer.facing,
+            });
+        }
+    }
+
+    fn land(&mut self, course: &Course, i: usize) {
+        self.flyer.squish = 1.;
+        self.emit(Event::Land);
+        match course.pads[i].kind {
+            Kind::Spring | Kind::Draft => {
+                self.flyer.grounded = None;
+                self.flyer.coyote = 0.;
+                self.flyer.buffered = 0.;
+                self.flyer.wind = MAX_GLIDE;
+                if course.pads[i].kind == Kind::Spring {
+                    self.flyer.velocity.1 = 15.8;
+                    self.emit(Event::Spring);
+                } else {
+                    self.flyer.updraft = 0.36;
+                    self.flyer.velocity.1 = 10.8;
+                    self.emit(Event::Draft);
+                }
+            }
+            Kind::Boost => {
+                self.flyer.boost = 0.72;
+                self.flyer.boost_axis = course.pads[i].heading();
+                self.emit(Event::Boost);
+            }
+            Kind::Flag => {
+                if self.flags.get(self.passed) == Some(&i) {
+                    self.safe = i;
+                    self.passed += 1;
+                    self.emit(Event::Flag);
+                } else if !self.flags[..self.passed].contains(&i) {
+                    self.emit(Event::OutOfOrder);
+                }
+            }
+            Kind::Gate => {
+                if self.passed == self.flags.len() {
+                    self.complete = true;
+                    self.emit(Event::Finish);
+                } else {
+                    self.emit(Event::Locked);
+                }
+            }
+            Kind::Paper if !self.tearing(i) => {
+                self.broken[i] = self.seconds;
+                self.emit(Event::Tear);
+            }
+            _ => {}
+        }
+    }
+}
