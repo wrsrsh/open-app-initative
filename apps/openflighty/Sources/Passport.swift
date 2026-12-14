@@ -246,7 +246,6 @@ struct TravelGraphs:View {
     @State private var secondary = FlightReportStatistics.Rank.cabin
     private var report: FlightReportStatistics { FlightReportStatistics(trips: stats.trips) }
     private var ranked: [(String,Int)] { report.ranked(mode) }
-    private var chronological: [(String,Int)] { report.buckets(series) }
     private var details: [FlightReportStatistics.Rank] {
         [.cabin, .seat, .registration].filter { !report.ranked($0).isEmpty }
     }
@@ -258,23 +257,10 @@ struct TravelGraphs:View {
                     Picker("Group",selection:$series) {
                         ForEach(FlightReportStatistics.Group.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
-                    let rows = chronological
-                    let high = max(1, rows.map(\.1).max() ?? 1)
-                    ScrollView(.horizontal,showsIndicators:false) {
-                        HStack(alignment:.bottom,spacing:12) {
-                            ForEach(rows,id:\.0) { label,count in
-                                VStack(spacing:5){
-                                    Text("\(count)").font(.caption.bold())
-                                    RoundedRectangle(cornerRadius:5).fill(.purple.gradient)
-                                        .frame(width:32,height:max(3,106*CGFloat(count)/CGFloat(high)))
-                                    Text(label).font(.caption2).foregroundStyle(.secondary)
-                                }
-                            }
-                        }.frame(minHeight:150,alignment:.bottom)
-                    }
+                    FlightTrendChart(report: report, series: series)
                 }
                 Section("Flight distance") {
-                    Text(library.preferences.distance(stats.miles)).font(.title.bold())
+                    FlightDistances(stats: stats)
                     LabeledContent("Flight time",value:duration(stats.minutes))
                     LabeledContent("Late arrivals",value:"\(stats.trips.filter{$0.arrivalDelay>0}.count)")
                     LabeledContent("Arrival delay total",value:duration(report.late))

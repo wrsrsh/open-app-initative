@@ -2,6 +2,16 @@
   "flighty-001-welcome": "official/002.png",
   "flighty-007-detail": "official/extra/points-25.jpg",
   "flighty-009-home": "official/media/photo-03.webp",
+  "flighty-010-tracking": "official/extra/travelcodex-10.jpg",
+  "flighty-020-friends": "official/media/photo-13.webp",
+  "flighty-022-history": "official/extra/thrifty-07.jpeg",
   "flighty-023-passport": "official/extra/points-28.png",
-  "flighty-035-saved": "official/extra/points-25.jpg"
+  "flighty-024-statistics": "official/media/photo-17.png",
+  "flighty-025-weekdays": "official/media/photo-18.webp",
+  "flighty-035-saved": "official/extra/points-25.jpg",
+  "flighty-123-pacific-globe": "official/extra/thrifty-08.jpeg",
+  "flighty-132-annual-passport": "official/extra/points-27.png",
+  "flighty-135-passport-overview": "official/extra/points-29.jpg",
+  "flighty-138-most-flown": "official/extra/points-30.jpg",
+  "flighty-139-aircraft-types": "official/extra/points-31.jpg"
 }
