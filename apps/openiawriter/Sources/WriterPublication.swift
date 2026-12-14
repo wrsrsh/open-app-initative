@@ -9,12 +9,14 @@ final class WriterPublication {
     let bytes: Data
     let document: PDFDocument
     let destinations: [URL]
+    let imageCount: Int?
 
-    init(bytes: Data) throws {
+    init(bytes: Data, imageCount: Int? = nil) throws {
         guard let document = PDFDocument(data: bytes), !document.isLocked, document.pageCount > 0 else {
             throw WriterExchange.Issue.notPDF
         }
         self.bytes = bytes
+        self.imageCount = imageCount
         self.document = document
         var links: [URL] = []
         for index in 0..<document.pageCount {
@@ -28,12 +30,13 @@ final class WriterPublication {
         destinations = links
     }
 
-    static func make(_ file: Manuscript, template: WriterTemplate, settings: WriterPrintOptions) throws -> WriterPublication {
-        let layout = WriterTypesetter(file: file, template: template, settings: settings)
+    static func make(_ file: Manuscript, template: WriterTemplate, settings: WriterPrintOptions,
+                     images: WriterImageFolder? = nil) throws -> WriterPublication {
+        let layout = WriterTypesetter(file: file, template: template, settings: settings, images: images)
         let data = UIGraphicsPDFRenderer(bounds: layout.paper).pdfData { context in
             layout.draw(in: context)
         }
-        return try WriterPublication(bytes: data)
+        return try WriterPublication(bytes: data, imageCount: layout.imageCount)
     }
 }
 
@@ -47,8 +50,11 @@ private final class WriterTypesetter {
     private var baseline: CGFloat = 0
     private var page = 0
     private var headings = HeadingNumbers()
+    private let images: WriterImageFolder?
+    private(set) var imageCount = 0
 
-    init(file: Manuscript, template: WriterTemplate, settings: WriterPrintOptions) {
+    init(file: Manuscript, template: WriterTemplate, settings: WriterPrintOptions, images: WriterImageFolder?) {
+        self.images = images
         self.file = file
         self.template = template
         self.settings = settings
@@ -104,8 +110,27 @@ private final class WriterTypesetter {
         baseline = paper.height - margin
     }
 
+    private func placeImage(_ block: MarkdownBlock, in context: UIGraphicsPDFRendererContext) -> String? {
+        guard block.kind == .paragraph, let reference = WriterImageReference(line: block.value),
+              let image = WriterImageLoader.read(reference, from: images, pixels: 2_400),
+              image.size.width > 0, image.size.height > 0 else { return nil }
+        let available = paper.width - 2 * margin
+        let scale = min(available / image.size.width, paper.height * 0.52 / image.size.height)
+        let width = image.size.width * scale
+        let height = image.size.height * scale
+        let room = height + (reference.caption.isEmpty ? 14 : 42)
+        if baseline - margin < room { nextPage(context) }
+        image.draw(in: CGRect(x: paper.midX - width / 2, y: paper.height - baseline,
+                              width: width, height: height))
+        baseline -= height + (reference.caption.isEmpty ? 14 : 7)
+        imageCount += 1
+        return reference.caption
+    }
+
     private func draw(_ block: MarkdownBlock, in context: UIGraphicsPDFRendererContext) {
-        var size: CGFloat = 13
+        let caption = placeImage(block, in: context)
+        if caption?.isEmpty == true { return }
+        var size: CGFloat = caption == nil ? 13 : 11
         var indent: CGFloat = 0
         var spacing: CGFloat = 9
         var prefix = ""
@@ -125,7 +150,9 @@ private final class WriterTypesetter {
         }
         let output = NSMutableAttributedString(string: "")
         var links: [(NSRange, URL)] = []
-        let runs = (prefix.isEmpty ? [] : [WriterRun(text: prefix)]) + block.printRuns
+        let runs: [WriterRun]
+        if let caption { runs = [WriterRun(text: caption, italic: true)] }
+        else { runs = (prefix.isEmpty ? [] : [WriterRun(text: prefix)]) + block.printRuns }
         for run in runs {
             let face = font(size: run.code ? min(size, 11.5) : size, bold: heading || run.bold,
                             italic: block.kind == .quote || run.italic, code: run.code)
@@ -152,7 +179,7 @@ private final class WriterTypesetter {
             let height = max(lineHeight, ascent + descent + 2)
             let minimum = lines.count - index == 2 && index > 0 ? height * 2 : height
             if baseline - minimum < margin { nextPage(context) }
-            let centered = heading && settings.centerHeadings
+            let centered = caption != nil || (heading && settings.centerHeadings)
             let offset = centered ? CGFloat(CTLineGetPenOffsetForFlush(line, 0.5, Double(width))) : 0
             let point = CGPoint(x: margin + indent + offset, y: baseline - ascent)
             let graphics = context.cgContext

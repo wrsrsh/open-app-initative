@@ -95,6 +95,11 @@ struct WriterPrintPreview: View {
             Spacer()
             Text("Page \(index + 1) of \(proof.document.pageCount)").font(.subheadline.monospacedDigit())
                 .accessibilityIdentifier("print.page")
+            if let count = proof.imageCount, count > 0 {
+                Text(count == 1 ? "1 image" : "\(count) images")
+                    .font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("print.images")
+            }
             Spacer()
             Button { index += 1 } label: { Image(systemName: "chevron.right").frame(width: 44, height: 40) }
                 .disabled(index + 1 >= proof.document.pageCount)
@@ -137,7 +142,8 @@ struct WriterPrintPreview: View {
     private func load() {
         do {
             if let file {
-                proof = try WriterPublication.make(file, template: store.library.options.template, settings: options)
+                proof = try WriterPublication.make(file, template: store.library.options.template,
+                                                   settings: options, images: store.images)
             } else if let url {
                 let properties = try url.resourceValues(forKeys: [.isRegularFileKey, .isSymbolicLinkKey])
                 guard properties.isRegularFile == true && properties.isSymbolicLink != true else {
