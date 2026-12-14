@@ -35,6 +35,9 @@ function latest() {
 
 function refreshOptions() {
   document.body.classList.toggle("touch",options.touchEnabled);
+  document.body.classList.toggle("contrast",options.contrast);
+  document.body.classList.toggle("tap-gather",options.tapGather);
+  $("take-caption").textContent = options.tapGather ? "Tap to gather" : "Hold to gather";
   for (const b of document.querySelectorAll('[data-action="sound"]')) {
     b.innerHTML = icon(options.audio ? "sound" : "muted");
     b.setAttribute("aria-pressed",String(options.audio));
@@ -106,6 +109,8 @@ function dismiss() {
   lastFrame = performance.now();
   if (playing) {
     sounds.enable(options.audio);
+    canvas.focus({preventScroll:true});
+    controls.clear();
     controls.capture();
   }
 }
@@ -206,6 +211,7 @@ function action(id, value = 0) {
   }
   switch (id) {
     case "close": closePage(); break;
+    case "pad-lost": show("pause"); toast("Controller disconnected"); break;
     case "pin-here": return show("pins",engine.pinSite(-1,-1));
     case "pin-select": return show("pins",pins.entries[value]?.site);
     case "pin-rename": return show("pins",chart.site,"rename");
@@ -418,6 +424,7 @@ function frame(now) {
   try {
     const dt = Math.min(.2, Math.max(0,(now - lastFrame)/1000));
     lastFrame = now;
+    controls.poll(dt,state,page,planner,studio);
     if (page === "planner") {
       const graphics = budget(now, options.quality, false);
       resize({...graphics, limit:Math.min(1280,graphics.limit)});
@@ -437,7 +444,7 @@ function frame(now) {
       return;
     }
     if (active()) {
-      const commands = controls.sample(dt);
+      const commands = controls.sample(dt,state);
       steer(commands);
       engine.tick(...commands);
       sync();

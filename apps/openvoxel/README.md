@@ -41,6 +41,29 @@ On a touch device, use the left stick and swipe the scene to look. The hand gath
 
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
 
+## Controller and access options
+
+Press a button on a controller with the browser’s standard mapping. A, B, X and Y refer to the bottom, right, left and top buttons on the right cluster. In menus, use the direction pad to select, A to choose, B to return and the shoulders to switch journal tabs. Press Menu at the title to begin or continue.
+
+| While exploring | Controller |
+| --- | --- |
+| Move and look | Left and right sticks |
+| Sprint | Press the left stick |
+| Rise or descend | A or B |
+| Follow an objective or set a lens | X |
+| Satchel | Y |
+| Gather or place | Right or left trigger |
+| Change belt slot | Left or right shoulder |
+| Pick the target block | Press the right stick |
+| Plans or forecast | Direction pad up or down |
+| Map pins or travel map | Direction pad left or right |
+| Workshop or free flight | View |
+| Pause | Menu |
+
+In Plans, move the preview with the direction pad, orbit with the shoulders and turn the plan with X. Press A to build and A again to keep it. Y refunds the previewed build. Press the right stick to center the preview. In the field camera, the right stick aims and X switches the grid.
+
+**High contrast controls** adds dark backplates and a larger reticle. **Gather with one tap** lets you tap Q, the hand, the right trigger or the left mouse button once to gather the block in view. Tap again or turn away to cancel. The next block needs another action. After a menu, a change in window focus or a controller disconnect, release buttons and center the sticks before moving.
+
 ## Building from plans
 
 Choose **Plans** in the field journal or press N. You start with enough materials for a lantern arch, a boardwalk or a stairway. Light one tower to unlock the hillside cabin and all three for the observatory. Free build includes all five from the start.
@@ -88,11 +111,14 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/restore.py --record
 # Preview, build, undo, reload, visit a haven and walk into the observatory
 .venv/bin/python tests/planner.py --record
+.venv/bin/python tests/planner_view.py
 # Compare weather and lantern shelters on keyboard and touch
 .venv/bin/python tests/weather.py --record
 .venv/bin/python tests/weather_view.py
 # Preview a lake route and return to a named camp
 .venv/bin/python tests/pins.py --record
+# Simulate a standard controller at desktop and phone sizes
+.venv/bin/python tests/controller.py --record
 # Take full-resolution PNGs at three aspect ratios
 .venv/bin/python tests/camera.py --record
 # Compare terrain, lighting, diving, focus loss and backups
@@ -104,6 +130,10 @@ make playtest PYTHON=.venv/bin/python
 `make check` runs formatting, Clippy and native tests. They exercise land generation, surface meshing, resource access, connected water, collision, flight, placement, crafting, travel and save validation. The Playwright walkthrough starts a loopback-only server on a temporary port and uses a controlled browser clock. It drives the shipped UI, runs WebGL with Chromium’s software renderer, checks inventory and save results and writes frames and hashes under `../../checkpoints/openvoxel-browser/`. Pass `--out DIRECTORY` to choose another destination. The recordings show the browser walkthrough and include pauses between the clock steps.
 
 `tests/weather.py` checks the forecast before and after building a shelter. It wakes in rain and snow, reloads the world and rests until night. `tests/weather_view.py` toggles the precipitation draw in an identical camera frame, checks that an opaque roof blocks it and renders the weather audio through a browser offline audio context to measure shelter attenuation and underwater silence.
+
+`tests/planner_view.py` samples eight camera bearings at desktop and portrait aspect ratios in a clear field, behind an intervening wall and at camp. The planner raises a blocked viewpoint while keeping the selected bearing.
+
+`tests/controller.py` exercises controller input with simulated browser samples in the second slot. It tests cancelled and completed one-tap gathers, an extended trigger hold, crafting, building and undoing an arch, travelling to shelter, pause and resume, disconnect and a reload. It uses emulated mobile input and does not cover physical gamepad drivers.
 
 `tests/pins.py` names and renames map pins, selects their markers, interrupts a walk, swims to a pin, reloads to return to camp, cancels a deletion, removes a pin and imports an earlier backup. It uses the keyboard and actual touch events on an emulated phone.
 

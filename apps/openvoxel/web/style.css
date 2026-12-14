@@ -690,4 +690,21 @@ form { display: grid; gap: 15px }
   .pin-tools button { padding: 8px 7px }
   .pin-board #map { width: min(100%,57dvh) }
 }
+body[data-pad] #focus-button, body[data-pad] #hints span:not(.gamepad), body:not([data-pad]) #hints .gamepad { display: none !important }
+body[data-pad] :is(input,button,select):focus { outline: 3px solid #84ffed; outline-offset: 3px }
+.pad-guide summary { color: var(--gold); font-weight: 700; cursor: pointer }
+.pad-guide p { margin: 9px 0 }
+.contrast {
+  --glass: #081c1b;
+  --line: #a6bbad;
+  --paper: #fff;
+  --muted: #e1eee4;
+  --gold: #ffdf82;
+}
+.contrast #reticle { width: 48px; height: 48px }
+.contrast #reticle svg { filter: drop-shadow(0 1px 1px #061a16) drop-shadow(0 -1px 1px #061a16); stroke-width: 2.6 }
+.contrast .slot:not(.selected), .contrast .round, .contrast #guidance { background: #081c1b; border-color: var(--paper) }
+.contrast .slot.selected { box-shadow: 0 0 0 3px var(--gold); background: #173e31 }
+.contrast #book { background: #0a211b }
+.contrast #compass { background: #071a18d6; border-radius: 10px }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }

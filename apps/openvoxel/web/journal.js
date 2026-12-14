@@ -137,6 +137,10 @@ function guide(touch) {
     '<li>Pick a place on the map to save a pin. Follow the bright trail by holding forward, or use its compass marker.</li>' +
     '<li>Stand under a lantern arch to rest until dawn, dusk or the next shower. Open Forecast from the map to see the weather.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
+    '<details class="pad-guide" '+(document.body.hasAttribute("data-pad")?"open":"")+'><summary>Standard controller</summary>'+
+    '<p>Move with the left stick and look with the right. Press the left stick to sprint. A rises and B descends. X follows an objective. Y opens the satchel.</p>'+
+    '<p>The right trigger gathers and the left places. The shoulders change slots or journal tabs. On the direction pad, up opens Plans, down opens Forecast, right opens the map and left opens pins.</p>'+
+    '<p>Use Menu to pause. In a menu, A chooses and B returns. In Plans, move with the direction pad, rotate with X and press A to build. Y undoes the build.</p></details>'+
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
 }
 
@@ -163,7 +167,11 @@ function settings(options) {
     options.sensitivity + '"></label><label>Field of view<input type="range" id="fov" min="55" max="95" value="' +
     options.fov + '"></label><label class="spread">Sound<input type="checkbox" id="audio" ' + (options.audio ? 'checked' : '') +
     '></label><label class="spread">Touch controls<input type="checkbox" id="touchEnabled" ' +
-    (options.touchEnabled ? 'checked' : '') + '></label><button class="gold" data-action="close">Done</button>';
+    (options.touchEnabled ? 'checked' : '') + '></label>' +
+    '<label class="spread">High contrast controls<input id="contrast" type="checkbox" '+(options.contrast?"checked":"")+'></label>'+
+    '<label class="spread">Gather with one tap<input id="tapGather" type="checkbox" '+(options.tapGather?"checked":"")+'></label>'+
+    '<small>One tap gathers the block in your sights. Tap again or look away to cancel.</small>'+
+    '<button class="gold" data-action="close">Done</button>';
 }
 
 function worlds(slots) {

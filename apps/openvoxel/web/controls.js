@@ -1,3 +1,5 @@
+import { gamepad, padMenu } from "./gamepad.js";
+
 export function bindControls(canvas, options, active, action) {
   const keys = new Set();
   const held = new Map();
@@ -6,18 +8,26 @@ export function bindControls(canvas, options, active, action) {
   const stick = document.getElementById("stick");
   const knob = stick.firstElementChild;
   const locked = () => document.pointerLockElement === canvas;
+  let pad = null, tapMine = false, gathering = "";
+  const controller = gamepad(() => {
+    clear();
+    if (active()) action("pad-lost");
+  });
 
   function clear() {
     keys.clear();
     held.clear();
-    mining = false;
+    mining = tapMine = false;
+    gathering = "";
+    controller.release();
+    pad = null;
     moving = null;
     looking = null;
     dx = dy = wheel = axis.forward = axis.right = 0;
     knob.style.transform = "";
   }
   function capture() {
-    if (!active() || locked() || options.touchEnabled) return;
+    if (!active() || locked() || options.touchEnabled || controller.using()) return;
     const rejected = () => document.body.classList.add("unlocked");
     if (!canvas.requestPointerLock) return rejected();
     try { canvas.requestPointerLock()?.catch(rejected); }
@@ -63,6 +73,7 @@ export function bindControls(canvas, options, active, action) {
     e.preventDefault();
     if (e.repeat) return;
     keys.add(e.code);
+    if (e.code === "KeyQ") tapMine = true;
     if (/^Digit[1-7]$/.test(e.code)) action("slot", Number(e.code.slice(-1))-1);
     const binding = selectedBinding(e.code);
     if (binding) action(binding,0);
@@ -88,7 +99,7 @@ export function bindControls(canvas, options, active, action) {
         canvas.setPointerCapture(e.pointerId);
       }
     } else if (!locked()) capture();
-    else if (e.button === 0) mining = true;
+    else if (e.button === 0) mining = tapMine = true;
     else if (e.button === 2) action("place");
     else if (e.button === 1) action("pick");
   });
@@ -103,6 +114,7 @@ export function bindControls(canvas, options, active, action) {
       if (!active()) return;
       button.setPointerCapture(e.pointerId);
       held.set(e.pointerId,button.dataset.hold);
+      if (["mine","take"].includes(button.dataset.hold)) tapMine = true;
     });
   });
   function moveStick(e) {
@@ -141,24 +153,82 @@ export function bindControls(canvas, options, active, action) {
   }
   addEventListener("pointerup", up);
   addEventListener("pointercancel", up);
-  function sample(dt) {
+  function poll(dt,state,page,planner,studio) {
+    pad = controller.poll(dt);
+    if (!pad) return;
+    const p = pad, book = document.getElementById("book");
+    if (book.open) {
+      if (p.pressed(4) || p.pressed(5)) {
+        const tabs = [...book.querySelectorAll("#tabs button")];
+        if (tabs.length) {
+          const current = tabs.findIndex(tab=>tab.classList.contains("active"));
+          return tabs[(current + (p.pressed(5)?1:-1) + tabs.length) % tabs.length].click();
+        }
+      }
+      return padMenu(p,book,()=>action("close"),book.querySelector(".close"));
+    }
+    if (page === "planner") {
+      const actions = {0:"confirm",1:"close",2:"turn",3:"undo",4:"previous",5:"next",11:"center"};
+      for (const [button,cmd] of Object.entries(actions)) {
+        if (p.pressed(Number(button))) return planner.action(cmd);
+      }
+      if (p.direction) planner.action(p.direction);
+      return;
+    }
+    if (page === "camera") {
+      if (p.rx || p.ry) studio.look(p.rx*dt,-p.ry*dt);
+      if (p.pressed(2)) return document.getElementById("grid").click();
+      return padMenu(p,document.getElementById("studio"),studio.close,document.getElementById("realign"));
+    }
+    if (!active()) {
+      if (p.pressed(9)) return action("enter");
+      return padMenu(p,document.getElementById("title"),()=>action("settings"),document.getElementById("enter"));
+    }
+    if (p.pressed(9)) return action("pause");
+    if (p.pressed(2)) return action("track");
+    if (p.pressed(3)) return action("bag");
+    if (p.pressed(4) || p.pressed(5)) return action("cycle",p.pressed(4)?-1:1);
+    if (p.pressed(6)) return action("place");
+    if (p.pressed(7)) tapMine = true;
+    if (p.pressed(8)) return action(state.creative?"flight":"craft");
+    if (p.pressed(11)) return action("pick");
+    if (p.pressed(12)) return action("plans");
+    if (p.pressed(13)) return action("weather");
+    if (p.pressed(14)) return action("pins");
+    if (p.pressed(15)) return action("map");
+  }
+  function sample(dt,state) {
+    const curve = n => n*(.32+.68*Math.abs(n));
+    const dxPad = pad ? curve(pad.rx)*options.sensitivity*2.35*dt : 0;
+    const dyPad = pad ? -curve(pad.ry)*options.sensitivity*1.98*dt : 0;
+    const strafe = pad && (Math.abs(pad.x)>.12 || Math.abs(pad.y)<.64) ? pad.x : 0;
     const pressed = name => Number(keys.has(name));
     const touch = [...held.values()];
     const look = (pressed("ArrowRight")-pressed("ArrowLeft")) * dt * 1.85;
     const tilt = (pressed("ArrowUp")-pressed("ArrowDown")) * dt * 1.55;
     const approach = touch.includes("approach") && !document.getElementById("approach").hidden;
     const taking = touch.includes("take") && !document.getElementById("take").hidden;
-    const flags = (keys.has("Space") || touch.includes("jump") ? 1 : 0) |
-      (keys.has("KeyX") || touch.includes("descend") ? 2 : 0) |
-      (keys.has("ShiftLeft") || keys.has("ShiftRight") ? 4 : 0) |
-      (mining || taking || keys.has("KeyQ") || touch.includes("mine") ? 8 : 0);
+    let gather = mining || taking || keys.has("KeyQ") || touch.includes("mine") || pad?.down(7);
+    if (options.tapGather) {
+      // Latch exactly one reachable block. Turning away, cancelling or
+      // exposing the next block behind it all end the original request.
+      const target = state.target > 0 && state.target < 16 ? state.focus.join(",") : "";
+      if (tapMine) gathering = gathering ? "" : target;
+      if (target !== gathering || dx || dy || look || tilt || dxPad || dyPad) gathering = "";
+      gather = !!gathering;
+    }
+    tapMine = false;
+    const flags = (keys.has("Space") || touch.includes("jump") || pad?.down(0) ? 1 : 0) |
+      (keys.has("KeyX") || touch.includes("descend") || pad?.down(1) ? 2 : 0) |
+      (keys.has("ShiftLeft") || keys.has("ShiftRight") || pad?.down(10) ? 4 : 0) |
+      (gather ? 8 : 0);
     const input = [
-      dt, approach ? 1 : pressed("KeyW") - pressed("KeyS") + axis.forward,
-      pressed("KeyD") - pressed("KeyA") + axis.right,
-      flags, dx * options.sensitivity + look, dy * options.sensitivity + tilt
+      dt, approach ? 1 : pressed("KeyW") - pressed("KeyS") + axis.forward - (pad?.y||0),
+      pressed("KeyD") - pressed("KeyA") + axis.right + strafe,
+      flags, dx * options.sensitivity + look + dxPad, dy * options.sensitivity + tilt + dyPad
     ];
     dx = dy = 0;
     return input;
   }
-  return { clear, sample, capture, release };
+  return { clear, poll, sample, capture, release };
 }

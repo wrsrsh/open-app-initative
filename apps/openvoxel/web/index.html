@@ -62,12 +62,15 @@
       <strong id="destination"></strong>
       <small id="guide-key"></small>
       <button class="gold" id="approach" data-hold="approach" hidden><i data-icon="up"></i><span id="walk-caption">Hold to walk</span></button>
-      <button class="gold" id="take" data-hold="take" hidden><i data-icon="hand"></i>Hold to gather</button>
+      <button class="gold" id="take" data-hold="take" hidden><i data-icon="hand"></i><span id="take-caption">Hold to gather</span></button>
     </div>
     <div id="tools">
       <div id="inspect"></div>
       <div id="belt" class="belt"></div>
-      <div id="hints"><span><kbd>LMB</kbd> Gather</span><span><kbd>RMB</kbd> Place</span><span><kbd>C</kbd> Craft</span><span><kbd>M</kbd> Map</span></div>
+      <div id="hints"><span><kbd>LMB</kbd> Gather</span><span><kbd>RMB</kbd> Place</span><span><kbd>C</kbd> Craft</span><span><kbd>M</kbd> Map</span>
+        <span class="gamepad"><kbd>RT</kbd> Gather</span><span class="gamepad"><kbd>LT</kbd> Place</span>
+        <span class="gamepad"><kbd>Y</kbd> Bag</span><span class="gamepad"><kbd>→</kbd> Map</span>
+      </div>
     </div>
     <div id="touch">
       <div id="stick" role="application" aria-label="Move"><div></div></div>
@@ -132,7 +135,7 @@
     </div>
   </section>
 
-  <dialog id="book">
+  <dialog id="book" aria-labelledby="heading">
     <div class="sheet">
       <header><h2 id="heading"></h2><button class="close" data-action="close" data-icon="close" aria-label="Close"></button></header>
       <nav id="tabs" aria-label="Field journal"></nav>

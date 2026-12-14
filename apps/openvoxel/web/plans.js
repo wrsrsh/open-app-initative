@@ -83,9 +83,44 @@ function centerOf(cells) {
   return {focus:lo.map((v,i)=>(v+hi[i])*.5), size:lo.map((v,i)=>hi[i]-v)};
 }
 
+// Hold the chosen bearing. When a tree or ridge hides the site, try
+// progressively higher viewpoints. Sample the pre-build survey so the
+// completed roof never pushes the camera away from its own doorway.
+export function planView(cells,survey,angle,pitch,aspect) {
+  const {focus:[x,y,z],size:[w,h,d]}=centerOf(cells);
+  const radius=Math.max(8,h*1.8+Math.hypot(w,d)*.54,Math.hypot(w,d)*1.28/aspect);
+  const offset=aspect<1?.085:.035;
+  const count=Math.ceil(radius*4);
+  const clear=(eye,sx,sy,sz)=>{
+    for(let i=1;i<=count;i++){
+      const t=i/count;
+      const ax=sx+(eye[0]-sx)*t,az=sz+(eye[2]-sz)*t;
+      if(ax<0||ax>=144||az<0||az>=144)continue;
+      if(Math.abs(ax-x)<w/2 && Math.abs(az-z)<d/2)continue;
+      const height=survey[(Math.floor(az)*144+Math.floor(ax))*2+1]+1;
+      if(sy+(eye[1]-sy)*t<height+.1)return 0;
+    }
+    return 1;
+  };
+  let best=-1,view;
+  for(let a=pitch;;a=Math.max(-1.29,a-.055)){
+    const horizontal=radius*Math.cos(a);
+    const eye=[x-horizontal*Math.sin(angle),y-radius*Math.sin(a),z+horizontal*Math.cos(angle)];
+    let score=6*clear(eye,x,y,z);
+    for(const i of [-.39,.39]){
+      for(const j of [-.39,.39])score+=clear(eye,x+w*i,y-h*.24,z+d*j);
+    }
+    if(score>best){
+      view={eye,yaw:angle,pitch:a-offset};
+      best=score;
+    }
+    if(best===10 || a<=-1.29)return view;
+  }
+}
+
 export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
   const panel=$("planner"), build=$("construct");
-  let spec, proposal, placed, angle, pitch, state, time, drag;
+  let spec, proposal, placed, angle, pitch, state, time, drag, survey;
   function details() {
     const status=proposal.status;
     panel.classList.toggle("placed",placed);
@@ -107,6 +142,7 @@ export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
     placed=false;
     spec=catalogue[id];
     proposal=engine.proposal(id);
+    survey=engine.survey();
     angle=proposal.turn*Math.PI/2-.49;
     pitch=-.58;
     document.body.dataset.screen="planner";
@@ -180,15 +216,10 @@ export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
   });
   canvas.addEventListener("lostpointercapture", ()=>{drag=null;});
   function draw(render,quality) {
-    const {focus:[x,y,z],size:[w,h,d]}=centerOf(proposal.cells);
-    const aspect=canvas.width/canvas.height;
-    const radius=Math.max(8, h*1.8+Math.hypot(w,d)*.54, Math.hypot(w,d)*1.28/aspect);
-    const horizontal=radius*Math.cos(pitch);
-    const eye=[x-horizontal*Math.sin(angle),y-radius*Math.sin(pitch),z+horizontal*Math.cos(angle)];
-    const offset=aspect<1?.085:.035;
-    render({...state,eye,yaw:angle,pitch:pitch-offset,underwater:false},time,{
+    const view=planView(proposal.cells,survey,angle,pitch,canvas.width/canvas.height);
+    render({...state,...view,underwater:false},time,{
       quality,hideAim:true,plan:placed?null:proposal,fov:58
     });
   }
-  return {open,draw};
+  return {open,draw,action};
 }

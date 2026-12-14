@@ -131,5 +131,5 @@ export function fieldCamera(canvas, invalidate, onClose) {
     event.preventDefault();
     look(pan*step, tilt*step);
   });
-  return {open, draw};
+  return {open, draw, look, close};
 }

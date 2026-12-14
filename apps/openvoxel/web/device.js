@@ -20,6 +20,8 @@ export function preferences() {
     fov: number(raw.fov,55,95,65),
     sensitivity: number(raw.sensitivity,.3,2.5,1),
     audio: raw.audio !== false,
+    contrast: raw.contrast === true,
+    tapGather: raw.tapGather === true,
     touchEnabled: typeof raw.touchEnabled === "boolean" ? raw.touchEnabled : matchMedia("(pointer: coarse)").matches
   };
 }

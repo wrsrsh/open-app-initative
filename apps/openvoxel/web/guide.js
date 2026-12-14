@@ -73,16 +73,20 @@ export function drawGuide(state) {
   if ($("destination").textContent !== caption) $("destination").textContent = caption;
   const hold = reached ? "Release" : "Hold to walk";
   if ($("walk-caption").textContent !== hold) $("walk-caption").textContent = hold;
-  const keys = reached ? "Release W" : ready ? "Hold Q to gather" : "Hold W to walk";
+  const pad = document.body.hasAttribute("data-pad");
+  const gather = document.body.classList.contains("tap-gather") ? "Tap " : "Hold ";
+  const keys = reached ? (pad?"Release stick":"Release W") :
+    ready ? gather+(pad?"RT":"Q")+" to gather" : pad?"Stick forward":"Hold W to walk";
   if ($("guide-key").textContent !== keys) $("guide-key").textContent = keys;
 }
 
 function updateCard(state, arrived) {
-  const key = [state.objective,state.items[10],state.items[6],state.signals,arrived,!!point,pin].join();
+  const shortcut = document.body.hasAttribute("data-pad") ? "X" : "G";
+  const key = [shortcut,state.objective,state.items[10],state.items[6],state.signals,arrived,!!point,pin].join();
   if (key === lastCard) return;
   lastCard = key;
   if (pin) {
-    quest.innerHTML = icon("pin")+'Following<strong><kbd>G</kbd>Stop</strong>';
+    quest.innerHTML = icon("pin")+'Following<strong><kbd>'+shortcut+'</kbd>Stop</strong>';
     return;
   }
   const button = point ? "Stop" : "Find";
@@ -95,5 +99,5 @@ function updateCard(state, arrived) {
     [icon("tower"), "Towers " + (marks.split("◆").length-1) + "/3", arrived ? "Light" : button],
     ["<span>"+marks+"</span>", "All lit", "Map"]
   ][state.objective];
-  quest.innerHTML = illustration + title + '<strong><kbd>G</kbd>' + hint + '</strong>';
+  quest.innerHTML = illustration + title + '<strong><kbd>'+shortcut+'</kbd>' + hint + '</strong>';
 }
