@@ -260,6 +260,18 @@ struct RoamHit: Identifiable {
     var id: UUID { block.id }
 }
 
+enum CaptureDestination: Codable, Equatable {
+    case today, day(Date), page(UUID)
+
+    var key: String {
+        switch self {
+        case .today: "today"
+        case .day(let day): "daily." + RoamDate.title(day)
+        case .page(let id): id.uuidString
+        }
+    }
+}
+
 struct CaptureEntry: Identifiable, Codable, Equatable {
     var id = UUID()
     var page: UUID
@@ -275,6 +287,7 @@ struct NoteGraph: Identifiable, Codable, Equatable {
     var captures: [CaptureEntry] = []
     var visited = Date()
     var drafts: [String: String] = [:]
+    var captureDestination: CaptureDestination?
 
     var available: [OutlinePage] { pages.filter { $0.trashed == nil } }
     func page(_ id: UUID) -> OutlinePage? { pages.first { $0.id == id } }
@@ -390,24 +403,67 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         for i in captures.indices where ids.contains(captures[i].block) { captures[i].page = target }
     }
 
+    var captureTarget: CaptureDestination { captureDestination ?? .today }
+    var captureDraft: String { drafts[captureTarget.key] ?? "" }
+
+    mutating func setCaptureDraft(_ text: String, for target: CaptureDestination) {
+        guard captureTarget == target else { return }
+        drafts[target.key] = text.isEmpty ? nil : text
+    }
+
+    /// Move a draft only inside this graph. An existing destination draft wins until
+    /// the user chooses to open it and leave the outgoing draft where it is.
+    @discardableResult
+    mutating func selectCapture(_ target: CaptureDestination, carryDraft: Bool = true) -> Bool {
+        if case .page(let id) = target, !available.contains(where: { $0.id == id }) { return false }
+        if carryDraft && target.key != captureTarget.key && !captureDraft.isEmpty {
+            guard drafts[target.key, default: ""].isEmpty else { return false }
+            let previous = captureTarget.key
+            drafts[target.key] = drafts[previous]
+            drafts[previous] = nil
+        }
+        captureDestination = target
+        return true
+    }
+
+    /// Validate the draft again inside the write transaction. Two Send gestures that
+    /// arrive before SwiftUI refreshes can consume a given draft only once.
+    @discardableResult
+    mutating func sendCapture(_ expected: String, to target: CaptureDestination, at now: Date) -> UUID? {
+        guard captureTarget == target, captureDraft == expected,
+              !expected.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+        let destination: UUID
+        switch target {
+        case .today: destination = ensure(RoamDate.title(now), date: now)
+        case .day(let date): destination = ensure(RoamDate.title(date), date: date)
+        case .page(let id): destination = id
+        }
+        guard let first = capture(expected, into: destination, at: now) else { return nil }
+        drafts[target.key] = nil
+        return first
+    }
+
     @discardableResult
     mutating func capture(_ text: String, into page: UUID, at now: Date = Date()) -> UUID? {
-        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !body.isEmpty, let destination = self.page(page), destination.trashed == nil else { return nil }
-        var first: UUID?
+        guard let destination = self.page(page), destination.trashed == nil else { return nil }
+        var children: [OutlineBlock] = []
+        for line in text.split(whereSeparator: \.isNewline) {
+            let body = String(line).trimmingCharacters(in: .whitespaces)
+            guard !body.isEmpty else { continue }
+            let margin = line.prefix { $0 == " " || $0 == "\t" }
+            let width = margin.reduce(0) { $0 + ($1 == "\t" ? 2 : 1) }
+            let level = min(1 + width / 2, (children.last?.level ?? 0) + 1)
+            children.append(OutlineBlock(text: body, level: level))
+        }
+        guard let first = children.first?.id else { return nil }
         let date = RoamDate.title(now)
         ensure(date, date: now)
         update(page) { target in
-            let root = target.append("[[\(date)]] at \(RoamDate.time(now))")
-            for line in body.split(separator: "\n") {
-                let child = target.append(String(line), after: root, child: true)
-                if first == nil { first = child }
-            }
+            target.append("[[\(date)]] at \(RoamDate.time(now))")
+            target.blocks.append(contentsOf: children)
         }
-        if let first {
-            captures.insert(.init(page: page, block: first, stamp: now), at: 0)
-            captures = Array(captures.prefix(100))
-        }
+        captures.insert(.init(page: page, block: first, stamp: now), at: 0)
+        captures = Array(captures.prefix(100))
         indexLinks(on: page)
         return first
     }
