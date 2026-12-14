@@ -34,6 +34,10 @@ final class ForecastDesk {
     var hour: ForecastHour? { report?.hours[selected] }
     var day: ForecastDay? { report.map { $0.days[$0.dayIndex(at:selected)] } }
     var atReference: Bool { selected == reference }
+    var stale: Bool {
+        guard let report, !sample else { return false }
+        return report.stale(at:Date()) || failure != nil
+    }
     var colorRain: Bool { hour?.sky.hasRain == true && atlas.skin == .play }
     var light: Bool { atlas.skin.light && !colorRain }
     var ink: Color { light ? Color(white:0.126) : .white }
@@ -58,6 +62,15 @@ final class ForecastDesk {
         if tests && args.contains("-lisbon") { source.add(.lisbon); source.period = .hours }
         if tests && args.contains("-play") { source.skin = .play }
         if tests && args.contains("-offline") { source.examplesOnly = true }
+        if tests && args.contains("-saved-example") {
+            var stale = WeatherReport.example(.reykjavik)
+            stale.place.id = "saved-example"
+            stale.place.name = "Reykjavík · Sample"
+            source.add(stale.place)
+            source.cache[stale.place.id] = stale
+            source.examplesOnly = true
+            if problem == nil { try? source.save(url) }
+        }
         atlas = source
         if let problem { readOnly = true; saveError = problem }
         installReport(for:source.place)
@@ -130,7 +143,7 @@ final class ForecastDesk {
         guard let report else { return failure ?? "Loading forecast" }
         if sample { return "EXAMPLE · "+place.local(report.hours[selected].time,"MMM d") }
         let stamp = place.local(report.fetched,"MMM d · h:mm a")
-        if report.stale(at:Date()) || failure != nil { return "SAVED · \(stamp) · STALE" }
+        if stale { return "SAVED · \(stamp) · STALE" }
         return "FORECAST · \(stamp)"
     }
 
@@ -182,7 +195,7 @@ final class ForecastDesk {
 
     func displayTime(_ index: Int) -> String {
         guard let report,report.hours.indices.contains(index) else { return "—" }
-        if index == reference { return sample ? "NOW" : "CURRENT" }
+        if index == reference { return sample ? "NOW" : stale ? "LAST" : "CURRENT" }
         return place.local(report.hours[index].time,"h a").replacingOccurrences(of:" ",with:"")
     }
 }

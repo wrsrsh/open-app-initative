@@ -23,12 +23,12 @@ struct WeatherDetails: View {
                             Button { desk.pane = nil } label: { Image(systemName:"xmark").frame(width:44,height:44) }
                                 .accessibilityLabel("Close details").accessibilityIdentifier("detail-done")
                             Spacer()
-                            Text(desk.atReference ? "NOW" : desk.place.local(hour.time,"EEE d · h a"))
+                            Text(desk.atReference && !desk.stale ? "NOW" : desk.place.local(hour.time,"EEE d · h a"))
                                 .font(.weatherMono(12*k,bold:true))
                             Spacer()
                             Button { desk.select(desk.reference); anchorDay = desk.today; desk.detailWeek = false } label: {
                                 Image(systemName:"clock.arrow.circlepath").frame(width:44,height:44)
-                            }.accessibilityLabel("Now")
+                            }.accessibilityLabel(desk.stale ? "Last saved hour" : "Now")
                         }.padding(.horizontal,15)
                         .frame(height:44*k)
                         Text(desk.dimension.rawValue)

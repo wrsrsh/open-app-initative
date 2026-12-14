@@ -117,7 +117,7 @@ struct WeatherOverview: View {
                             .background(desk.colorRain ? Color.cyan : desk.ink.opacity(0.16),in:Capsule())
                     }
                     .foregroundStyle(desk.ink)
-                    .accessibilityLabel("Return to now")
+                    .accessibilityLabel(desk.stale ? "Last saved hour" : "Return to now")
                     .accessibilityIdentifier("time-reset")
                     .position(x:w/2+(timelineFraction-0.5)*maxW*0.67,y:h*0.795)
                 }
@@ -218,7 +218,7 @@ struct WeatherOverview: View {
                 let day = report.days[index]
                 Button { desk.showDetails(day:index) } label: {
                     VStack(spacing:1) {
-                        Text(index == desk.today ? "TODAY" : desk.place.local(day.start,"EEE"))
+                        Text(index == desk.today && !desk.stale ? "TODAY" : desk.place.local(day.start,"EEE"))
                             .font(.weatherMono(9*ratio,bold:true)).minimumScaleFactor(0.63).lineLimit(1)
                         SkyMark(condition:day.sky,light:desk.light)
                             .frame(width:27*ratio,height:26*ratio)
