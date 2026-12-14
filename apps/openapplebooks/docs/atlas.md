@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **298 paired captures** for **230 of 273 screens**. The planned order covers **58 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **315 paired captures** for **238 of 273 screens**. The planned order covers **63 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
+Flows that still need a continuous test in reference order include [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
 
 Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -287,6 +287,17 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-012-reading-goal` | [012](#s012) | [Mobbin](https://mobbin.com/screens/4c868d50-6fc5-4194-9641-43a697a8f3c9) |
 | `books-013-home-goal-earned` | [013](#s013) | [Mobbin](https://mobbin.com/screens/38a6807e-b167-43bc-a04c-d3660b790813) |
 
+### testLaterChapterAndReturn
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-074-chapter-progress` | [074](#s074) | [Mobbin](https://mobbin.com/screens/b6e65839-f87c-41ef-bacf-b5dd19ce5c67) |
+| `books-075-before-contents` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
+| `books-076-chapter-directory` | [076](#s076) | [Mobbin](https://mobbin.com/screens/f4100da8-5edc-46ba-93bf-a68d2a541c02) |
+| `books-077-later-chapters` | [077](#s077) | [Mobbin](https://mobbin.com/screens/3f69946c-6ee0-499d-970f-2858d5e846d2) |
+| `books-078-fiftieth-chapter` | [078](#s078) | [Mobbin](https://mobbin.com/screens/7c48f536-6864-4209-8407-fe3e48bb179c) |
+| `books-079-later-progress` | [079](#s079) | [Mobbin](https://mobbin.com/screens/0f668b2b-6896-45d4-91fc-cbaf10113397) |
+
 ### testLibrarySort
 
 | Attachment | Screen | Reference |
@@ -300,15 +311,21 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-075-before-orientation-lock` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
 | `books-119-portrait` | [119](#s119) | [Mobbin](https://mobbin.com/screens/0819bcd8-64bc-40b5-8874-ed641a23c58b) |
 | `books-120-portrait-rest` | [120](#s120) | [Mobbin](https://mobbin.com/screens/a13b6795-f334-4522-88f8-d98a2e6e00be) |
 | `books-121-locked-menu` | [121](#s121) | [Mobbin](https://mobbin.com/screens/fda02365-2264-4eff-a55e-7850616e58bf) |
+| `books-075-before-line-guide` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
 | `books-122-guide-tip` | [122](#s122) | [Mobbin](https://mobbin.com/screens/f574a03a-68c3-4790-9237-ba975c2714f0) |
+| `books-123-guide-confirmed` | [123](#s123) | [Mobbin](https://mobbin.com/screens/b7fe9259-906a-4d37-9949-26bd269cda74) |
 | `books-124-guide` | [124](#s124) | [Mobbin](https://mobbin.com/screens/8a868d50-e016-47a5-88d4-e61514ead594) |
+| `books-125-guide-moved` | [125](#s125) | [Mobbin](https://mobbin.com/screens/7a0d7ea2-9fc0-4b8c-8c72-5eb33a9e33ec) |
 | `books-126-dimming` | [126](#s126) | [Mobbin](https://mobbin.com/screens/935fba08-4cc3-4f25-829d-84269f179ad3) |
 | `books-127-low-dimming` | [127](#s127) | [Mobbin](https://mobbin.com/screens/141d4b08-c7c9-4e7d-8330-bf0762df904d) |
 | `books-128-guide-off` | [128](#s128) | [Mobbin](https://mobbin.com/screens/e19457f2-cc46-4937-a710-e8de334cab0c) |
+| `books-075-before-bookmark` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
 | `books-129-bookmarked` | [129](#s129) | [Mobbin](https://mobbin.com/screens/aee07a5b-3f98-45f3-8fc0-81e778c7730a) |
+| `books-130-one-bookmark` | [130](#s130) | [Mobbin](https://mobbin.com/screens/cc63d4a3-6b65-479c-b0e9-30742490e72a) |
 
 ### testNestedGenrePicks
 
@@ -342,6 +359,16 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-256-alerts-allowed` | [256](#s256) | [Mobbin](https://mobbin.com/screens/9d2a70e4-76f6-4584-abb0-3dab89d1506a) |
 | `books-257-recommendations-on` | [257](#s257) | [Mobbin](https://mobbin.com/screens/c0179263-4b88-479b-91c2-43d66251543e) |
 | `books-258-club-on` | [258](#s258) | [Mobbin](https://mobbin.com/screens/6e38f501-b688-47de-a678-67962a06de2c) |
+
+### testPassageSearchAndHistory
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-075-before-passage-search` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
+| `books-080-new-passage-search` | [080](#s080) | [Mobbin](https://mobbin.com/screens/e5a558af-b3fc-4130-b616-d079cb48a70c) |
+| `books-081-matching-passages` | [081](#s081) | [Mobbin](https://mobbin.com/screens/df9458bb-93ae-4866-b225-8d4a0f9e23d4) |
+| `books-082-highlighted-result` | [082](#s082) | [Mobbin](https://mobbin.com/screens/d6766fdb-6038-4359-99d3-adf6a50ca363) |
+| `books-083-previous-queries` | [083](#s083) | [Mobbin](https://mobbin.com/screens/bcbe308a-7ae6-4334-97b1-d0258593fced) |
 
 ### testPrepareLocalEdition
 

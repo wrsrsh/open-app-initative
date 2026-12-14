@@ -540,24 +540,62 @@ final class OpenAppleBooksUITests: XCTestCase {
     func testLineGuide() {
         start()
         XCTContext.runActivity(named: "Reader orientation, line guide and bookmarks") { _ in
-            guard reading(), tap("reader.menu"), tap("reader.rotation") else { return }
+            guard reading(), tap("reader.title") else { return }
+            let title = expect("reader.title")
+            let heading = title.label
+            tap("reader.menu")
+            snap(75, "before-orientation-lock", "reader.rotation")
+            tap("reader.rotation")
             capture("books-119-portrait")
-            RunLoop.current.run(until: Date().addingTimeInterval(1.7))
+            XCTAssertTrue(title.wait(for: \.label, toEqual: heading, timeout: 5))
             capture("books-120-portrait-rest")
             guard tap("reader.menu") else { return }
+            XCTAssertTrue(expect("reader.rotation").isSelected)
             capture("books-121-locked-menu")
+            tap("reader.rotation")
+            XCTAssertTrue(title.wait(for: \.label, toEqual: heading, timeout: 5))
+            tap("reader.menu")
+            XCTAssertFalse(expect("reader.rotation").isSelected)
+            snap(75, "before-line-guide", "reader.guide")
             guard tap("reader.guide") else { return }
             capture("books-122-guide-tip")
             guard tap("reader.guideHelp") else { return }
+            snap(123, "guide-confirmed", "reader.dimming", delay: 0.08)
+            XCTAssertTrue(title.wait(for: \.label, toEqual: heading, timeout: 5))
             capture("books-124-guide")
+            let band = expect("reader.line")
+            let originalY = band.frame.midY
+            let start = band.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            start.press(forDuration: 0.12, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 35)),
+                        withVelocity: .slow, thenHoldForDuration: 0.1)
+            XCTAssertGreaterThan(band.frame.midY, originalY + 15)
+            snap(125, "guide-moved")
             guard tap("reader.dimming") else { return }
             capture("books-126-dimming")
             guard choose("Low") else { return }
             capture("books-127-low-dimming")
             guard tap("reader.dimming"), choose("Turn Off Line Guide") else { return }
             capture("books-128-guide-off")
-            guard tap("reader.menu"), tap("reader.bookmark") else { return }
+            tap("reader.menu")
+            snap(75, "before-bookmark", "reader.bookmark")
+            tap("reader.bookmark")
             capture("books-129-bookmarked")
+            tap("reader.menu")
+            XCTAssertEqual(expect("reader.bookmark").label, "Remove Bookmark")
+            snap(130, "one-bookmark", "reader.notes")
+            tap("reader.notes")
+            expect("contents.bookmark.0")
+            tap("contents.close")
+            tap("reader.close")
+            app.terminate()
+            start(clean: false)
+            tap("continue.pride")
+            tap("reader.menu", timeout: 45)
+            XCTAssertEqual(expect("reader.bookmark").label, "Remove Bookmark")
+            tap("reader.bookmark")
+            tap("reader.menu")
+            XCTAssertEqual(expect("reader.bookmark").label, "Add Bookmark")
+            XCTAssertFalse(element("reader.notes").exists)
         }
     }
 
