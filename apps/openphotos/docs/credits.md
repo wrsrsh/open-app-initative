@@ -16,6 +16,10 @@ The isolated editing walkthrough also uses [Jonathan Wilson’s studio portrait]
 
 The [original vector drawing](../media/OpenPhotos.svg) uses overlapping picture cards and a layered landscape. The [catalog image](../Sources/Resources/Assets.xcassets/AppIcon.appiconset/OpenPhotos.png) is its opaque 1024 × 1024 RGB rendering. It follows [Apple’s app icon asset catalog guidance](https://developer.apple.com/documentation/xcode/configuring-your-app-icon). Its SHA-256 is `43b62b6d375061f1ce99cc2ff073e9736c5a054f4fd85d1b6ccd036c1d8560ab`.
 
+## Memory playback examples
+
+The simulator's isolated `-fixture-library -portrait-fixtures -memory-fixtures` profile creates two original PNGs from [drawing code](../Sources/MemoryExamples.swift). **Noon** uses system lettering on black. **Ribbon** uses three polygons. They enter the test catalog as still images alongside the credited portrait and eight stock examples. The UI tests choose these photos in Add Photos and adjust the same playback, music and look controls available to users. The default library, stock comparison images and release builds do not include these two generated images.
+
 ## Memory soundtracks
 
 These eight-bar instrumental loops were composed and synthesized for OpenPhotos. [The generator](../media/make_music.py) contains the note patterns, instrument envelopes and stereo placement. It uses no samples, audio services or commercial recordings. The tracks are optional in the slideshow player and are excluded from the 36-item photo catalog. The durations and peak levels below were measured after decoding the bundled AAC files with FFmpeg.

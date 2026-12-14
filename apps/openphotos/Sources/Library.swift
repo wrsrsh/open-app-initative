@@ -280,6 +280,11 @@ final class Library {
                     let date=Date(timeIntervalSince1970:1791033300)
                     state.photos.append(Photo(id:"Portrait",file:sample.file,originalName:sample.file,
                         captured:date,added:date,width:1440,height:1440,sample:sample,keywords:"portrait",zoneID:"UTC"))
+                    #if DEBUG && targetEnvironment(simulator)
+                    if inputs.contains("-memory-fixtures"), let portrait = state.photos.last {
+                        state.photos = try MemoryExamples.make(in: root, portrait: portrait, samples: state.photos)
+                    }
+                    #endif
                     if inputs.contains("-small-fixtures"),
                        let index=state.photos.firstIndex(where:{$0.id=="Portrait"}) {
                         var first=state.photos[index]
