@@ -1,6 +1,10 @@
 import Foundation
+#if canImport(CoreLocation)
 import CoreLocation
+#endif
+#if canImport(SwiftUI)
 import SwiftUI
+#endif
 
 struct Airport: Codable, Hashable, Identifiable {
     let code: String
@@ -13,7 +17,9 @@ struct Airport: Codable, Hashable, Identifiable {
     let zone: String
 
     var id: String { code }
+    #if canImport(CoreLocation)
     var coordinate: CLLocationCoordinate2D { .init(latitude: lat, longitude: lon) }
+    #endif
     var timeZone: TimeZone { TimeZone(identifier: zone) ?? .gmt }
     var calendar: Calendar {
         var c = Calendar(identifier: .gregorian)
@@ -33,7 +39,14 @@ struct Airport: Codable, Hashable, Identifiable {
         return f.string(from: date)
     }
     func meters(to other: Airport) -> Double {
+        #if canImport(CoreLocation)
         CLLocation(latitude: lat, longitude: lon).distance(from: CLLocation(latitude: other.lat, longitude: other.lon))
+        #else
+        let scale = Double.pi / 180
+        let a = pow(sin((other.lat - lat) * scale / 2), 2)
+        let b = cos(lat * scale) * cos(other.lat * scale) * pow(sin((other.lon - lon) * scale / 2), 2)
+        return 12_742_000 * asin(sqrt(min(1, max(0, a + b))))
+        #endif
     }
 
     static let list: [Airport] = {
@@ -71,6 +84,7 @@ struct Airport: Codable, Hashable, Identifiable {
 enum Origin: String, Codable { case example, manual, provider, calendar }
 enum FlightPhase: String, Codable {
     case scheduled = "Scheduled", late = "Delayed", boarding = "Boarding", aloft = "In Flight", landed = "Landed", cancelled = "Cancelled", diverted = "Diverted"
+    #if canImport(SwiftUI)
     var color: Color {
         switch self {
         case .cancelled,.diverted: return .red
@@ -79,6 +93,7 @@ enum FlightPhase: String, Codable {
         default: return .flightGreen
         }
     }
+    #endif
 }
 
 struct Trip: Identifiable, Codable, Hashable {
@@ -107,6 +122,7 @@ struct Trip: Identifiable, Codable, Hashable {
     var alertLevel = "Basics"
     var reportedPhase: FlightPhase?
     var refreshed: Date?
+    var positionDate: Date?
     var latitude: Double?
     var longitude: Double?
     var altitude: Double?
@@ -234,6 +250,7 @@ struct RouteExample {
     }
 }
 
+#if canImport(SwiftUI)
 extension Color {
     static let flightBlue = Color(red:0.03,green:0.55,blue:0.99)
     static let flightGreen = Color(red:0.01,green:0.64,blue:0.48)
@@ -241,3 +258,4 @@ extension Color {
     static let surface = Color(uiColor:.secondarySystemGroupedBackground)
     static let flightBackground = Color(uiColor:.systemGroupedBackground)
 }
+#endif
