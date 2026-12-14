@@ -34,8 +34,11 @@
   ],
   "Triage Inbox and change an issue from the detail menu": [
     "linear-029-inbox-dark",
-    "linear-038-comment-draft",
-    "linear-039-activity"
+    "linear-045-inbox-issue",
+    "linear-046-snoozed",
+    "linear-047-triaged",
+    "linear-048-archive",
+    "linear-049-restored"
   ],
   "Add a comment, edit it and inspect issue history": [
     "linear-038-comment-draft",

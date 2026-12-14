@@ -102,7 +102,7 @@ struct LinearInbox: View {
                     desk.change { $0.updateInbox(entry.id) { $0.read.toggle() } }
                 }.tint(LinearColor.violet)
             }
-            .swipeActions(edge: .trailing) {
+            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                 Button("Archive", systemImage: "archivebox") {
                     desk.change { $0.updateInbox(entry.id) { $0.archived = true } }
                 }.tint(.gray)
