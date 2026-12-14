@@ -2,12 +2,13 @@ import SwiftUI
 
 struct FeaturePage: View {
     @Environment(Bookshelf.self) private var shelf
+    @Environment(\.horizontalSizeClass) private var widthClass
     let feature: Feature
 
     private var month: String { Date.now.formatted(.dateTime.month(.wide)) }
     private var heading: String {
         switch feature {
-        case .staff: "Staff Picks for \(month)"
+        case .staff: widthClass == .compact ? "Staff Picks\nBooks for\n\(month)" : "Staff Picks for \(month)"
         case .firsts: "Staff Picks\nFirst Novels"
         default: feature.rawValue
         }
@@ -24,7 +25,7 @@ struct FeaturePage: View {
                         .accessibilityIdentifier("editorial.heading")
                     Text(feature.introduction).font(.body).lineSpacing(1)
                         .accessibilityIdentifier("editorial.introduction")
-                }.padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 18)
+                }.padding(.horizontal, 32).padding(.top, 22).padding(.bottom, 16)
                 switch feature {
                 case .month: monthlyIssue
                 case .staff: staffIssue
@@ -82,7 +83,7 @@ struct FeaturePage: View {
                 }
                 .frame(height: 321).accessibilityHidden(true)
         default:
-            FeatureArt(feature: feature).frame(height: 222)
+            FeatureArt(feature: feature).frame(height: feature == .staff || feature == .firsts ? 238 : 222)
         }
     }
 
@@ -128,9 +129,17 @@ struct FeaturePage: View {
     }
 
     @ViewBuilder private var staffIssue: some View {
-        sectionLink("Read Our First Novels List", .feature(.firsts))
-            .padding(.horizontal, 28).padding(.vertical, 14)
-            .accessibilityIdentifier("staff.firsts")
+        NavigationLink(value: Destination.feature(.firsts)) {
+            HStack(spacing: 5) {
+                Text("Discover this month’s first novels").font(.body)
+                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+            }
+            .multilineTextAlignment(.leading)
+            .frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .padding(.horizontal, 32).padding(.bottom, 7)
+        .accessibilityIdentifier("staff.firsts")
         grid(feature.books)
         if let book = feature.books.first {
             Text("The Editors’ Choice").bookHeading().padding(.top, 30).padding(.horizontal, 28)
@@ -140,11 +149,14 @@ struct FeaturePage: View {
     }
 
     @ViewBuilder private var debuts: some View {
-        ForEach(feature.books) { book in
-            CatalogRow(book: book).padding(.horizontal, 28)
-            readingNote(book.id == "frankenstein"
-                ? "In a book full of people desperate to be heard, the first voice belongs to a captain writing home to his sister. Notice how many letters and conversations stand between you and the creature. By the time he speaks for himself, who has already told you what to think of him?"
-                : "Hastings thinks his own powers of observation are pretty good. Try reading a chapter with a pencil in hand. Mark every detail he notices and every conclusion he jumps to. What changes when you separate the two?", id: "firsts.note." + book.id)
+        let visible = feature.books.filter { shelf.state($0).hidden != true }
+        if visible.isEmpty {
+            ContentUnavailableView("No Visible Titles", systemImage: "books.vertical")
+        }
+        ForEach(visible) { book in
+            DebutSelection(book: book, guide: book.id == "frankenstein"
+                ? "Notice how long Mary Shelley makes us wait to hear the creature’s version of events. A captain writes home to his sister about ice, dogs and a man on a sledge. Then he lends the page to a stranger. We hear from a son, a student, a friend. Everyone seems to have a story to tell about the creature, and by the time he finally speaks, you may have made up your mind about him. For a second reading, try starting with his own account of learning to read. Go back to those first letters afterward. Does the man you meet on the ice sound the same?"
+                : "Hastings likes to think he has a good eye for detail. A useful way to read this first case is to keep two lists as you go. On one side, put the things he sees. On the other, write down what he decides those things mean. Compare your lists when Poirot arrives. Christie has given us a wonderfully companionable guide through Styles Court, and she knows exactly how much we want to trust him.")
         }
     }
 

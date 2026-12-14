@@ -13,16 +13,23 @@ extension OpenAppleBooksUITests {
         snap(170, "monthly-shelves", "shelf.Mysteries & Thrillers")
         tap("shelf.Staff Picks")
         snap(171, "staff-intro", "staff.firsts")
-        position("staff.firsts")
+        position("staff.firsts", near: 0.155)
         snap(172, "staff-choices", "editorial.book.styles")
         tap("staff.firsts")
         snap(173, "first-novels", "row.frankenstein")
-        position("firsts.note.frankenstein", near: 0.46)
+        XCTAssertEqual(expect("action.frankenstein").label, "Read Frankenstein")
+        position("firsts.note.frankenstein", near: 0.55)
         snap(174, "first-novel-note", "firsts.note.frankenstein")
+        let styles = reach("action.styles")
+        let title = "The Mysterious Affair at Styles"
+        XCTAssertEqual(styles.label, "Get " + title)
+        styles.tap()
+        XCTAssertTrue(styles.wait(for: \.label, toEqual: "Read " + title, timeout: 5))
         reach("row.styles").tap()
         expect("books.author")
+        XCTAssertEqual(expect("books.get").label, "Read")
         bookBack()
-        expect("row.styles")
+        XCTAssertEqual(expect("action.styles").label, "Read " + title)
     }
 
     func testReadingClub() {
