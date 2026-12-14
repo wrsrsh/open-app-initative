@@ -59,6 +59,53 @@ struct ClayCircle: View {
     }
 }
 
+/// Each retry stays reachable from its original prompt. The newest attempt
+/// opens first, including after a background reply or an app relaunch.
+private struct ResponseHistory: View {
+    let turn: ChatTurn
+    let latest: Bool
+    @State private var selection: UUID?
+
+    var body: some View {
+        let replies = turn.attempts
+        if let last = replies.last {
+            let index = selection.flatMap { id in replies.firstIndex { $0.id == id } } ?? (replies.count - 1)
+            let message = replies[index]
+            VStack(alignment: .leading, spacing: 6) {
+                AssistantResponse(message: message, latest: latest && message.id == last.id)
+                    .id(message.id)
+                if replies.count > 1 && last.state != .streaming {
+                    let scope = latest ? "answer.attempt" : "history.attempt." + turn.id.uuidString
+                    HStack(spacing: 2) {
+                        Button {
+                            if index > 0 { selection = replies[index - 1].id }
+                        } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .disabled(index == 0)
+                        .accessibilityLabel("Show previous response").accessibilityIdentifier(scope + ".previous")
+                        Text("\(index + 1) / \(replies.count)")
+                            .monospacedDigit()
+                            .accessibilityLabel("Response \(index + 1) of \(replies.count)")
+                            .accessibilityIdentifier(scope + ".count")
+                        Button {
+                            if index + 1 < replies.count { selection = replies[index + 1].id }
+                        } label: {
+                            Image(systemName: "chevron.right").frame(width: 44, height: 44).contentShape(Rectangle())
+                        }
+                        .disabled(index + 1 == replies.count)
+                        .accessibilityLabel("Show next response").accessibilityIdentifier(scope + ".next")
+                    }
+                    .buttonStyle(.plain)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Clay.quiet)
+                }
+            }
+            .onChange(of: last.id) { _, _ in selection = nil }
+        }
+    }
+}
+
 private struct ConversationPage: View {
     @EnvironmentObject private var desk: ChatDesk
     let thread: ChatThread
@@ -190,9 +237,11 @@ private struct ConversationPage: View {
         ScrollViewReader { reader in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 26) {
-                    ForEach(thread.messages) { message in
-                        if message.author == .user { userBubble(message) }
-                        else { AssistantResponse(message: message, latest: thread.messages.last?.id == message.id) }
+                    ForEach(thread.turns) { turn in
+                        if let prompt = turn.prompt { userBubble(prompt) }
+                        if let last = turn.attempts.last {
+                            ResponseHistory(turn: turn, latest: thread.messages.last?.id == last.id)
+                        }
                     }
                     Color.clear.frame(height: 1).id("end")
                 }.padding(.horizontal, 19).padding(.top, 15)
