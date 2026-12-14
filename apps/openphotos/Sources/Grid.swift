@@ -11,10 +11,31 @@ struct PhotoCell: View {
     var body: some View {
         Color.clear.aspectRatio(1, contentMode: .fit)
             .overlay {
+                tile.padding(square ? 0 : small ? 1 : 4)
+            }
+            .contentShape(Rectangle())
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel((item.accessibilityText.isEmpty ? item.title : item.accessibilityText) +
+                                ", " + item.dateTime + (item.favorite ? ", Favorite" : ""))
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// Keep a square hit area for range selection. In Aspect Ratio Grid the
+    /// clipping mask and badges belong to the picture, including saved trims.
+    private var mediaAspect: CGFloat {
+        guard !square, item.width > 0, item.height > 0 else { return 1 }
+        let source = CGSize(width: item.width, height: item.height)
+        let crop = item.edit.cropTransform
+        let bounds = crop.imageRect(in: crop.canvas(for: source))
+        return bounds.height > 0 && bounds.width > 0 ? bounds.width / bounds.height : 1
+    }
+
+    private var tile: some View {
+        Color.clear.aspectRatio(mediaAspect, contentMode: .fit)
+            .overlay {
                 Thumbnail(item: item, size: small ? 220 : detailed ? 1200 : 512, mode: square ? .fill : .fit)
                     .overlay { if selected { Color.white.opacity(0.26) } }
             }
-            .clipShape(.rect(cornerRadius: small ? 1 : 2.5))
             .overlay(alignment: .bottom) {
                 if badges && !small && (item.favorite || item.isVideo || item.deletedAt != nil || item.rating > 0) {
                     HStack(spacing: 2) {
@@ -38,11 +59,7 @@ struct PhotoCell: View {
                         .padding(small ? 3 : 7).shadow(radius: 1)
                 }
             }
-            .contentShape(Rectangle())
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel((item.accessibilityText.isEmpty ? item.title : item.accessibilityText) +
-                                ", " + item.dateTime + (item.favorite ? ", Favorite" : ""))
-            .accessibilityAddTraits(selected ? .isSelected : [])
+            .clipShape(.rect(cornerRadius: small ? 1 : square ? 2.5 : 7))
     }
 }
 
@@ -316,12 +333,18 @@ struct SortMenu: View {
                         .disabled(library.state.columns == 1)
                     Button("Zoom Out", systemImage: "minus.magnifyingglass") { zoom(inward: false) }
                         .disabled(library.state.columns == 9)
-                    Picker("Grid", selection: preference(\.squareGrid)) {
-                        Text("Square Photo Grid").tag(true)
-                        Text("Aspect Ratio Grid").tag(false)
+                    Button(library.state.squareGrid ? "Aspect Ratio Grid" : "Square Photo Grid",
+                           systemImage: library.state.squareGrid ? "aspectratio" : "square.grid.3x3") {
+                        library.change { $0.squareGrid.toggle() }
                     }
-                    Toggle("Show Badges", isOn: preference(\.showBadges))
-                    Toggle("Screenshots", isOn: preference(\.showScreenshots))
+                    Section("Show:") {
+                        Toggle(isOn: preference(\.showScreenshots)) {
+                            Label("Screenshots", systemImage: "camera.viewfinder")
+                        }
+                        Toggle(isOn: preference(\.showBadges)) {
+                            Label("Badges", systemImage: "heart.circle")
+                        }
+                    }
                 }
             }
         } label: {

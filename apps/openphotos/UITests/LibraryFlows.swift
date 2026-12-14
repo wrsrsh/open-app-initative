@@ -111,7 +111,6 @@ extension OpenPhotosUITests {
         showOptions()
         tap("Zoom In")
         showOptions()
-        if !element("Aspect Ratio Grid").exists { tap("Grid") }
         tap("Aspect Ratio Grid")
         closeOptions()
         snap(83,"fit-grid","photo.Study04")
@@ -127,6 +126,7 @@ extension OpenPhotosUITests {
         require("photo.Noon")
         XCTAssertFalse(element("photo.Study04").exists)
         showOptions()
+        require("Square Photo Grid")
         tap("Screenshots")
         closeOptions()
         _ = scrollTo("photo.Study18")
