@@ -5,11 +5,18 @@
     "procreate-016-duplicate"
   ],
   "Draw and navigate the same surface": [
-    "procreate-007-paint"
+    "procreate-007-paint",
+    "procreate-022-first-line",
+    "procreate-023-pinch",
+    "procreate-024-twist",
+    "procreate-025-fit-join",
+    "procreate-026-redo",
+    "procreate-028-finger-navigation"
   ],
   "Compare brush tips, pressure and stabilization": [
     "procreate-005-library",
-    "procreate-007-paint"
+    "procreate-007-paint",
+    "procreate-027-pencil-preference"
   ],
   "Sample a color, fill an enclosure and adjust its edge": [
     "procreate-003-disc",

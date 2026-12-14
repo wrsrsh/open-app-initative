@@ -114,6 +114,7 @@ struct StudioActions: View {
             Toggle("Right-side controls",isOn:$session.tools.rightHandedRail).frame(minHeight:52)
             Divider()
             Toggle("Apple Pencil only",isOn:$session.tools.pencilOnly).frame(minHeight:52)
+                .accessibilityIdentifier("pencil-only")
             Divider()
             Text("Stroke stabilization").padding(.top,17)
             Slider(value:$session.tools.smoothing,in:0...1).accessibilityLabel("Stroke stabilization")
@@ -124,7 +125,8 @@ struct StudioActions: View {
 
     private var help: some View {
         VStack(alignment:.leading,spacing:15) {
-            Text("Zoom, rotate or move with two fingers. Tap with two fingers to undo and three to redo.")
+            Text("Pinch, twist or move with two fingers. Pinch in quickly to fit the page to the screen.")
+            Text("Tap with two fingers to undo or three to redo. Keep them still on the canvas to repeat. Tap with four fingers to hide the controls.")
             Text("Hold still at the end of a stroke to straighten a line or close an oval.")
             Text("Tap the square between the sliders to pick a color. Open Colors and choose the drop to fill a region.")
             Text("Tap a selected layer to change opacity, blending, order or its name. Adjustments and transforms flatten just that layer.")

@@ -49,6 +49,76 @@ final class OpenProcreateUITests: XCTestCase {
         a.press(forDuration:0.08,thenDragTo:b)
     }
 
+    func testZoomTwistJoinAndTapHistory() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Square")
+        let canvas = element("paint-canvas")
+        verifyCanvas("100% zoom, 0° rotation")
+        stroke(CGVector(dx:0.28,dy:0.58),CGVector(dx:0.5,dy:0.5))
+        verifyCanvas("1 strokes, brush")
+        shot("022-first-line")
+
+        // The screen center is the common anchor for the following gestures.
+        // Restart the stroke at this center after changing both scale and angle.
+        canvas.pinch(withScale:1.66,velocity:1.25)
+        verifyCanvas("1 strokes, brush")
+        let magnified = canvas.value as? String ?? ""
+        XCTAssertTrue(magnified.contains("% zoom") && !magnified.contains("100% zoom"),magnified)
+        shot("023-pinch")
+        canvas.rotate(.pi/4,withVelocity:1.4)
+        verifyCanvas("1 strokes, brush")
+        let rotated = canvas.value as? String ?? ""
+        XCTAssertTrue(rotated.contains("° rotation") && !rotated.contains(", 0° rotation"),rotated)
+        shot("024-twist")
+        stroke(CGVector(dx:0.5,dy:0.5),CGVector(dx:0.72,dy:0.55))
+        verifyCanvas("2 strokes, brush")
+
+        tap("desk-actions")
+        tap("actions-Canvas")
+        tap("action-Fit to screen")
+        verifyCanvas("2 strokes, brush, 100% zoom, 0° rotation")
+        shot("025-fit-join")
+        canvas.twoFingerTap()
+        verifyCanvas("1 strokes, brush")
+        canvas.tap(withNumberOfTaps:1,numberOfTouches:3)
+        verifyCanvas("2 strokes, brush")
+        shot("026-redo")
+        canvas.twoFingerTap()
+        verifyCanvas("1 strokes, brush")
+        stroke(CGVector(dx:0.5,dy:0.5),CGVector(dx:0.64,dy:0.39))
+        verifyCanvas("2 strokes, brush")
+        XCTAssertFalse(element("rail-redo").isEnabled)
+    }
+
+    func testPencilOnlyKeepsFingerNavigationAvailable() {
+        launch()
+        tap("art-Golden hour")
+        verifyCanvas("0 strokes, brush")
+        tap("desk-actions")
+        tap("actions-Prefs")
+        let toggle = element("pencil-only")
+        XCTAssertTrue(toggle.waitForExistence(timeout:5))
+        let control = toggle.coordinate(withNormalizedOffset:CGVector(dx:0.9,dy:0.5))
+        control.tap()
+        shot("027-pencil-preference")
+        tap("desk-actions")
+        stroke(CGVector(dx:0.3,dy:0.48),CGVector(dx:0.69,dy:0.52))
+        verifyCanvas("0 strokes, brush")
+        let canvas = element("paint-canvas")
+        canvas.pinch(withScale:1.55,velocity:1.1)
+        verifyCanvas("0 strokes, brush")
+        XCTAssertFalse((canvas.value as? String ?? "").contains("100% zoom"))
+        shot("028-finger-navigation")
+        tap("desk-actions")
+        tap("actions-Prefs")
+        XCTAssertTrue(toggle.waitForExistence(timeout:5))
+        toggle.coordinate(withNormalizedOffset:CGVector(dx:0.9,dy:0.5)).tap()
+        tap("desk-actions")
+        stroke(CGVector(dx:0.3,dy:0.48),CGVector(dx:0.69,dy:0.52))
+        verifyCanvas("1 strokes, brush")
+    }
+
     func testGalleryPaintAndLayers() {
         launch()
         XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout:10))
