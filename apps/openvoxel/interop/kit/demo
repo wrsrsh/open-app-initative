@@ -6,7 +6,7 @@ unset CDPATH
 cd -P -- "$(dirname -- "$0")"
 
 usage() {
-    printf 'Usage: ./demo [1.8.8 | 1.20.4 | 26.4]\n'
+    printf 'Usage: ./demo [1.8.8 | 1.20.4 | 26.4 | --plan]\n'
 }
 fail() {
     printf 'Demo stopped. %s\n' "$1" >&2
@@ -18,6 +18,11 @@ case "$release" in
     1.8.8)  protocol=47;  records=6;  replies=2 ;;
     1.20.4) protocol=765; records=10; replies=3 ;;
     26.4)   protocol=778; records=10; replies=3 ;;
+    --plan)
+        ./verify
+        printf 'Reviewing the synthetic workshop report. No archive is opened.\n\n'
+        exec ./bin/voxel-mod-plan workshop.json
+        ;;
     -h|--help) usage; exit 0 ;;
     *) usage >&2; exit 2 ;;
 esac
@@ -67,4 +72,4 @@ mapfile -t rows <<<"$analysis"
 ./bin/monitor --plain <<<"$events" || fail 'Monitor rejected the stream.'
 printf '\nPASS   %s events observed, %s position replies and %s keepalives verified.\n' \
     "$records" "$replies" "$replies"
-printf 'The final disconnect is intentional. The listener has closed.\n'
+printf 'The final disconnect is intentional. The listener has closed.\nTry ./demo --plan to review a synthetic dependency set.\n'

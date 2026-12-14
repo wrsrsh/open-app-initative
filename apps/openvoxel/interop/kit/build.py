@@ -27,11 +27,13 @@ PROGRAMS = {
     ".": ("voxel-link", "examples/local_peer"),
     "native-addon": ("voxel-native-addon", "examples/monitor"),
     "mod-report": ("voxel-mod-report",),
+    "mod-plan": ("voxel-mod-plan",),
 }
 EXECUTABLES = LAUNCHERS | {"bin/" + Path(n).name for group in PROGRAMS.values() for n in group}
 NOTICES = {"THIRD-PARTY.txt", "notices/crates.txt", "notices/rust-library.txt",
            "notices/rust-licenses.txt"}
-PAYLOAD = EXECUTABLES | NOTICES | {"START-HERE.txt", "BUILD.txt"}
+WORKSHOP = ROOT / "mod-plan/examples/workshop.json"
+PAYLOAD = EXECUTABLES | NOTICES | {"START-HERE.txt", "BUILD.txt", "workshop.json"}
 SECRET = re.compile(
     rb"-----BEGIN (?:RSA |EC |OPENSSH |ENCRYPTED )?PRIVATE KEY-----|"
     rb"(?:AKIA|ASIA)[A-Z0-9]{16}|gh[pousr]_[a-zA-Z0-9]{36}|github_pat_[A-Za-z0-9_]{40,}|"
@@ -51,6 +53,7 @@ def sha(data):
 def inventory():
     """Record the exact build inputs. Refuse a moving tree during a build."""
     files = [HERE / n for n in (*LAUNCHERS, "START-HERE.txt", "build.py")]
+    files.append(WORKSHOP)
     for folder, programs in PROGRAMS.items():
         base = ROOT / folder
         files.extend([base / "Cargo.toml", base / "Cargo.lock"])
@@ -129,7 +132,7 @@ def notices(sysroot):
     index = [
         "THIRD-PARTY NOTICES",
         "",
-        "All registry crates in the three lockfiles are listed, including build",
+        "All registry crates in the four lockfiles are listed, including build",
         "dependencies. Listing a crate does not mean every binary links it.",
         "For each release, the following digest identifies the crates.io archive.",
         "The accompanying license and copyright files are in notices/crates.txt.",
@@ -185,14 +188,14 @@ def build_binaries(work):
     return result
 
 
-def client_bytes(rebuilt, frozen, expected):
+def verified_bytes(rebuilt, frozen, expected):
     if frozen is not None:
-        check(expected is not None, "--frozen-client requires --sha256")
-        check(sha(frozen) == expected, "untrusted frozen client checksum")
-        check(frozen == rebuilt, "frozen client differs from rebuilt source")
+        check(expected is not None, "each frozen program requires its trusted SHA-256")
+        check(sha(frozen) == expected, "untrusted frozen program checksum")
+        check(frozen == rebuilt, "frozen program differs from rebuilt source")
         return frozen
     if expected is not None:
-        check(sha(rebuilt) == expected, "rebuilt client differs from expected checksum")
+        check(sha(rebuilt) == expected, "rebuilt program differs from expected checksum")
     return rebuilt
 
 
@@ -228,7 +231,7 @@ def command(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
-def package(out, frozen=None, expected=None):
+def package(out, frozen=None, expected=None, frozen_plan=None, plan_digest=None):
     check(platform.system() == "Linux" and platform.machine() == "x86_64",
           "build on Linux x86_64")
     check("host: x86_64-unknown-linux-gnu" in command("rustc", "-Vv"), "wrong Rust host")
@@ -241,10 +244,12 @@ def package(out, frozen=None, expected=None):
     os.environ.setdefault("CARGO_BUILD_JOBS", "3")
     with tempfile.TemporaryDirectory(prefix="cargo-", dir=out) as tmp:
         files = build_binaries(Path(tmp))
-    files["bin/voxel-link"] = client_bytes(files["bin/voxel-link"], frozen, expected)
+    files["bin/voxel-link"] = verified_bytes(files["bin/voxel-link"], frozen, expected)
+    files["bin/voxel-mod-plan"] = verified_bytes(files["bin/voxel-mod-plan"], frozen_plan, plan_digest)
+    files["workshop.json"] = WORKSHOP.read_bytes()
     files.update(notices(Path(command("rustc", "--print", "sysroot"))))
     files.update({n: (HERE / n).read_bytes() for n in LAUNCHERS | {"START-HERE.txt"}})
-    build = ["Voxel Link offline kit   /   Linux x86_64",
+    build = ["Voxel Link offline kit   /   Linux x86_64   /   revision 2",
              command("rustc", "-Vv"), command("cargo", "-V"),
              f"Python {platform.python_version()}   zlib {zlib.ZLIB_RUNTIME_VERSION}",
              "Cargo release profiles with frozen, offline lockfiles.",
@@ -266,11 +271,14 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new private output directory")
     parser.add_argument("--frozen-client", type=Path, help="prior trusted executable to verify")
     parser.add_argument("--sha256", help="expected SHA-256 of voxel-link")
+    parser.add_argument("--frozen-plan", type=Path, help="prior trusted voxel-mod-plan")
+    parser.add_argument("--plan-sha256", help="expected SHA-256 of voxel-mod-plan")
     args = parser.parse_args()
     os.umask(0o077)
     try:
         frozen = args.frozen_client.read_bytes() if args.frozen_client else None
-        package(args.out, frozen, args.sha256)
+        plan = args.frozen_plan.read_bytes() if args.frozen_plan else None
+        package(args.out, frozen, args.sha256, plan, args.plan_sha256)
     except (ValueError, OSError, subprocess.CalledProcessError, tarfile.TarError) as exc:
         print("Kit build failed.", exc, file=sys.stderr)
         return 1

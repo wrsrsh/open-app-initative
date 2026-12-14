@@ -1,4 +1,4 @@
-VOXEL LINK   /   Linux x86_64 offline diagnostics
+VOXEL LINK   /   Linux x86_64 offline diagnostics   /   Revision 2
 
 QUICK START
 
@@ -33,6 +33,16 @@ WHAT YOU SHOULD SEE
   this machine. They do not establish compatibility with an outside server.
   Short loopback rates vary with scheduling and cannot predict network speed.
 
+REVIEW A PORT PLAN WITHOUT OPENING AN ARCHIVE
+
+      ./demo --plan
+
+  This reads the included synthetic workshop.json report only. Look for
+  the client cycle between inputs 1 and 2 and two missing required checks.
+  Input 4 remains invalid, and input 5 remains undetermined. A match means
+  a declaration was found in the supplied reports. It cannot prove that
+  code is compatible. The kit cannot load or run JVM mods.
+
 TOOLS
 
   ./bin/voxel-link versions
@@ -53,6 +63,18 @@ TOOLS
       members. Use files you control. Reports can contain supplied paths
       and untrusted names. Keep them private. Successful inspection does
       not establish safety, identity or ability to run a JVM add-on.
+
+  ./bin/voxel-mod-plan --json workshop.json
+      Analyze earlier report JSON without opening any referenced archives.
+      For your own reports, pass one or more paths, up to 16 archive rows
+      and 8 MiB total. The input must be a voxel-mod-report v1 document.
+      Use a new private output file to keep the result.
+
+      ./bin/voxel-mod-plan --output "review.txt" "inspection.json"
+
+      "inspection.json" represents a report created with voxel-mod-report
+      --json. Verify the report's input statuses, even when a plan was
+      produced. A plan is a review of declarations and limitations only.
 
 OPTIONAL LIVE STREAM
 

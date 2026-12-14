@@ -5,6 +5,7 @@ import tarfile
 import unittest
 
 import build
+import check
 
 
 def entries(files):
@@ -57,12 +58,62 @@ class Sealing(unittest.TestCase):
 
     def test_frozen_hash_requires_trusted_input_and_source_match(self):
         expected = build.sha(b"first")
-        self.assertEqual(build.client_bytes(b"first", b"first", expected), b"first")
-        self.assertEqual(build.client_bytes(b"first", None, None), b"first")
+        self.assertEqual(build.verified_bytes(b"first", b"first", expected), b"first")
+        self.assertEqual(build.verified_bytes(b"first", None, None), b"first")
         for params in ((b"first", b"second", expected), (b"second", b"first", expected),
                        (b"first", b"first", None), (b"second", None, expected)):
             with self.assertRaises(ValueError):
-                build.client_bytes(*params)
+                build.verified_bytes(*params)
+
+
+class Revisions(unittest.TestCase):
+    @staticmethod
+    def hashes(release):
+        client, peer = check.PAIRS[release]
+        return {"bin/voxel-link": client, "bin/local_peer": peer, "bin/voxel-mod-plan": check.PLAN}
+
+    def test_old_release_alone_can_omit_planner(self):
+        self.assertEqual(check.payload_for(check.ORIGINAL),
+                         build.PAYLOAD - {"bin/voxel-mod-plan", "workshop.json"})
+        for digest in (check.FIELD, "a" * 64):
+            self.assertEqual(check.payload_for(digest), build.PAYLOAD)
+
+    def test_pair_must_match_exact_release(self):
+        for digest in check.PAIRS:
+            valid = self.hashes(digest)
+            check.require_pair(digest, valid, False)
+            for key in ("bin/voxel-link", "bin/local_peer"):
+                with self.assertRaisesRegex(ValueError, "pair"):
+                    check.require_pair(digest, valid | {key: "f" * 64}, True)
+        with self.assertRaisesRegex(ValueError, "planner"):
+            check.require_pair(check.FIELD, self.hashes(check.FIELD)
+                               | {"bin/voxel-mod-plan": "a" * 64}, False)
+
+    def test_official_or_local_build_cannot_mix_versions(self):
+        unknown = "f" * 64
+        for version, other in ((check.FIELD, check.ORIGINAL), (check.ORIGINAL, check.FIELD)):
+            wrong = self.hashes(version) | {"bin/local_peer": check.PAIRS[other][1]}
+            for digest in (version, unknown):
+                with self.assertRaisesRegex(ValueError, "pair"):
+                    check.require_pair(digest, wrong, True)
+        with self.assertRaisesRegex(ValueError, "unknown"):
+            check.require_pair(unknown, self.hashes(check.FIELD), False)
+        check.require_pair(unknown, self.hashes(check.FIELD), True)
+        check.require_pair(unknown, {"bin/voxel-link": "a" * 64, "bin/local_peer": "b" * 64}, True)
+
+    def test_planner_rejects_a_dropped_or_promoted_input(self):
+        summary = {"inputs": 5, "unsupported": 3, "undetermined": 1, "not_assessed": 1,
+                   "missing_required": 2, "missing_optional": 1, "unknown_predicates": 1}
+        values = ["unsupported"] * 3 + ["not_assessed", "undetermined"]
+        plan = {"plan_version": 1, "source_report_version": 1, "summary": summary,
+                "inputs": [{"compatibility": n} for n in values],
+                "required_reference_cycles": [{"environment": "client", "inputs": [1, 2]}]}
+        self.assertEqual(check.plan_summary(plan), summary)
+        with self.assertRaisesRegex(ValueError, "outcomes"):
+            check.plan_summary(plan | {"inputs": plan["inputs"][:-1]})
+        plan["inputs"][0]["compatibility"] = "runnable"
+        with self.assertRaisesRegex(ValueError, "outcomes"):
+            check.plan_summary(plan)
 
 
 class Notices(unittest.TestCase):
