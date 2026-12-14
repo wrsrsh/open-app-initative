@@ -14,33 +14,12 @@ struct EyeCorrection: Hashable, Codable, Sendable {
         let reach = max(5, min(w, h) * 0.055)
         guard let patch = Pixels(bitmap, center: tap, reach: reach) else { return nil }
         let local = CGPoint(x: tap.x - patch.rect.minX, y: tap.y - patch.rect.minY)
-        let red = patch.indices.map { patch.excess($0) > 0.32 }
-        let candidates = patch.indices.filter { red[$0] }
-        guard let seed = candidates.min(by: { patch.distance($0, local) < patch.distance($1, local) }),
-              patch.distance(seed, local) <= reach * 0.6 else { return nil }
-
-        // Only accept a small compact cluster. Broad areas of red, such as
-        // a scarf or a vivid sky, must leave the image and undo stack intact.
-        var queue = [seed], seen = Set([seed])
-        var left = patch.width, top = patch.height, right = -1, bottom = -1
-        while let index = queue.popLast() {
-            let col = index % patch.width, row = index / patch.width
-            if col == 0 || row == 0 || col + 1 == patch.width || row + 1 == patch.height { return nil }
-            left = min(left, col); top = min(top, row); right = max(right, col); bottom = max(bottom, row)
-            for dy in -1...1 {
-                for dx in -1...1 {
-                    let neighbor = index + dy * patch.width + dx
-                    if red[neighbor] && seen.insert(neighbor).inserted { queue.append(neighbor) }
-                }
-            }
-        }
-        let dx = Double(right - left + 1), dy = Double(bottom - top + 1)
-        let diameter = max(dx, dy)
-        guard seen.count >= 4, diameter <= reach * 1.16,
-              diameter <= 2.4 * min(dx, dy), Double(seen.count) >= 0.28 * dx * dy else { return nil }
-        return EyeCorrection(x: (patch.rect.minX + Double(left + right + 1) * 0.5) / w,
-                             y: (patch.rect.minY + Double(top + bottom + 1) * 0.5) / h,
-                             radius: (diameter * 0.75 + 1) / min(w, h))
+        guard let cluster = ReflectionMask.locate(width: patch.width, height: patch.height, near: local,
+                                                  tolerance: reach * 0.6, maxDiameter: reach * 1.16,
+                                                  excess: patch.excess) else { return nil }
+        return EyeCorrection(x: (patch.rect.minX + cluster.center.x) / w,
+                             y: (patch.rect.minY + cluster.center.y) / h,
+                             radius: (cluster.diameter * 0.75 + 1) / min(w, h))
     }
 
     static func render(_ spots: [Self], on image: UIImage) -> UIImage {
@@ -55,15 +34,20 @@ struct EyeCorrection: Hashable, Codable, Sendable {
                 let reach = spot.radius * min(size.width, size.height)
                 guard let patch = Pixels(bitmap, center: center, reach: reach) else { continue }
                 let local = CGPoint(x: center.x - patch.rect.minX, y: center.y - patch.rect.minY)
+                guard let mask = ReflectionMask.locate(width: patch.width, height: patch.height, near: local,
+                                                       tolerance: max(2, reach * 0.65), maxDiameter: reach * 1.6,
+                                                       excess: patch.excess) else { continue }
                 for index in patch.indices {
-                    let excess = patch.excess(index)
-                    guard excess > 0 else { continue }
-                    let feather = min(1, max(0, (reach - patch.distance(index, local)) / max(1, reach * 0.26)))
-                    let amount = excess * feather
                     let i = 4 * index
-                    let red = Double(patch.rgba[i])
-                    let target = (Double(patch.rgba[i + 1]) + Double(patch.rgba[i + 2])) / 2
-                    patch.rgba[i] = UInt8(clamping: Int((red + (target - red) * amount).rounded()))
+                    guard mask.pixels.contains(index) else {
+                        // Keep overlapping prior repairs when drawing this patch.
+                        for channel in i..<(i + 4) { patch.rgba[channel] = 0 }
+                        continue
+                    }
+                    let feather = min(1, max(0, (reach - patch.distance(index, local)) / max(1, reach * 0.26)))
+                    let amount = patch.excess(index) * feather
+                    patch.rgba[i] = ReflectionMask.corrected(red: patch.rgba[i], green: patch.rgba[i + 1],
+                                                             blue: patch.rgba[i + 2], amount: amount)
                 }
                 if let repaired = patch.context.makeImage() { UIImage(cgImage: repaired).draw(in: patch.rect) }
             }
@@ -99,10 +83,7 @@ struct EyeCorrection: Hashable, Codable, Sendable {
         }
         func excess(_ index: Int) -> Double {
             let i = index * 4
-            let r = Double(rgba[i])
-            let rest = Double(max(rgba[i + 1], rgba[i + 2]))
-            guard r > 74, rgba[i + 3] > 200 else { return 0 }
-            return min(1, max(0, (r - rest * 1.35 - 16) / 52))
+            return ReflectionMask.excess(red: rgba[i], green: rgba[i + 1], blue: rgba[i + 2], alpha: rgba[i + 3])
         }
     }
 }
@@ -129,6 +110,7 @@ struct EyeEditor: View {
                         }
                     }
                     .accessibilityLabel("Photo for Red-Eye Correction")
+                    .accessibilityValue("\(spots.count) repairs")
                     .accessibilityIdentifier("eye.photo")
                 Text(note).font(.callout.weight(.medium)).multilineTextAlignment(.center)
                     .padding(.top, 28)
@@ -137,6 +119,7 @@ struct EyeEditor: View {
                     _ = spots.popLast()
                     note = "Tap each red-eye"
                 }.disabled(spots.isEmpty).buttonStyle(.glass)
+                    .accessibilityIdentifier("eye.undo")
                 Text("Check the original photo before filters and cropping. Corrections stay with the photo when you change the crop.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 30)
                     .padding(.bottom, 9)
