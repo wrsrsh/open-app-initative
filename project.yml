@@ -358,6 +358,7 @@ targets:
     templates: [iPhone]
     settings:
       base:
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save a Pin to Photos when you choose Download."
     sources:
       - path: apps/openpinterest/Sources

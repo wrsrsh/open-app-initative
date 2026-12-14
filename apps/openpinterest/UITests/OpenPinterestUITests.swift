@@ -562,16 +562,20 @@ final class OpenPinterestUITests: XCTestCase {
         shot("076-product-reopened")
     }
 
-    func testLandscapeGuestEntryWithLargerText() {
-        launch(feed: false, args: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
-        wait("signup", timeout: 20)
-        XCUIDevice.shared.orientation = .landscapeLeft
-        let guest = wait("guest")
+    private func checkLandscape() {
         let turned = XCTNSPredicateExpectation(
             predicate: NSPredicate { _, _ in self.app.frame.width > self.app.frame.height },
             object: app
         )
         XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 8), .completed)
+    }
+
+    func testLandscapeGuestEntryWithLargerText() {
+        launch(feed: false, args: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        wait("signup", timeout: 20)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let guest = wait("guest")
+        checkLandscape()
         if !guest.isHittable { app.swipeUp() }
         XCTAssertTrue(guest.isHittable)
         XCTAssertGreaterThanOrEqual(guest.frame.height, 44)
@@ -590,6 +594,7 @@ final class OpenPinterestUITests: XCTestCase {
         wait("feed-pin-f17")
         shot("068-unavailable-image")
         XCUIDevice.shared.orientation = .landscapeLeft
+        checkLandscape()
         shot("069-grid-rotation",delay:1.1)
         XCUIDevice.shared.orientation = .portrait
     }
