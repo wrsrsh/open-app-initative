@@ -1,0 +1,218 @@
+{
+  "openthings": {
+    "app": "Things 3",
+    "pages": [
+      [
+        "Things 3 iOS Project Details",
+        "https://mobbin.com/explore/screens/bcd03423-41dd-4fca-b89f-0f0ed388c32e"
+      ],
+      [
+        "Things 3 iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/084e799a-adc4-4949-9393-6065b518211f"
+      ],
+      [
+        "Things 3 iOS To-Do List",
+        "https://mobbin.com/explore/screens/1d0c9b02-f882-43fb-b7a8-f82492235c70"
+      ],
+      [
+        "Things 3 iOS Screen",
+        "https://mobbin.com/explore/screens/20712643-7589-462a-8d8a-46b2c1f9597c"
+      ],
+      [
+        "Things 3 iOS Move Destination",
+        "https://mobbin.com/explore/screens/37493eeb-e92b-4cad-bee6-72853b773831"
+      ],
+      [
+        "Things 3 iOS Dark Mode Inbox",
+        "https://mobbin.com/explore/screens/a5c66118-447c-49b9-9b6b-994d19799f45"
+      ]
+    ]
+  },
+  "opentolan": {
+    "app": "Tolan",
+    "pages": [
+      [
+        "Tolan iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+      ],
+      [
+        "Tolan iOS Screen",
+        "https://mobbin.com/explore/screens/2759639b-8356-4806-8e66-7ba85b9ffccf"
+      ],
+      [
+        "Tolan iOS Screen",
+        "https://mobbin.com/explore/screens/ad2b05e4-e5da-418d-9e2c-f8d5c508fade"
+      ],
+      [
+        "Tolan iOS Screen",
+        "https://mobbin.com/explore/screens/b6416543-ef87-439c-8be2-3a38935ac372"
+      ],
+      [
+        "Tolan iOS Screen",
+        "https://mobbin.com/explore/screens/7eef1074-e92f-4e27-8269-d38aa9df08c3"
+      ],
+      [
+        "Tolan iOS Screen",
+        "https://mobbin.com/explore/screens/a0126f22-0ab0-45eb-8ba7-f1694a0e3b2f"
+      ]
+    ]
+  },
+  "openduolingo": {
+    "app": "Duolingo",
+    "pages": [
+      [
+        "Duolingo iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/0acc27c7-4e01-481c-83b2-99f8d741bef1"
+      ],
+      [
+        "Duolingo iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/02124641-a8ab-441c-bad2-47ec74e2e7ff"
+      ],
+      [
+        "Duolingo iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/b0b4f93f-5637-46ec-9d77-49ecda6b991d"
+      ],
+      [
+        "Duolingo iOS Language Learning Home",
+        "https://mobbin.com/explore/screens/35d630cd-91cd-4cea-862f-d5eff60bb46b"
+      ],
+      [
+        "Duolingo iOS Duolingo Main Interface",
+        "https://mobbin.com/explore/screens/d87f7d60-f4d4-4eb7-a69f-4c1171136cc1"
+      ],
+      [
+        "Duolingo iOS Screen",
+        "https://mobbin.com/explore/screens/a01507b1-1677-4f3e-9a23-50cdf6807b44"
+      ]
+    ]
+  },
+  "openclaude": {
+    "app": "Claude",
+    "pages": [
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/a5867a0e-b5be-4dbe-a264-b1171573e66d"
+      ],
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426"
+      ],
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/96dbe1cf-66ec-4aec-8171-2a28f3da8f15"
+      ],
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d"
+      ],
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/db22ab00-b734-4c01-b0fa-d84a60306e8c"
+      ],
+      [
+        "Claude iOS Screen",
+        "https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf"
+      ]
+    ]
+  },
+  "openweather": {
+    "app": "(Not Boring) Weather",
+    "pages": [
+      [
+        "(Not Boring) Weather iOS Onboarding animation",
+        "https://mobbin.com/explore/screens/8263a736-3629-4b69-932d-5fb08c19d22a"
+      ],
+      [
+        "(Not Boring) Weather iOS Subscribing to !Weather Flow",
+        "https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328"
+      ],
+      [
+        "(Not Boring) Weather iOS Changing skin Flow",
+        "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+      ],
+      [
+        "(Not Boring) Weather iOS Weather Info",
+        "https://mobbin.com/explore/screens/6e535b76-89ac-4b43-a6ae-572cd3af381e"
+      ]
+    ]
+  },
+  "openpinterest": {
+    "app": "Pinterest",
+    "pages": [
+      [
+        "Pinterest iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/2925f408-9a22-43bc-a279-617e7cd35d80"
+      ],
+      [
+        "Pinterest iOS Screen",
+        "https://mobbin.com/explore/screens/345bf3a1-a6c7-4dd5-91a1-09b1a6aa36ce"
+      ],
+      [
+        "Pinterest iOS Screen",
+        "https://mobbin.com/explore/screens/93e1f031-11be-429d-b0c3-10db99f87c7c"
+      ],
+      [
+        "Pinterest iOS Detailed Image View",
+        "https://mobbin.com/explore/screens/c0cb3ce0-e3e2-4ad9-ae5d-4f11fea129e3"
+      ],
+      [
+        "Pinterest iOS Screen",
+        "https://mobbin.com/explore/screens/fcea34af-b2fd-4007-9897-521840cd4c9d"
+      ],
+      [
+        "Pinterest iOS Screen",
+        "https://mobbin.com/explore/screens/8f0827ee-f4d1-440e-9d73-4e5c5c0719fd"
+      ],
+      [
+        "Pinterest iOS Screen",
+        "https://mobbin.com/explore/screens/26e43cf2-1909-430e-a47d-004b4cac71ad"
+      ]
+    ]
+  },
+  "openmercury": {
+    "app": "Mercury",
+    "pages": [
+      [
+        "Mercury iOS Screen",
+        "https://mobbin.com/explore/screens/468197c1-4631-4ee1-9f6f-778890c97c03"
+      ],
+      [
+        "Mercury iOS Screen",
+        "https://mobbin.com/explore/screens/d1d33992-91f5-4905-b177-fdc218ddff2a"
+      ],
+      [
+        "Mercury iOS Screen",
+        "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+      ],
+      [
+        "Mercury iOS Screen",
+        "https://mobbin.com/explore/screens/8d14ce83-860c-435b-a166-afe38424e28b"
+      ],
+      [
+        "Mercury iOS Screen",
+        "https://mobbin.com/explore/screens/8b41f545-299d-4d2d-8d4f-572ae0977a0b"
+      ]
+    ]
+  },
+  "openlinear": {
+    "app": "Linear Mobile",
+    "pages": [
+      [
+        "Linear Mobile iOS Onboarding Flow",
+        "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+      ],
+      [
+        "Linear Mobile iOS Screen",
+        "https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706"
+      ],
+      [
+        "Linear Mobile iOS Screen",
+        "https://mobbin.com/explore/screens/a21f91de-1eab-484b-9c3c-4036a287de53"
+      ],
+      [
+        "Linear Mobile iOS Screen",
+        "https://mobbin.com/explore/screens/1598facf-55ad-4ba2-9991-305fad5cdeb9"
+      ]
+    ]
+  }
+}
