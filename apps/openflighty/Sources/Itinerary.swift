@@ -119,6 +119,7 @@ struct Trip: Identifiable, Codable, Hashable {
     var cabin = ""
     var aircraft = ""
     var tail = ""
+    var previousTail: String?
     var alertLevel = "Basics"
     var reportedPhase: FlightPhase?
     var refreshed: Date?
