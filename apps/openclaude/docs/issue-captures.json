@@ -10,7 +10,14 @@
     "claude-008-models",
     "claude-009-multiline-draft",
     "claude-010-draft-history",
-    "claude-011-restored-draft"
+    "claude-011-restored-draft",
+    "claude-070-expandable-prompt",
+    "claude-071-full-prompt",
+    "claude-072-selected-paragraph",
+    "claude-073-unsent-prompts",
+    "claude-074-restored-selection",
+    "claude-075-quoted-selection",
+    "claude-076-sent-draft-cleared"
   ],
   "Attach, inspect and remove a sample document": [
     "claude-012-attachment-options",
@@ -82,6 +89,10 @@
     "claude-041-temporary",
     "claude-042-private-not-saved",
     "claude-043-archive",
-    "claude-044-preserved-chat"
+    "claude-044-preserved-chat",
+    "claude-077-file-only-draft",
+    "claude-078-file-after-cancel",
+    "claude-079-no-deleted-draft",
+    "claude-080-other-attachment-available"
   ]
 }
