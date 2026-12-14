@@ -27,6 +27,7 @@ struct FlightDetails:View {
     let select:(Trip)->Void
     let remove:(Trip)->Void
     @State private var calendar=false
+    @State private var planning=false
     @State private var revealBooking=false
     @State private var report=false
     @State private var timeline=false
@@ -62,6 +63,25 @@ struct FlightDetails:View {
                     }.accessibilityIdentifier("status-about")
                     if phase == .aloft { progress }
                     booking
+                    if canPlan {
+                        Button { planning = true } label: {
+                            HStack(spacing: 14) {
+                                Image(systemName: "figure.walk").font(.title2)
+                                VStack(alignment: .leading, spacing: 5) {
+                                    Text("Time to Leave").font(.headline)
+                                    if let plan = library.archive.plans?[t.id] {
+                                        Text(library.preferences.clock(plan.leave(before: t.takeoff), at: t.from) +
+                                             " · " + duration(plan.total) + " before departure")
+                                            .font(.subheadline).foregroundStyle(.secondary)
+                                    } else {
+                                        Text("Plan your drive and time at the airport").font(.caption).foregroundStyle(.secondary)
+                                    }
+                                }
+                                Spacer()
+                                Image(systemName: "airplane.circle.fill").font(.title).foregroundStyle(.white, Color.flightBlue)
+                            }.padding(16).background(Color.flightBackground, in: RoundedRectangle(cornerRadius: 18))
+                        }.buttonStyle(.plain).accessibilityIdentifier("open-plan")
+                    }
                     tail
                     Button {timeline=true} label:{
                         HStack {
@@ -77,10 +97,14 @@ struct FlightDetails:View {
             toolbar
         }
         .sheet(isPresented:$calendar){SaveEvent(trip:t)}
+        .sheet(isPresented:$planning) {
+            DeparturePlanner(trip: t, plan: library.archive.plans?[t.id] ?? DeparturePlan())
+        }
         .sheet(isPresented:$report){FlightReportPanel(id:t.id)}
         .sheet(isPresented:$timeline){Chronology(trip:t)}
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
     }
+    private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
     private var scheduled: some View {
         VStack(spacing: 14) {
             ScrollView(.horizontal,showsIndicators:false) {
@@ -279,6 +303,7 @@ struct FlightDetails:View {
             Menu {
                 Button("Edit flight",systemImage:"pencil"){open(.edit(t))}
                 Button("Flight updates",systemImage:"arrow.clockwise"){report=true}
+                if canPlan { Button("Time to Leave", systemImage:"figure.walk"){planning = true} }
                 Button("Change traveler",systemImage:"person.crop.circle"){open(.move(t))}
                 Button("Add to Calendar",systemImage:"calendar.badge.plus"){calendar=true}
                 Button("Remove flight",systemImage:"trash",role:.destructive){remove(t)}

@@ -193,6 +193,7 @@ struct RouteExample {
         var t = Trip(flight:number, airline:carrier, origin:from, destination:to, departure:date, arrival:date.addingTimeInterval(Double(length*60)),source:.example)
         t.aircraft = frame
         t.terminal = "2"; t.gate = "A10"; t.exitGate = "B22"; t.arrivalTerminal = "1"; t.baggage = "6"
+        if number == "DL 1533" { t.terminal="1"; t.gate="F3"; t.arrivalTerminal="5"; t.exitGate="M11"; t.baggage="11" }
         return t
     }
     static let catalog: [Self] = [
@@ -221,7 +222,8 @@ struct RouteExample {
         .init("B6 16","JetBlue","SFO","JFK",22,0,325,"Airbus A321neo"),
         .init("UA 57","United","EWR","CDG",19,15,455,"Boeing 767"),
         .init("AS 331","Alaska","SEA","SFO",15,25,130,"Boeing 737"),
-        .init("LH 400","Lufthansa","FRA","JFK",10,45,480,"Boeing 747")
+        .init("LH 400","Lufthansa","FRA","JFK",10,45,480,"Boeing 747"),
+        .init("DL 1533","Delta","MSP","ORD",13,16,99,"Airbus A220")
     ]
     static func search(_ text: String, day:Date) -> [Trip] {
         let terms = text.uppercased().components(separatedBy:CharacterSet.alphanumerics.inverted).filter { !$0.isEmpty }
