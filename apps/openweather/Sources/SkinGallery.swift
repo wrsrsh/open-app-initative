@@ -31,7 +31,6 @@ struct SkinGallery: View {
         self.desk = desk
         self.reduced = reduced
         _selection = State(initialValue:initial)
-        _centered = State(initialValue:initial)
     }
 
     private var index: Int { WeatherSkin.allCases.firstIndex(of:selection) ?? 0 }
@@ -39,8 +38,9 @@ struct SkinGallery: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            let s = min(w/393, h/755)
+            let w = geo.size.width
+            let strip = SkinStripLayout(size: geo.size)
+            let s = strip.scale
             ZStack {
                 (selection == .play ? Color(weather:0xFFFCF4) : selection.background)
                     .ignoresSafeArea(edges:.bottom)
@@ -58,14 +58,8 @@ struct SkinGallery: View {
                 }
                 .frame(width:w)
                 .padding(.top,(combined ? 21 : 49)*s)
-                .contentShape(Rectangle())
-                .onTapGesture { flip() }
-                .accessibilityElement(children:.ignore)
-                .accessibilityLabel(selection.rawValue)
-                .accessibilityValue(combined ? "Weather and type" : "Type only")
-                .accessibilityAction { flip() }
-                .accessibilityAddTraits(.isButton)
-                .accessibilityIdentifier("skin-artwork")
+                .allowsHitTesting(false)
+                .accessibilityHidden(true)
                 .id(selection)
                 .transition(.opacity)
                 LinearGradient(stops:[
@@ -81,9 +75,23 @@ struct SkinGallery: View {
                             Image(systemName:"xmark").font(.system(size:14, weight:.bold))
                                 .foregroundStyle(selection.light ? Color.black : Color.white)
                                 .frame(width:44,height:44)
-                        }.accessibilityLabel("Back to skins").accessibilityIdentifier("skin-back")
+                                .contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Back to skins")
+                        .accessibilityHint("Return to the skin library without applying the preview")
+                        .accessibilityIdentifier("skin-back")
                     }.padding(.horizontal,9)
-                    Spacer()
+                    // The artwork draws beneath the controls. Only the space
+                    // between the header and description responds to a flip.
+                    Button { flip() } label: {
+                        Color.clear.frame(maxWidth: .infinity, maxHeight: .infinity)
+                            .contentShape(Rectangle())
+                    }
+                    .layoutPriority(-1)
+                    .accessibilityLabel(selection.rawValue)
+                    .accessibilityValue(combined ? "Weather and type" : "Type only")
+                    .accessibilityHint("Switch preview style")
+                    .accessibilityIdentifier("skin-artwork")
                     Button {
                         flip()
                     } label: {
@@ -122,8 +130,8 @@ struct SkinGallery: View {
                     .disabled(applying)
                     .accessibilityIdentifier("skin-wear")
                     .padding(.top,27*s).padding(.bottom,43*s)
-                    badges(w,s)
-                        .padding(.bottom,27*s)
+                    badges(strip)
+                        .padding(.bottom, strip.bottomPadding)
                 }
                 .foregroundStyle(.white)
                 .buttonStyle(.plain)
@@ -135,9 +143,11 @@ struct SkinGallery: View {
             }
             .contentShape(Rectangle())
             .simultaneousGesture(DragGesture(minimumDistance:45).onEnded { drag in
+                // Gestures beginning on the strip belong to its scroll view.
+                guard drag.startLocation.y < strip.artworkDragLimit else { return }
                 let delta = drag.translation
                 if delta.height > abs(delta.width) && delta.height > 64 { desk.pane = .settings }
-                else if abs(delta.width) > abs(delta.height), drag.startLocation.y < h-135*s {
+                else if abs(delta.width) > abs(delta.height) {
                     let next = (index + (delta.width < 0 ? 1 : -1) + WeatherSkin.allCases.count) % WeatherSkin.allCases.count
                     choose(WeatherSkin.allCases[next])
                 }
@@ -145,19 +155,21 @@ struct SkinGallery: View {
         }
     }
 
-    private func badges(_ w: CGFloat,_ s: CGFloat) -> some View {
+    private func badges(_ strip: SkinStripLayout) -> some View {
         ScrollView(.horizontal) {
-            HStack(spacing:18*s) {
-                ForEach(WeatherSkin.allCases) { skin in
+            HStack(spacing: strip.gap) {
+                // scrollPosition tracks WeatherSkin values. The default
+                // Identifiable key is a String and cannot match that binding.
+                ForEach(WeatherSkin.allCases, id: \.self) { skin in
                     Button { choose(skin) } label: {
                         FacetedBadge(skin:skin)
-                            .frame(width:61*s,height:61*s)
+                            .frame(width: strip.badge, height: strip.badge)
                             .overlay {
                                 if selection == skin { Gem().stroke(.white,lineWidth:1.5).padding(-4) }
                             }
-                            .padding(6*s)
+                            .frame(width: strip.target, height: strip.target)
+                            .contentShape(Rectangle())
                     }
-                    .id(skin)
                     .accessibilityLabel(skin.rawValue)
                     .accessibilityAddTraits(selection == skin ? .isSelected : [])
                     .accessibilityIdentifier("preview-"+skin.rawValue)
@@ -165,12 +177,13 @@ struct SkinGallery: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal,max(0,(w-73*s)/2),for:.scrollContent)
+        .contentMargins(.horizontal, strip.margin, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollPosition(id:$centered,anchor:.center)
         .scrollIndicators(.hidden)
-        .frame(height:79*s)
+        .frame(height: strip.height)
         .accessibilityIdentifier("skin-strip")
+        .onAppear { centered = selection }
         .onScrollPhaseChange { _,phase in
             if phase == .interacting { movedStrip = true }
             if phase == .idle, movedStrip {

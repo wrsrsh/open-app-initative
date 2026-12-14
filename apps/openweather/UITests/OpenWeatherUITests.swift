@@ -118,6 +118,61 @@ final class OpenWeatherUITests: XCTestCase {
         }
     }
 
+    @discardableResult
+    private func centeredPreview(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        expect("skin-info", name, file: file, line: line)
+        let strip = element("skin-strip")
+        XCTAssertTrue(strip.waitForExistence(timeout: 5), file: file, line: line)
+        let badge = element("preview-" + name)
+        XCTAssertTrue(badge.wait(for: \.isSelected, toEqual: true, timeout: 6), name, file: file, line: line)
+        XCTAssertTrue(badge.wait(for: \.isHittable, toEqual: true, timeout: 6), name, file: file, line: line)
+        let viewport = strip.frame.intersection(app.frame)
+        XCTAssertTrue(viewport.insetBy(dx: -1, dy: -1).contains(badge.frame), name, file: file, line: line)
+        XCTAssertEqual(badge.frame.midX, viewport.midX, accuracy: 3, name, file: file, line: line)
+        XCTAssertEqual(element("skin-artwork").label, name, file: file, line: line)
+        return badge
+    }
+
+    private func returnToSkins(file: StaticString = #filePath, line: UInt = #line) {
+        let back = app.buttons["skin-back"].firstMatch
+        let artwork = element("skin-artwork")
+        XCTAssertTrue(artwork.waitForExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(back.wait(for: \.isHittable, toEqual: true, timeout: 6), file: file, line: line)
+        XCTAssertTrue(app.frame.contains(back.frame), file: file, line: line)
+        XCTAssertGreaterThanOrEqual(back.frame.width, 43, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(back.frame.height, 43, file: file, line: line)
+        XCTAssertLessThanOrEqual(back.frame.maxY, artwork.frame.minY + 1, file: file, line: line)
+        back.tap()
+        XCTAssertTrue(back.waitForNonExistence(timeout: 6), file: file, line: line)
+        XCTAssertTrue(element("options-close").wait(for: \.isHittable, toEqual: true, timeout: 6), file: file, line: line)
+    }
+
+    private func scrollToPlaymates() {
+        // With Chroma centered, Playmates can be clipped at the trailing edge.
+        // Drag the strip by one measured interval and let it snap to Dice.
+        let chroma = centeredPreview("Chroma")
+        let dice = element("preview-Dice")
+        XCTAssertTrue(dice.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let step = dice.frame.midX - chroma.frame.midX
+        XCTAssertGreaterThan(step, 44)
+        let screen = app.frame
+        let x = (chroma.frame.midX - screen.minX) / screen.width
+        let y = (chroma.frame.midY - screen.minY) / screen.height
+        let dx = step / (2 * screen.width)
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: x + dx, dy: y))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: x - dx, dy: y))
+        start.press(forDuration: 0.08, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.3)
+        centeredPreview("Dice")
+
+        let next = element("preview-Playmates")
+        XCTAssertTrue(next.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let viewport = element("skin-strip").frame.intersection(app.frame)
+        XCTAssertTrue(viewport.insetBy(dx: -1, dy: -1).contains(next.frame))
+        XCTAssertGreaterThan(next.frame.midX, dice.frame.midX)
+        next.tap()
+        centeredPreview("Playmates")
+    }
+
     func test2SkinsHoursAndMetrics() {
         launch(options:["-lisbon"])
         expect("weather-places","Lisbon")
@@ -125,7 +180,7 @@ final class OpenWeatherUITests: XCTestCase {
         shot("011-skin-library")
         tap("skin-Chroma")
         shot("012-chroma-preview",delay:1.25)
-        tap("preview-Playmates")
+        scrollToPlaymates()
         shot("013-playmates-preview",delay:1.25)
         tap("skin-wear")
         acknowledgeIcon(capture:true)
@@ -154,12 +209,13 @@ final class OpenWeatherUITests: XCTestCase {
         tap("weather-options")
         shot("021-skin-reopened")
         tap("skin-Playmates")
+        centeredPreview("Playmates")
         XCTAssertEqual(element("skin-wear").label,"CURRENT")
         shot("022-current-skin")
         tap("skin-info")
         shot("047-type-only")
         tap("skin-info")
-        tap("skin-back")
+        returnToSkins()
         tap("skin-Graphite")
         tap("skin-wear")
         acknowledgeIcon(capture:false)
@@ -169,7 +225,7 @@ final class OpenWeatherUITests: XCTestCase {
         tap("weather-options")
         tap("skin-Graphite")
         expect("skin-wear","CURRENT")
-        tap("skin-back")
+        returnToSkins()
         tap("options-close")
     }
 
@@ -313,6 +369,7 @@ final class OpenWeatherUITests: XCTestCase {
         start.press(forDuration:0.08,thenDragTo:end)
         expect("skin-info","Dice")
         XCTAssertTrue(element("preview-Dice").isSelected)
+        centeredPreview("Dice")
         shot("050-next-material",delay:1)
         let strip = element("skin-strip")
         XCTAssertTrue(strip.waitForExistence(timeout:4))
@@ -325,9 +382,10 @@ final class OpenWeatherUITests: XCTestCase {
         let current = element("preview-" + name)
         XCTAssertTrue(current.waitForExistence(timeout:5))
         XCTAssertTrue(current.isSelected && current.isHittable)
+        centeredPreview(name)
         shot("051-centered-material",delay:1)
 
-        tap("skin-back")
+        returnToSkins()
         XCTAssertTrue(element("skin-Graphite").waitForExistence(timeout:5))
         XCTAssertTrue(element("skin-Graphite").isSelected)
         tap("options-close")
