@@ -59,6 +59,7 @@ struct ConversationLibrary: View {
             if results.isEmpty {
                 ContentUnavailableView(search.isEmpty ? "No chats here" : "No matches", systemImage: "bubble.left",
                                        description: Text(search.isEmpty ? "Start a conversation or choose another filter." : "Try a different phrase."))
+                    .accessibilityElement(children: .combine)
                     .accessibilityIdentifier("history.empty")
             } else {
                 ScrollView {

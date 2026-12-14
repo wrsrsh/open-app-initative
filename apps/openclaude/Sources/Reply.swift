@@ -343,6 +343,7 @@ struct ArtifactPanel: View {
                     Button("Version \(i + 1)") { version = i; draft = item.revisions[i]; concise = false; message = nil }
                 }
             } label: { Label("Version \(version + 1)", systemImage: "clock.arrow.circlepath") }
+                .accessibilityLabel("Version \(version + 1)")
                 .accessibilityIdentifier("artifact.versions")
             Spacer()
             Button { UIPasteboard.general.string = visibleText; message = "Copied" } label: { Image(systemName: "doc.on.doc") }
