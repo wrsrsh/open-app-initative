@@ -9,7 +9,7 @@ struct Passport:View {
     var onSelect:(Trip)->Void
     @State private var period="ALL TIME"
     @State private var detail=false
-    @State private var displayMonth=false
+    @State private var sharing=false
     private var periods:[String] {
         var seen=Set<String>()
         let years=library.history.map{$0.from.time($0.departure,pattern:"yyyy")}.filter{seen.insert($0).inserted}
@@ -33,11 +33,11 @@ struct Passport:View {
             periodBar
             ScrollView {
                 VStack(spacing:0) {
-                    world
                     if active.isEmpty {
                         ContentUnavailableView("No completed flights",systemImage:"airplane.circle",description:Text("Your personal travel history appears here after landing."))
-                            .padding(.vertical,30)
+                            .padding(.vertical,120).accessibilityIdentifier("passport.empty")
                     } else {
+                        world
                         passport
                         Button {detail=true} label:{
                             HStack {
@@ -68,13 +68,33 @@ struct Passport:View {
         .background(LinearGradient(colors:[ink,indigo,ink],startPoint:.top,endPoint:.bottom).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented:$detail){TravelGraphs(stats:stats)}
+        .sheet(isPresented: $sharing) {
+            PassportExport(summary: summary) {
+                VStack(spacing: 0) {
+                    world
+                    passport
+                }
+                .padding(.vertical, 18).frame(maxWidth: .infinity)
+                .foregroundStyle(.white)
+                .background(LinearGradient(colors: [ink, indigo, ink], startPoint: .top, endPoint: .bottom))
+            }
+        }
+        .onChange(of: periods) { _, options in
+            if !options.contains(period) { period = "ALL TIME" }
+            if library.history.isEmpty { sharing = false; detail = false }
+        }
     }
     private var top:some View {
         HStack {
             Button {dismiss()} label:{ Image(systemName:"xmark").frame(width:43,height:43).background(.white.opacity(0.11),in:Circle()) }
                 .accessibilityIdentifier("passport-close").accessibilityLabel("Close passport")
             Spacer();Text("Flighty Passport").font(.headline);Spacer()
-            ShareLink(item:summary){Image(systemName:"square.and.arrow.up").frame(width:43,height:43).background(.white.opacity(0.11),in:Circle())}
+            if active.isEmpty { Color.clear.frame(width: 43, height: 43) }
+            else {
+                Button { sharing = true } label: {
+                    Image(systemName: "square.and.arrow.up").frame(width:43,height:43).background(.white.opacity(0.11),in:Circle())
+                }.accessibilityLabel("Share Passport").accessibilityIdentifier("passport.share")
+            }
         }.padding(.horizontal,16).padding(.top,12).padding(.bottom,10)
     }
     private var periodBar:some View {
@@ -86,7 +106,7 @@ struct Passport:View {
                             .padding(.vertical,10).padding(.horizontal,11)
                             .foregroundStyle(.white.opacity(period==label ? 1 : 0.55))
                             .background(.white.opacity(period==label ? 0.13 : 0),in:.rect(cornerRadius:11))
-                    }
+                    }.accessibilityIdentifier("period." + label).accessibilityAddTraits(period == label ? .isSelected : [])
                 }
             }.padding(.horizontal,14)
         }
@@ -105,7 +125,7 @@ struct Passport:View {
                 .foregroundStyle(LinearGradient(colors:[.pink,.purple,.cyan],startPoint:.leading,endPoint:.trailing))
                 .fixedSize()
             }.clipped().accessibilityHidden(true)
-            WorldMap(routes:active).aspectRatio(1.92,contentMode:.fit).padding(.horizontal,10)
+            WorldMap(routes:active).accessibilityIdentifier("passport.map").aspectRatio(1.92,contentMode:.fit).padding(.horizontal,10)
             if !stats.countries.isEmpty {
                 HStack(spacing:-3) {
                     ForEach(Array(stats.countries.prefix(13))){ a in
@@ -123,7 +143,7 @@ struct Passport:View {
             Divider().overlay(.white.opacity(0.12))
             HStack {
                 VStack(alignment:.leading,spacing:4){
-                    Text("MY FLIGHTY PASSPORT").font(.system(size:19,weight:.medium,design:.rounded))
+                    Text(period == "ALL TIME" ? "MY FLIGHTY PASSPORT" : period + " FLIGHTY PASSPORT").font(.system(size:19,weight:.medium,design:.rounded))
                     Label("PASSPORT · PASS · PASAPORTE",systemImage:"person.text.rectangle").font(.caption2.bold()).opacity(0.65)
                 }
                 Spacer()
