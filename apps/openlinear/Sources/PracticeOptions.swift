@@ -247,21 +247,23 @@ private struct PracticeDirectory: View {
 }
 
 struct IssuePreferencesStep: View {
-    @Binding var updates: Bool
-    @Binding var assignments: Bool
+    @Binding var preferences: SetupInboxPreferences
     let proceed: () -> Void
-    @State private var preview = false
+    @State private var preview: SetupInboxPreferences?
 
     var body: some View {
+        // Read the current selection in the step so changes to either switch
+        // refresh the button as well as the switch's own label.
+        let selection = preferences
         VStack(spacing: 25) {
             SetupHeading(title: "Subscribe to updates",
                          detail: "Choose the updates you want to see in this workspace’s Inbox.")
             SetupCard {
                 option("Project updates", detail: "See a new entry when a project update is posted.",
-                       value: $updates, key: "intro.updatesToggle")
+                       value: $preferences.projects, key: "intro.updatesToggle")
                 Divider()
                 option("Issue assignments", detail: "Find out when an issue is assigned to you.",
-                       value: $assignments, key: "intro.assignments")
+                       value: $preferences.assignments, key: "intro.assignments")
                 Divider()
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 5) {
@@ -269,23 +271,34 @@ struct IssuePreferencesStep: View {
                         Text("No emails or external subscriptions.").font(.footnote).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Preview") { preview = true }
-                        .buttonStyle(.bordered).accessibilityIdentifier("intro.previewUpdates")
+                    Button { preview = selection } label: {
+                        Text("Preview").frame(minHeight: 34).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.bordered)
+                    .accessibilityValue("\(selection.examples.count) selected")
+                    .accessibilityIdentifier("intro.previewUpdates")
                 }
             }
             SetupButton(title: "Continue", identifier: "intro.preferences", action: proceed)
         }
-        .sheet(isPresented: $preview) {
+        .sheet(item: $preview) { snapshot in
             NavigationStack {
                 List {
-                    if updates { Label("Project update · New milestone", systemImage: "square.grid.2x2") }
-                    if assignments { Label("Assigned to you · Review outline", systemImage: "person") }
-                    if !updates && !assignments { Text("No updates selected").foregroundStyle(.secondary) }
+                    if snapshot.examples.isEmpty {
+                        Text("No updates selected").foregroundStyle(.secondary)
+                    }
+                    ForEach(snapshot.examples, id: \.self) { entry in
+                        let project = entry == .project
+                        Label(entry.rawValue, systemImage: project ? "square.grid.2x2" : "person")
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel(entry.rawValue)
+                            .accessibilityIdentifier(project ? "updates.project" : "updates.assignment")
+                    }
                 }
                 .navigationTitle("Inbox preview").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button("Done") { preview = false }.accessibilityIdentifier("updates.done")
+                        Button("Done") { preview = nil }.accessibilityIdentifier("updates.done")
                     }
                 }
             }.presentationDetents([.medium, .large])

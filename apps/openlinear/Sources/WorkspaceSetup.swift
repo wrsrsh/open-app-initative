@@ -74,8 +74,7 @@ private struct SetupFlow: View {
     @State private var theme = "Light"
     @State private var teammates = Set<PracticeTeammate>()
     @State private var lesson = PullRequestLesson.draft
-    @State private var notify = true
-    @State private var changes = false
+    @State private var preferences = SetupInboxPreferences()
     @State private var openCommands = false
     @State private var setupInfo = false
     @State private var issuePrefix = ""
@@ -109,7 +108,7 @@ private struct SetupFlow: View {
                     case .team:
                         LocalTeammatesStep(owner: $personal, selected: $teammates) { step = .updates }
                     case .updates:
-                        IssuePreferencesStep(updates: $changes, assignments: $notify) { step = .finish }
+                        IssuePreferencesStep(preferences: $preferences) { step = .finish }
                     case .finish: finish
                     case .issues: StarterIssueList(workspace: tutorial) { desk.begin($0) }
                     }
@@ -467,13 +466,7 @@ private struct SetupFlow: View {
                     : "Assign issues to " + teammateNames + " or to yourself."
                 setupRow("Organize your team", people, icon: "person.2", key: "team")
                 Divider()
-                let updates = switch (notify, changes) {
-                case (true, true): "Your Inbox will show assignments and project updates."
-                case (true, false): "Your Inbox will show issue assignments."
-                case (false, true): "Your Inbox will show project updates."
-                case (false, false): "You can turn on assignment and project updates in Settings."
-                }
-                setupRow("Check your Inbox", updates, icon: "tray", key: "updates")
+                setupRow("Check your Inbox", preferences.summary, icon: "tray", key: "updates")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
@@ -496,8 +489,7 @@ private struct SetupFlow: View {
                                          user: profile, theme: theme)
         PracticeTeammate.add(teammates, to: &data)
         lesson.apply(to: &data)
-        data.notifyAssigned = notify
-        data.notifyProjects = changes
+        preferences.apply(to: &data)
         data.regionalDates = region
         return data
     }
