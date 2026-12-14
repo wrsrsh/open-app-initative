@@ -127,7 +127,10 @@ final class OpenThingsUITests: XCTestCase {
         let app = library()
         tap(app, "things.settings")
         let toggle = visible(app.switches["things.shareWidget"])
-        toggle.tap()
+        // A Form exposes the label and switch as a single row to XCTest.
+        // Tap the trailing control so the label area never swallows this action.
+        toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.50)).tap()
+        XCTAssertEqual(toggle.value as? String, "1")
         let first = visible(app.buttons["widget.Borrow Emma’s travel guide"])
         capture("024-widget-preview")
         first.tap()
