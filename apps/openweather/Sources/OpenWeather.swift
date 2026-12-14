@@ -92,7 +92,7 @@ struct WeatherOverview: View {
             ZStack {
                 background
                 SkyScene(sky:hour.sky,daylight:hour.day,skin:skin,reduced:reduced,
-                         rate:hour.rainfall ?? 0,direction:hour.direction ?? 210)
+                         rate:hour.rainfall ?? 0,direction:hour.direction ?? 210,windSpeed:hour.wind ?? 0)
                     .frame(width:maxW,height:h*0.265)
                     .position(x:w*0.5,y:h*0.252)
                     .onTapGesture { desk.showDetails() }

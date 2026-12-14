@@ -106,7 +106,7 @@ struct BigReading: View {
     let text: String
     let skin: WeatherSkin
     var body: some View {
-        HStack(spacing:skin == .chroma ? -20 : -8) {
+        HStack(spacing:skin == .chroma ? -20 : skin == .play ? -18 : -8) {
             ForEach(Array(text.enumerated()),id:\.offset) { index, character in
                 if character == "—" { Text("—").font(.display(90)) }
                 else { SculptedImage(key:.type(character,skin,skin == .chroma && !index.isMultiple(of:2))).aspectRatio(129/341,contentMode:.fit) }
@@ -126,12 +126,14 @@ struct SkyScene: View {
     var rate = 0.0
     var direction = 220.0
     var showWind = true
+    var windSpeed = 5.0
     @State private var impulse = 0.0
 
     var body: some View {
         TimelineView(.animation(minimumInterval:1.0/27,paused:reduced)) { timeline in
             let t = reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            let drift = reduced ? 0 : sin(t*0.93)*2.8
+            let breeze = min(12,max(0,windSpeed))
+            let drift = reduced ? 0 : sin(t*(0.45+breeze*0.048))*min(4.4,breeze*0.46)
             ZStack {
                 if sky.hasRain || sky == .snow {
                     precipitation(time:t).offset(y:20)
@@ -141,7 +143,7 @@ struct SkyScene: View {
                     .offset(x:drift,y:cos(t*1.11)*2)
                 if sky == .unknown {
                     Image(systemName:"questionmark").font(.system(size:115,weight:.black))
-                } else if showWind { winds(t) }
+                } else if showWind && windSpeed > 0.2 { winds(t) }
             }
             .rotation3DEffect(.degrees(reduced ? 0 : impulse+drift*0.85),axis:(x:0,y:1,z:0))
         }
@@ -159,7 +161,9 @@ struct SkyScene: View {
             let color: Color = skin == .play ? Color(weather:0x156CB8) : skin.light ? .black : Color(weather:0x08070A)
             for n in 0..<4 {
                 let f = Double(n)
-                let u = t*(0.77+f*0.11)+f*1.59
+                let bearing = sin(direction * Double.pi / 180)
+                let speed = min(1.8,max(0.2,windSpeed*0.125))
+                let u = t*speed*(bearing > 0 ? -1 : 1)*(0.82+f*0.11)+f*1.59
                 let x = 194+sin(u)*165, y = 127+cos(f*1.45)*43+cos(u)*21
                 let length = 18+38*(0.5+0.5*sin(u))
                 var path = Path()
@@ -174,7 +178,7 @@ struct SkyScene: View {
         Canvas { context,size in
             let flakes = sky == .snow
             let count = sky == .drizzle ? 11 : min(46,23+Int(rate))
-            let wind = sin(direction * .pi / 180)
+            let wind = -sin(direction * .pi / 180)*min(1.8,max(0,windSpeed/6))
             for n in 0..<count {
                 let speed = (flakes ? 0.42 : 1.64)+Double(n%5)*0.031
                 let phase = (time*speed+Double(n)*0.611).truncatingRemainder(dividingBy:1)
@@ -248,6 +252,7 @@ struct FacetedBadge: View {
             let side = min(geo.size.width,geo.size.height)
             ZStack {
                 hexagon.fill(LinearGradient(colors:skin.badge,startPoint:.topLeading,endPoint:.bottomTrailing))
+                if skin != .dice && skin != .wire { FacetedFinish(skin:skin) }
                 hexagon.stroke(.white.opacity(0.28),lineWidth:0.8)
                 if skin == .play {
                     Circle().fill(.white).frame(width:side*0.41,height:side*0.41)
@@ -257,7 +262,12 @@ struct FacetedBadge: View {
                     hexagon.stroke(.white,lineWidth:1.2)
                     Image(systemName:"cube.transparent").font(.system(size:side*0.78))
                 } else if skin == .dice {
-                    Image(systemName:"die.face.5.fill").font(.system(size:side*0.56)).foregroundStyle(.black)
+                    ForEach(0..<5,id:\.self) { n in
+                        let x = n == 4 ? 0.0 : (n.isMultiple(of:2) ? -0.17 : 0.17)
+                        let y = n == 4 ? 0.0 : (n < 2 ? -0.17 : 0.17)
+                        Circle().fill(.black).frame(width:side*0.14,height:side*0.14)
+                            .offset(x:x*side,y:y*side)
+                    }
                 } else {
                     Capsule().fill(.white.opacity(0.5)).frame(width:side*0.38,height:max(1,side*0.06))
                         .rotationEffect(.degrees(-20)).offset(x:side*0.16,y:-side*0.14)
@@ -265,6 +275,42 @@ struct FacetedBadge: View {
             }
             .frame(width:side,height:side)
         }
+    }
+}
+
+/// Alternating planes around a low, off-center peak catch different amounts
+/// of light. Small skin badges stay distinct at toolbar and carousel sizes.
+private struct FacetedFinish: View {
+    let skin: WeatherSkin
+
+    var body: some View {
+        Canvas { context,size in
+            let side = min(size.width,size.height)
+            let peak = CGPoint(x:side*0.58,y:side*0.35)
+            let strength = skin == .brass || skin == .opal ? 1.0 : 0.65
+            func point(_ index: Int,_ radius: Double) -> CGPoint {
+                let angle = Double(index)*Double.pi/3-Double.pi/2
+                return CGPoint(x:side*(0.5+cos(angle)*radius),y:side*(0.5+sin(angle)*radius))
+            }
+            func facet(_ list: [CGPoint], light: Double) {
+                var shape = Path()
+                shape.move(to:list[0])
+                for p in list.dropFirst() { shape.addLine(to:p) }
+                shape.closeSubpath()
+                let color = light < 0 ? Color.black : Color.white
+                context.fill(shape,with:.color(color.opacity(abs(light)*strength)))
+            }
+            let values = [0.18,-0.12,-0.035,0.11,0.24,0.39]
+            for i in 0...5 {
+                let a = point(i,0.414), b = point(i+1,0.414)
+                facet([a,b,peak],light:values[i])
+                facet([a,point(i,0.51),point(i+1,0.51),b],light:values[(i+3)%6]-0.11)
+            }
+            if skin == .chroma {
+                facet([point(4,0.51),point(5,0.51),point(0,0.51),point(1,0.51),peak],light:-0.64)
+            }
+        }
+        .clipShape(Gem())
     }
 }
 

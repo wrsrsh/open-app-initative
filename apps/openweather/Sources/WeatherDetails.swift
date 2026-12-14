@@ -118,7 +118,7 @@ struct WeatherDetails: View {
             SkyScene(sky:hour.day ? .sunny : .clear,daylight:hour.day,skin:desk.atlas.skin,
                      reduced:reduced,showWind:false)
                 .scaleEffect(1.56).offset(y:18*k)
-        case .air: WeatherVane(speed:hour.wind ?? 0,angle:hour.direction ?? 0,reduced:reduced)
+        case .air: WeatherVane(speed:hour.wind,angle:hour.direction,reduced:reduced)
         case .rain: RainIsland(intensity:hour.rainfall ?? 0,reduced:reduced)
         }
     }
@@ -349,46 +349,6 @@ private struct MetricGraph: View {
                 }
             }
             .frame(width:42*scale,alignment:.leading).offset(x:51*scale)
-        }
-    }
-}
-
-private struct WeatherVane: View {
-    let speed: Double
-    let angle: Double
-    let reduced: Bool
-    var body: some View {
-        TimelineView(.animation(minimumInterval:1/24,paused:reduced)) { timeline in
-            let t = reduced ? 0 : timeline.date.timeIntervalSinceReferenceDate
-            Canvas { context,size in
-                let k = min(size.width/335,size.height/243)
-                context.translateBy(x:size.width/2,y:size.height/2)
-                context.scaleBy(x:k,y:k)
-                let blue = Color(weather:0x1374AA), coral = Color(weather:0xFF4862), violet = Color(weather:0xB793EB)
-                context.fill(Path(ellipseIn:CGRect(x:-91,y:94,width:182,height:16)),with:.color(.black.opacity(0.06)))
-                context.fill(Path(CGRect(x:-2,y:-101,width:4,height:208)),with:.color(blue))
-                context.stroke(Path(ellipseIn:CGRect(x:-142,y:-10,width:284,height:34)),with:.color(blue),lineWidth:3)
-                let wobble = sin(t*1.3)*0.06
-                context.rotate(by:.degrees((angle-45)*0.12+wobble*28))
-                var arrow = Path()
-                arrow.move(to:CGPoint(x:-122,y:1))
-                for (x,y) in [(-57.0,-35.0),(-66,-5),(55,-5),(83,-26),(118,-26),(109,1),(118,28),(83,28),(55,7),(-66,7),(-57,37)] {
-                    arrow.addLine(to:CGPoint(x:x,y:y))
-                }
-                arrow.closeSubpath()
-                context.fill(arrow,with:.color(coral))
-                context.rotate(by:.degrees(-(angle-45)*0.12-wobble*28))
-                context.draw(Text("N").font(.display(38)).foregroundStyle(coral),at:CGPoint(x:-47,y:-15))
-                for i in 0...2 {
-                    let a = t*max(0.25,speed*0.44)+Double(i)*2.094
-                    let end = CGPoint(x:cos(a)*49,y:-84+sin(a)*8)
-                    var arm = Path()
-                    arm.move(to:CGPoint(x:0,y:-84)); arm.addLine(to:end)
-                    context.stroke(arm,with:.color(violet),lineWidth:4)
-                    let r = 13+8*abs(cos(a))
-                    context.fill(Path(ellipseIn:CGRect(x:end.x-r,y:end.y-17,width:2*r,height:34)),with:.color(violet))
-                }
-            }
         }
     }
 }
