@@ -105,6 +105,8 @@ extension OpenPhotosUITests {
             if element("Zoom In").exists || element("View Options").exists { point(0.025,0.84).tap() }
         }
 
+        tap("sortFilterButton")
+        snap(77,"before-zoom","View Options")
         showOptions()
         snap(80,"grid-options","Zoom In")
         tap("Zoom In")
