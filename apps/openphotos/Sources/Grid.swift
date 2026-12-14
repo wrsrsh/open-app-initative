@@ -7,10 +7,11 @@ struct PhotoCell: View {
     var square = true
     var badges = true
     var small = false
+    var detailed = false
     var body: some View {
         Color.clear.aspectRatio(1, contentMode: .fit)
             .overlay {
-                Thumbnail(item: item, size: small ? 220 : 512, mode: square ? .fill : .fit)
+                Thumbnail(item: item, size: small ? 220 : detailed ? 1200 : 512, mode: square ? .fill : .fit)
                     .overlay { if selected { Color.white.opacity(0.26) } }
             }
             .clipShape(.rect(cornerRadius: small ? 1 : 2.5))
@@ -52,7 +53,7 @@ struct GridContent: View {
     let namespace: Namespace.ID
     var columns = 3
     var square = true
-    private var gap: CGFloat { columns > 5 ? 1 : 5.0 / 3.0 }
+    private var gap: CGFloat { LibraryViewport.gap(columns) }
     @State private var dragStart: Int?
     @State private var priorSelection = Set<String>()
     @State private var adding = true
@@ -65,7 +66,7 @@ struct GridContent: View {
                     else { actions.showViewer(item, in: rows) }
                 } label: {
                     PhotoCell(item: item, choosing: actions.selectionMode, selected: actions.chosen.contains(item.id),
-                              square: square, badges: library.state.showBadges, small: columns > 5)
+                              square: square, badges: library.state.showBadges, small: columns > 5, detailed: columns == 1)
                 }
                 .buttonStyle(.plain)
                 .matchedTransitionSource(id: item.id, in: namespace)
@@ -245,6 +246,7 @@ struct SelectButtons: View {
     let rows: [Photo]
     var filter: Binding<Set<Folder>>?
     var canSelectAll = false
+    var onZoom: ((Int) -> Void)? = nil
     var body: some View {
         HStack(spacing: 12) {
             if actions.selectionMode {
@@ -256,7 +258,7 @@ struct SelectButtons: View {
                     .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 HStack(spacing: 8) {
-                    if let filter { SortMenu(filters: filter).frame(width: 44, height: 44) }
+                    if let filter { SortMenu(filters: filter, onZoom: onZoom).frame(width: 44, height: 44) }
                     Menu {
                         MoreMenu(actions: actions, items: rows.filter { actions.chosen.contains($0.id) }, showFavorite: true)
                     } label: {
@@ -269,7 +271,7 @@ struct SelectButtons: View {
                 CircleControl("Cancel", "xmark") { withAnimation { actions.clear() } }
                     .accessibilityIdentifier("selection.cancel")
             } else {
-                if let filter { SortMenu(filters: filter).frame(width: 44, height: 44)
+                if let filter { SortMenu(filters: filter, onZoom: onZoom).frame(width: 44, height: 44)
                     .glassEffect(.regular.interactive(), in: .circle) }
                 Button {
                     withAnimation(.snappy) { actions.selectionMode = true }
@@ -287,6 +289,7 @@ struct SelectButtons: View {
 struct SortMenu: View {
     @Environment(Library.self) private var library
     @Binding var filters: Set<Folder>
+    var onZoom: ((Int) -> Void)? = nil
     private func preference<T>(_ key: WritableKeyPath<LibraryState, T>) -> Binding<T> {
         Binding(get: { library.state[keyPath: key] }, set: { value in library.change { $0[keyPath: key] = value } })
     }
@@ -333,6 +336,7 @@ struct SortMenu: View {
         }
         .menuActionDismissBehavior(.disabled)
         .accessibilityLabel("Sort and Filter")
+        .accessibilityValue(library.state.columns == 1 ? "1 column" : String(library.state.columns) + " columns")
         .accessibilityIdentifier("sortFilterButton")
     }
     private func toggle(_ folder: Folder) -> some View {
@@ -347,10 +351,9 @@ struct SortMenu: View {
         }
     }
     private func zoom(inward: Bool) {
-        let options = [1, 2, 3, 5, 9]
-        let index = options.firstIndex(of: library.state.columns) ?? 2
-        let next = min(options.count - 1, max(0, index + (inward ? -1 : 1)))
-        _ = withAnimation(.smooth) { library.change { $0.columns = options[next] } }
+        let next = LibraryViewport.adjacent(to: library.state.columns, inward: inward)
+        if let onZoom { onZoom(next) }
+        else { _ = withAnimation(.smooth) { library.change { $0.columns = next } } }
     }
 }
 

@@ -16,7 +16,20 @@ struct LibraryScreen: View {
     @State private var overMedia = false
     @State private var rowIndex = 0
     @State private var lastTarget: String?
-    @State private var lockAtBottom = true
+    private final class ViewportCache {
+        var geometry: LibraryViewport?
+        var nearEnd = true
+    }
+
+    private struct ZoomRequest {
+        let id: String
+        let columns: Int
+        let target: LibraryViewport.Destination
+    }
+
+    @State private var viewport = ViewportCache()
+    @State private var pendingZoom: ZoomRequest?
+    @State private var browsingGrid = false
     @Namespace private var namespace
     private var rows: [Photo] { library.filtered(library.visible, by: filters) }
     var body: some View {
@@ -29,7 +42,7 @@ struct LibraryScreen: View {
                 } else if period == .all {
                     grid(items, width: bounds.size.width, safeTop: bounds.safeAreaInsets.top)
                 } else {
-                    PeriodGrid(items: items, period: $period, lastTarget: $lastTarget)
+                    PeriodGrid(items: items, viewport: bounds.size, period: $period, lastTarget: $lastTarget)
                         .id(period)
                 }
             }
@@ -54,7 +67,7 @@ struct LibraryScreen: View {
         .onChange(of: filters) { _, _ in
             actions.chosen.formIntersection(rows.map(\.id))
             collapsed = false
-            lockAtBottom = true
+            pendingZoom = nil
             overMedia = false
         }
         .onChange(of: actions.selectionMode) { _, selecting in
@@ -80,15 +93,13 @@ struct LibraryScreen: View {
 
     private func grid(_ items: [Photo], width: CGFloat, safeTop: CGFloat) -> some View {
         let columns = library.state.columns
-        let stride = (width + (columns > 5 ? 1 : 5.0 / 3)) / CGFloat(columns)
-        let count = (items.count + columns - 1) / columns
         let bottom: CGFloat = actions.selectionMode ? 33 : 81
         return ScrollViewReader { proxy in
             ScrollView {
                 GridContent(rows: items, actions: actions, namespace: namespace,
                             columns: columns, square: library.state.squareGrid)
                     .padding(.top, safeTop + 74)
-                    .padding(.bottom, bottom)
+                    .padding(.bottom, bottom).id("begin")
                 Color.clear.frame(height: 0).id("end").padding(.top, -8)
             }
             .scrollIndicators(.hidden)
@@ -98,15 +109,21 @@ struct LibraryScreen: View {
             .onScrollGeometryChange(for: Position.self) { geo in
                 let offset = geo.contentOffset.y + geo.contentInsets.top
                 let distance = geo.contentSize.height - offset - geo.containerSize.height
-                return Position(isOverMedia: offset > 82, away: distance > 72,
-                                index: max(0, min(count - 1, Int((offset + 60) / stride))))
+                let snapshot = LibraryViewport(width: width, height: geo.containerSize.height, offset: offset,
+                                               header: safeTop + 74, columns: columns, count: items.count)
+                return Position(isOverMedia: offset > 82, away: distance > 72, geometry: snapshot)
             } action: { _, next in
-                overMedia = next.isOverMedia
-                rowIndex = next.index
-                if !actions.selectionMode && !lockAtBottom && next.away != collapsed {
+                viewport.geometry = next.geometry
+                viewport.nearEnd = !next.away
+                if overMedia != next.isOverMedia { overMedia = next.isOverMedia }
+                if rowIndex != next.geometry.leadingRow { rowIndex = next.geometry.leadingRow }
+                if !actions.selectionMode && (browsingGrid || !next.away) && next.away != collapsed {
                     withAnimation(.snappy(duration: 0.23)) { collapsed = next.away }
                 }
-                if !next.away { lockAtBottom = false }
+            }
+            .onScrollPhaseChange { _, phase in
+                if phase == .interacting { browsingGrid = true }
+                else if phase == .idle { browsingGrid = false }
             }
             .onAppear {
                 if let lastTarget {
@@ -121,27 +138,42 @@ struct LibraryScreen: View {
                 withAnimation { proxy.scrollTo("end", anchor: .bottom); collapsed = false }
             }
             .onChange(of: actions.selectionMode) { _, _ in
-                if !collapsed { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                if viewport.nearEnd { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+            }
+            .onChange(of: columns) { _, updated in
+                guard let request = pendingZoom, request.columns == updated else { return }
+                pendingZoom = nil
+                Task { @MainActor in
+                    await Task.yield()
+                    guard library.state.columns == updated else { return }
+                    if request.target.start { proxy.scrollTo("begin", anchor: .top) }
+                    else {
+                        let anchor = UnitPoint(x: 0.5, y: request.target.anchorY)
+                        proxy.scrollTo(request.id, anchor: anchor)
+                    }
+                }
             }
             .simultaneousGesture(MagnifyGesture().onEnded { value in
-                guard !actions.selectionMode else { return }
-                let stops = [1, 2, 3, 5, 9]
-                let from = stops.firstIndex(of: columns) ?? 2
-                let next = value.magnification > 1.2 ? max(0, from - 1) : value.magnification < 0.83 ? min(4, from + 1) : from
-                guard next != from else { return }
-                let key = items[min(items.count - 1, (rowIndex + 1) * columns)].id
-                withAnimation(.snappy) {
-                    library.change { $0.columns = stops[next] }
-                    proxy.scrollTo(key, anchor: .center)
-                }
+                guard !actions.selectionMode, value.magnification > 1.2 || value.magnification < 0.83 else { return }
+                let next = LibraryViewport.adjacent(to: columns, inward: value.magnification > 1)
+                let pinch = CGPoint(x: value.startAnchor.x, y: value.startAnchor.y)
+                zoom(items, to: next, pinch: pinch)
             })
         }
+    }
+
+    private func zoom(_ items: [Photo], to columns: Int, pinch: CGPoint? = nil) {
+        guard columns != library.state.columns else { return }
+        if let place = viewport.geometry?.zoom(to: columns, pinch: pinch), items.indices.contains(place.index) {
+            pendingZoom = ZoomRequest(id: items[place.index].id, columns: columns, target: place)
+        } else { pendingZoom = nil }
+        if !library.change({ $0.columns = columns }) { pendingZoom = nil }
     }
 
     private struct Position: Equatable {
         let isOverMedia: Bool
         let away: Bool
-        let index: Int
+        let geometry: LibraryViewport
     }
 
     private func header(items: [Photo], top: CGFloat) -> some View {
@@ -150,7 +182,8 @@ struct LibraryScreen: View {
                 Text("Library").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.68)
                 Spacer(minLength: 4)
                 if !items.isEmpty || !filters.isEmpty {
-                    SelectButtons(actions: actions, rows: items, filter: $filters)
+                    SelectButtons(actions: actions, rows: items, filter: $filters,
+                                  onZoom: { zoom(items, to: $0) })
                 }
             }
             Text(subtitle(items)).font(.subheadline.bold()).offset(y: -2)
@@ -173,7 +206,7 @@ struct LibraryScreen: View {
     }
     @Environment(\.colorScheme) private var systemScheme
     private func subtitle(_ items: [Photo]) -> String {
-        if collapsed && !items.isEmpty {
+        if (collapsed || library.state.columns == 1) && !items.isEmpty {
             return items[min(items.count - 1, rowIndex * library.state.columns)].format(.dateTime.month(.abbreviated).day().year())
         }
         return items.summary
@@ -210,20 +243,26 @@ struct LibraryScreen: View {
 private struct PeriodGrid: View {
     @Environment(Library.self) private var library
     let items: [Photo]
+    let viewport: CGSize
     @Binding var period: Period
     @Binding var lastTarget: String?
     @State private var changing: CoverSelection?
     @State private var reached = Set<Date>()
     @State private var browsing = false
-    // Cards in a single time scale have equal heights. A proportional first
-    // offset puts the selected card in the viewport before lazy rows exist.
-    // Once the first set of cards is laid out, refine the offset by identity.
+    // First estimate the offset from the repeated card heights. This brings
+    // the previous month to the top before the lazy stack resolves its IDs.
     @State private var restored = false
     @State private var visibleDate: Date?
 
     private func anchor(_ date: Date?, in dates: [Date], isYear: Bool) -> UnitPoint {
         guard let date, let index = dates.firstIndex(of: date), dates.count > 1 else { return .bottom }
         if isYear && dates.count - index <= 3 { return .bottom }
+        if !isYear {
+            let step = max(0, viewport.width - 40) / 1.5 + 26 + 9 + 30
+            let length = 70 + CGFloat(dates.count) * step - 30 + 52
+            let available = max(1, length - viewport.height)
+            return UnitPoint(x: 0.5, y: min(1, CGFloat(index) * step / available))
+        }
         return UnitPoint(x: 0.5, y: CGFloat(index) / CGFloat(dates.count - 1))
     }
 
@@ -254,10 +293,10 @@ private struct PeriodGrid: View {
                     }
                 }
                 .scrollTargetLayout()
-                .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 46)
+                .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 52)
             }
             .defaultScrollAnchor(initial, for: .initialOffset)
-            .scrollPosition(id: $visibleDate, anchor: UnitPoint(x: 0.5, y: 0.24))
+            .scrollPosition(id: $visibleDate, anchor: UnitPoint(x: 0.5, y: isYear ? 0.24 : 0.12))
             .defaultScrollAnchor(.top, for: .alignment)
             .accessibilityIdentifier("period.grid")
             .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { visible in
