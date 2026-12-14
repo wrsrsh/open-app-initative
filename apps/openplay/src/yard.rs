@@ -218,6 +218,9 @@ pub enum Error {
     BadName,
     Invalid,
     Damaged,
+    Fixed,
+    Budget,
+    WrongPart,
 }
 
 impl Course {

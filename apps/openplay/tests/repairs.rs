@@ -1,0 +1,179 @@
+//! Each flight uses the public fixed-step input and the same editor as a
+//! player. A valid course draft alone cannot earn the repair badge.
+use kiteyard::{edit::*, flight::*, repairs::*, yard::*};
+
+fn draft(id: usize) -> Studio {
+    Studio::repair(Job::open(id).unwrap(), None).unwrap()
+}
+
+fn restored(id: usize, alternate: bool) -> Studio {
+    let mut s = draft(id);
+    while let Some(mut p) = s.job().unwrap().suggestion(s.course()) {
+        if alternate {
+            p.kind = match p.kind {
+                Kind::Deck => Kind::Paper,
+                Kind::Spring => Kind::Draft,
+                k => k,
+            };
+            p.ribbon = false;
+            p.x += 1;
+        }
+        s.apply(Edit::Append(p)).unwrap();
+    }
+    s
+}
+
+fn fly(course: &Course, dt: f32) -> Run {
+    let mut run = Run::new(course);
+    let mut targets: Vec<_> = course
+        .pads
+        .iter()
+        .enumerate()
+        .filter(|(_, p)| !p.kind.scenic() && p.kind != Kind::Start)
+        .map(|(i, p)| (p.z, i))
+        .collect();
+    targets.sort_unstable();
+    let mut held = false;
+    for _ in 0..(30. / dt).ceil() as u32 {
+        let id = targets.last().unwrap().1;
+        let f = run.flyer;
+        let piece = course.pads[id];
+        let mut destination = piece.anchor();
+        if piece.kind == Kind::Hoop {
+            destination += piece.heading() * 4.;
+        }
+        let diff = (destination - f.feet).flat();
+        let dir = diff.unit();
+        let movement = dir * (diff.length() * 0.46).min(1.);
+        let jump = if let Some(on) = f.grounded {
+            let base = course.pads[on];
+            let near_edge = !base.spans(
+                f.feet + dir * (dt * 8.25 + 0.18).max(0.70),
+                base.anchor(),
+                0.,
+            );
+            !held && on != id && (near_edge || diff.length() < 5.9)
+        } else {
+            true
+        };
+        run.advance(
+            course,
+            dt,
+            Input {
+                forward: -movement.2,
+                side: movement.0,
+                jump,
+                yaw: 0.,
+            },
+        );
+        if run.complete {
+            return run;
+        }
+        assert_eq!(
+            run.falls, 0,
+            "{} fell targeting {piece:?} at {dt}, feet {:?}",
+            course.name, f.feet
+        );
+        if run.used(id) {
+            targets.pop();
+        }
+        run.take_event();
+        held = jump;
+    }
+    panic!(
+        "{} stalled at {dt}, feet {:?}, targets {targets:?}",
+        course.name, run.flyer.feet
+    );
+}
+
+#[test]
+fn each_order_accepts_more_than_one_physical_solution() {
+    assert!(Job::open(JOBS).is_none());
+    for id in 0..JOBS {
+        for alt in [false, true] {
+            let s = restored(id, alt);
+            let c = s.course();
+            let j = s.job().unwrap();
+            c.validate().unwrap();
+            assert_eq!(c.isolated(), None);
+            for dt in [1. / 120., 1. / 60., 1. / 30., 0.083, 0.135, 0.2] {
+                let run = fly(c, dt);
+                assert!(j.certified(c, &run));
+                assert_eq!(run.falls, 0);
+                assert_eq!(run.count, c.ribbons());
+                assert_eq!(run.passed, 1);
+                assert_eq!(j.used(c, &run), j.kit.len());
+                assert!(!j.certified(c, &Run::new(c)));
+            }
+        }
+    }
+}
+
+#[test]
+fn protected_starters_and_illegal_parts_do_not_change_history() {
+    let mut s = draft(0);
+    let original = s.course().clone();
+    let part = s.job().unwrap().suggestion(&original).unwrap();
+    let other = Pad {
+        kind: Kind::Boost,
+        ..part
+    };
+    s.select(Some(1));
+    assert_eq!(s.apply(Edit::Delete), Err(Error::Fixed));
+    assert_eq!(s.apply(Edit::Rotate), Err(Error::Fixed));
+    assert_eq!(s.preview(other, None), Err(Error::WrongPart));
+    assert_eq!(s.apply(Edit::Append(other)), Err(Error::WrongPart));
+    assert_eq!(s.course(), &original);
+    assert_eq!(s.history(), (0, 0));
+    s.apply(Edit::Append(part)).unwrap();
+    let full = s.course().clone();
+    let another = Pad { x: 28, ..part };
+    assert_eq!(s.preview(another, None), Err(Error::Budget));
+    assert_eq!(s.apply(Edit::Append(another)), Err(Error::Budget));
+    assert_eq!(s.history(), (1, 0));
+    s.undo().unwrap();
+    assert_eq!(s.course(), &original);
+    assert_eq!(s.apply(Edit::Append(other)), Err(Error::WrongPart));
+    s.redo().unwrap();
+    assert_eq!(s.course(), &full);
+    s.undo().unwrap();
+    s.apply(Edit::Append(another)).unwrap();
+    assert_eq!(s.redo(), Err(Error::EmptyHistory));
+}
+
+#[test]
+fn either_order_works_and_drafts_are_portable() {
+    let mut s = draft(3);
+    let ring = s.job().unwrap().kit[1].suggested;
+    s.apply(Edit::Append(ring)).unwrap();
+    assert_eq!(s.job().unwrap().remaining(s.course()), Ok(1));
+    let copy = Course::decode(&s.course().encode()).unwrap();
+    assert!(Studio::repair(Job::open(2).unwrap(), Some(copy.clone())).is_err());
+    let mut s = Studio::repair(Job::open(3).unwrap(), Some(copy)).unwrap();
+    let remaining = s.job().unwrap().suggestion(s.course()).unwrap();
+    let extra = Pad { x: 35, ..ring };
+    assert_eq!(s.apply(Edit::Append(extra)), Err(Error::Budget));
+    s.apply(Edit::Append(remaining)).unwrap();
+    let c = s.course();
+    let run = fly(c, 0.135);
+    assert!(s.job().unwrap().certified(c, &run));
+    let mut free = Studio::new(Course::decode(&c.encode()).unwrap());
+    free.select(Some(1));
+    free.apply(Edit::Delete).unwrap();
+}
+
+#[test]
+fn an_unflown_order_does_not_earn_a_badge() {
+    let s = restored(0, false);
+    let j = s.job().unwrap();
+    let c = s.course();
+    let mut run = Run::new(c);
+    // Completing a course and proving contact with the repair are
+    // independent conditions. A ribbon alone is not a landing.
+    run.complete = true;
+    let added = j.original.pads.len();
+    run.collected[added] = true;
+    assert!(!j.certified(c, &run));
+    assert_eq!(j.used(c, &run), 0);
+    assert!(!j.certified(&j.original, &run));
+}

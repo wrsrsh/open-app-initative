@@ -9,6 +9,7 @@ pub mod hoops;
 pub mod math;
 pub mod mesh;
 pub mod pads;
+pub mod repairs;
 pub mod scene;
 pub mod scenery;
 pub mod trails;

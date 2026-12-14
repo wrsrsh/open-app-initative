@@ -120,6 +120,7 @@ pub struct Run {
     pub passed: usize,
     pub flags: Vec<usize>,
     pub collected: Vec<bool>,
+    used: Vec<bool>,
     pub count: usize,
     pub safe: usize,
     pub event: Event,
@@ -152,6 +153,7 @@ impl Run {
             passed: 0,
             flags: course.flags(),
             collected: vec![false; course.pads.len()],
+            used: vec![false; course.pads.len()],
             count: 0,
             safe: id,
             event: Event::Quiet,
@@ -183,6 +185,12 @@ impl Run {
             .get(self.passed)
             .copied()
             .unwrap_or_else(|| course.goal())
+    }
+
+    /// Landings and successful hoop crossings count, even without ribbons.
+    /// Starting a new run clears this record. Checkpoints retain it.
+    pub fn used(&self, i: usize) -> bool {
+        self.used.get(i).copied().unwrap_or(false)
     }
 
     pub fn hoop_age(&self, i: usize) -> f32 {
@@ -387,6 +395,7 @@ impl Run {
     }
 
     fn through_hoop(&mut self, i: usize, direction: V) {
+        self.used[i] = true;
         self.last_hoop = Some((i, self.seconds));
         let f = &mut self.flyer;
         f.gliding = false;
@@ -400,6 +409,7 @@ impl Run {
     }
 
     fn land(&mut self, course: &Course, i: usize) {
+        self.used[i] = true;
         self.flyer.squish = 1.;
         self.emit(Event::Land);
         match course.pads[i].kind {

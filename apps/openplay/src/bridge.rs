@@ -7,6 +7,7 @@ use crate::{
     flight::*,
     math::*,
     mesh::Mesh,
+    repairs::Job,
     scene::{self, Mode, View},
     trails,
     yard::*,
@@ -87,6 +88,84 @@ pub extern "C" fn open_course(index: u32, seed: u32) {
             i => trails::trail(i as usize),
         })
     });
+}
+
+// Enter a repair bay without modifying the active document on a bad draft.
+// Restored drafts must match every protected starter island and the parts list.
+#[unsafe(no_mangle)]
+pub extern "C" fn repair(index: u32, resume: u32) -> u32 {
+    with(|s| {
+        let Some(job) = Job::open(index as usize) else {
+            return Error::Invalid as u32;
+        };
+        let draft = if resume == 0 {
+            None
+        } else {
+            if s.transfer.len() > MAX_BYTES {
+                return Error::Damaged as u32;
+            }
+            match Course::decode(&s.transfer) {
+                Ok(course) => Some(course),
+                Err(e) => return e as u32,
+            }
+        };
+        match Studio::repair(job, draft) {
+            Ok(studio) => {
+                s.studio = studio;
+                s.view.mode = Mode::Build;
+                s.changed();
+                0
+            }
+            Err(e) => e as u32,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn repair_status() -> *const i16 {
+    with(|s| {
+        let Some(job) = s.studio.job() else {
+            return std::ptr::null();
+        };
+        let course = s.studio.course();
+        let fixed = job.original.pads.len();
+        let remaining = job
+            .remaining(course)
+            .expect("only legal repairs can be committed");
+        let mut mask = 0;
+        for (i, part) in job.kit.iter().enumerate() {
+            if remaining & (1 << i) != 0 {
+                mask |= part.allowed;
+            }
+        }
+        s.plan.clear();
+        s.plan.extend([
+            job.index as i16,
+            fixed as i16,
+            (course.pads.len() - fixed) as i16,
+            job.kit.len() as i16,
+            job.used(course, &s.run) as i16,
+            i16::from(job.certified(course, &s.run)),
+            remaining as i16,
+            mask as i16,
+        ]);
+        if let Some(p) = job.suggestion(course) {
+            s.plan.extend([
+                p.kind as i16,
+                p.x,
+                p.h,
+                p.z,
+                p.w as i16,
+                p.d as i16,
+                p.ink as i16,
+                p.turn as i16,
+                p.ribbon as i16,
+            ]);
+        } else {
+            s.plan.extend([-1; 9]);
+        }
+        s.plan.as_ptr()
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -204,7 +283,7 @@ pub extern "C" fn pad(
             } else {
                 None
             };
-            let result = s.studio.course().check_pad(value, selected);
+            let result = s.studio.preview(value, selected);
             s.view.preview = Some((value, result.is_ok()));
             return result.err().unwrap_or(Error::None) as u32;
         }

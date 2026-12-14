@@ -1,6 +1,6 @@
 //! Transactional construction. A drag commits once, and a rejected edit never
 //! changes selection, course data, undo history or the redo branch.
-use crate::yard::*;
+use crate::{repairs::Job, yard::*};
 use std::collections::VecDeque;
 
 const UNDO_LIMIT: usize = 80;
@@ -12,6 +12,7 @@ struct Snapshot {
 }
 
 pub struct Studio {
+    job: Option<Job>,
     current: Snapshot,
     undo: VecDeque<Snapshot>,
     redo: Vec<Snapshot>,
@@ -34,6 +35,7 @@ pub enum Edit {
 impl Studio {
     pub fn new(course: Course) -> Self {
         Self {
+            job: None,
             current: Snapshot {
                 course,
                 selected: None,
@@ -42,6 +44,32 @@ impl Studio {
             redo: Vec::new(),
             revision: 0,
         }
+    }
+    pub fn repair(job: Job, draft: Option<Course>) -> Result<Self, Error> {
+        let course = draft.unwrap_or_else(|| job.original.clone());
+        course.validate()?;
+        job.remaining(&course)?;
+        let mut studio = Self::new(course);
+        studio.job = Some(job);
+        Ok(studio)
+    }
+    pub fn job(&self) -> Option<&Job> {
+        self.job.as_ref()
+    }
+    pub fn preview(&self, pad: Pad, replace: Option<usize>) -> Result<(), Error> {
+        if replace.is_some_and(|i| i >= self.course().pads.len()) {
+            return Err(Error::NoSelection);
+        }
+        if let Some(job) = &self.job {
+            let mut trial = self.course().clone();
+            if let Some(i) = replace {
+                trial.pads[i] = pad;
+            } else {
+                trial.pads.push(pad);
+            }
+            job.remaining(&trial)?;
+        }
+        self.course().check_pad(pad, replace)
     }
     pub fn course(&self) -> &Course {
         &self.current.course
@@ -182,6 +210,9 @@ impl Studio {
                     _ => unreachable!(),
                 }
             }
+        }
+        if let Some(job) = &self.job {
+            job.remaining(&next.course)?;
         }
         if next.course == self.current.course {
             return Ok(());
