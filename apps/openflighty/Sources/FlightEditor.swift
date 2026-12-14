@@ -136,7 +136,7 @@ struct FlightEditor: View {
            trip.flight != old.flight || trip.origin != old.origin || trip.destination != old.destination ||
            trip.departure != old.departure || trip.arrival != old.arrival {
             trip.reportedPhase=nil; trip.source = .manual; trip.refreshed=nil
-            trip.latitude=nil;trip.longitude=nil;trip.altitude=nil;trip.speed=nil
+            trip.latitude=nil;trip.longitude=nil;trip.altitude=nil;trip.speed=nil;trip.positionDate=nil
         }
         if library.save(trip) { onSave(trip);dismiss() }
         else { error=library.error ?? "Unable to save."; library.error=nil }

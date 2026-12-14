@@ -29,6 +29,7 @@ struct FlightDetails:View {
     @State private var calendar=false
     @State private var planning=false
     @State private var surfaces = false
+    @State private var transfer: Trip?
     @State private var sharing: FlightBrief?
     @State private var revealBooking=false
     @State private var report=false
@@ -106,6 +107,7 @@ struct FlightDetails:View {
         }
         .sheet(isPresented:$report){FlightReportPanel(id:t.id)}
         .sheet(isPresented:$timeline){Chronology(trip:t)}
+        .sheet(item: $transfer) { ConnectionPanel(inbound: t, next: $0, open: select) }
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
@@ -204,12 +206,13 @@ struct FlightDetails:View {
                     Text("\(place.code) · \(place.name)").font(.system(size:14,weight:.bold,design:.rounded)).lineLimit(1)
                     Image(systemName:"chevron.right").font(.caption2.bold()).foregroundStyle(.secondary)
                 }.foregroundStyle(.primary)
-            }.accessibilityIdentifier("airport-"+place.code)
+            }.buttonStyle(.plain).accessibilityIdentifier("airport-"+place.code)
             HStack(alignment:.center,spacing:5) {
                 Text(library.preferences.clock(updated,at:place))
                     .font(.system(size:36,weight:.semibold,design:.rounded))
                     .foregroundStyle(isCancelled ? .red : Color.flightGreen)
                     .strikethrough(isCancelled)
+                    .accessibilityLabel(place.city + (terminal.isEmpty ? "" : ", Terminal " + terminal) + ", " + library.preferences.clock(updated,at:place))
                 if diff != 0 {
                     Text(library.preferences.clock(initial,at:place)).font(.footnote).strikethrough().foregroundStyle(.secondary)
                 }
@@ -257,16 +260,16 @@ struct FlightDetails:View {
     }
     private func connection(to next:Trip)->some View {
         let minutes=Int(next.takeoff.timeIntervalSince(t.touchdown)/60)
-        return Button{ select(next) } label:{
+        return Button{ transfer = next } label:{
             VStack(alignment:.leading,spacing:8) {
                 HStack {
                     Image(systemName:"point.topleft.down.to.point.bottomright.curvepath")
-                    Text("Connection at \(t.destination)").bold()
+                    Text((FlightStop.kind(t, next)?.rawValue ?? "Stop") + " at " + t.destination).bold()
                     Spacer()
                     Image(systemName:"chevron.right")
                 }
                 Text(minutes<0 ? "Overlapping schedules" : duration(minutes)+" between flights")
-                    .font(.title3.bold()).foregroundStyle(minutes<45 ? .orange : Color.flightGreen)
+                    .font(.title3.bold()).foregroundStyle(minutes<0 ? .orange : Color.primary)
                 Text("\(next.flight) to \(next.to.city) · Gate \(next.gate.isEmpty ? "—" : next.gate)").font(.subheadline)
                 Text("This is the time between the listed gate times. Allow for deplaning, transfers and boarding cutoffs.")
                     .font(.footnote).foregroundStyle(.secondary)

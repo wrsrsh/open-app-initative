@@ -159,11 +159,7 @@ final class FlightLibrary: ObservableObject {
         if !clean.isEmpty { preferences.recent=Array(([clean]+preferences.recent.filter{$0 != clean}).prefix(8)) }
     }
     func nextLeg(_ t:Trip) -> Trip? {
-        sorted.first { next in
-            next.id != t.id && next.friend==t.friend && next.origin==t.destination &&
-            next.departure >= t.arrival && next.departure.timeIntervalSince(t.arrival) < 24*3600 &&
-            next.reportedPhase != .cancelled
-        }
+        sorted.first { FlightStop.interval(t, $0) != nil }
     }
     func toggleFavorite(_ airport:Airport) {
         if preferences.favoriteAirports.contains(airport.code) { archive.settings.favoriteAirports.removeAll{$0==airport.code} }
