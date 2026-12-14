@@ -62,8 +62,8 @@ case "$app" in
     openiawriter) run_portable_model_checks Manuscripts LibraryOperations Markdown ContentBlocks WriterExchange WriterImages ;;
     openroam) run_portable_model_checks Graph GraphTransfer DailyStepper PageMention ;;
     openlinear) run_portable_model_checks LinearWorkspace Example SetupPractice ;;
-    openphotos|openflo|openheadspace)
-        echo "iOS-only interactions. Review recorded tests and media separately."
-        ;;
+    openphotos) run_portable_model_checks CropGeometry SlideSequence MemoryTimeline ;;
+    openflo) run_portable_model_checks CycleModel ;;
+    openheadspace) run_portable_model_checks PracticeClock ;;
     *) echo "Missing portable suite" >&2; exit 1 ;;
 esac

@@ -34,7 +34,7 @@ export OPENAPPS_GAME_ENV="$PWD/apps"
 
 Use a new output directory each time. Select a smaller set with repeated `--app` arguments such as `--app openflighty --app openphotos`. Leave them out to start a worker per project together. The index appears when the first worker finishes. Refresh it as other projects arrive. The final summary and process exit code report any source failure or missing evidence.
 
-The portable pass parses each iOS app, its UI test sources and available widget sources. It runs the model suites where present. Photos, Flo and Headspace currently have only syntax checks on Linux. For the two original Rust games it runs native and WebAssembly checks and records a browser playthrough. Prepare the Swift compiler, Rust toolchain including the WebAssembly target, cached Cargo dependencies, Make and the Chromium installation used by each game's Python environment first. Cargo runs offline. Each game compiles one job at a time.
+The portable pass parses each iOS app, its UI test sources and available widget sources. Each app runs its model checks, including the Photos crop and slideshow calculations, Flo journal dates and local previews, and Headspace playback deadlines and breathing cues. For the two original Rust games it runs native and WebAssembly checks and records a browser playthrough. Prepare the Swift compiler, Rust toolchain including the WebAssembly target, cached Cargo dependencies, Make and the Chromium installation used by each game's Python environment first. Cargo runs offline. Each game compiles one job at a time.
 
 ## Review a result
 
