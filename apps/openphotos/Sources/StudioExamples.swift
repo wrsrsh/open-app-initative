@@ -3,8 +3,8 @@ import UIKit
 import ImageIO
 
 /// Three workshop originals remain the targets of the memory and deletion
-/// journeys. The surrounding subjects are stills from the standard demo set.
-/// Only local, generated contact prints carry the synthetic screenshot tag.
+/// journeys. The selection library includes linked edits and exported proofs.
+/// Only the separate grid exercises label generated prints as screenshots.
 @MainActor
 enum StudioExamples {
     static func make(in folder: URL, portrait: Photo, catalog: [Photo],
@@ -36,15 +36,43 @@ enum StudioExamples {
         } else if memorySequence {
             results += subjects.prefix(8)
         } else {
-            results += subjects.prefix(15)
-            // Two edits deliberately share files with the deleted originals.
-            // This exercises duplicate ownership and persistence after removal.
-            results[4] = originals[2]
-            results[4].edit.look = .mono
-            results[4].edit.zoom = 1.6
-            results[5] = originals[1]
-            results[5].edit.look = .silvertone
-            results[5].edit.zoom = 1.9
+            // Keep the marked-up portrait and both graphics as linked edits.
+            // Individually exported proofs must also survive a library restart.
+            func proof(_ source: Int, _ look: Look, zoom: Double, caption: String) -> Photo {
+                var copy = originals[source]
+                copy.favorite = false
+                copy.edit.look = look
+                copy.edit.zoom = zoom
+                copy.caption = caption
+                return copy
+            }
+            results.append(proof(0, .dramaticCool, zoom: 1.38, caption: "Cool light"))
+            results.append(proof(2, .mono, zoom: 1.6, caption: "Letter spacing"))
+            results.append(proof(1, .silvertone, zoom: 1.9, caption: "Fold detail"))
+            results.append(proof(0, .original, zoom: 1.18, caption: "Shoulders"))
+            results.append(proof(0, .fade, zoom: 1.63, caption: "Soft light"))
+
+            let images = try originals.map { item -> UIImage in
+                if item.sample != nil { return try thumbnail(item) }
+                guard let image = UIImage(contentsOfFile: folder.appendingPathComponent(item.file).path)
+                else { throw MediaError.missingResource }
+                return image
+            }
+            let plates = [[2], [1, 2], [2], [2, 1, 0], [0, 1, 2, 0], [0, 0, 1, 2], [1, 2, 0],
+                          [0, 1, 0, 2], [2, 0, 1], [0, 0, 1, 2]]
+            let layouts = [3, 3, 1, 3, 4, 3, 4, 3, 3, 4]
+            for (i, indices) in plates.enumerated() {
+                let number = results.count + 1
+                let file = "Proof\(number).jpg"
+                let photos = indices.map { images[$0] }
+                let bytes = printSheet(photos, first: i, columns: layouts[i], light: i.isMultiple(of: 2))
+                try bytes.write(to: folder.appendingPathComponent(file), options: .atomic)
+                var item = Photo(file: file, originalName: file, captured: portrait.captured,
+                                 added: portrait.added, width: 540, height: 1170, zoneID: "UTC")
+                item.caption = "Studio proof \(i + 1)"
+                item.accessibilityText = "Contact print of " + indices.map { originals[$0].title }.joined(separator: ", ")
+                results.append(item)
+            }
         }
 
         for index in results.indices {

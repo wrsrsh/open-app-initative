@@ -59,9 +59,14 @@ extension OpenPhotosUITests {
         app.swipeDown()
         require("photo.Study04")
         for cell in selected { XCTAssertFalse(element(cell).exists) }
-        // The later studies still share both graphics with the removed rows.
+        // The later studies share all three source files. The final proof is
+        // a separately exported image with its own file on disk.
         require("photo.Study05")
         require("photo.Study06")
+        tap("photo.Study04")
+        require("viewer.back")
+        tap("viewer.back")
+        require("photo.Study04")
     }
     func testPhotoGridOptions(){
         portrait()
