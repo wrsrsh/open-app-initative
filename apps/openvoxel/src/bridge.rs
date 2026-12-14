@@ -1,5 +1,6 @@
 //! Browser ABI. Typed arrays are borrowed only until the next Wasm call that
 //! allocates. JavaScript copies snapshots and hands mesh bytes straight to GL.
+use crate::trail::Trail;
 use crate::{game::*, material::*, math::*, mesh::Mesh, player::*, save::LIMIT, terrain::*};
 use std::cell::RefCell;
 
@@ -10,6 +11,7 @@ struct Session {
     mesh: Mesh,
     transfer: Vec<u8>,
     survey: Vec<u8>,
+    trail: Option<Trail>,
 }
 
 thread_local! {
@@ -30,6 +32,7 @@ pub extern "C" fn start(seed: u32, creative: u32) {
             mesh: Mesh::default(),
             transfer: Vec::new(),
             survey: Vec::new(),
+            trail: None,
         })
     });
 }
@@ -39,17 +42,24 @@ pub extern "C" fn tick(dt: f32, forward: f32, right: f32, buttons: u32, yaw: f32
     with(|session| {
         let g = &mut session.game;
         g.player.look(yaw, pitch);
-        g.tick(
-            dt,
-            Input {
-                forward,
-                right,
-                jump: buttons & 1 != 0,
-                descend: buttons & 2 != 0,
-                sprint: buttons & 4 != 0,
-                mine: buttons & 8 != 0,
-            },
-        );
+        let mut input = Input {
+            forward,
+            right,
+            jump: buttons & 1 != 0,
+            descend: buttons & 2 != 0,
+            sprint: buttons & 4 != 0,
+            mine: buttons & 8 != 0,
+        };
+        if buttons & 16 != 0 {
+            if let Some(trail) = &mut session.trail
+                && trail.goal == g.objective()
+            {
+                trail.steer(g, dt, &mut input, buttons & 32 != 0);
+            }
+        } else {
+            session.trail = None;
+        }
+        g.tick(dt, input);
     });
 }
 
@@ -113,6 +123,8 @@ pub extern "C" fn snapshot() -> *const f32 {
             p.swimming as u8 as f32,
         ]);
         a[115] = g.objective() as u8 as f32;
+        a[116] = s.trail.as_ref().is_some_and(Trail::at_end) as u8 as f32;
+        a[117..120].copy_from_slice(&p.speed.array());
         g.event = Event::Quiet;
         for (i, &b) in g.belt.iter().enumerate() {
             a[108 + i] = b as f32;
@@ -154,11 +166,12 @@ pub extern "C" fn snapshot() -> *const f32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn waypoint() -> *const f32 {
     with(|s| {
-        let Some(point) = s.game.waypoint() else {
+        s.trail = Trail::plan(&s.game);
+        let Some(trail) = s.trail.as_ref() else {
             return std::ptr::null();
         };
-        s.snapshot[116..119].copy_from_slice(&point.array());
-        s.snapshot[116..].as_ptr()
+        s.snapshot[120..123].copy_from_slice(&trail.target.array());
+        s.snapshot[120..].as_ptr()
     })
 }
 
@@ -239,6 +252,7 @@ pub extern "C" fn restore() -> u32 {
     with(|s| {
         if let Some(g) = Game::load(&s.transfer) {
             s.game = g;
+            s.trail = None;
             1
         } else {
             0

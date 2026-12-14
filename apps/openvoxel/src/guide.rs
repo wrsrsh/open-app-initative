@@ -31,18 +31,22 @@ impl Game {
         }
     }
 
-    /// The marker only guides the camera. The player still has to walk to the
-    /// target and the ordinary collision, gathering and crafting rules apply.
+    /// The nearest candidate marker, before checking for walkable routes.
+    /// Guidance still uses the ordinary motion, gathering and crafting rules.
     pub fn waypoint(&self) -> Option<Vec3> {
+        self.waypoint_except(&[])
+    }
+
+    pub(crate) fn waypoint_except(&self, skipped: &[Cell]) -> Option<Vec3> {
         match self.objective() {
-            Objective::Amber => self.locate(AMBER),
-            Objective::Sand => self.locate(SAND),
+            Objective::Amber => self.locate(AMBER, skipped),
+            Objective::Sand => self.locate(SAND, skipped),
             Objective::Tower => self
                 .world
                 .sites
                 .iter()
                 .enumerate()
-                .filter(|(i, _)| self.signals & (1 << i) == 0)
+                .filter(|(i, c)| self.signals & (1 << i) == 0 && !skipped.contains(c))
                 .map(|(_, cell)| cell.center())
                 .min_by(|a, b| {
                     let distance = |p: Vec3| (p - self.player.eye()).length_sq();
@@ -52,7 +56,7 @@ impl Game {
         }
     }
 
-    fn locate(&self, resource: Block) -> Option<Vec3> {
+    fn locate(&self, resource: Block, skipped: &[Cell]) -> Option<Vec3> {
         let eye = self.player.eye();
         let Cell(cx, _, cz) = eye.cell();
         let mut best = f32::INFINITY;
@@ -69,7 +73,15 @@ impl Game {
                 }
                 let y = self.world.top(x, z);
                 let c = Cell(x, y, z);
-                if self.world.get(c) != resource {
+                // Some amber deposits can sit on the crowns of old trees.
+                // Keep the ground guide on deposits with a solid base.
+                if self.world.get(c) != resource
+                    || skipped.contains(&c)
+                    || matches!(
+                        self.world.get(c + Cell(0, -1, 0)),
+                        AIR | NEEDLES | MAPLE | FIR
+                    )
+                {
                     return;
                 }
                 // Aiming just below the upper face lets players pick a patch

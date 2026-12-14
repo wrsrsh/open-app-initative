@@ -83,7 +83,7 @@ class FirstLens(Walkthrough):
         else:
             self.hold("ArrowRight", 1)
 
-    def hold_until_hidden(self, name, key):
+    def hold_until_hidden(self, name, key, limit=60):
         assert self.shown(name)
         if self.mobile:
             box = self.page.locator("#" + name).bounding_box()
@@ -92,7 +92,7 @@ class FirstLens(Walkthrough):
         else:
             self.page.keyboard.down(key)
         try:
-            for _ in range(60):
+            for _ in range(limit):
                 self.step(135)
                 if not self.shown(name):
                     return

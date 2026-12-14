@@ -1,0 +1,298 @@
+//! Optional walking directions. Search only when a player asks to track a goal.
+//! Each node represents a clear, two-block-high place to stand or surface swim.
+
+use crate::{
+    game::Game,
+    guide::Objective,
+    material::*,
+    math::*,
+    player::{EYE, Input, cast},
+    terrain::*,
+};
+use std::{
+    cmp::Reverse,
+    collections::{BTreeMap, BinaryHeap},
+};
+
+const UP: Cell = Cell(0, 1, 0);
+const DOWN: Cell = Cell(0, -1, 0);
+const CARDINAL: [Cell; 4] = [Cell(1, 0, 0), Cell(-1, 0, 0), Cell(0, 0, 1), Cell(0, 0, -1)];
+const DIAGONAL: [Cell; 4] = [
+    Cell(1, 0, 1),
+    Cell(-1, 0, -1),
+    Cell(1, 0, -1),
+    Cell(-1, 0, 1),
+];
+
+fn clear(world: &World, p: Cell) -> bool {
+    inside(p) && !solid(world.get(p)) && !solid(world.get(p + UP))
+}
+
+fn supported(world: &World, p: Cell) -> bool {
+    solid(world.get(p + DOWN)) || (p.1 == SEA - 1 && world.get(p) == WATER)
+}
+
+fn start(world: &World, feet: Vec3) -> Option<Cell> {
+    let Cell(x, y, z) = (feet + Vec3(0., 0.45, 0.)).cell();
+    (1..=(y + 1).min(HEIGHT - 1))
+        .rev()
+        .map(|h| Cell(x, h, z))
+        .find(|&p| clear(world, p) && supported(world, p))
+}
+
+fn next(world: &World, p: Cell, offset: Cell) -> Option<Cell> {
+    let q = p + offset;
+    if !inside(q) {
+        return None;
+    }
+    let mut landing = q;
+    if solid(world.get(q)) {
+        if !clear(world, p + UP) {
+            return None;
+        }
+        landing = q + UP;
+    } else {
+        // Crossing the edge still needs headroom at the starting height.
+        if !clear(world, q) {
+            return None;
+        }
+        // Keep every step reversible. A two-block drop can trap the
+        // player at the bottom of a hollow after collecting a deposit.
+        if !supported(world, landing) {
+            landing = landing + DOWN;
+            if !supported(world, landing) {
+                return None;
+            }
+        }
+    }
+    if !clear(world, landing) {
+        return None;
+    }
+    if offset.0 != 0 && offset.2 != 0 {
+        if p.1 != landing.1 {
+            return None;
+        }
+        for side in [Cell(p.0, p.1, q.2), Cell(q.0, p.1, p.2)] {
+            if !clear(world, side) || !supported(world, side) {
+                return None;
+            }
+        }
+    }
+    Some(landing)
+}
+
+// A rock can serve as the one step between an upper bank and the lake.
+// If taking it could break that link, look for a short way around it before
+// recommending the deposit. The player can still mine any block manually.
+fn is_step(world: &World, block: Cell) -> bool {
+    let p = block + UP;
+    if !clear(world, p) || world.get(block) == SAND && block.1 < SEA {
+        return false;
+    }
+    let exits: Vec<Cell> = CARDINAL
+        .into_iter()
+        .filter_map(|d| next(world, p, d))
+        .collect();
+    if exits.len() < 2 || !exits.iter().any(|c| c.1 > p.1) {
+        return false;
+    }
+    let mut region = vec![exits[0]];
+    let mut i = 0;
+    while i < region.len() {
+        for step in CARDINAL {
+            let Some(cell) = next(world, region[i], step) else {
+                continue;
+            };
+            if (cell.0 == p.0 && cell.2 == p.2)
+                || (cell.0 - p.0).abs().max((cell.2 - p.2).abs()) > 4
+                || region.contains(&cell)
+            {
+                continue;
+            }
+            region.push(cell);
+        }
+        if exits.iter().all(|c| region.contains(c)) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}
+
+fn feet(c: Cell) -> Vec3 {
+    c.base() + Vec3(0.5, 0., 0.5)
+}
+
+fn at_target(world: &World, eye: Vec3, target: Vec3, tower: bool) -> bool {
+    let span = target - eye;
+    let sq = span.length_sq();
+    // Stop inside the tower with the cradle visible, away from corner pillars.
+    let reach = if tower { 3.35 } else { 5.6 };
+    // Avoid standing on and removing our own foothold.
+    if span.0.hypot(span.2) < 0.85 || !(0.01..reach * reach).contains(&sq) {
+        return false;
+    }
+    // A ray through an exact grid corner can graze a nearer column after
+    // the player coasts a few centimeters. Require clearance around the eye.
+    DIAGONAL.into_iter().all(|offset| {
+        let from = eye + offset.base() * 0.14 + Vec3(0., -0.11, 0.);
+        let d = target - from;
+        cast(world, from, d * (1. / d.length_sq().sqrt()), 6.5)
+            .is_some_and(|h| h.cell == target.cell())
+    })
+}
+
+fn route(game: &Game, target: Vec3, tower: bool) -> Option<Vec<Cell>> {
+    let world = &game.world;
+    if !tower && is_step(world, target.cell()) {
+        return None;
+    }
+    let eye = game.player.eye();
+    if (game.player.grounded || game.player.swimming)
+        && game.player.speed.length_sq() < 0.01
+        && at_target(world, eye, target, tower)
+    {
+        return Some(Vec::new());
+    }
+    let first = start(world, game.player.feet)?;
+    let goal = target.cell();
+    let heuristic = |p: Cell| {
+        let x = (p.0 - goal.0).abs();
+        let z = (p.2 - goal.2).abs();
+        (x.max(z) * 10 + x.min(z) * 4 - 56).max(0)
+    };
+    let mut frontier = BinaryHeap::new();
+    let mut visited = BTreeMap::new();
+    let initial = index(first);
+    visited.insert(initial, (0, initial));
+    frontier.push(Reverse((heuristic(first), 0, initial)));
+    while let Some(Reverse((_, price, id))) = frontier.pop() {
+        if price > visited[&id].0 {
+            continue;
+        }
+        let p = coords(id);
+        if at_target(world, feet(p) + Vec3(0., EYE, 0.), target, tower) {
+            let mut path = vec![p];
+            let mut cursor = id;
+            while cursor != initial {
+                cursor = visited[&cursor].1;
+                path.push(coords(cursor));
+            }
+            path.reverse();
+            return Some(path);
+        }
+        for offset in CARDINAL.into_iter().chain(DIAGONAL) {
+            let Some(q) = next(world, p, offset) else {
+                continue;
+            };
+            // Removing a deposit that bridged two banks must not cut off
+            // the walk back. Approach it from an independent foothold.
+            if !tower && q + DOWN == goal {
+                continue;
+            }
+            let index = index(q);
+            let length = if offset.0 != 0 && offset.2 != 0 {
+                14
+            } else {
+                10
+            };
+            let bank = if world.get(q) == WATER { 5 } else { 0 };
+            let step = (q.1 - p.1).abs();
+            let total = price + length + bank + step;
+            if visited.get(&index).is_none_or(|&(cost, _)| total < cost) {
+                visited.insert(index, (total, id));
+                frontier.push(Reverse((total + heuristic(q), total, index)));
+            }
+        }
+    }
+    None
+}
+
+pub struct Trail {
+    pub target: Vec3,
+    pub goal: Objective,
+    path: Vec<Cell>,
+    cursor: usize,
+}
+
+impl Trail {
+    pub fn plan(game: &Game) -> Option<Self> {
+        let goal = game.objective();
+        let mut skipped = Vec::new();
+        // Consult a few alternatives if a deposit is cut off by a cliff or
+        // the player has enclosed a marker. Bound the work per request.
+        for _ in 0..12 {
+            let target = game.waypoint_except(&skipped)?;
+            if let Some(path) = route(game, target, goal == Objective::Tower) {
+                return Some(Self {
+                    target,
+                    goal,
+                    path,
+                    cursor: 0,
+                });
+            }
+            skipped.push(target.cell());
+        }
+        None
+    }
+
+    pub fn current(&self) -> Option<Cell> {
+        self.path.get(self.cursor).copied()
+    }
+
+    pub fn at_end(&self) -> bool {
+        self.cursor == self.path.len()
+    }
+
+    // Player movement is always voluntary. Express the desired walking
+    // direction in camera space and use the normal, collision-tested input.
+    pub fn steer(&mut self, game: &mut Game, dt: f32, input: &mut Input, reduced: bool) {
+        let player = &mut game.player;
+        let origin = player.feet;
+        while let Some(&node) = self.path.get(self.cursor) {
+            let d = feet(node) - origin;
+            let margin = if self.cursor + 1 == self.path.len() {
+                0.065
+            } else {
+                0.23
+            };
+            if d.0.hypot(d.2) > margin || d.1.abs() > 0.65 {
+                break;
+            }
+            self.cursor += 1;
+        }
+        let waypoint = self.path.get(self.cursor).copied();
+        let aim = if let Some(&node) = self.path.get(self.cursor + 3) {
+            feet(node) + Vec3(0., EYE - 0.56, 0.)
+        } else {
+            self.target
+        };
+        let d = aim - player.eye();
+        let turn = d.0.atan2(-d.2) - player.yaw;
+        let pitch = d.1.atan2(d.0.hypot(d.2)).clamp(-1.43, 1.36);
+        let blend = if reduced { 1. } else { 1. - (-15. * dt).exp() };
+        player.look(
+            turn.sin().atan2(turn.cos()) * blend,
+            (pitch - player.pitch) * blend,
+        );
+
+        let intent = input.forward.clamp(0., 1.);
+        input.forward = 0.;
+        input.right = 0.;
+        if let Some(node) = waypoint
+            && intent > 0.
+        {
+            let to = feet(node) - origin;
+            let dist = to.0.hypot(to.2).max(0.0001);
+            let speed = if player.swimming { 3.1 } else { 4.6 };
+            let limit = speed * if input.sprint { 1.5 } else { 1. };
+            let gain = intent.min(dist / (limit * (dt + 0.035))) / dist;
+            let (s, c) = player.yaw.sin_cos();
+            input.forward = (to.0 * s - to.2 * c) * gain;
+            input.right = (to.0 * c + to.2 * s) * gain;
+            if player.swimming && node.1 >= SEA {
+                input.jump = true;
+            }
+        }
+    }
+}

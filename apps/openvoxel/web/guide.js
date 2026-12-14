@@ -6,7 +6,7 @@ import { cube, icon } from "./icons.js";
 const $ = id => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const quest = $("quest");
-let point, origin, objective, resource, ready, label;
+let point, objective, resource, ready, label;
 let lastCard = "";
 
 export function stopGuidance() {
@@ -28,35 +28,22 @@ export function track(engine, state, action, toast) {
     return action("relight");
   }
   point = engine.waypoint();
-  origin = state.eye;
-  if (!point) return toast("No exposed deposit in sight. Try digging into the hillside.");
+  if (!point) return toast("Trail blocked. Return to camp on the map or dig a way through.",4800);
   resource = objective === 1 ? 10 : objective === 2 ? 6 : 0;
   label = resource ? names[resource] : sites[state.sites.findIndex(site => site[0] === point[0])];
   drawGuide(state);
 }
 
-export function steer(engine, state, input) {
+export function steer(input) {
   if (!point) return;
-  const [dt, forward, right,, look, tilt] = input;
+  const [, forward, right,, look, tilt] = input;
   if (look || tilt || right || forward < 0) return stopGuidance();
-  // The beach can drop behind a lip of rock on the descent. Follow the
-  // nearest exposed patch as the player walks rather than aiming through it.
-  if (resource && Math.hypot(...state.eye.map((v,i) => v-origin[i])) > .23) {
-    point = engine.waypoint() || point;
-    origin = state.eye;
-  }
-  const [x,y,z] = point.map((v,i) => v-state.eye[i]);
-  const yaw = Math.atan2(x,-z)-state.yaw;
-  const pitch = Math.atan2(y,Math.hypot(x,z))-state.pitch;
-  const turn = Math.atan2(Math.sin(yaw),Math.cos(yaw));
-  const ease = reduced.matches ? 1 : 1-Math.exp(-16*dt);
-  input[4] = turn*ease;
-  input[5] = pitch*ease;
-  if (Math.abs(turn) > .28 || ready) input[1] = 0;
+  input[3] |= 16 | (reduced.matches ? 32 : 0);
 }
 
 export function drawGuide(state) {
-  const arrived = state.near >= 0 && !(state.signals & (1 << state.near));
+  const arrived = state.near >= 0 && !(state.signals & (1 << state.near)) &&
+    (!point || (state.atTrailEnd && state.target === 18));
   if (point && (state.objective !== objective || state.event === 1 || state.event === 2 ||
       state.event === 6 || (objective === 4 && arrived))) {
     stopGuidance();
@@ -65,7 +52,7 @@ export function drawGuide(state) {
   if (!point) return;
   const delta = point.map((v,i) => v-state.eye[i]);
   const distance = Math.ceil(Math.hypot(...delta));
-  ready = !!resource && state.target === resource && (state.grounded || state.swimming);
+  ready = state.atTrailEnd && !!resource && state.target === resource && (state.grounded || state.swimming);
   $("guidance").hidden = false;
   $("interact").hidden = true;
   $("take").hidden = !ready;

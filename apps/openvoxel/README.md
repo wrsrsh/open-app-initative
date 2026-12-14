@@ -33,7 +33,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Pause | Escape |
 | Download a backup | Pause and select Save file |
 
-For a guided first lens, tap **Find** or press G to face an exposed deposit. On touch screens hold **Walk** until the deposit is within reach, then hold **Gather**. On a keyboard use W and Q. The expedition starts with one amber in your satchel. Gather one more amber and two sand, then select **Make** on the objective to open the workshop. Look away or press **Stop** to leave the guide at any time.
+For a guided first lens, tap **Find** or press G to face an exposed deposit. On touch screens hold **Walk** until the deposit is within reach, then hold **Gather**. On a keyboard use W and Q. The expedition starts with one amber in your satchel. Gather one more amber and two sand, then select **Make** on the objective to open the workshop. The guide looks for a clear route across hills and water. Steering or looking away returns full control. When you reach an unlit tower with a lens, choose **Light**. If a build blocks a trail, leave the guide, clear the obstruction and select **Find** to plan a new route.
 
 On a touch device, use the left stick and swipe the scene to look. The hand gathers, the cube places, the arrows control height and the feather toggles flight. Tap the bag for the field journal. Select a quick slot and then a material in the satchel to change your belt. Touch controls and scenery quality can also be set in Settings.
 
@@ -52,11 +52,15 @@ make check
 make playtest PYTHON=.venv/bin/python
 # Gather the first lens with keyboard and touch controls
 .venv/bin/python tests/first_lens.py --record
+# Restore all three towers from camp and revisit every stop
+.venv/bin/python tests/restore.py --record
 # To include recordings of both browser sessions
 .venv/bin/python tests/play.py --record
 ```
 
 `make check` runs formatting, Clippy and native tests. They exercise land generation, surface meshing, resource access, connected water, collision, flight, placement, crafting, travel and save validation. The Playwright walkthrough starts a loopback-only server on a temporary port and uses a controlled browser clock. It drives the shipped UI, runs WebGL with Chromium’s software renderer, checks inventory and save results and writes frames and hashes under `../../checkpoints/openvoxel-browser/`. Pass `--out DIRECTORY` to choose another destination. The recordings show the browser walkthrough and include pauses between the clock steps.
+
+The optional `?metrics` query dispatches a read-only `duskvale-frame` event with the most recent rendered player and inventory state. Browser tests can check a trip without changing that state.
 
 ### Repeatable frame measurements
 

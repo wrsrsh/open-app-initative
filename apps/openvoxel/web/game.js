@@ -12,6 +12,7 @@ const canvas = $("valley"), book = $("book");
 const options = preferences();
 const slots = worlds();
 const sounds = soundscape();
+const measure = new URL(location.href).searchParams.has("metrics");
 let engine, render, controls, state, belt;
 let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
 let lastSave = 0, lastFrame = 0, lastPaint = 0, flash = 0, time = 0, cameraY = 0, running = true;
@@ -319,7 +320,7 @@ function frame(now) {
     lastFrame = now;
     if (active()) {
       const commands = controls.sample(dt);
-      steer(engine,state,commands);
+      steer(commands);
       engine.tick(...commands);
       sync();
       if (now - lastSave > 12000) persist();
@@ -335,6 +336,16 @@ function frame(now) {
         else cameraY = state.eye[1];
         const eye = [state.eye[0],cameraY,state.eye[2]];
         render({...state,eye},time,{...options,hideAim:photo});
+        if (measure) {
+          const detail = {
+            seed:state.seed, position:[...state.eye], speed:[...state.speed], yaw:state.yaw, pitch:state.pitch,
+            signals:state.signals, near:state.near, items:[...state.items], revision:state.revision,
+            target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
+            swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
+            flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined
+          };
+          canvas.dispatchEvent(new CustomEvent("duskvale-frame",{detail}));
+        }
         flash = Math.max(0, flash - dt);
         $("edges").style.boxShadow = flash ? "inset 0 0 220px 60px rgba(255,217,125," + flash + ")" : "";
       } else {
