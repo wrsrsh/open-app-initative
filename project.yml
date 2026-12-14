@@ -99,6 +99,90 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenProcreate
+  OpenRoam:
+    templates: [iPhone]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    sources:
+      - path: apps/openroam/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenRoamUITests
+  OpenRoamUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openroam/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenRoam
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenRoam
+  OpenMuse:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSCameraUsageDescription: "Capture a photo or scan a page to keep on a board."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Record voice notes locally when you tap Record."
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Add a location card only when you choose Location."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Turn a recorded note into text locally when you choose Transcribe."
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    dependencies:
+      - target: OpenMuseShare
+        embed: true
+    entitlements:
+      path: apps/openmuse/OpenMuse.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenMuse]
+    sources:
+      - path: apps/openmuse/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenMuseUITests
+  OpenMuseUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openmuse/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenMuse
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenMuse
+  OpenMuseShare:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenMuse.Share
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: apps/openmuse/OpenMuseShare.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenMuse]
+    info:
+      path: apps/openmuse/ShareInfo.plist
+      properties:
+        CFBundleDisplayName: Save to OpenMuse
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.share-services
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ShareViewController
+          NSExtensionAttributes:
+            NSExtensionActivationRule:
+              NSExtensionActivationSupportsText: true
+              NSExtensionActivationSupportsImageWithMaxCount: 10
+              NSExtensionActivationSupportsFileWithMaxCount: 10
+              NSExtensionActivationSupportsWebURLWithMaxCount: 1
+    sources:
+      - path: apps/openmuse/Share
+      - path: apps/openmuse/Sources/MuseShareQueue.swift
   OpenFlighty:
     templates: [iPhone]
     settings:
