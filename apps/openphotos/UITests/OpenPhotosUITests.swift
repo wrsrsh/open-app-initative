@@ -265,7 +265,7 @@ final class OpenPhotosUITests: XCTestCase {
         let text = require("markup.description")
         text.tap()
         record("description-empty")
-        text.typeText("Studio portrait")
+        text.typeText("A studio portrait in blue")
         record("description-filled")
         tap("markup.descriptionSave")
         record("description-saved")
@@ -276,6 +276,7 @@ final class OpenPhotosUITests: XCTestCase {
         record("markup-applied")
         tap("edit.done")
         require("viewer.back")
+        XCTAssertTrue(require("viewer.image").wait(for: \.label, toEqual: "A studio portrait in blue", timeout: 5))
         record("editing-finished")
     }
 
