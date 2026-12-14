@@ -11,9 +11,10 @@ final class OpenPhotosUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func open(reset: Bool = true, welcome: Bool = false, empty: Bool = false, sampleUnlock: Bool = false, portrait: Bool = false, small: Bool = false, audible: Bool = false) {
+    func open(reset: Bool = true, welcome: Bool = false, empty: Bool = false, sampleUnlock: Bool = false, portrait: Bool = false, small: Bool = false, audible: Bool = false, memory: Bool = false) {
         app.launchArguments = ["-fixture-library", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if audible { app.launchArguments.append("-audible-example") }
+        if memory { app.launchArguments.append("-memory-fixtures") }
         if sampleUnlock { app.launchArguments.append("-confirm-example-albums") }
         if portrait { app.launchArguments.append("-portrait-fixtures") }
         if small { app.launchArguments += ["-small-fixtures","-voice-example"] }
@@ -273,12 +274,17 @@ final class OpenPhotosUITests: XCTestCase {
     }
 
     func testCheckpointTour4MemoryPlayback() {
-        portrait()
+        open(portrait: true, memory: true)
+        tap("photo.Portrait")
         tap("viewer.more")
         snap(60,"slideshow-start","Start Slideshow")
         tap("Start Slideshow")
-        require("slideshow.play")
+        addArtworkToSlideshow()
+        tap("slideshow.mute")
+        setMemoryPlaying(true)
         record("slideshow")
+        setMemoryPlaying(false)
+        tap("strip.Portrait")
         tap("slideshow.music")
         require("mix.tracks")
         record("music-picker")
@@ -286,11 +292,15 @@ final class OpenPhotosUITests: XCTestCase {
         require("music.Stillwater")
         tap("music.BlueHour")
         tap("music.save")
-        require("mix.tracks")
+        tap("mix.page.2")
+        XCTAssertTrue(require("mix.page.2").isSelected)
         record("music-alternate")
+        tap("mix.preview.Portrait")
+        tap("mix.preview.Ribbon")
+        require("mix.preview.Noon")
         tap("mix.looks")
         require("look.Vivid Warm")
-        XCTAssertTrue(require("look.Original").isSelected)
+        XCTAssertTrue(require("look.Dramatic").isSelected)
         XCTAssertEqual(require("look.Vivid Warm").label, "Warm Bright")
         XCTAssertTrue(require("look.Fade").isHittable)
         record("memory-looks")
@@ -301,7 +311,7 @@ final class OpenPhotosUITests: XCTestCase {
         XCTAssertTrue(require("look.Warm Fade").isSelected)
         tap("look.cancel")
         tap("mix.looks")
-        XCTAssertTrue(require("look.Original").isSelected)
+        XCTAssertTrue(require("look.Dramatic").isSelected)
         tap("look.Vivid Warm")
         tap("look.save")
         require("mix.custom")
@@ -310,16 +320,21 @@ final class OpenPhotosUITests: XCTestCase {
         XCTAssertEqual(require("slideshow.mute").label, "Mute")
         tap("slideshow.manage")
         tap("slides.add")
-        tap("picker.IMG_6384")
+        for index in 6378...6385 { tap("picker.IMG_" + String(index)) }
         tap("picker.save")
-        require("slides.item.IMG_6384")
+        require("slides.item.IMG_6378")
         record("sequence")
         tap("slides.reorder")
         tap("slides.ordered")
-        tap("slides.save")
-        require("strip.IMG_6384")
+        tap("slides.cancel")
+        require("strip.Noon")
+        XCTAssertFalse(element("strip.IMG_6378").exists)
         tap("slideshow.mute")
+        setMemoryPlaying(true)
         record("memory-muted")
+        setMemoryPlaying(false)
+        tap("strip.Noon")
+        XCTAssertTrue(require("strip.Noon").isSelected)
         let more = require("slideshow.more")
         XCTAssertEqual(more.value as? String, "Loop Off")
         more.tap()
@@ -329,16 +344,18 @@ final class OpenPhotosUITests: XCTestCase {
         loop.tap()
         XCTAssertTrue(loop.waitForNonExistence(timeout: 4))
         XCTAssertEqual(more.value as? String, "Loop On")
+        tap("strip.Ribbon")
+        XCTAssertTrue(require("strip.Ribbon").isSelected)
         more.tap()
         XCTAssertTrue(require("Loop").wait(for: \.isHittable, toEqual: true, timeout: 4))
         snap(72,"loop-changed","Loop")
         tap("slideshow.organize")
         tap("slides.select")
-        tap("slides.item.IMG_6384")
+        tap("slides.item.Ribbon")
         tap("slides.remove")
-        XCTAssertFalse(element("slides.item.IMG_6384").exists)
+        XCTAssertFalse(element("slides.item.Ribbon").exists)
         tap("slides.cancel")
-        require("strip.IMG_6384")
+        require("strip.Ribbon")
         tap("slideshow.close")
         require("viewer.back")
     }
