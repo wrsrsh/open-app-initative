@@ -82,7 +82,7 @@ struct RouteMap: UIViewRepresentable {
             delegate.style=style
             switch style {
             case .satellite: map.preferredConfiguration=MKHybridMapConfiguration(elevationStyle:.realistic)
-            case .terrain, .globe:
+            case .automatic, .terrain, .globe:
                 let config=MKStandardMapConfiguration(elevationStyle:.realistic,emphasisStyle:.default)
                 config.pointOfInterestFilter = .excludingAll
                 map.preferredConfiguration=config
@@ -133,7 +133,9 @@ struct RouteMap: UIViewRepresentable {
             guard key != centerKey else { return }
             centerKey = key
             if let focus = parent.focus {
-                map.setRegion(MKCoordinateRegion(center:focus.coordinate,latitudinalMeters:25_000,longitudinalMeters:25_000),animated:false)
+                let radius: CLLocationDistance = parent.trips.isEmpty ? 25_000 : 5_500
+                map.setRegion(MKCoordinateRegion(center: focus.coordinate, latitudinalMeters: radius,
+                                                 longitudinalMeters: radius), animated: false)
                 return
             }
             // Fit the entire great-circle arc in the exposed area above the sheet.

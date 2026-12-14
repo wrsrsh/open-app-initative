@@ -5,6 +5,23 @@ import Foundation
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let flight = Trip(flight: "JL 2", airline: "Japan Airlines", origin: "HND", destination: "SFO",
                           departure: now, arrival: now + 33000, source: .example)
+        let automatic = AtlasStyle.automatic
+        precondition(automatic.placement(for: nil, at: now).style == .terrain)
+        let upcoming = automatic.placement(for: flight, at: now - 90 * 60)
+        precondition(upcoming.style == .satellite && upcoming.focus?.code == "HND")
+        precondition(automatic.placement(for: flight, at: now - 91 * 60).style == .globe)
+        precondition(automatic.placement(for: flight, at: now).style == .globe)
+        precondition(automatic.placement(for: flight, at: now + 34_000).style == .globe)
+        var nearby = flight
+        nearby.origin = "LAX"
+        let hop = automatic.placement(for: nearby, at: now - 91 * 60)
+        precondition(hop.style == .satellite && hop.focus == nil)
+        nearby.reportedPhase = .cancelled
+        precondition(automatic.placement(for: nearby, at: now - 300).style == .terrain)
+        for style in AtlasStyle.allCases where style != .automatic {
+            let placement = style.placement(for: flight, at: now - 600)
+            precondition(placement.style == style && placement.focus == nil)
+        }
         let arc = flight.arc
         precondition(arc.point(-1) == WorldPoint(flight.from))
         precondition(arc.point(2) == WorldPoint(flight.to))

@@ -1,5 +1,28 @@
 import Foundation
 
+enum AtlasStyle: String, CaseIterable, Codable, Sendable {
+    case automatic = "Automatic", terrain = "Terrain", satellite = "Satellite", street = "Standard", globe = "Globe"
+
+    var hasDarkWater: Bool { self == .satellite || self == .globe }
+
+    /// A fixed map choice always wins, including a saved choice from an older library.
+    func placement(for trip: Trip?, at date: Date) -> (style: AtlasStyle, focus: Airport?) {
+        guard self == .automatic else { return (self, nil) }
+        guard let trip else { return (.terrain, nil) }
+        switch trip.phase(at: date) {
+        case .cancelled, .diverted:
+            return (.terrain, nil)
+        case .boarding, .scheduled, .late:
+            if trip.takeoff.timeIntervalSince(date) <= 90 * 60 {
+                return (.satellite, trip.from)
+            }
+        case .aloft, .landed: break
+        }
+        // At the scale of a globe the two airport labels collide for short hops.
+        return trip.miles >= 1_200 ? (.globe, nil) : (.satellite, nil)
+    }
+}
+
 struct WorldPoint: Hashable, Sendable {
     var lat, lon: Double
 

@@ -2,14 +2,9 @@ import Foundation
 import SwiftUI
 import UserNotifications
 
-enum AtlasStyle: String, CaseIterable, Codable {
-    case terrain = "Terrain", satellite = "Satellite", street = "Standard", globe = "Globe"
-    var hasDarkWater: Bool { self == .satellite || self == .globe }
-}
-
 struct TravelSettings: Codable {
     var name = ""
-    var atlas = AtlasStyle.terrain
+    var atlas = AtlasStyle.automatic
     var theme = "System"
     var showClouds = false
     var metric = false

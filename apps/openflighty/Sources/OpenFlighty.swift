@@ -140,18 +140,19 @@ struct FlightHome: View {
             let height=min(h*0.92,max(130,h*snap+displacement))
             ZStack(alignment:.bottom) {
                 let exposed=max(140,h-height)
-                let style=library.preferences.atlas
+                let base = library.preferences.atlas.placement(for: selected, at: library.now)
                 let density = desk == .past && selected == nil ? FlightDensity(visible) : nil
-                let water=style.hasDarkWater ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
+                let water=base.style.hasDarkWater ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
                 LinearGradient(colors:[water,water.opacity(0.68),Color(uiColor:.systemGray3)],startPoint:.top,endPoint:.bottom)
                 TimelineView(.periodic(from:.now,by:60)) { _ in
                     let routes = density?.routes ?? mapped
-                    if style == .globe {
+                    let placement = library.preferences.atlas.placement(for: selected, at: library.now)
+                    if placement.style == .globe {
                         FlightGlobe(trips: routes, stations: airportPins, date: library.now, weather: weatherLabels,
                                     density: density, airportTapped: { sheet = .airport($0) }, planeTapped: present)
                             .id("\(mapReset)-\(desk.rawValue)-\(routes.map(\.id))-\(airportPins.map(\.code))")
                     } else {
-                        RouteMap(trips: routes, style: style, date: library.now, focus: nil,
+                        RouteMap(trips: routes, style: placement.style, date: library.now, focus: placement.focus,
                                  weather: weatherLabels, reset: mapReset, bottom: 0,
                                  airportTapped: { sheet = .airport($0) }, planeTapped: present,
                                  density: density, stations: airportPins)
@@ -284,16 +285,22 @@ struct FlightHome: View {
                         ForEach(AtlasStyle.allCases,id:\.self){ Text($0.rawValue).tag($0) }
                     }
                     Button("Recenter",systemImage:"scope"){mapReset+=1}
-                } label: { Image(systemName:"globe.americas.fill").frame(width:44,height:44) }
+                    if selected != nil {
+                        Button("Airports", systemImage: "building.2.fill") { change(.airports) }
+                            .accessibilityIdentifier("airports-tool")
+                    }
+                } label: { Image(systemName: selected == nil ? "globe.americas.fill" : "map.fill").frame(width:44,height:44) }
                     .accessibilityLabel("Map options").accessibilityIdentifier("map-options")
                 Button { sheet = .weather } label: {
                     Image(systemName:library.preferences.showClouds ? "cloud.sun.fill" : "cloud.fill").frame(width:44,height:44)
                 }.accessibilityLabel("Weather").accessibilityIdentifier("weather")
             }.background(.regularMaterial,in:Capsule())
-            Button { change(.airports) } label: {
-                Image(systemName:"building.2.fill").font(.body).frame(width:44,height:44)
-                    .background(.regularMaterial,in:Circle())
-            }.accessibilityLabel("Airports").accessibilityIdentifier("airports-tool")
+            if selected == nil {
+                Button { change(.airports) } label: {
+                    Image(systemName:"building.2.fill").font(.body).frame(width:44,height:44)
+                        .background(.regularMaterial,in:Circle())
+                }.accessibilityLabel("Airports").accessibilityIdentifier("airports-tool")
+            }
         }
         .font(.system(size:21,weight:.semibold))
         .foregroundStyle(.primary)
