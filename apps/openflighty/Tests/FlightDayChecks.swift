@@ -21,6 +21,12 @@ import Foundation
         precondition(aa.departure.changeText == "25m late" && aa.arrival.changeText == "18m late")
         precondition(aa.arrival.spoken(hour24: true).contains("Scheduled 13:29"))
         precondition(aa.total == 372 && aa.elapsed == 0 && aa.remaining == 372)
+        precondition(Airport.matches("lhr").first?.code == "LHR")
+        precondition(Airport.matches("EGLL").first?.code == "LHR")
+        precondition(Airport.matches("London").first?.code == "LHR")
+        precondition(Airport.matches("São Paulo").map(\.code) == Airport.matches("sao paulo").map(\.code))
+        precondition(Airport.matches("São Paulo").contains { $0.code == "GRU" })
+        precondition(Airport.matches("XYZABCXYZ").isEmpty)
         let lhr = Airport.byCode["LHR"]!
         let outgoing = FlightDay.board(for: lhr, arrivals: false, trips: sample, at: now)
         let incoming = FlightDay.board(for: lhr, arrivals: true, trips: sample, at: now)

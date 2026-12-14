@@ -193,14 +193,23 @@
     "flighty-029-airport",
     "flighty-030-favorite",
     "flighty-116-saved-station",
-    "flighty-117-no-airports"
+    "flighty-117-no-airports",
+    "flighty-151-saved-airports",
+    "flighty-152-london-by-city",
+    "flighty-153-saved-heathrow",
+    "flighty-154-saved-globe"
   ],
   "Distinguish a saved itinerary from airport-wide conditions": [
     "flighty-028-airport-search",
     "flighty-029-airport",
     "flighty-113-saved-departures",
     "flighty-114-saved-arrivals",
-    "flighty-115-airport-to-flight"
+    "flighty-115-airport-to-flight",
+    "flighty-155-heathrow-departures",
+    "flighty-156-traffic-unavailable",
+    "flighty-157-maya-ba117",
+    "flighty-158-heathrow-arrivals",
+    "flighty-159-sq322-landed"
   ],
   "Check optional station weather, caching and missing reports": [
     "flighty-002-map",
