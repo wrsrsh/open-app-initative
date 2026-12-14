@@ -10,7 +10,7 @@ import zipfile
 import numpy as np
 from PIL import Image
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(1, str(Path(__file__).resolve().parents[1]))
 import checkpoint_bundle as bundles
 import compare
 
@@ -94,6 +94,40 @@ class CompareTests(unittest.TestCase):
             (run / "screens/initial.png").write_bytes(b"changed")
             with self.assertRaises(ValueError):
                 compare.compare(run)
+
+    def test_public_preview_scores_a_verified_full_frame_and_complete_sequences(self):
+        with tempfile.TemporaryDirectory() as scratch:
+            refs = Path(scratch)
+            folder = refs / "mobbin" / "previews"
+            folder.mkdir(parents=True)
+            key = "aabbccdd-1122-3344-5566-778899001100"
+            url = "https://mobbin.com/explore/flows/" + key
+            frames = []
+            for n in (1, 2):
+                path = folder / f"{key}-{n:03d}.png"
+                Image.new("RGB", (333, 720), "blue" if n == 1 else "red").save(path)
+                frames.append(dict(position=n, total=2, file=path.name, sha256=compare.sha(path)))
+            page = dict(title="Sample", kind="flows", url=url, frames=frames, completePreview=True)
+            catalog = refs / "previews.json"
+            catalog.write_text(json.dumps([page]))
+            self.assertEqual(compare.catalog(refs), {"001":url, "002":url})
+            image, archive = compare.locate(refs, "001")
+            self.assertFalse(archive)
+            self.assertEqual(compare.normalize(image, archive).shape, (852,393,3))
+            self.assertEqual(compare.flows_for(refs, [])[0]["sequence"], ["001","002"])
+            page["completePreview"] = False
+            catalog.write_text(json.dumps([page]))
+            self.assertFalse(compare.flows_for(refs, []))
+            self.assertEqual(len(compare.catalog(refs)), 2)
+            image.write_bytes(b"replaced")
+            with self.assertRaisesRegex(ValueError, "digest"):
+                compare.locate(refs, "001")
+            frames[1]["position"] = 4
+            catalog.write_text(json.dumps([page]))
+            with self.assertRaises(ValueError):
+                compare.catalog(refs)
+            (refs / "screens.json").write_text(json.dumps({"screens":[{"number":7,"url":url}]}))
+            self.assertEqual(compare.catalog(refs), {"007":url})
 
     def test_flow_length_uses_all_archive_frames(self):
         for refs in sorted((compare.ROOT / "apps").glob("*/references")):

@@ -98,9 +98,44 @@ def ordered(steps, captures):
     return best(0, 0)
 
 
+def preview_catalog(refs):
+    """Retain the ordinal of each publicly visible frame, including partial flows.
+
+    A preview page is a source for several states. Only a complete sequence can
+    be used for flow scoring. Never overlay these ordinals on a full archive.
+    """
+    if (refs / "screens.json").is_file():
+        return {}, [], {}
+    records, flows, index = {}, [], {}
+    for page in read(refs / "previews.json", []):
+        address = page["url"]
+        if not re.fullmatch(r"https://mobbin\.com/explore/(?:screens|flows)/[a-f0-9-]{36}", address):
+            raise ValueError("Unexpected public preview address")
+        key = address.rsplit("/", 1)[-1]
+        steps = []
+        frames = page["frames"]
+        for frame in frames:
+            n = len(records) + 1
+            if not re.fullmatch(r"[a-f0-9-]{36}-\d{3}\.png", frame["file"]) or not re.fullmatch(r"[a-f0-9]{64}", frame["sha256"]):
+                raise ValueError("Unexpected public preview file or digest")
+            if frame["file"] != f"{key}-{frame['position']:03d}.png":
+                raise ValueError("Frame identity differs from preview")
+            records[f"{n:03d}"] = dict(frame, url=address)
+            steps.append(dict(screen=n, identity="public preview"))
+        if page["kind"] != "flows" or not page.get("completePreview") or not steps:
+            continue
+        if key in index or any(f["position"] != i or f["total"] != len(frames) for i, f in enumerate(frames, 1)):
+            raise ValueError("Incomplete or duplicate public flow")
+        index[key] = steps
+        flows.append(dict(number=len(flows)+1, name=page["title"], count=len(steps), url=address))
+    return records, flows, index
+
+
 def flows_for(refs, matched):
     source = read(refs / "flows.json", {"flows": []})["flows"]
     index = read(refs / "flow-frames.json", {})
+    if not (refs / "flows.json").exists():
+        _, source, index = preview_catalog(refs)
     tests = defaultdict(list)
     for cap in matched:
         tests[cap["test"]].append(cap)
@@ -130,6 +165,7 @@ def flows_for(refs, matched):
 
 def catalog(refs):
     sources = {f"{x['number']:03d}": x["url"] for x in read(refs / "screens.json", {"screens": []})["screens"]}
+    sources.update({k: v["url"] for k, v in preview_catalog(refs)[0].items()})
     for row in read(refs / "public.json", {}).get("images", []):
         sources[row["file"]] = row["origin"]
     for group, filename in [("official", "sources.json"), ("official/media", "metadata.json"),
@@ -144,6 +180,16 @@ def catalog(refs):
 
 def locate(refs, target):
     archive = bool(re.fullmatch(r"\d{3}", target))
+    if archive and not (refs / "screens.json").exists() and (refs / "previews.json").is_file():
+        frame = preview_catalog(refs)[0].get(target)
+        if not frame:
+            raise ValueError(f"No public reference for {target}")
+        root = refs / "mobbin" / "previews"
+        path = root / frame["file"]
+        if not path.resolve().is_relative_to(refs.resolve()) or sha(path) != frame["sha256"]:
+            raise ValueError("Public preview digest mismatch")
+        # Previews have no separate footer. Leave all on-screen content intact.
+        return path, False
     path = refs / "mobbin" / "screens" / (target + ".png") if archive else refs / target
     if not path.resolve().is_relative_to(refs.resolve()):
         raise ValueError("Reference escapes project directory")
@@ -167,6 +213,7 @@ def compare(run):
     app = ROOT / "apps" / slug
     refs = app / "references"
     links = catalog(refs)
+    preview = bool(preview_catalog(refs)[0])
     pairs = {}
     for p in sorted((app / "docs").glob("*pairs.json")):
         more = read(p)
@@ -192,20 +239,25 @@ def compare(run):
     flows = flows_for(refs, matched)
     groups = defaultdict(list)
     for row in matched:
-        group = "Mobbin" if row["reference"].isdigit() else ("First-party and public images" if "/" in row["reference"] else "Apple Photos runtime")
+        group = ("Mobbin public preview" if preview else "Mobbin") if row["reference"].isdigit() else ("First-party and public images" if "/" in row["reference"] else "Apple Photos runtime")
         groups[group].append(row["score"])
     all_archive = {k for k in links if k.isdigit()}
     seen = {item["reference"] for item in matched} & all_archive
     summary = {"captures": len(screens), "paired": len(matched), "unpaired": len(screens)-len(matched),
                "recordingFrames": sum(s.get("origin") == "recording" for s in screens),
                "mean": mean(x["score"] for x in matched), "bySource": {k: {"n": len(v), "mean": mean(v)} for k,v in groups.items()},
+               "referenceSet": "public preview" if preview else ("archive" if all_archive else "other"),
                "archiveMatched": len(seen), "archiveTotal": len(all_archive),
                "flows": len(flows), "flowsWithCaptures": sum(f["matched"] > 0 for f in flows),
                "completeOrderedFlows": sum(f["inOrder"] == f["count"] for f in flows),
                "unmatchedArchive": sorted(all_archive - seen),
                "uncapturedPairs": sorted(set(pairs) - {r["name"] for r in screens})}
+    method = METHOD
+    if preview:
+        method = method.replace("The archive attribution strip is excluded from measurement only.",
+                                "Public previews use their full image. Only complete public flows are eligible.")
     return {"run": run.name, "app": slug, "scheme": meta["scheme"], "status": meta["status"],
-            "device": meta["device"], "method": METHOD, "summary": summary,
+            "device": meta["device"], "method": method, "summary": summary,
             "recording": meta["video"], "alignment": meta.get("alignment"), "screens": screens, "flows": flows}
 
 
@@ -252,13 +304,13 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
 <h1>{title}</h1><p class="metric">{summary['captures']} screens · {summary['paired']} paired · {label(summary['mean'])} mean visual score</p>
 <p>{controls}</p>"""
     if summary["archiveTotal"]:
-        head += f"""<p>{summary['archiveMatched']} / {summary['archiveTotal']} archive screens covered.
+        head += f"""<p>{summary['archiveMatched']} / {summary['archiveTotal']} {escape(summary.get('referenceSet', 'archive'))} screens covered.
         {summary['completeOrderedFlows']} / {summary['flows']} flows captured in full reference order in a single test.</p>"""
     calibration = result.get("alignment")
     timing = escape(calibration["method"]) if calibration else "Video links seek to an approximate time in the original test sequence."
     if calibration:
         timing += f' {len(calibration["review"])} of {calibration["stills"]} test screenshots need timing review.'
-    head += f"""<p>{escape(METHOD)}</p><p>{timing}</p>
+    head += f"""<p>{escape(result.get("method", METHOD))}</p><p>{timing}</p>
 <a href="screens.csv">Screen data</a> · <a href="flows.csv">Flow data</a> · <a href="comparison.json">Complete JSON</a></header>{video}</section>"""
     if result.get("motion",{}).get("intervals"):
         motion = result["motion"]

@@ -112,8 +112,9 @@ def plan_issue(folder, report, issue, number, ticket, sources, prefixes, duratio
         raise ValueError("Expected distinct checkpoint names for " + issue["title"])
     manual=set(explicit or [])
     # A source reused in two different situations is not evidence for both.
-    # Flighty has no Mobbin sequence, so its issue mapping is curated by action.
-    if app=="openflighty":
+    # Several preview frames can share one URL. Require individual action
+    # mappings for those pages and for the Flighty public source library.
+    if app=="openflighty" or report.get("summary",{}).get("referenceSet")=="public preview":
         target=set()
         native=set()
     # Explicit actions take precedence over broad or shared reference links. If
