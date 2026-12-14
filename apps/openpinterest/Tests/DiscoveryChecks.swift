@@ -36,6 +36,7 @@ import Foundation
         precondition(sample.results(IdeaQuery(nearby:0xFF1411,origin:"1")).first?.id == "3")
         precondition(sample.related(to:sample.ideas[0]).first?.id == "3")
         precondition((try? IdeaShelf([sample.ideas[0],sample.ideas[0]])) == nil)
+        PaletteChecks.run()
         try BoardChecks.run()
         try ArchiveChecks.run(sample)
         print("Passed setup, invalid input, topic gating, search, filters, color ranking and relation checks")
