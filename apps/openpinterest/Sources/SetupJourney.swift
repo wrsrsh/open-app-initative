@@ -75,7 +75,7 @@ struct SetupJourney: View {
                         .padding(.horizontal,15)
                     PinMedallion(size:small ? 74 : 98)
                 }
-                .frame(height:h*(small ? 0.52 : 0.675))
+                .frame(height: max(0, min(h * (small ? 0.52 : 0.73), h - (small ? 180 : 212))))
                 Text("Welcome to OpenPinterest")
                     .font(.system(size:29,weight:.semibold))
                     .tracking(-0.72).lineLimit(1).minimumScaleFactor(0.69)
@@ -319,9 +319,9 @@ struct SetupJourney: View {
 private struct WelcomeGrid: View {
     let desk: DiscoveryDesk
     private let columns = [
-        ["f0","f13","l31","f17"],
-        ["l59","l56","f57","l46"],
-        ["l22","l34","f7","f52"]
+        ["l8","f32","l31","f17"],
+        ["l32","l56","f7","l46"],
+        ["l54","f0","l34","f52"]
     ]
 
     var body: some View {
@@ -394,6 +394,18 @@ struct TopicPicker: View {
                      "Botanical","Food and drink","Ocean","Outdoors","Architecture","Ceramics","Gardens"]
         return order.filter { desk.shelf.topics.contains($0) }
     }
+    // Topic covers are independent of feed ranking. Prefer images whose
+    // subject still reads in a square and when most of the tile is shaded.
+    private func cover(for topic: String) -> PhotoIdea? {
+        let preferred = [
+            "Drawings": "pin-f25", "Style": "pin-l28", "Travel": "pin-f63",
+            "Photography": "pin-f11", "Art": "pin-f23", "Astronomy": "pin-l24",
+            "Ocean": "pin-l40", "Architecture": "pin-l38"
+        ]
+        if let id = preferred[topic], let idea = desk.pin(id), idea.category == topic { return idea }
+        return desk.shelf.ideas.first { $0.category == topic }
+    }
+
     private var selected: [String] { editing ? local : desk.archive.setup.topics }
 
     var body: some View {
@@ -434,7 +446,7 @@ struct TopicPicker: View {
                 .padding(.horizontal,23).padding(.top,13).padding(.bottom,10)
                 LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:3),spacing:8) {
                     ForEach(topics,id:\.self) { topic in
-                        if let idea = desk.shelf.ideas.first(where:{ $0.category == topic }) {
+                        if let idea = cover(for: topic) {
                             topicButton(topic,idea)
                         }
                     }
@@ -455,7 +467,7 @@ struct TopicPicker: View {
             Color.clear.aspectRatio(1,contentMode:.fit)
                 .overlay { PinPicture(desk:desk,pin:idea) }
                 .overlay {
-                    LinearGradient(colors:[.black.opacity(0.15),.black.opacity(0.5)],
+                    LinearGradient(colors:[.black.opacity(picked ? 0.33 : 0.20),.black.opacity(0.55)],
                                    startPoint:.top,endPoint:.bottom)
                 }
                 .overlay(alignment:.bottomLeading) {
