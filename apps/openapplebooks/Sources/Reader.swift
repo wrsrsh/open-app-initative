@@ -50,7 +50,14 @@ struct ReaderView: View {
     @State private var pages = Pagination()
     @State private var publication: Publication?
     @State private var index = 0
-    @State private var previous: Int?
+    // Printed page numbers change when the window or typography changes.
+    // Keep the return point in the same UTF-16 coordinate space as search.
+    @State private var previousLocation: Int?
+    private var previous: Int? {
+        guard let previousLocation, !pages.pages.isEmpty else { return nil }
+        let target = pages.index(containing: previousLocation)
+        return target == index ? nil : target
+    }
     @State private var generation = 0
     @State private var busy = true
     @State private var issue: String?
@@ -156,6 +163,7 @@ struct ReaderView: View {
             .foregroundStyle(foreground)
             .task(id: layout) { await paginate(layout) }
         }
+        .ignoresSafeArea(.keyboard, edges: .bottom)
         .statusBarHidden(!showControls)
         .persistentSystemOverlays(showControls ? .visible : .hidden)
         .onAppear {
@@ -192,7 +200,8 @@ struct ReaderView: View {
                               jump: { go($0, keepPrevious: true) })
             case .search:
                 BookSearch(book: book, pages: pages) { target, match in
-                    go(target, keepPrevious: true)
+                    let destination = match.map { pages.index(containing: $0.location) } ?? target
+                    go(destination, keepPrevious: true)
                     selected = match
                 }
             case .settings:
@@ -559,7 +568,8 @@ struct ReaderView: View {
             if let copy, copy.byteCount > 0, reading.copyRemoved == true {
                 shelf.data.reads[book.id, default: ReadingState()].copyRemoved = nil
             }
-            let location = shelf.noteLocation ?? reading.position ?? page?.start ?? Int(Double(result.total) * reading.fraction)
+            let fallback = Int(Double(result.total) * reading.fraction)
+            let location = shelf.noteLocation ?? selected?.location ?? reading.position ?? page?.start ?? fallback
             shelf.noteLocation = nil
             let next = result.index(containing: location)
             seekPreview = nil
@@ -570,7 +580,6 @@ struct ReaderView: View {
             scrollingID = next
             pages = result
             generation += 1
-            previous = nil
             busy = false
             issue = nil
             updateActivity()
@@ -589,7 +598,7 @@ struct ReaderView: View {
         if next >= pages.pages.count { finish = true; return }
         if sample && next == pages.pages.count - 1 { showControls = true }
         guard next >= 0, next != index else { return }
-        if keepPrevious { previous = index }
+        if keepPrevious { previousLocation = page?.start }
         if turn == .fade { withAnimation(.easeInOut(duration: 0.16)) { index = next } }
         else { index = next }
         scrollingID = next

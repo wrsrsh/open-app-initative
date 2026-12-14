@@ -394,7 +394,6 @@ struct NoteEditor: View {
 struct BookSearch: View {
     struct Result: Identifiable {
         var id: Int { location.location }
-        let page: Int
         let location: NSRange
         let context: String
     }
@@ -441,16 +440,17 @@ struct BookSearch: View {
                         ContentUnavailableView.search(text: query)
                     }
                     ForEach(results) { entry in
+                        let target = pages.index(containing: entry.location.location)
                         Button {
                             record()
                             dismiss()
-                            jump(entry.page, entry.location)
+                            jump(target, entry.location)
                         } label: {
                             VStack(alignment: .leading, spacing: 8) {
                                 HStack {
-                                    Text(pages.chapterNames[pages.pages[entry.page].chapter]).font(.headline)
+                                    Text(pages.chapterNames[pages.pages[target].chapter]).font(.headline)
                                     Spacer()
-                                    Text("\(entry.page + 1)").foregroundStyle(.secondary)
+                                    Text("\(target + 1)").foregroundStyle(.secondary)
                                 }
                                 Text(emphasized(entry.context)).font(.system(.body, design: .serif)).lineLimit(4)
                             }.padding(.vertical, 6)
@@ -481,7 +481,7 @@ struct BookSearch: View {
                             let high = min(source.length, NSMaxRange(hit) + 78)
                             let bounds = source.rangeOfComposedCharacterSequences(for: NSRange(location: low, length: high - low))
                             let context = source.substring(with: bounds)
-                            output.append(Result(page: page.id, location: NSRange(location: hit.location + page.start, length: hit.length), context: context))
+                            output.append(Result(location: NSRange(location: hit.location + page.start, length: hit.length), context: context))
                             range = NSRange(location: NSMaxRange(hit), length: source.length - NSMaxRange(hit))
                         }
                         if output.count >= 300 { break }
