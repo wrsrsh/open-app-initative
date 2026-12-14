@@ -25,10 +25,69 @@ import Foundation
             }
         }
         precondition(abs(ta.x - tb.x) >= 144 || abs(ta.y - tb.y) >= 26)
+        let waypoint = point(arc.point(0.37))
+        let labels: [FlightMapCaption] = [
+            .init(code: "A", point: a, width: 144, kind: .city),
+            .init(code: "B", point: b, width: 144, kind: .city)
+        ]
+        let solved = FlightMapCaption.frames(labels, in: size, aircraft: [waypoint])
+        precondition(solved.count == 2, "Both airport names or codes must be visible")
+        let clear = CGRect(x: waypoint.x - 22, y: waypoint.y - 22, width: 44, height: 44)
+        for tag in solved.values {
+            precondition(tag.width == 58 || tag.width == 144)
+            precondition(!tag.intersects(clear) && FlightMapCaption.safeArea(in: size).contains(tag))
+            precondition(!tag.intersects(FlightMapCaption.controls(in: size)))
+        }
+        precondition(!solved["A"]!.intersects(solved["B"]!))
         return frame.center.y - frame.radius
     }
 
+    static func checkMapLabels() {
+        let large = CGSize(width: 393, height: 306)
+        // The recorded pan places San Francisco beside the map controls,
+        // with the aircraft directly under the old caption position.
+        let flight = CGPoint(x: 257, y: 138)
+        let panned: [FlightMapCaption] = [
+            .init(code: "HND", point: CGPoint(x: 172, y: 191), width: 144, kind: .city),
+            .init(code: "SFO", point: CGPoint(x: 389, y: 109), width: 144, kind: .city)
+        ]
+        let plane = CGRect(x: flight.x - 22, y: flight.y - 22, width: 44, height: 44)
+        let labels = FlightMapCaption.frames(panned, in: large, aircraft: [flight])
+        precondition(labels.count == 2 && !labels["SFO"]!.intersects(plane))
+        precondition(labels == FlightMapCaption.frames(panned.reversed(), in: large, aircraft: [flight]))
+        precondition(!labels["SFO"]!.intersects(labels["HND"]!))
+        let stations: [FlightMapCaption] = [
+            .init(code: "SFO", point: CGPoint(x: 122, y: 226), width: 58, kind: .favorite),
+            .init(code: "LAX", point: CGPoint(x: 128, y: 239), width: 58, kind: .favorite),
+            .init(code: "JFK", point: CGPoint(x: 232, y: 225), width: 58, kind: .favorite),
+            .init(code: "LHR", point: CGPoint(x: 304, y: 118), width: 58, kind: .favorite)
+        ]
+        let saved = FlightMapCaption.frames(stations, in: CGSize(width: 393, height: 361))
+        precondition(saved.count == 4 && !saved["SFO"]!.intersects(saved["LAX"]!))
+        for viewport in [CGSize(width: 320, height: 240), large, CGSize(width: 393, height: 379),
+                         CGSize(width: 430, height: 740), CGSize(width: 820, height: 330)] {
+            let controls = FlightMapCaption.controls(in: viewport)
+            let area = FlightMapCaption.safeArea(in: viewport)
+            for x in [-18.0, 0, 28, viewport.width / 2, viewport.width - 3] as [CGFloat] {
+                for y in [2.0, 64, 125, viewport.height - 9] as [CGFloat] {
+                    let point = CGPoint(x: x, y: y)
+                    let reading = FlightMapCaption(code: "HND", point: point, width: 141, kind: .observation)
+                    let result = FlightMapCaption.frames([reading], in: viewport)
+                    guard let label = result["HND"] else {
+                        preconditionFailure("No weather label for \(point) in \(viewport)")
+                    }
+                    precondition(area.contains(label) && label.height == 44 && label.width == 141)
+                    precondition(!label.intersects(controls) && !label.contains(point))
+                }
+            }
+        }
+        precondition(FlightMapCaption.frames(panned, in: .zero).isEmpty)
+        let far = FlightMapCaption(code: "SFO", point: CGPoint(x: -600, y: 42), width: 144, kind: .city)
+        precondition(FlightMapCaption.frames([far], in: large).isEmpty)
+    }
+
     static func main() {
+        checkMapLabels()
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let flight = Trip(flight: "JL 2", airline: "Japan Airlines", origin: "HND", destination: "SFO",
                           departure: now, arrival: now + 33000, source: .example)
@@ -134,6 +193,6 @@ import Foundation
         precondition(darkArea(noon.subsolar) < 0.001)
         precondition(darkArea(WorldPoint(vector: -noon.direction)) > 3.13)
         precondition(abs(darkArea(WorldPoint(0, noon.subsolar.lon + 90)) - .pi / 2) < 0.002)
-        print("Atlas checks passed for route framing, temporary airport views, 200 routes, UTC daylight, rim and date line.")
+        print("Atlas checks passed for 200 routes, map labels, aircraft clearance, temporary airport views, UTC daylight, rim and date line.")
     }
 }

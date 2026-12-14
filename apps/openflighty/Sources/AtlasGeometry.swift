@@ -238,6 +238,101 @@ struct GlobeRouteFit: Sendable {
     }
 }
 
+/// Place a map caption independently of the projected airport. A leader
+/// connects displaced text to the original pin. An empty result means only
+/// the pin fits. Neither airports nor aircraft move to make room for labels.
+struct FlightMapCaption: Sendable {
+    enum Kind: Int, Sendable { case observation, city, favorite }
+    let code: String
+    let point: CGPoint
+    let width: CGFloat
+    let kind: Kind
+
+    static func controls(in size: CGSize) -> CGRect {
+        guard size.height >= 176 else { return .null }
+        let top = min(61, size.height - 150)
+        return CGRect(x: size.width - 66, y: top - 5, width: 66, height: 152)
+    }
+
+    static func safeArea(in size: CGSize) -> CGRect {
+        let top: CGFloat = size.height >= 225 ? 48 : min(size.height * 0.14, 25)
+        let bottom = min(32, size.height * 0.14)
+        return CGRect(x: 6, y: top, width: max(0, size.width - 12), height: max(0, size.height - top - bottom))
+    }
+
+    static func frames(_ requests: [Self], in size: CGSize, aircraft: [CGPoint] = []) -> [String: CGRect] {
+        let safe = safeArea(in: size)
+        guard safe.height >= 44, safe.width >= 46 else { return [:] }
+        let controls = controls(in: size)
+        let planes = aircraft.map { CGRect(x: $0.x - 22, y: $0.y - 22, width: 44, height: 44) }
+        let visible = CGRect(origin: .zero, size: size).insetBy(dx: -32, dy: -32)
+        let pins = requests.filter { visible.contains($0.point) }.sorted {
+            $0.kind == $1.kind ? $0.code < $1.code : $0.kind.rawValue < $1.kind.rawValue
+        }
+        func choices(for pin: Self, compact: Bool = false) -> [CGRect] {
+            if compact && (pin.kind != .city || pin.width <= 58) { return [] }
+            let source = compact ? Self(code: pin.code, point: pin.point, width: 58, kind: .city) : pin
+            return source.candidates(in: size, safe: safe, controls: controls, pins: pins).filter { frame in
+                if planes.contains(where: { frame.intersects($0) }) { return false }
+                let padded = frame.insetBy(dx: -5, dy: -5)
+                return !pins.contains(where: { padded.contains($0.point) })
+            }
+        }
+        // Consider both endpoints together. A greedy placement can leave no
+        // room for the other city even when there is a clear pair of slots.
+        if pins.count == 2, pins[0].code != pins[1].code {
+            func pair(_ a: [CGRect], _ b: [CGRect]) -> [String: CGRect]? {
+                for first in a {
+                    if let second = b.first(where: { !$0.intersects(first) }) {
+                        return [pins[0].code: first, pins[1].code: second]
+                    }
+                }
+                return nil
+            }
+            let a = choices(for: pins[0]), b = choices(for: pins[1])
+            if let result = pair(a, b) { return result }
+            let shortA = choices(for: pins[0], compact: true), shortB = choices(for: pins[1], compact: true)
+            if let result = pair(a, shortB) ?? pair(shortA, b) ?? pair(shortA, shortB) { return result }
+        }
+        var result = [String: CGRect]()
+        for pin in pins {
+            let positions = choices(for: pin)
+            result[pin.code] = positions.first { frame in
+                !result.values.contains(where: { frame.intersects($0) })
+            }
+        }
+        return result
+    }
+
+    private func candidates(in size: CGSize, safe: CGRect, controls: CGRect, pins: [Self]) -> [CGRect] {
+        let w = min(safe.width, max(44, width))
+        let peer = pins.count == 2 ? pins.first { $0.code != code }?.point : nil
+        let suggested = GlobeRouteFit.caption(for: point, other: peer, in: size)
+        let x = kind == .city && width > 58 ? suggested.x : point.x
+        let y = point.y + (suggested.y < point.y ? -32 : 32)
+        let reach: CGFloat = kind == .favorite ? 113 : 180
+        var options = [(frame: CGRect, cost: CGFloat)]()
+        for distance: CGFloat in [32, 46, 67, 92, 118, 14] {
+            for dy in [distance, -distance] {
+                let cy = max(safe.minY + 22, min(safe.maxY - 22, point.y + dy))
+                let nearTools = cy - 22 <= controls.maxY && cy + 22 >= controls.minY
+                let right = nearTools ? min(safe.maxX, controls.minX - 2) : safe.maxX
+                let left = safe.minX + w / 2, last = right - w / 2
+                guard left <= last else { continue }
+                let target = max(left, min(last, x))
+                for cx in [target, max(left, target - 46), min(last, target + 46), left, last] {
+                    let d = hypot(cx - point.x, cy - point.y)
+                    guard d <= reach else { continue }
+                    let frame = CGRect(x: cx - w / 2, y: cy - 22, width: w, height: 44)
+                    let cost = d + 0.72 * abs(cx - x) + 0.28 * abs(cy - y)
+                    options.append((frame, cost))
+                }
+            }
+        }
+        return options.sorted { $0.cost < $1.cost }.map(\.frame)
+    }
+}
+
 /// Orthographic view coordinates in units of Earth radius. Positive z faces
 /// the viewer and positive y points down, matching the SwiftUI canvas.
 struct GlobeProjection: Sendable {
