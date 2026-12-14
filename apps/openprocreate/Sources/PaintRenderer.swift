@@ -219,7 +219,7 @@ enum PaintRenderer {
                   bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
-    static func drop(_ color: Pigment, at point: CGPoint, into art: Artwork) -> Data? {
+    static func drop(_ color: Pigment, at point: CGPoint, into art: Artwork,tolerance: Int) -> Data? {
         var pixels = InkRaster(width:art.width,height:art.height)
         guard let active = layer(art.active,in:art).cgImage else { return nil }
         let drawn = pixels.bytes.withUnsafeMutableBytes { buffer -> Bool in
@@ -227,7 +227,7 @@ enum PaintRenderer {
             context.draw(active,in:art.bounds)
             return true
         }
-        guard drawn, pixels.drop(color,atX:Int(point.x),y:Int(point.y)) > 0 else { return nil }
+        guard drawn, pixels.drop(color,atX:Int(point.x),y:Int(point.y),tolerance:tolerance) > 0 else { return nil }
         return pixels.bytes.withUnsafeMutableBytes { buffer -> Data? in
             guard let ctx = bitmapContext(buffer.baseAddress,art.width,art.height),
                   let cg = ctx.makeImage() else { return nil }

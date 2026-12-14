@@ -234,9 +234,21 @@ struct StudioGallery: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("art-"+(entry.stack ?? item.name))
             .accessibilityLabel(entry.stack ?? item.name)
+            .accessibilityValue("\(item.width) × \(item.height) pixels")
+            .draggable(item.id.uuidString)
+            .dropDestination(for:String.self,isEnabled:entry.stack == nil && !selecting) { values,_ in
+                guard let first = values.first,let id = UUID(uuidString:first) else { return }
+                withAnimation(.snappy) { studio.reorder(id,onto:item.id) }
+            }
             .contextMenu {
                 if entry.stack == nil {
                     Button("Rename",systemImage:"pencil") { rename(item) }
+                    if let earlier = studio.shelf.neighbor(of:item.id,by:-1) {
+                        Button("Move earlier",systemImage:"arrow.backward") { studio.reorder(item.id,onto:earlier) }
+                    }
+                    if let later = studio.shelf.neighbor(of:item.id,by:1) {
+                        Button("Move later",systemImage:"arrow.forward") { studio.reorder(item.id,onto:later) }
+                    }
                     Button("Share",systemImage:"square.and.arrow.up") { export = item }
                     Button("Duplicate",systemImage:"square.on.square") { studio.duplicate([item.id]) }
                     Button("Delete",systemImage:"trash",role:.destructive) { selected = [item.id]; deleting = true }
@@ -328,14 +340,14 @@ private struct CustomCanvas: View {
         NavigationStack {
             Form {
                 Section("Canvas") {
-                    TextField("Untitled Artwork",text:$title)
-                    LabeledContent("Width") { TextField("px",text:$width).keyboardType(.numberPad) }
-                    LabeledContent("Height") { TextField("px",text:$height).keyboardType(.numberPad) }
+                    TextField("Untitled Artwork",text:$title).accessibilityIdentifier("canvas-title")
+                    LabeledContent("Width") { TextField("px",text:$width).keyboardType(.numberPad).accessibilityIdentifier("canvas-width") }
+                    LabeledContent("Height") { TextField("px",text:$height).keyboardType(.numberPad).accessibilityIdentifier("canvas-height") }
                     LabeledContent("DPI") { TextField("DPI",text:$dpi).keyboardType(.numberPad) }
                 }
                 .multilineTextAlignment(.trailing)
                 Section {
-                    Toggle("Transparent background",isOn:$clear)
+                    Toggle("Transparent background",isOn:$clear).accessibilityIdentifier("canvas-transparent")
                     if let artwork {
                         LabeledContent("Maximum layers",value:"\(artwork.layerLimit)")
                     } else { Text("Choose 32–4,096 pixels per side and 36–1,200 DPI.").foregroundStyle(.orange) }
@@ -345,7 +357,7 @@ private struct CustomCanvas: View {
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement:.confirmationAction) {
-                    Button("Create") { if let artwork { onMake(artwork) } }.disabled(artwork == nil)
+                    Button("Create") { if let artwork { onMake(artwork) } }.disabled(artwork == nil).accessibilityIdentifier("canvas-create")
                 }
             }
         }

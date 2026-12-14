@@ -76,6 +76,11 @@ final class PaintStudio {
         save(changed:[])
     }
 
+    func reorder(_ id:UUID,onto target:UUID) {
+        guard shelf.move(id,onto:target) else { return }
+        save(changed:[])
+    }
+
     func group(_ ids: Set<UUID>, as name: String?) {
         shelf.group(ids,into:name)
         save(changed:ids)
@@ -118,7 +123,9 @@ final class CanvasSession: Identifiable {
     let id = UUID()
     private(set) var history: EditingHistory
     var tools: SwatchBook
-    var tool: PaintTool = .brush
+    var tool: PaintTool = .brush {
+        didSet { tools.activate(tool) }
+    }
     var panel: StudioPanel?
     var selection: CGRect?
     var pose = LayerPose()
@@ -135,6 +142,7 @@ final class CanvasSession: Identifiable {
         history = EditingHistory(art)
         tools = swatches
         self.onSave = onSave
+        tools.activate(.brush)
     }
 
     var diameter: Double {
@@ -209,8 +217,8 @@ final class CanvasSession: Identifiable {
     }
 
     func brush(_ nib: Nib) {
-        tools.nib = nib
-        tools.width = nib.width
+        tools.use(nib)
+        save()
         panel = nil
     }
 
@@ -236,7 +244,7 @@ final class CanvasSession: Identifiable {
         defer { tool = .brush }
         if art.active.isEmpty {
             fillLayer()
-        } else if let data = PaintRenderer.drop(tools.color,at:point,into:art) {
+        } else if let data = PaintRenderer.drop(tools.color,at:point,into:art,tolerance:tools.dropTolerance) {
             edit("Color drop") { $0.active.replace(with:data) }
         }
     }

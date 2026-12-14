@@ -22,6 +22,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
     private var start: CGPoint?
     private var finger: UITouch?
     private var lastMove: TimeInterval = 0
+    private var motion = StrokeMotion()
     private var pickerImage: UIImage?
     private var sample: Pigment?
     private var cursor: CGPoint?
@@ -249,12 +250,15 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         if touch.type == .pencil && touch.maximumPossibleForce > 0 {
             pressure = 0.14+min(1.0,Double(touch.force/touch.maximumPossibleForce)*1.4)*0.86
         }
-        return InkPoint(x:location.x,y:location.y,force:pressure)
+        let local = touch.preciseLocation(in:self)
+        let response = motion.force(x:local.x,y:local.y,time:touch.timestamp,pressure:pressure,tip:prefs.nib)
+        return InkPoint(x:location.x,y:location.y,force:response)
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let art, let session, let touch = touches.first else { return }
         guard touches.count == 1, finger == nil else { cancelTouch(); return }
+        motion = StrokeMotion()
         let pt = inkPoint(touch)
         guard art.bounds.contains(pt.cg) else { return }
         if [.brush,.eraser,.smudge,.drop].contains(tool) && !session.editable() { return }

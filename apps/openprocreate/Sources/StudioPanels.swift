@@ -211,7 +211,7 @@ struct StudioBrushes: View {
                         Divider().padding(.vertical,6)
                         VStack(alignment:.leading) {
                             Text("Stabilization").font(.subheadline.weight(.semibold))
-                            Slider(value:$session.tools.smoothing,in:0...1).accessibilityLabel("Stabilization")
+                            Slider(value:$session.tools.smoothing,in:0...1).accessibilityLabel("Stabilization").accessibilityIdentifier("stabilization")
                             HStack {
                                 Text("Streamline")
                                 Spacer()
@@ -293,6 +293,15 @@ struct StudioColors: View {
                     .padding(.trailing,14).accessibilityIdentifier("color-done")
             }
             Divider()
+            HStack(spacing:10) {
+                Text("Fill threshold").font(.caption.weight(.medium))
+                Slider(value:Binding(get:{ Double(session.tools.dropTolerance) },set:{ value in
+                    session.tools.dropTolerance = Int(value.rounded())
+                }),in:0...255,step:1,onEditingChanged:{ active in if !active { session.save() } })
+                .accessibilityLabel("Fill threshold").accessibilityIdentifier("fill-threshold")
+                Text("\(Int((Double(session.tools.dropTolerance)/2.55).rounded()))%")
+                    .font(.caption.monospacedDigit()).frame(width:37,alignment:.trailing)
+            }.padding(.horizontal,14).padding(.vertical,3)
             ScrollView {
                 VStack(spacing:12) {
                     switch mode {
@@ -308,7 +317,7 @@ struct StudioColors: View {
                             Button {
                                 if !session.tools.custom.contains(session.tools.color) { session.tools.custom.append(session.tools.color) }
                             } label: { Image(systemName:"plus").frame(width:36,height:32) }
-                            .accessibilityLabel("Save current color")
+                            .accessibilityLabel("Save current color").accessibilityIdentifier("save-swatch")
                         }
                         if !session.tools.custom.isEmpty { swatches(session.tools.custom) }
                     }
