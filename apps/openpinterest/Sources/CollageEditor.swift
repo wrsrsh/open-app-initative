@@ -108,6 +108,7 @@ struct CollageEditor: View {
         }
         .clipShape(.rect(cornerRadius:23))
         .padding(.horizontal,13)
+        .accessibilityElement(children:.contain)
         .accessibilityIdentifier("collage-paper")
     }
 
@@ -292,9 +293,11 @@ struct CollageEditor: View {
                         case .line: Label("Drawing",systemImage:"scribble")
                         }
                         Spacer()
-                        if item.id == history.selected { Image(systemName:"checkmark") }
+                        if item.id == history.selected { Image(systemName:"checkmark").accessibilityHidden(true) }
                     }
-                }.buttonStyle(.plain)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(item.id == history.selected ? .isSelected : [])
             }
             .navigationTitle("Layers").navigationBarTitleDisplayMode(.inline)
             .toolbar { Button("Done") { overlay = nil } }

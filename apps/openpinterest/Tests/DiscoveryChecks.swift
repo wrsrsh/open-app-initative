@@ -42,6 +42,10 @@ import Foundation
         if CommandLine.arguments.count > 1 {
             let data = URL(fileURLWithPath:CommandLine.arguments[1])
             let shelf = try IdeaShelf.load(data)
+            var roses = IdeaQuery(text:"rose",hue:"Black")
+            precondition(shelf.results(roses).isEmpty)
+            roses.hue = nil
+            precondition(shelf.results(roses).contains { $0.id == "pin-f18" })
             let folder = data.deletingLastPathComponent()
             for idea in shelf.ideas {
                 let file = folder.appendingPathComponent(idea.asset)

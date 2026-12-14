@@ -23,14 +23,18 @@ struct DiscoverySearch: View {
             } else {
                 let ideas = desk.results(query)
                 if ideas.isEmpty {
-                    ContentUnavailableView {
-                        Label("No matching pins",systemImage:"magnifyingglass")
-                    } description: {
+                    VStack(spacing:15) {
+                        Image(systemName:"magnifyingglass").font(.system(size:45,weight:.medium))
+                            .foregroundStyle(.secondary).accessibilityHidden(true)
+                        Text("No matching pins").font(.title2.bold())
+                            .accessibilityAddTraits(.isHeader).accessibilityIdentifier("empty-search")
                         Text("Try a shorter search or clear a filter.")
-                    } actions: {
+                            .font(.subheadline).foregroundStyle(.secondary)
                         Button("Clear filters") { resetFilters() }
-                            .buttonStyle(.bordered).accessibilityIdentifier("filter-reset")
-                    }.accessibilityIdentifier("empty-search")
+                            .buttonStyle(PinCapsuleStyle()).accessibilityIdentifier("filter-reset")
+                    }
+                    .padding(22).multilineTextAlignment(.center)
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
                 } else {
                     ScrollView {
                         if query.nearby != nil {

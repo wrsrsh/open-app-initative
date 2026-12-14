@@ -36,9 +36,22 @@ struct OpenPinterest: App {
     }
 }
 
+private enum CreationChoice { case pin, collage, board }
+
 private struct DiscoveryRoot: View {
     @Bindable var desk: DiscoveryDesk
     @State private var photo: PhotosPickerItem?
+    @State private var pendingCreation: CreationChoice?
+
+    private func continueCreating() {
+        guard let choice = pendingCreation else { return }
+        pendingCreation = nil
+        switch choice {
+        case .pin: desk.importRequested = true
+        case .collage: desk.cover = .collage(.init())
+        case .board: desk.overlay = .board(nil)
+        }
+    }
 
     var body: some View {
         NavigationStack(path:$desk.path) {
@@ -58,12 +71,12 @@ private struct DiscoveryRoot: View {
                 announcement(message).id(message.id)
             }
         }
-        .sheet(item:$desk.overlay) { sheet in
+        .sheet(item:$desk.overlay,onDismiss:continueCreating) { sheet in
             switch sheet {
             case .save(let id,let previous):
                 SavePicker(desk:desk,pin:id,previous:previous)
             case .create:
-                CreateMenu(desk:desk)
+                CreateMenu(choice:$pendingCreation)
             case .board(let id):
                 BoardForm(desk:desk,id:id)
             case .profile:
@@ -210,17 +223,17 @@ struct ActivityExport: UIViewControllerRepresentable {
     func updateUIViewController(_ controller:UIActivityViewController,context:Context) {}
 }
 
-struct CreateMenu: View {
-    let desk: DiscoveryDesk
+private struct CreateMenu: View {
+    @Binding var choice: CreationChoice?
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing:17) {
             Text("Start creating now").font(.title3.weight(.semibold))
             HStack(alignment:.top,spacing:14) {
-                create("Pin","photo") { desk.importRequested = true }
-                create("Collage","square.on.circle") { desk.cover = .collage(.init()) }
-                create("Board","square.grid.2x2") { desk.overlay = .board(nil) }
+                create("Pin","photo",.pin)
+                create("Collage","square.on.circle",.collage)
+                create("Board","square.grid.2x2",.board)
             }
             Text("Your creations stay on this device.").font(.footnote).foregroundStyle(.secondary)
         }
@@ -229,13 +242,10 @@ struct CreateMenu: View {
         .presentationDragIndicator(.visible)
     }
 
-    private func create(_ item:String,_ symbol:String,_ action: @escaping () -> Void) -> some View {
+    private func create(_ item:String,_ symbol:String,_ kind:CreationChoice) -> some View {
         Button {
+            choice = kind
             dismiss()
-            Task {
-                try? await Task.sleep(for:.milliseconds(470))
-                action()
-            }
         } label: {
             VStack(spacing:9) {
                 Image(systemName:symbol).font(.system(size:30,weight:.medium))
