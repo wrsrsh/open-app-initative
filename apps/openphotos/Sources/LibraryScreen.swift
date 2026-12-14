@@ -35,11 +35,15 @@ struct LibraryScreen: View {
     private var rows: [Photo] { library.filtered(library.visible, by: filters) }
     var body: some View {
         let items = rows
+        let placeholder = LibraryPlaceholder(
+            gridIsEmpty: items.isEmpty, hasFilters: !filters.isEmpty, showScreenshots: library.state.showScreenshots,
+            hasVisibleScreenshot: library.state.photos.contains { $0.visible && $0.isScreenshot }
+        )
         let suppressTabs = collapsed || actions.selectionMode || period != .all
         GeometryReader { bounds in
             ZStack {
-                if items.isEmpty {
-                    empty
+                if let placeholder {
+                    empty(placeholder)
                 } else if period == .all {
                     grid(items, width: bounds.size.width, safeTop: bounds.safeAreaInsets.top)
                 } else {
@@ -51,7 +55,7 @@ struct LibraryScreen: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .overlay(alignment: .top) {
                 if period == .all {
-                    header(items: items, top: bounds.safeAreaInsets.top)
+                    header(items: items, top: bounds.safeAreaInsets.top, placeholder: placeholder)
                 }
             }
             .overlay(alignment: .bottom) {
@@ -80,16 +84,32 @@ struct LibraryScreen: View {
         }
     }
 
-    @ViewBuilder private var empty: some View {
-        if filters.isEmpty {
+    @ViewBuilder private func empty(_ reason: LibraryPlaceholder) -> some View {
+        switch reason {
+        case .noMedia:
             VStack(spacing: 10) {
                 Text("No Photos or Videos").font(.title2.bold())
                 PhotoImportButton()
                 Button("Try Three Example Photos") {library.addExamples(limit:3)}
                     .font(.footnote.weight(.medium)).accessibilityIdentifier("library.examples")
             }
-        } else {
+        case .filtered:
             Button("Remove Filter") { filters = [] }
+        case .screenshotsOff:
+            ContentUnavailableView {
+                Label("Screenshots Are Turned Off", systemImage: "camera.viewfinder")
+            } description: {
+                Text("Your screenshots are still saved. Show them in Library or import other photos and videos.")
+            } actions: {
+                VStack(spacing: 16) {
+                    Button("Show Screenshots") {
+                        library.change { $0.showScreenshots = true }
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .accessibilityIdentifier("library.showScreenshots")
+                    PhotoImportButton()
+                }
+            }
         }
     }
 
@@ -188,7 +208,7 @@ struct LibraryScreen: View {
         let geometry: LibraryViewport
     }
 
-    private func header(items: [Photo], top: CGFloat) -> some View {
+    private func header(items: [Photo], top: CGFloat, placeholder: LibraryPlaceholder?) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
                 Button { revealStart += 1 } label: {
@@ -201,12 +221,14 @@ struct LibraryScreen: View {
                 .accessibilityHint("Scrolls to the first row")
                 .disabled(items.isEmpty)
                 Spacer(minLength: 4)
-                if !items.isEmpty || !filters.isEmpty {
+                if placeholder != .noMedia {
                     SelectButtons(actions: actions, rows: items, filter: $filters,
                                   onZoom: { zoom(items, to: $0) })
                 }
             }
-            Text(subtitle(items)).font(.subheadline.bold()).offset(y: -2)
+            if placeholder != .screenshotsOff {
+                Text(subtitle(items)).font(.subheadline.bold()).offset(y: -2)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.top, top)

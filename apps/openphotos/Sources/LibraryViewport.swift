@@ -1,5 +1,19 @@
 import Foundation
 
+/// Only media eligible for the Library can trigger the screenshot recovery action.
+/// Avoid scanning the catalog on every scroll or while a filter has no matches.
+enum LibraryPlaceholder: Equatable {
+    case noMedia, filtered, screenshotsOff
+
+    init?(gridIsEmpty: Bool, hasFilters: Bool, showScreenshots: Bool,
+          hasVisibleScreenshot: @autoclosure () -> Bool) {
+        guard gridIsEmpty else { return nil }
+        if hasFilters { self = .filtered }
+        else if !showScreenshots && hasVisibleScreenshot() { self = .screenshotsOff }
+        else { self = .noMedia }
+    }
+}
+
 /// Grid coordinates are points in the full scrolling viewport. The offset
 /// includes the top inset. The first square begins below the library header.
 struct LibraryViewport: Equatable {

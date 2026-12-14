@@ -14,6 +14,8 @@ extension OpenPhotosUITests {
     func testPhotoLibraryGrowthAndRemoval(){
         open(empty:true)
         snap(1,"no-media","library.examples")
+        XCTAssertFalse(element("library.showScreenshots").exists)
+        XCTAssertTrue(require("import.photos").isHittable)
         tap("library.examples")
         snap(2,"three-items",pier)
         tab("Collections");tap("profile")
@@ -145,6 +147,61 @@ extension OpenPhotosUITests {
         closeOptions()
         _ = scrollTo("photo.Study18")
         XCTAssertTrue(element("photo.Study18").isHittable)
+    }
+
+    /// The saved View Options switch must not strand a library of screenshots
+    /// after the last regular photos are moved to Recently Deleted.
+    func testPhotoScreenshotOnlyLibraryRecovery() {
+        let originals = ["photo.Portrait", "photo.Ribbon", "photo.Noon"]
+        let restore = "library.showScreenshots"
+
+        func assertScreenshotsOff() {
+            let button = require(restore)
+            XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertEqual(button.label, "Show Screenshots")
+            XCTAssertTrue(require("sortFilterButton").isHittable)
+            XCTAssertTrue(require("import.photos").isHittable)
+            XCTAssertFalse(element("library.examples").exists)
+            XCTAssertFalse(element("photo.Study04").exists)
+            XCTAssertFalse(element("photo.Study18").exists)
+        }
+        func assertScreenshotsRestored() {
+            require("photo.Study18")
+            require("15 Photos")
+            tap("library.start")
+            XCTAssertTrue(require("photo.Study04").wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertFalse(element(restore).exists)
+            for original in originals { XCTAssertFalse(element(original).exists) }
+        }
+
+        open(portrait: true, grid: true)
+        require("photo.Study18")
+        tap("sortFilterButton")
+        tap("View Options")
+        tap("Screenshots")
+        if element("Zoom In").exists || element("View Options").exists { point(0.025, 0.84).tap() }
+        require("3 Photos")
+        XCTAssertFalse(element("photo.Study18").exists)
+        tap("grid.select")
+        for original in originals {
+            tap(original)
+            XCTAssertTrue(require(original).isSelected)
+        }
+        tap("action.delete")
+        tap("Delete 3 Photos")
+        assertScreenshotsOff()
+        app.terminate()
+        open(reset: false)
+        assertScreenshotsOff()
+        record("screenshots-off-after-relaunch")
+        tap(restore)
+        assertScreenshotsRestored()
+        app.terminate()
+        open(reset: false)
+        assertScreenshotsRestored()
+        record("screenshots-restored-after-relaunch")
+        tap("photo.Study04")
+        require("viewer.back")
     }
 
     func createPortraitAlbum(){

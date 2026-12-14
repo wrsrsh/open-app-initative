@@ -3,6 +3,26 @@ import Foundation
 @main
 struct CheckLibraryViewport {
     static func main() {
+        // The eligibility flag excludes Hidden and Recently Deleted, including
+        // when a saved preference hides screenshots in an otherwise empty catalog.
+        func placeholder(empty: Bool = true, filtered: Bool = false, show: Bool = false,
+                         eligible: Bool = true) -> LibraryPlaceholder? {
+            var inspected = false
+            func hasVisibleScreenshot() -> Bool { inspected = true; return eligible }
+            let result = LibraryPlaceholder(gridIsEmpty: empty, hasFilters: filtered, showScreenshots: show,
+                                            hasVisibleScreenshot: hasVisibleScreenshot())
+            precondition(inspected == (empty && !filtered && !show))
+            return result
+        }
+        precondition(placeholder(empty: false) == nil)
+        precondition(placeholder() == .screenshotsOff)
+        precondition(placeholder(eligible: false) == .noMedia)
+        precondition(placeholder(show: true, eligible: false) == .noMedia)
+        precondition(placeholder(filtered: true) == .filtered)
+        precondition(placeholder(filtered: true, eligible: false) == .filtered)
+        precondition(placeholder(empty: false, filtered: true) == nil)
+        precondition(placeholder(empty: false, show: true) == nil)
+        print("Verified screenshot recovery, empty and filtered grids, and lazy visibility checks")
         let sizes = [(320.0,568.0),(392.0,852.0),(402.0,874.0),(744.0,1133.0),(1024.0,768.0)]
         for count in [1, 15, 18, 609] {
             func followsEnd(_ offset: Double, _ remaining: Double) -> Bool {
