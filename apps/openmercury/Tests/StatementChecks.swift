@@ -29,6 +29,26 @@ enum StatementChecks {
         precondition(destination.records(matching: .incoming).isEmpty)
         space.activity.append(Activity(pocket: "main", name: "Pending credit", cents: 12345, day: -2, pending: true))
         space.activity.append(Activity(pocket: "reserve", name: "Next week", cents: 40000, day: 7))
+        var points = 0
+        for workspace in [space, Workspace.home] {
+            for days in [Int.min, 1, 7, 30, 90, 365, Int.max] {
+                let chart = BalanceTimeline(space: workspace, days: days)
+                let window = LedgerWindow.recent(days: days)
+                precondition(chart.amounts.count == window.days)
+                precondition(chart.statement(at: nil) == window)
+                precondition(chart.statement(at: Int.max) == window)
+                precondition(chart.statement(at: -1) == window)
+                precondition(chart.day(at: 0) == window.first && chart.day(at: nil) == 0)
+                for i in chart.amounts.indices {
+                    let day = window.first + i
+                    precondition(chart.day(at: i) == day)
+                    precondition(chart.statement(at: i) == .day(day))
+                    precondition(chart.amounts[i] == workspace.balance(through: day))
+                    points += 1
+                }
+            }
+        }
+        print("Reconciled \(points) selectable chart dates with exact statement closes")
         var count = 0
         for workspace in [space, Workspace.home] {
             for first in -90...0 {

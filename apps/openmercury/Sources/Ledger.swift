@@ -64,6 +64,27 @@ struct DemoCard: Codable, Identifiable, Equatable {
     var favorite = false
 }
 
+/// How much of a demonstration card's daily limit is tied up, and why.
+/// An account hold from an earlier day still constrains the balance, but
+/// it must not appear a second time in the card's daily pending amount.
+struct CardBudget: Equatable {
+    let limit: Int
+    let posted: Int
+    let pending: Int
+    let available: Int
+    var used: Int { posted + pending }
+    var restricted: Int { max(0, limit - used - available) }
+    var excess: Int { max(0, used - limit) }
+
+    init(_ card: DemoCard, space: Workspace) {
+        limit = card.limit
+        posted = space.spent(card.id, pending: false)
+        pending = space.spent(card.id, pending: true)
+        let room = max(0, limit - posted - pending)
+        available = card.frozen ? 0 : min(room, max(0, space.available(card.pocket)))
+    }
+}
+
 struct RequestItem: Identifiable, Equatable, Codable {
     var id = UUID()
     let name: String
@@ -112,9 +133,7 @@ struct Workspace: Identifiable, Equatable, Codable {
             .reduce(0) { $0 - $1.cents }
     }
     func spendable(_ card: DemoCard) -> Int {
-        if card.frozen { return 0 }
-        let room = card.limit - spent(card.id, pending: false) - spent(card.id, pending: true)
-        return max(0, min(available(card.pocket), room))
+        CardBudget(card, space: self).available
     }
     func summary(since day: Int) -> (credit: Int, debit: Int) {
         let items = activity.filter { !$0.pending && $0.link == nil && $0.day >= day }
@@ -161,6 +180,12 @@ struct Wallet: Codable, Equatable {
     var theme: Theme = .auto
     var emblem = 0
     var welcomed = false
+    // The original local archives have no amount-visibility preference.
+    private var concealed: Bool?
+    var hideOverviewAmounts: Bool {
+        get { concealed ?? false }
+        set { concealed = newValue }
+    }
     private(set) var selected = "studio"
     private var spaces = [Workspace.studio, Workspace.home]
     var workspaces: [Workspace] { spaces }

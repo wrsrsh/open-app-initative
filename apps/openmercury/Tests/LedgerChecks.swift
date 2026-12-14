@@ -1,8 +1,49 @@
 import Foundation
 
 @main enum LedgerChecks {
+    static func checkBudgetAndVisibility() throws {
+        var wallet = Wallet()
+        let old = try JSONEncoder().encode(wallet)
+        precondition(!String(decoding: old, as: UTF8.self).contains("concealed"))
+        precondition(!Wallet.restore(old).hideOverviewAmounts)
+        wallet.hideOverviewAmounts = true
+        wallet.select("home")
+        let saved = try JSONEncoder().encode(wallet)
+        precondition(Wallet.restore(saved).hideOverviewAmounts)
+        var restored = Wallet.restore(saved)
+        restored.select("studio")
+        precondition(restored.hideOverviewAmounts)
+        restored.hideOverviewAmounts = false
+        let visible = try JSONEncoder().encode(restored)
+        precondition(!Wallet.restore(visible).hideOverviewAmounts)
+
+        var studio = Workspace.studio
+        let first = CardBudget(studio.cards[0], space: studio)
+        precondition(first.posted == 255 && first.pending == 0 && first.available == 96_195)
+        precondition(first.restricted == 153_550 && first.excess == 0)
+        let other = studio.cards[1]
+        studio.activity.append(Activity(pocket: "main", name: "Sample lunch", cents: -500,
+                                         day: 0, pending: true, card: "day"))
+        var cases = 0
+        for frozen in [false, true] {
+            studio.cards[0].frozen = frozen
+            for cents in Array(1...1_000) + [96_194, 96_195, 96_196, 10_000_000] {
+                studio.cards[0].limit = cents
+                let daily = CardBudget(studio.cards[0], space: studio)
+                precondition(daily.used == 755 && daily.pending == 500)
+                precondition(daily.used + daily.restricted + daily.available == cents + daily.excess)
+                precondition(daily.excess == max(0, 755 - cents))
+                precondition(daily.available == (frozen ? 0 : max(0, min(95_695, cents - 755))))
+                precondition(studio.cards[1] == other && studio.spendable(other) == 15_000)
+                cases += 1
+            }
+        }
+        print("Verified \(cases) card budgets, older holds, excess spend and amount-visibility migration")
+    }
+
     static func main() throws {
         StatementChecks.run()
+        try checkBudgetAndVisibility()
         for invalid in ["", " ", "-1", "1.", ".01", "0.00", "0", "1.222", "5 3", "+1", "1e3", "4,25", "NaN", "$3", "1.١", "100000000"] {
             precondition(Cash.parse(invalid) == nil, invalid)
         }

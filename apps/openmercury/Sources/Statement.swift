@@ -23,6 +23,37 @@ struct LedgerWindow: Hashable {
     func contains(_ day: Int) -> Bool { (first...last).contains(day) }
 }
 
+/// The graph exposes one closing point per statement day. The previous
+/// day's close is the opening balance, not a selectable date.
+struct BalanceTimeline {
+    let window: LedgerWindow
+    let amounts: [Int]
+
+    init(space: Workspace, days: Int) {
+        let period = LedgerWindow.recent(days: days)
+        window = period
+        var deltas = [Int](repeating: 0, count: period.days)
+        for entry in space.activity where !entry.pending && period.contains(entry.day) {
+            deltas[entry.day - period.first] += entry.cents
+        }
+        var amount = space.balance(through: period.first - 1)
+        amounts = deltas.map { change in
+            amount += change
+            return amount
+        }
+    }
+
+    func day(at index: Int?) -> Int {
+        guard let index, amounts.indices.contains(index) else { return window.last }
+        return window.first + index
+    }
+
+    func statement(at index: Int?) -> LedgerWindow {
+        guard let index, amounts.indices.contains(index) else { return window }
+        return .day(day(at: index))
+    }
+}
+
 struct ActivityStatement {
     enum Scope: String, CaseIterable {
         case everything = "All"
