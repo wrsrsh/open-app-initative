@@ -45,6 +45,11 @@ Press N or use Satchel > Plans to preview structures. Start with the
 lantern arch. Build it, then choose Keep. Look for your new haven on the
 map. Restore towers to unlock the cabin and observatory.
 
+Open Plans > Drafting bench to draw on a 7 by 7 grid. Try an existing
+plan or choose Blank sheet. Pick a material, draw on layer 1 and work up.
+Choose Preview to see the full structure before building. If you aim at
+a block you placed, Trace a build can copy it and connected blocks.
+
 Travel to your arch and open Forecast from the map or press T. Rest until
 dawn, dusk, the next shower or another time shown there. In the hills,
 you may see snow even when the lake sees rain.
@@ -91,6 +96,15 @@ Ride a Tide lift in Harbor or choose one with T in your editor. Jump when
 the gauge turns gold for extra height. Rotate a lift in the editor to
 change its timing.
 
+Pair a Bell with a Bridge. Match the numbers in Properties. Landing on
+the bell opens every bridge with its number. Falling keeps them open.
+Restarting or passing to the next pilot closes them.
+
+For a first crossing, start a blank yard. Press B, Down twice and Enter.
+Press Shift+B, Shift+Up and Enter. Test the course. Move forward, tap
+jump to land on the bell, walk across the deck and jump to the finish.
+On touch, find both pieces at the end of the platform tray.
+
 Playing together? Choose 2–4 on a course to take turns on one device.
 Sprint rewards the fastest finish. On courses with ribbons, Ribbon Rally
 adds two seconds per missed ribbon. Chase the leading pilot's replay and
@@ -111,8 +125,11 @@ window can affect access to your saves. Before moving the games, keep a
 backup of each world you want to take with you.
 
 Duskvale    Pause > Save file. Import a .dusk file through Worlds.
+            Drawings stay on a separate shelf shared by your valleys.
+            Download a .vplan file and choose Open .vplan at the bench.
 Kiteyard    Open the course in the editor and download its .kite file.
             Use My worlds to import it. Times, rewards and replays
-            belong to the current browser profile.
+            belong to the current browser profile. Courses with bells
+            or bridges need a version of the game with those pieces.
 
 Use your browser's Back action to return to the collection.

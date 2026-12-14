@@ -162,13 +162,14 @@ def tablet_valley(page, out):
     page.screenshot(path=out / "768-return.png")
 
 
-def tablet_garden(page, out):
-    def open_garden():
-        page.locator('#hud [data-action="map"]').tap()
-        page.locator('#book [data-action="garden"]').tap()
-        page.wait_for_selector('#heading:has-text("Weather garden")')
+def open_garden(page):
+    page.locator('#hud [data-action="map"]').tap()
+    page.locator('#book [data-action="garden"]').tap()
+    page.wait_for_selector('#heading:has-text("Weather garden")')
 
-    open_garden()
+
+def plant_bud(page, out):
+    open_garden(page)
     page.locator('#book [data-action="design"][data-value="5"]').tap()
     page.wait_for_selector('#site-status:has-text("Ready")')
     page.locator("#construct").tap()
@@ -178,6 +179,9 @@ def tablet_garden(page, out):
     page.wait_for_selector('.garden-card:has-text("Bud")')
     assert "Snow" in page.inner_text(".garden-card")
     page.screenshot(path=out / "768-bud.png")
+
+
+def harvest_bud(page, out):
     if page.locator('[data-action="garden-haven"]:visible').count():
         page.locator('[data-action="garden-haven"]').tap()
     page.locator('[data-action="garden-rest"]').tap()
@@ -185,12 +189,54 @@ def tablet_garden(page, out):
     page.reload()
     page.locator("#enter").tap()
     page.wait_for_selector('#pin-title:has-text("Reed cove")')
-    open_garden()
+    open_garden(page)
     assert "In bloom" in page.inner_text(".garden-card")
     assert "Glass bells" in page.inner_text(".garden-card")
     page.screenshot(path=out / "768-bloom.png")
     page.locator('[data-action="harvest"]').tap()
     assert page.locator(".medallion.picked").count() == 1
+
+
+def tablet_sheet(page, out):
+    def draw(action, index=None):
+        target = f'button[data-draw="{action}"]'
+        if index is not None:
+            target += f'[data-index="{index}"]'
+        page.locator(target).tap()
+
+    def download():
+        with page.expect_download() as item:
+            draw("download")
+        assert item.value.suggested_filename == "Shore gate.vplan"
+        return item.value.path().read_bytes()
+
+    page.locator('#book .close').tap()
+    page.locator('#hud [data-action="bag"]').tap()
+    page.locator('#book [data-action="plans"]').tap()
+    page.locator('#book [data-action="bench"]').tap()
+    draw("template", 0)
+    page.locator("#drawing-title").fill("Shore gate")
+    page.locator("#amount").tap()
+    assert page.inner_text("#amount") == "13 / 128 blocks"
+    draw("level", 4)
+    draw("ink", 11)
+    for slot in (22, 26):
+        page.locator(f'[data-tile="{slot}"]').tap()
+    assert page.inner_text("#amount") == "15 / 128 blocks"
+    page.screenshot(path=out / "768-bench.png")
+    saved = download()
+    assert saved[:5] == b"VALE\x01"
+    draw("back")
+    with page.expect_file_chooser() as prompt:
+        draw("import")
+    prompt.value.set_files({
+        "name": "Shore gate.vplan", "mimeType": "application/octet-stream", "buffer": saved,
+    })
+    page.wait_for_selector("#square-board")
+    assert saved == download()
+    draw("back")
+    assert page.locator(".shelf-item").count() == 2
+    page.screenshot(path=out / "768-drawings.png")
 
 
 def tablet_harbor(page, out):
@@ -218,6 +264,33 @@ def tablet_harbor(page, out):
     page.wait_for_selector('#onboard:has-text("Stick forward")')
     assert "½ speed" in page.inner_text("#time")
     page.screenshot(path=out / "768-practice.png")
+
+
+def tablet_crossing(page, out):
+    def tap(action):
+        page.locator(f'[data-act="{action}"]:visible').first.tap()
+
+    tap("back-edit")
+    page.locator('dialog [data-act="close"]').first.tap()
+    tap("home")
+    tap("create")
+    page.locator('input[name="name"]').fill("Chime Crossing")
+    page.locator("#new-form button[type=submit]").tap()
+    for key in ("b", "ArrowDown", "ArrowDown", "Enter", "Shift+b", "Shift+ArrowUp", "Enter", "f"):
+        page.keyboard.press(key)
+    assert "Ring Bell 4" in page.inner_text("#inspector")
+    page.screenshot(path=out / "768-linked.png")
+    tap("lab")
+    page.locator("#lab-from").select_option("0")
+    page.locator("#lab-to").select_option("3")
+    assert "Bridge 4 is closed" in page.inner_text("#finding")
+    page.locator("#lab-bells").tap()
+    assert "Landed" in page.inner_text("#finding")
+    page.screenshot(path=out / "768-open.png")
+    page.locator('dialog [data-act="close"]').first.tap()
+    tap("test")
+    page.wait_for_selector('#channels [aria-label="Bridge 4 · closed"]')
+    page.screenshot(path=out / "768-flight.png")
 
 
 def launcher(browser, stage, out, w, h):
@@ -261,7 +334,9 @@ def launcher(browser, stage, out, w, h):
             page.screenshot(path=out / f"{w}-{name}.png")
             if name == "Duskvale":
                 tablet_haven(page, out)
-                tablet_garden(page, out)
+                plant_bud(page, out)
+                harvest_bud(page, out)
+                tablet_sheet(page, out)
             else:
                 page.locator('[data-act="pause"]:visible').tap()
                 page.locator('dialog [data-act="home"]').tap()
@@ -289,6 +364,7 @@ def launcher(browser, stage, out, w, h):
                 page.wait_for_selector('#onboard:has-text("hoop")')
                 page.screenshot(path=out / f"{w}-trial.png")
                 tablet_harbor(page, out)
+                tablet_crossing(page, out)
         visits.append(name)
         page.go_back()
         page.wait_for_selector("main a")

@@ -10,7 +10,7 @@ from tempfile import TemporaryDirectory
 
 from playwright.sync_api import sync_playwright
 
-from check import Offline, ROOT, tablet_haven
+from check import Offline, ROOT, harvest_bud, open_garden, plant_bud, tablet_haven
 
 # Reuse the real input timing and diagnostics from the course walkthroughs.
 sys.path.insert(0, str(ROOT / "apps" / "openplay" / "tests"))
@@ -109,6 +109,20 @@ def valley(browser, document, replacement, out):
         notebook = log_moth(page, out, resume=False)
         old_save = b64decode(stored(page, "duskvale.v1.")["save0"]["data"])
         assert sha256(old_save).hexdigest() == notebook["save_sha256"]
+        # Garden-capable releases can carry a live bud through the same
+        # replacement. Start from the shelter where the valley saw snow.
+        page.locator('#book .close').tap()
+        page.locator('#hud [data-action="map"]').tap()
+        if page.locator('#book [data-action="garden"]').count():
+            page.locator('#book [data-action="haven"]').tap()
+            plant_bud(page, out)
+            page.locator('#book .close').tap()
+            page.locator('#hud [data-action="pause"]').tap()
+            with page.expect_download() as capture:
+                page.locator('[data-action="export"]').tap()
+            old_save = capture.value.path().read_bytes()
+            assert old_save.startswith(b"DUSK\x05")
+            assert b64decode(stored(page, "duskvale.v1.")["save0"]["data"]) == old_save
 
     swap(page, document, replacement, "body[data-screen=title]")
     before = stored(page, "duskvale.v1.")
@@ -140,13 +154,22 @@ def valley(browser, document, replacement, out):
         page.screenshot(path=out / "06-notebook.png")
     elif page.locator("#sighting").count():
         notebook = log_moth(page, out)
+    garden = None
+    if old_save[4] == 5:
+        page.locator('#book .close').tap()
+        open_garden(page)
+        assert "Glass bells" in page.inner_text(".garden-card")
+        assert "Bud" in page.inner_text(".garden-card")
+        page.screenshot(path=out / "07-returned-bud.png")
+        harvest_bud(page, out)
+        garden = {"flower": "Glass bells", "before": "Bud", "harvest_day": 3}
     settings = stored(page, "duskvale.v1.")["settings"]
     assert settings["quality"] == 1 and not settings["audio"]
     assert settings["tapGather"] and settings["contrast"]
     page.context.close()
     assert not errors, errors
     return {"save_sha256": sha256(save).hexdigest(), "bytes": len(save), "day": 2,
-            "pin": "Reed cove", "shelter": True, "settings": settings, "wildlife": notebook,
+            "pin": "Reed cove", "shelter": True, "settings": settings, "wildlife": notebook, "garden": garden,
             "migrated_version": old_save[4], "migrated_sha256": sha256(old_save).hexdigest()}
 
 
