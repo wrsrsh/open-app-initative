@@ -1,0 +1,55 @@
+{
+  "Inspect the mobile welcome and enter an example workspace": [
+    "linear-002-welcome",
+    "linear-003-local-options",
+    "linear-006-local-practice",
+    "linear-029-inbox-dark"
+  ],
+  "Create a workspace and choose its appearance": [
+    "linear-008-workspace",
+    "linear-009-workspace-filled",
+    "linear-010-date-region",
+    "linear-011-date-format",
+    "linear-012-new-workspace-welcome",
+    "linear-013-appearance"
+  ],
+  "Learn commands and skip optional setup steps": [
+    "linear-014-command-tour",
+    "linear-026-try-command",
+    "linear-015-offline-tools",
+    "linear-016-local-team",
+    "linear-017-inbox-preferences",
+    "linear-018-inbox-preferences-on",
+    "linear-019-ready",
+    "linear-020-active-tip",
+    "linear-021-active",
+    "linear-022-empty-inbox"
+  ],
+  "Capture an issue with its core properties": [
+    "linear-030-draft",
+    "linear-031-reopened-draft",
+    "linear-032-new-issue",
+    "linear-034-reopened-issue",
+    "linear-043-project-issue"
+  ],
+  "Triage Inbox and change an issue from the detail menu": [
+    "linear-029-inbox-dark",
+    "linear-038-comment-draft",
+    "linear-039-activity"
+  ],
+  "Add a comment, edit it and inspect issue history": [
+    "linear-038-comment-draft",
+    "linear-039-activity",
+    "linear-040-edited-comment"
+  ],
+  "Customize navigation and pin a view": [
+    "linear-024-customize"
+  ],
+  "Search, group and recover work after relaunch": [
+    "linear-033-identifier-search",
+    "linear-034-reopened-issue",
+    "linear-035-assigned",
+    "linear-036-filter",
+    "linear-037-filtered"
+  ]
+}
