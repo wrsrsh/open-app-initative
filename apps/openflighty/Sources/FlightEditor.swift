@@ -8,6 +8,7 @@ struct FlightEditor: View {
     @State private var choice:Int?
     @State private var editableStatus="Automatic"
     @State private var showAdvanced=false
+    @State private var enteringTimes = false
     var onSave:(Trip)->Void
     init(initial:Trip,onSave:@escaping (Trip)->Void) {
         _trip=State(initialValue:initial)
@@ -31,10 +32,21 @@ struct FlightEditor: View {
                     routePicker(false)
                     times("Depart",airport:trip.from,instant:$trip.departure)
                     times("Arrive",airport:trip.to,instant:$trip.arrival)
-                    if trip.isValid {
-                        LabeledContent("Duration",value:duration(trip.scheduledMinutes))
-                    } else {
-                        Text("Choose different airports. Arrival must be later than departure, within 36 hours.").font(.footnote).foregroundStyle(.red)
+                    HStack {
+                        Button("Enter times", systemImage: "keyboard") { enteringTimes = true }
+                            .buttonStyle(.plain).foregroundStyle(Color.flightBlue)
+                            .accessibilityIdentifier("entry.gate-times")
+                        Spacer()
+                        if trip.isValid {
+                            Text(duration(trip.scheduledMinutes)).fontWeight(.medium)
+                                .accessibilityLabel("Duration " + duration(trip.scheduledMinutes))
+                                .accessibilityIdentifier("entry.duration")
+                        }
+                    }
+                    if let issue = GateTimeInput.issue(trip) {
+                        Label(issue.message, systemImage: "exclamationmark.circle.fill")
+                            .font(.footnote).foregroundStyle(.red)
+                            .accessibilityIdentifier("entry.invalid-route")
                     }
                 } header:{Text("Route")} footer:{Text("Dates and times are local to the airport on each line.")}
                 Section("Traveler") {
@@ -86,6 +98,7 @@ struct FlightEditor: View {
             .alert("Check your flight",isPresented:Binding(get:{!error.isEmpty},set:{if !$0 { error="" }})){
                 Button("OK"){}
             } message:{Text(error)}
+            .sheet(isPresented: $enteringTimes) { GateTimeEditor(trip: $trip) }
             .sheet(isPresented:Binding(get:{choice != nil},set:{if !$0{choice=nil}})){
                 let leaving=choice==0
                 ChooseAirport(title:leaving ? "Departure" : "Arrival"){ airport in

@@ -227,9 +227,12 @@ struct FlightHome: View {
             filter = ""
             present(trip)
         }
-        .confirmationDialog("Remove this flight?",isPresented:Binding(get:{deleting != nil}, set:{if !$0 {deleting=nil}}),presenting:deleting) { t in
+        .alert("Remove this flight?",isPresented:Binding(get:{deleting != nil}, set:{if !$0 {deleting=nil}}),presenting:deleting) { t in
             Button("Delete \(t.flight)",role:.destructive) { if selectedID==t.id {back()}; library.remove(t) }
             Button("Cancel",role:.cancel) {}
+        } message: { trip in
+            Text(trip.compact + " on " + trip.from.time(trip.departure, pattern: "MMM d, yyyy") +
+                 " and its pending reminders will be removed from this device.")
         }
         .confirmationDialog("Remove all examples?",isPresented:$cancelSample) {
             Button("Remove sample flights",role:.destructive){library.clear(examplesOnly:true);change(.personal)}
