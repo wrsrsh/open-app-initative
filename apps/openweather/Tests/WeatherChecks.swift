@@ -24,6 +24,25 @@ struct WeatherChecks {
                 precondition(city.local(series.hours[midday].time,"HH") == "12" && series.dayIndex(at:midday) == day)
             }
         }
+        var checks = 0
+        for n in -115...180 {
+            for step in [0.013,0.15,1,3.7,12,99,2000] {
+                let start = Double(n)/2
+                let series: [Double?] = [start,nil,start+step,start-step,start+2*step]
+                let contrast: [Double?] = [nil,start-3*step,nil,start+6*step]
+                guard let axis = ForecastScale(series,companion:contrast) else { preconditionFailure() }
+                precondition((2...6).contains(axis.ticks.count))
+                precondition(axis.ticks.first! >= start+6*step-0.0001 && axis.ticks.last! <= start-3*step+0.0001)
+                precondition(axis.fraction(axis.low) == 0 && axis.fraction(axis.high) == 1)
+                precondition(axis.fraction(start-step) < axis.fraction(start+step))
+                checks += 1
+            }
+        }
+        precondition(ForecastScale([nil,.nan,.infinity]) == nil)
+        precondition(ForecastScale([0,0],zeroBased:true)?.low == 0)
+        precondition(ForecastScale([1012,1012]) != nil)
+        print("Verified \(checks) shared chart scales, missing data, calm and steady conditions")
+
         var units = WeatherUnits()
         precondition(units.degrees(current.celsius) == "21°C")
         units.fahrenheit = true

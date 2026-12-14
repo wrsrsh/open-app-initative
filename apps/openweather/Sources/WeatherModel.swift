@@ -122,6 +122,49 @@ struct ForecastHour: Codable, Identifiable, Equatable, Sendable {
     }
 }
 
+/// Both traces share an axis. The companion is drawn only when its units
+/// match the selected metric, for example gusts alongside steady wind.
+struct ForecastScale {
+    let low: Double
+    let high: Double
+    let ticks: [Double]
+    let decimals: Int
+
+    init?(_ values: [Double?], companion: [Double?] = [], zeroBased: Bool = false) {
+        let valid = (values + companion).compactMap { $0 }.filter(\.isFinite)
+        guard var floorValue = valid.min(), var ceiling = valid.max() else { return nil }
+        if zeroBased { floorValue = min(0,floorValue) }
+        if ceiling == floorValue {
+            let offset = max(0.1,abs(floorValue)*0.01)
+            if !zeroBased { floorValue -= offset }
+            ceiling += offset
+        }
+        let range = ceiling-floorValue
+        guard range > 0, range.isFinite else { return nil }
+        let unit = pow(10,floor(log10(range/4)))
+        guard unit > 0 && unit.isFinite else { return nil }
+        var stride = unit
+        for scale in [1.0,2.0,2.5,5.0,10.0] {
+            stride = unit*scale
+            if ceil(ceiling/stride)-floor(floorValue/stride) <= 5 { break }
+        }
+        let lo = floor(floorValue/stride)*stride, hi = ceil(ceiling/stride)*stride
+        guard lo.isFinite, hi.isFinite, hi > lo else { return nil }
+        let steps = max(1,min(5,Int(((hi-lo)/stride).rounded())))
+        low = lo
+        high = hi
+        decimals = stride >= 1 && stride.rounded() == stride ? 0 : (stride >= 0.1 && abs(stride*10 - (stride*10).rounded()) < 0.00001 ? 1 : 2)
+        ticks = (0...steps).reversed().map { i in
+            let value = lo + Double(i)*stride
+            return abs(value) < stride/100 ? 0 : value
+        }
+    }
+
+    func fraction(_ number: Double) -> Double {
+        max(0,min(1,(number-low)/(high-low)))
+    }
+}
+
 struct ForecastDay: Identifiable, Codable, Equatable, Sendable {
     var start: Date
     var high: Double
@@ -218,7 +261,7 @@ struct WeatherReport: Codable, Equatable, Sendable {
                                         direction:Double((h*17+i*14)%360),visibility:sky.hasRain ? 9500 : 30900,
                                         pressure:1012+cos(Double(h+i)/4)*1.8,uv:uv,coverage:day ? 63 : 74)
                 if lisbon && i == 0 && h == 14 {
-                    hour.humidity = 60; hour.wind = 7; hour.gust = 12; hour.direction = 45; hour.pressure = 1012
+                    hour.humidity = 60; hour.wind = 7; hour.gust = 12; hour.direction = 45; hour.pressure = 1012; hour.uv = 3
                 }
                 if warm { hour.aqi = 76+Double((h*7)%28); hour.pollen = Double((h*3)%31) }
                 hours.append(hour)
