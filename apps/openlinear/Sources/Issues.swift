@@ -96,7 +96,9 @@ struct IssuesPane: View {
             IssueCollection(scope: current, filter: filter, board: board, grouped: grouped)
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { LinearTitle(title: title) }
+            ToolbarItem(placement: .topBarLeading) {
+                LinearTitle(title: title).frame(width: 180, alignment: .leading)
+            }.sharedBackgroundVisibility(.hidden)
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { add() } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New Issue").accessibilityIdentifier("issues.new")

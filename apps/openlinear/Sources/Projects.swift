@@ -17,7 +17,11 @@ struct ProjectDirectory: View {
             case "Completed": return $0.phase == .completed
             default: return true
             }
-        }.sorted { alphabetical ? $0.title < $1.title : $0.modified > $1.modified }
+        }.sorted { first, second in
+            if alphabetical { return first.title.localizedStandardCompare(second.title) == .orderedAscending }
+            if first.favorite != second.favorite { return first.favorite }
+            return first.modified > second.modified
+        }
     }
 
     var body: some View {
@@ -46,7 +50,7 @@ struct ProjectDirectory: View {
                 ContentUnavailableView("No projects", systemImage: "cube")
             } else {
                 List {
-                    ForEach(ProjectPhase.allCases) { phase in
+                    ForEach([ProjectPhase.progress, .planned, .paused, .completed, .cancelled]) { phase in
                         let entries = projects.filter { $0.phase == phase }
                         if !entries.isEmpty {
                             Section(phase.rawValue) {
@@ -59,7 +63,9 @@ struct ProjectDirectory: View {
         }
         .toolbar {
             if initiative == nil {
-                ToolbarItem(placement: .topBarLeading) { LinearTitle(title: "Projects") }
+                ToolbarItem(placement: .topBarLeading) {
+                    LinearTitle(title: "Projects").frame(width: 180, alignment: .leading)
+                }.sharedBackgroundVisibility(.hidden)
             }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {

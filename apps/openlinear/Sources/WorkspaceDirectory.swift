@@ -75,7 +75,9 @@ struct WorkspaceDirectory: View {
             }
         }.listStyle(.plain)
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { LinearTitle(title: tab.rawValue) }
+            ToolbarItem(placement: .topBarLeading) {
+                LinearTitle(title: tab.rawValue).frame(width: 180, alignment: .leading)
+            }.sharedBackgroundVisibility(.hidden)
             ToolbarItem(placement: .topBarTrailing) {
                 if tab == .teams {
                     Menu {

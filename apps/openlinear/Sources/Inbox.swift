@@ -44,7 +44,9 @@ struct LinearInbox: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarLeading) { LinearTitle(title: "Inbox") }
+            ToolbarItem(placement: .topBarLeading) {
+                LinearTitle(title: "Inbox").frame(width: 180, alignment: .leading)
+            }.sharedBackgroundVisibility(.hidden)
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { desk.newIssue() } label: { Image(systemName: "square.and.pencil") }
                     .accessibilityLabel("Create issue").accessibilityIdentifier("linear.new")
