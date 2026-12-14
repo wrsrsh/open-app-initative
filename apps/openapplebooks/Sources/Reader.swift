@@ -390,6 +390,8 @@ struct ReaderView: View {
                         Button { go(previous, keepPrevious: true) } label: {
                             Label("\(previous + 1)", systemImage: "arrow.uturn.backward.circle.fill")
                                 .font(.caption.bold()).padding(.leading, 11)
+                                .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
                         }.accessibilityLabel("Return to page \(previous + 1)")
                             .accessibilityIdentifier("reader.return")
                     }
@@ -415,10 +417,13 @@ struct ReaderView: View {
                         Text(book.author).font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("GET") { shelf.acquire(book) }.font(.caption.bold())
-                        .foregroundStyle(paper).padding(.horizontal, 14).padding(.vertical, 8)
-                        .background(foreground, in: Capsule()).accessibilityIdentifier("reader.get")
-                }.padding(.horizontal, 16).padding(.vertical, 10).glassEffect()
+                    Button { shelf.acquire(book) } label: {
+                        Text("GET").font(.caption.bold())
+                            .foregroundStyle(paper).padding(.horizontal, 14).padding(.vertical, 8)
+                            .background(foreground, in: Capsule())
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    }.accessibilityIdentifier("reader.get")
+                }.padding(.horizontal, 16).padding(.vertical, 6).glassEffect()
                     .padding(.horizontal, 17).padding(.bottom, 8)
             }
             ZStack {

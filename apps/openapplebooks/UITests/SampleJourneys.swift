@@ -13,6 +13,7 @@ extension OpenAppleBooksUITests {
         snap(57, "opening-chapter-tip", "reader.dismissTip")
         tap("reader.dismissTip")
         snap(58, "sample-get-card", "reader.get")
+        checkReaderTarget("reader.get")
         let initial = expect("reader.position").label
         screenPoint(0.51, 0.50).tap()
         snap(59, "sample-quiet", "reader.peek")
@@ -33,6 +34,7 @@ extension OpenAppleBooksUITests {
         XCTAssertNotEqual(initial, end)
         snap(63, "sample-end", "reader.get")
         let lastSamplePage = end.components(separatedBy: " ").first
+        checkReaderTarget("reader.get")
         tap("reader.get")
         XCTAssertTrue(element("reader.get").waitForNonExistence(timeout: 4))
         let footer = expect("reader.position")

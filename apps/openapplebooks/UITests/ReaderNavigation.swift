@@ -22,6 +22,7 @@ extension OpenAppleBooksUITests {
         snap(79, "later-progress", "reader.contents")
         XCTAssertNotEqual(expect("reader.contents").label, before)
         screenPoint(0.20, 0.45).tap()
+        checkReaderTarget("reader.return")
         tap("reader.return")
         XCTAssertEqual(expect("reader.position").label, initial)
     }
@@ -40,6 +41,7 @@ extension OpenAppleBooksUITests {
         snap(81, "matching-passages", "reader.firstResult")
         tap("reader.firstResult")
         snap(82, "highlighted-result", "reader.return")
+        checkReaderTarget("reader.return")
         tap("reader.menu")
         tap("reader.search")
         snap(83, "previous-queries", "reader.history.Rosings")
