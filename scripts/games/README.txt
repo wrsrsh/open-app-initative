@@ -21,6 +21,12 @@ Then open http://127.0.0.1:8172/ on that device. The optional server listens
 only on loopback. Stop it with Ctrl+C. You can use a different port with
 python3 serve.py --port 8180.
 
+Both games support controllers with a standard browser mapping. The bottom
+button is A, the right button is B, the left is X and the top is Y. In menus
+use the direction pad to browse, A to choose and B to return. Release the
+buttons and center the sticks when you change screens. Settings include
+high contrast controls and one-tap options for gathering or gliding.
+
 Duskvale
 
 Begin journey starts a valley expedition. Choose Find and follow the
@@ -30,6 +36,10 @@ compass to a tower. Free build is available from Worlds.
 Move with WASD or the left stick. Turn with the mouse, arrows or a swipe.
 Hold the left mouse button, Q or the hand button to gather. Use right click,
 V or the cube button to place a block. Pause to open the field camera.
+
+On a controller, use the left stick to walk and the right stick to look.
+X follows an objective. The right trigger gathers and the left places.
+Y opens your satchel. Menu pauses.
 
 Press N or use Satchel > Plans to preview structures. Start with the
 lantern arch. Build it, then choose Keep. Look for your new haven on the
@@ -57,6 +67,16 @@ ribbons in a single run with no falls or resets to earn a gold seal.
 
 Build a world starts an editable course. Use Test to fly it. Remix makes
 a copy of a gallery course. Choose the helmet to change your pilot colors.
+
+Choose Repairs for four building challenges. Place a part on the grid or
+choose Hint for a suggested spot. Test your repair by flying through each
+new hoop or landing on each new platform, then finish the course. Fix all
+four crossings to earn the Clockwork colors.
+
+On a controller, use the left stick to move, the right to look and A to
+jump and glide. In the builder, press A to preview, adjust with the left
+stick, and press A to place. Press Y to test. On the keyboard use Enter,
+the arrow keys and Space.
 
 Your saves
 

@@ -107,6 +107,16 @@ def play_single(browser, title, document, touch, out, record):
     return {"documents": loaded, "captures": game.frames}
 
 
+def tablet_haven(page, out):
+    page.locator('[data-action="bag"]:visible').tap()
+    page.locator('[data-action="plans"]:visible').tap()
+    page.locator('[data-action="design"][data-value="0"]').tap()
+    page.locator("#construct").tap()
+    page.wait_for_selector('#site-status:has-text("Built · haven")')
+    page.screenshot(path=out / "768-haven.png")
+    tablet_valley(page, out)
+
+
 def tablet_valley(page, out):
     def travel_map():
         page.locator('#hud [data-action="map"]').tap()
@@ -192,13 +202,7 @@ def launcher(browser, stage, out, w, h):
         if w == 768:
             page.screenshot(path=out / f"{w}-{name}.png")
             if name == "Duskvale":
-                page.locator('[data-action="bag"]:visible').tap()
-                page.locator('[data-action="plans"]:visible').tap()
-                page.locator('[data-action="design"][data-value="0"]').tap()
-                page.locator("#construct").tap()
-                page.wait_for_selector('#site-status:has-text("Built · haven")')
-                page.screenshot(path=out / f"{w}-haven.png")
-                tablet_valley(page, out)
+                tablet_haven(page, out)
             else:
                 page.locator('[data-act="pause"]:visible').tap()
                 page.locator('dialog [data-act="home"]').tap()
@@ -208,6 +212,23 @@ def launcher(browser, stage, out, w, h):
                 page.locator('[data-act="play"]:visible').tap()
                 page.wait_for_selector('#onboard:has-text("hoops")')
                 page.screenshot(path=out / f"{w}-hoops.png")
+                page.locator('[data-act="pause"]:visible').tap()
+                page.locator('dialog [data-act="home"]').tap()
+                page.locator("#club").tap()
+                page.locator('[data-act="job"][data-v="3"]').tap()
+                page.locator('[data-act="kit"][data-v="12"]').tap()
+                for _ in range(2):
+                    page.locator('[data-act="suggest"]').tap()
+                    page.locator('[data-act="install"]').tap()
+                assert page.inner_text("#repair-tally") == "2/2"
+                page.screenshot(path=out / f"{w}-repair.png")
+                page.reload()
+                page.locator("#club").tap()
+                page.locator('[data-act="job"][data-v="3"]').tap()
+                assert page.inner_text("#repair-tally") == "2/2"
+                page.locator('[data-act="trial"]').tap()
+                page.wait_for_selector('#onboard:has-text("hoop")')
+                page.screenshot(path=out / f"{w}-trial.png")
         visits.append(name)
         page.go_back()
         page.wait_for_selector("main a")

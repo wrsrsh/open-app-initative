@@ -24,7 +24,17 @@ python3 scripts/games/check.py checkpoints/rust-games --out checkpoints/rust-gam
 
 Run `python3 scripts/games/test_gamepad.py` for a synthetic browser controller check. The samples cover drift, held buttons, focus loss, menu changes, disconnects and denied access. They cannot validate a physical controller or a particular device driver.
 
-The test verifies the manifest and archive entries, checks the optional launcher over loopback, then runs Chromium in offline mode. At 1200 × 750, 390 × 844 and 768 × 1024 it opens both games from the gallery and returns with Back. At tablet size it builds a lantern arch, travels there, waits for rain and snow, saves a named lake pin and checks it after reloading. It also enters the first Wind Tour race. Each game is then copied alone into an empty folder. Its standard desktop and touch walkthroughs run directly from the file URL. The report includes loaded documents and any unexpected requests. The phone and tablet checks use emulation.
+The test verifies the manifest and archive entries, checks the optional launcher over loopback, then runs Chromium in offline mode. At 1200 × 750, 390 × 844 and 768 × 1024 it opens both games from the gallery and returns with Back. At tablet size it builds a lantern arch, travels there, waits for rain and snow, saves a named lake pin and checks it after reloading. It also enters the first Wind Tour race, installs the two Night Shift parts in reverse order and starts a test flight after a reload. Each game is then copied alone into an empty folder. Its standard desktop and touch walkthroughs run directly from the file URL. The report includes loaded documents and any unexpected requests. The phone and tablet checks use emulation.
+
+### Upgrade check
+
+Keep both release folders untouched. With the same dependencies, point the upgrade test at the previous and current collections.
+
+```sh
+python3 scripts/games/upgrade.py checkpoints/rust-games-04 checkpoints/rust-games-05 --out checkpoints/rust-games-05-upgrade
+```
+
+The test copies each previous HTML file to a temporary folder, creates saves through the game controls, then replaces that temporary file with the current build at the same address. Chromium stays offline. In Duskvale it checks the bytes of a Day 2 save, named pin, lantern shelter and settings. In Kiteyard it checks the Bluebird outfit, exported course bytes, best time, replay and settings. It also starts a repair and checks that the original world and race history stay intact. A new browser, profile or file path can have different storage rules. Portable exports remain the way to move a world.
 
 ## Maintaining the build
 
