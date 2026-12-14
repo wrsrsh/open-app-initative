@@ -134,6 +134,57 @@ fn deck(m: &mut Mesh, pad: Pad, paint: Color) {
     }
 }
 
+/// A striped life ring and two depth gauges. Each post stays fixed
+/// at the middle of the travel while the floor rides.
+fn tide(m: &mut Mesh, span: V, r: f32, paint: Color, middle: f32) {
+    let r = r.min(1.42);
+    m.taper(Y * 0.012, Y * 0.038, r, r, INK, 28);
+    m.taper(Y * 0.038, Y * 0.048, r * 0.91, r * 0.91, WHITE, 28);
+    m.taper(Y * 0.048, Y * 0.056, r * 0.56, r * 0.56, paint, 24);
+    m.taper(Y * 0.056, Y * 0.067, r * 0.42, r * 0.42, INK, 24);
+    for i in 0..4 {
+        m.group(Transform::ORIGIN.yaw(i as f32 * FRAC_PI_2), |m| {
+            m.cuboid(V(0., 0.054, r * 0.71), V(r * 0.27, 0.023, r * 0.36), RED);
+        });
+    }
+    // A little white wave is visible from directly above.
+    for j in 0..4 {
+        let x = (j as f32 - 2.) * 0.15;
+        let dz = if j % 2 == 0 { 0.08 } else { -0.08 };
+        m.pole(
+            V(x * r, 0.091, -dz * r),
+            V((x + 0.15) * r, 0.091, dz * r),
+            r * 0.036,
+            WHITE,
+        );
+    }
+    for sign in [-1., 1.] {
+        let base = X * (sign * (span.0 + 0.09));
+        let center = base + Y * middle;
+        m.taper(center - Y * 2.63, center + Y * 2.36, 0.083, 0.083, INK, 8);
+        for n in -2..=2 {
+            let at = center + Y * n as f32;
+            let color = if n == 2 { BUTTER } else { WHITE };
+            m.taper(at - Y * 0.23, at + Y * 0.02, 0.117, 0.117, color, 8);
+        }
+        m.ball(center + Y * 2.39, V(0.145, 0.145, 0.145), BUTTER, 8);
+        m.taper(base - Y * 0.62, base - Y * 0.14, 0.28, 0.27, INK, 12);
+        m.taper(base - Y * 0.54, base - Y * 0.21, 0.29, 0.29, paint, 12);
+        m.taper(base - Y * 0.21, base - Y * 0.115, 0.254, 0.245, BUTTER, 12);
+        for n in [-1., 1.] {
+            let rear = base + Z * (n * (span.2 - 0.5)) - X * (sign * 0.31);
+            m.taper(rear - Y * 0.55, rear + Y * 0.18, 0.155, 0.148, INK, 10);
+            m.taper(rear - Y * 0.03, rear + Y * 0.20, 0.16, 0.16, WHITE, 10);
+            m.ball(
+                rear + Y * 0.2,
+                V(0.14, 0.14, 0.14),
+                if middle < -0.7 { BUTTER } else { RED },
+                8,
+            );
+        }
+    }
+}
+
 pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
     let paint = INKS[pad.ink as usize];
     if pad.kind == Kind::Hoop {
@@ -217,6 +268,7 @@ pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
                 });
             }
         }
+        Kind::Tide => tide(m, span, r, paint, pad.top() - p.1),
         Kind::Paper | Kind::Balloon | Kind::Mill | Kind::Koi | Kind::Hoop => {}
         Kind::Boost => {
             for i in -1..=1 {

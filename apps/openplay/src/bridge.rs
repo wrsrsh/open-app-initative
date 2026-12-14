@@ -26,7 +26,7 @@ struct Session {
     line_info: [f32; 17],
     dirty: bool,
     transfer: Vec<u8>,
-    header: [f32; 36],
+    header: [f32; 38],
     meet: Option<(Meet, usize)>,
     meet_info: [u32; 32],
     plan: Vec<i16>,
@@ -47,7 +47,7 @@ impl Session {
             line_info: [0.; 17],
             dirty: true,
             transfer: vec![],
-            header: [0.; 36],
+            header: [0.; 38],
             meet: None,
             meet_info: [0; 32],
             plan: vec![],
@@ -503,6 +503,16 @@ pub extern "C" fn snapshot() -> *const f32 {
         } else {
             c.pads[next].anchor()
         };
+        let (lift, rising) = if let Some(i) = f.grounded
+            && c.pads[i].kind == Kind::Tide
+        {
+            let floor = c.pads[i];
+            let level = 0.5 + 0.5 * (f.feet.1 - floor.top()) / floor.travel().1;
+            let up = floor.center(r.seconds + DT).1 > f.feet.1;
+            (level.clamp(0., 1.), up as u8 as f32)
+        } else {
+            (-1., 0.)
+        };
         s.header = [
             s.view.mode as u8 as f32,
             s.studio.revision as f32,
@@ -540,6 +550,8 @@ pub extern "C" fn snapshot() -> *const f32 {
             r.celebration,
             s.view.outfit as f32,
             r.ticks as f32,
+            lift,
+            rising,
         ];
         s.header.as_ptr()
     })

@@ -135,6 +135,7 @@ pub struct Run {
     brake_at_edges: bool,
     broken: Vec<f32>,
     lowest: f32,
+    lifts: bool,
     accumulator: f32,
 }
 
@@ -151,7 +152,7 @@ impl Run {
             .pads
             .iter()
             .filter(|p| !p.kind.airborne())
-            .map(|p| p.top())
+            .map(|p| p.top() - p.travel().1)
             .fold(f32::MAX, f32::min);
         Self {
             flyer,
@@ -179,6 +180,7 @@ impl Run {
             brake_at_edges: false,
             broken: vec![-RESET_DELAY; course.pads.len()],
             lowest,
+            lifts: course.pads.iter().any(|p| p.kind == Kind::Tide),
             accumulator: 0.,
         }
     }
@@ -304,12 +306,15 @@ impl Run {
         self.seconds = self.ticks as f32 * DT;
         self.respawn_flash = (self.respawn_flash - DT).max(0.);
         let previous_ground = self.flyer.grounded;
+        let mut rise = 0.;
         if let Some(i) = previous_ground {
             let p = course.pads[i];
             if self.missing(i) {
                 self.flyer.grounded = None;
             } else {
-                self.flyer.feet += p.center(self.seconds) - p.center(prior);
+                let carried = p.center(self.seconds) - p.center(prior);
+                self.flyer.feet += carried;
+                rise = (carried.1 / DT).max(0.);
                 self.flyer.coyote = 0.115;
                 self.flyer.wind = MAX_GLIDE;
             }
@@ -352,7 +357,8 @@ impl Run {
         }
         let jumping = f.coyote > 0. && f.buffered > 0.;
         if jumping {
-            f.velocity.1 = TAKEOFF;
+            // Jumping off a rising lift carries its upward velocity.
+            f.velocity.1 = TAKEOFF + rise;
             f.coyote = 0.;
             f.buffered = 0.;
             f.grounded = None;
@@ -380,19 +386,36 @@ impl Run {
         }
         // Sweep the feet down through every potential landing and keep the
         // highest crossed surface. A thin pad cannot be skipped by a fast fall.
-        if self.flyer.velocity.1 <= 0. {
+        let descending = self.flyer.velocity.1 <= 0.;
+        if descending || self.lifts {
             let mut best = None;
             let mut top = f32::NEG_INFINITY;
             for (i, &p) in course.pads.iter().enumerate() {
-                if p.kind.airborne()
-                    || p.top() > from.1 + 0.0001
-                    || p.top() < self.flyer.feet.1
-                    || p.top() <= top
-                    || self.missing(i)
+                if p.kind == Kind::Tide {
+                    // Test in the frame of the moving deck. A rising lift
+                    // can catch a slow ascent near the apex. For a rider,
+                    // the carry step already moved the feet to the new frame.
+                    if !p.spans(self.flyer.feet, p.anchor(), RADIUS) {
+                        continue;
+                    }
+                    let y = p.center(self.seconds).1;
+                    let start = if previous_ground == Some(i) {
+                        y
+                    } else {
+                        p.center(prior).1
+                    };
+                    if start <= from.1 + 0.0001 && y >= self.flyer.feet.1 && y > top {
+                        best = Some(i);
+                        top = y;
+                    }
+                } else if descending
+                    && !p.kind.airborne()
+                    && p.top() <= from.1 + 0.0001
+                    && p.top() >= self.flyer.feet.1
+                    && p.top() > top
+                    && !self.missing(i)
+                    && p.spans(self.flyer.feet, p.center(self.seconds), RADIUS)
                 {
-                    continue;
-                }
-                if p.spans(self.flyer.feet, p.center(self.seconds), RADIUS) {
                     best = Some(i);
                     top = p.top();
                 }

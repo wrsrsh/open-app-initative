@@ -48,7 +48,7 @@ impl Default for View {
 }
 
 fn animated(kind: Kind) -> bool {
-    kind.scenic() || matches!(kind, Kind::Shuttle | Kind::Paper | Kind::Draft)
+    kind.scenic() || matches!(kind, Kind::Shuttle | Kind::Paper | Kind::Draft | Kind::Tide)
 }
 
 pub fn background(m: &mut Mesh, course: &Course) {
@@ -149,7 +149,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         }
         if edit && view.chart.is_none() && studio.selected() == Some(i) {
             pads::outline(m, pad, 0x113570);
-            if pad.kind == Kind::Shuttle {
+            if matches!(pad.kind, Kind::Shuttle | Kind::Tide) {
                 for side in [-1., 1.] {
                     let q = p + pad.travel() * side;
                     m.pole(p + Y * 0.32, q + Y * 0.32, 0.059, INK);

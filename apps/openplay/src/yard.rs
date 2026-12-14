@@ -26,9 +26,10 @@ pub enum Kind {
     Koi,
     Mill,
     Hoop,
+    Tide,
 }
 impl Kind {
-    pub const ALL: [Kind; 13] = [
+    pub const ALL: [Kind; 14] = [
         Kind::Deck,
         Kind::Spring,
         Kind::Shuttle,
@@ -42,6 +43,7 @@ impl Kind {
         Kind::Koi,
         Kind::Mill,
         Kind::Hoop,
+        Kind::Tide,
     ];
     pub fn scenic(self) -> bool {
         matches!(self, Kind::Balloon | Kind::Koi | Kind::Mill)
@@ -101,7 +103,9 @@ impl Pad {
         V(self.w as f32 * 0.5, 0., self.d as f32 * 0.5)
     }
     pub fn travel(self) -> V {
-        if self.kind == Kind::Shuttle {
+        if self.kind == Kind::Tide {
+            Y * 2.
+        } else if self.kind == Kind::Shuttle {
             if self.turn.is_multiple_of(2) {
                 X * 2.
             } else {
@@ -111,8 +115,13 @@ impl Pad {
             ZERO
         }
     }
+    /// A four-second tide. Quarter turns change which second of the
+    /// cycle the lift starts on, without enlarging the swept footprint.
     pub fn center(self, seconds: f32) -> V {
-        if self.kind == Kind::Shuttle {
+        if self.kind == Kind::Tide {
+            let angle = (seconds + self.turn as f32) * std::f32::consts::FRAC_PI_2;
+            self.anchor() - self.travel() * angle.cos()
+        } else if self.kind == Kind::Shuttle {
             self.anchor() + self.travel() * (seconds * 1.62 + self.x as f32 * 0.41).sin()
         } else {
             self.anchor()
@@ -138,6 +147,7 @@ impl Pad {
         let size = (self.w as f32 * self.d as f32).sqrt();
         match self.kind {
             Kind::Hoop => self.ring_radius(),
+            Kind::Tide => 1.5 + self.travel().1,
             Kind::Balloon => size * 0.84,
             Kind::Koi => size * 0.30,
             Kind::Mill => size * 0.78,
@@ -305,7 +315,7 @@ impl Course {
                 if arrived[j] || b.kind.scenic() {
                     continue;
                 }
-                let mut rise = b.top() - a.top();
+                let mut rise = b.top() - a.top() - b.travel().1 - a.travel().1;
                 if b.kind == Kind::Hoop {
                     rise -= b.ring_radius();
                 }
@@ -314,6 +324,7 @@ impl Course {
                     Kind::Draft => 5.,
                     Kind::Boost => 2.,
                     Kind::Hoop => 7.,
+                    Kind::Tide => 0.75,
                     _ => 0.,
                 };
                 let r = a.half() + a.travel() + b.half() + b.travel();
