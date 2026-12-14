@@ -87,7 +87,7 @@ fn explicit_options_ack_uses_previous_framing_even_when_coalesced() {
             };
             send.extend_from_slice(tx.encode(2, &success(778, 0), active).unwrap());
             send.extend_from_slice(tx.encode(4, &77_i64.to_be_bytes(), active).unwrap());
-            send.extend_from_slice(tx.encode(2, &[0], active).unwrap()); // stop in configuration
+            send.extend_from_slice(tx.encode(2, &[8, 0, 0], active).unwrap()); // stop in configuration
             stream.write_all(&send).unwrap();
             assert_packet(&mut stream, rx, None, 5, &[]);
             assert_packet(&mut stream, rx, active, 3, &[]);

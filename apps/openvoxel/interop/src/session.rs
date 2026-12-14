@@ -27,6 +27,7 @@ pub struct Pose {
 pub struct Report {
     pub joined: bool,
     pub entity: Option<i32>,
+    pub entry: Option<crate::play_entry::Entry>,
     pub joins: u32,
     pub configurations: u32,
     pub keepalives: u32,
@@ -247,6 +248,22 @@ fn exact(data: &[u8], n: usize) -> io::Result<&[u8]> {
     Ok(data)
 }
 
+fn verify_reason(data: &[u8], number: i32) -> io::Result<()> {
+    if number >= 765 {
+        return crate::play_entry::validate_reason_nbt(data);
+    }
+    let mut fields = Fields(data);
+    let reason = fields.string(262144)?;
+    fields.end()?;
+    let doc: serde_json::Value =
+        serde_json::from_str(reason).map_err(|_| bad("invalid JSON disconnect reason"))?;
+    match doc {
+        serde_json::Value::String(_) | serde_json::Value::Object(_) => Ok(()),
+        serde_json::Value::Array(items) if !items.is_empty() => Ok(()),
+        _ => Err(bad("expected a disconnect text component")),
+    }
+}
+
 fn configure(reader: &mut Incoming, writer: &mut Outgoing, number: i32) -> io::Result<()> {
     writer.send(0, &settings(number))?;
     let modern = number >= 766;
@@ -257,7 +274,10 @@ fn configure(reader: &mut Incoming, writer: &mut Outgoing, number: i32) -> io::R
         let packet = reader.next()?;
         match packet.id - offset {
             -1 if modern => writer.send(1, &no_cookie(packet.data)?)?,
-            1 => return Err(bad("disconnected during configuration")),
+            1 => {
+                verify_reason(packet.data, number)?;
+                return Err(bad("disconnected during configuration"));
+            }
             2 => {
                 exact(packet.data, 0)?;
                 writer.send(2 + offset, &[])?;
@@ -405,6 +425,7 @@ pub fn join(
             }
         }
         if id == protocol.disconnect {
+            verify_reason(packet.data, number)?;
             if !stats.joined || until != Until::Disconnect {
                 return Err(bad("server disconnected before the requested checkpoint"));
             }
@@ -412,12 +433,9 @@ pub fn join(
             break;
         }
         if id == protocol.join {
-            let mut fields = Fields(packet.data);
-            let entity = i32::from_be_bytes(fields.array()?);
-            if fields.0.is_empty() {
-                return Err(bad("incomplete play entry"));
-            }
-            stats.entity = Some(entity);
+            let entry = crate::play_entry::parse(number, packet.data)?;
+            stats.entity = Some(entry.entity);
+            stats.entry = Some(entry);
             stats.joins += 1;
             stats.joined = true;
             pending_loaded = protocol.player_loaded.is_some();
@@ -491,6 +509,7 @@ pub fn join(
             configure(&mut reader, &mut writer, number)?;
             stats.configurations += 1;
             stats.joined = false;
+            stats.entry = None;
             stats.position = Pose::default();
             pending_loaded = false;
         }
@@ -505,6 +524,39 @@ pub fn join(
 #[cfg(test)]
 mod validation {
     use super::*;
+
+    #[test]
+    fn disconnect_reason_is_complete_in_the_negotiated_format() {
+        let encoded = |text: &str| {
+            let mut bytes = Vec::new();
+            put_string(&mut bytes, text).unwrap();
+            bytes
+        };
+        for number in [4, 47, 340, 763, 764] {
+            for value in [
+                r#""log out""#,
+                r#"{"text":"end"}"#,
+                r#"["bye", {"text":"…"}]"#,
+            ] {
+                let mut data = encoded(value);
+                verify_reason(&data, number).unwrap();
+                for n in 0..data.len() {
+                    assert!(verify_reason(&data[..n], number).is_err());
+                }
+                data.push(0);
+                assert!(verify_reason(&data, number).is_err());
+            }
+            for text in ["", "{", "0", "null", "[]", "false", "{}{}", "{broken}"] {
+                assert!(verify_reason(&encoded(text), number).is_err());
+            }
+        }
+        for number in [765, 766, 777, 778] {
+            verify_reason(&[8, 0, 1, 65], number).unwrap();
+            for data in [&[][..], &[0], &[8, 0, 2, 65], &[8, 0, 1, 65, 66]] {
+                assert!(verify_reason(data, number).is_err());
+            }
+        }
+    }
 
     #[test]
     fn textual_profile_id_requires_either_complete_format() {
