@@ -308,8 +308,11 @@ struct VisitCard: View {
                 Button("Keep visit", role: .cancel) {}
             } message: { Text("It stays in your local schedule until you confirm.") }
             .alert("Couldn’t prepare calendar file", isPresented: $failed) { Button("OK") {} }
-            .alert("Calendar file ready", isPresented: $prepared) { Button("OK") {} }
-            message: { Text("A private .ics file is ready to share. Nothing has been added to your calendar.") }
+            .fullScreenCover(isPresented: $prepared) {
+                PracticeDecision(title: "Calendar file ready",
+                                 detail: "Share the file to add this sample visit to your calendar. Nothing has been added yet.",
+                                 primary: "OK")
+            }
     }
 }
 

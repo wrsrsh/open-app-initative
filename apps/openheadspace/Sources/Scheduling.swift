@@ -526,12 +526,16 @@ struct CancellationView: View {
             }.padding(24)
             Spacer()
             PrimaryButton("Continue") { dialog = true }.disabled(choice == nil).padding(24).accessibilityIdentifier("cancel-next")
-        }.alert("Confirm cancellation", isPresented: $dialog) {
-            Button("Keep visit", role: .cancel) {}
-            Button("Confirm", role: .destructive) {
+        }.fullScreenCover(isPresented: $dialog) {
+            let visit = store.journal.care.upcoming
+            let day = visit.map { " on " + $0.dayText } ?? ""
+            PracticeDecision(title: "Confirm cancellation",
+                             detail: "Confirm to remove your sample visit\(day) from upcoming sessions.",
+                             primary: "Confirm", secondary: "Keep visit", removesItem: true) {
+                guard let visit, visit.id == store.journal.care.upcoming?.id else { return }
                 store.journal.care.cancelSample()
                 store.choose(.care)
             }
-        } message: { Text("Remove this sample visit from your upcoming sessions?") }
+        }
     }
 }

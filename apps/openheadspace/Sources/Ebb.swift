@@ -586,13 +586,15 @@ struct ReflectionsView: View {
             }
         }
         .background(LinearGradient(colors: [.milk, Color(hex: 0xffc8d8), Color(hex: 0xffb488)], startPoint: .top, endPoint: .bottom))
-        .confirmationDialog("Delete this reflection?", isPresented: $confirm, titleVisibility: .visible) {
-            Button("Delete reflection", role: .destructive) {
+        .fullScreenCover(isPresented: $confirm, onDismiss: { pending = nil }) {
+            PracticeDecision(title: "Delete this reflection?",
+                             detail: "This removes the saved text from this device. You won’t be able to reopen it or refer back to it later.",
+                             primary: "Delete reflection", removesItem: true) {
+                guard let pending else { return }
                 store.journal.conversations.removeAll { $0.id == pending }
                 store.journal.reflections.removeAll { $0.id == pending }
-                pending = nil
             }
-        } message: { Text("This permanently removes the saved text from this device.") }
+        }
     }
 
     private func tile(_ title: String, _ message: String, _ date: Date, _ id: UUID, tap: (() -> Void)?) -> some View {
