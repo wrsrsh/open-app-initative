@@ -8,6 +8,12 @@ extension OpenPhotosUITests {
         XCTAssertTrue(toggle.wait(for: \.label, toEqual: expected, timeout: 4), file: file, line: line)
     }
 
+    func expectSlide(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let slide = require("slide." + id, file: file, line: line)
+        XCTAssertTrue(slide.wait(for: \.isSelected, toEqual: true, timeout: 5),
+                      "The slideshow did not select \(id)", file: file, line: line)
+    }
+
     func addArtworkToSlideshow() {
         setMemoryPlaying(false)
         tap("slideshow.manage")
@@ -18,8 +24,8 @@ extension OpenPhotosUITests {
         XCTAssertTrue(require("slides.item.Ribbon").label.hasPrefix("Slide 2,"))
         XCTAssertTrue(require("slides.item.Noon").label.hasPrefix("Slide 3,"))
         tap("slides.save")
-        XCTAssertTrue(require("strip.Portrait").isSelected)
-        require("strip.Noon")
+        expectSlide("Portrait")
+        require("slide.Noon")
     }
 
     private func reopenMemory(_ title: String) {
@@ -42,7 +48,9 @@ extension OpenPhotosUITests {
         tap("Move to Beginning")
         XCTAssertTrue(require("slides.item.Ribbon").label.hasPrefix("Slide 1,"))
         tap("slides.save")
-        XCTAssertTrue(require("strip.Ribbon").isSelected)
+        expectSlide("Portrait")
+        tap("slide.Ribbon")
+        expectSlide("Ribbon")
         tap("slideshow.music")
         tap("mix.page.2")
         tap("mix.save")
@@ -61,7 +69,7 @@ extension OpenPhotosUITests {
         let saved = require("slideshow.title").label
         XCTAssertTrue(saved.contains("Horizon"))
         reopenMemory(saved)
-        XCTAssertTrue(require("strip.Ribbon").isSelected)
+        expectSlide("Ribbon")
         XCTAssertEqual(require("slideshow.more").value as? String, "Loop On")
         XCTAssertEqual(require("slideshow.mute").label, "Mute")
         tap("slideshow.music")
@@ -83,8 +91,8 @@ extension OpenPhotosUITests {
         XCTAssertTrue(prompt.waitForNonExistence(timeout: 5))
         reopenMemory(saved)
         XCTAssertEqual(require("slideshow.mute").label, "Unmute")
-        require("strip.Portrait")
-        XCTAssertFalse(element("strip.Noon").exists)
+        require("slide.Portrait")
+        XCTAssertFalse(element("slide.Noon").exists)
         tap("slideshow.more")
         tap("Delete Memory")
         require("All the photos and videos will stay in your library.")

@@ -278,7 +278,8 @@ struct Filmstrip: View {
                             }
                             .buttonStyle(.plain).id(item.id)
                             .accessibilityAddTraits(current ? .isSelected : [])
-                            .accessibilityLabel(item.title).accessibilityIdentifier("strip.\(item.id)")
+                            .accessibilityLabel(item.title)
+                            .accessibilityIdentifier((memory ? "slide." : "strip.") + item.id)
                         }
                     }
                     .padding(.horizontal, max(0, geometry.size.width / 2 - (memory ? 15 : 10)))
@@ -304,7 +305,7 @@ struct Filmstrip: View {
         }
         .frame(height: memory ? 44 : 30)
         .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("viewer.filmstrip")
+        .accessibilityIdentifier(memory ? "slideshow.filmstrip" : "viewer.filmstrip")
     }
 }
 

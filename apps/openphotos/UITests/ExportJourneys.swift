@@ -1,6 +1,28 @@
 import XCTest
 
 extension OpenPhotosUITests {
+    private func openSlideshowExport(file: StaticString = #filePath, line: UInt = #line) {
+        tap("slideshow.more", file: file, line: line)
+        // The viewer also has a Share action under this presentation. Wait
+        // until the slideshow's menu action is fully presented and settled.
+        let action = require("slideshow.share", file: file, line: line)
+        XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+        var last = action.frame
+        let deadline = Date().addingTimeInterval(3)
+        var steady = 0
+        while steady < 2 && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.15))
+            let next = action.frame
+            steady = action.isHittable && !next.isEmpty && next == last ? steady + 1 : 0
+            last = next
+        }
+        XCTAssertEqual(steady, 2, file: file, line: line)
+        action.tap()
+        XCTAssertTrue(action.waitForNonExistence(timeout: 6), file: file, line: line)
+        let prepare = require("memory-share.prepare", file: file, line: line)
+        XCTAssertTrue(prepare.wait(for: \.isHittable, toEqual: true, timeout: 6), file: file, line: line)
+    }
+
     private var savedFilm: XCUIElement {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND label BEGINSWITH %@",
                                          "photo.", "Slideshow, ")).firstMatch
@@ -36,8 +58,7 @@ extension OpenPhotosUITests {
         tap("music.save")
         tap("mix.save")
         XCTAssertEqual(require("slideshow.mute").label, "Mute")
-        tap("slideshow.more")
-        tap("Share")
+        openSlideshowExport()
         tap("memory-share.originals")
         tap("memory-share.prepare")
         XCTAssertEqual(require("memory-share.file.IMG_6376").label, "OrbitExample.mp4")
@@ -84,8 +105,7 @@ extension OpenPhotosUITests {
         tap("Start Slideshow")
         setMemoryPlaying(false)
         XCTAssertEqual(require("slideshow.mute").label, "Unmute")
-        tap("slideshow.more")
-        tap("Share")
+        openSlideshowExport()
         tap("memory-share.prepare")
         verifyRender("720 × 1280 · 0:04 · Silent")
         tap("memory-share.close")

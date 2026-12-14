@@ -18,7 +18,10 @@ extension OpenPhotosUITests {
         tap("Move to Beginning")
         XCTAssertTrue(orbit.label.hasPrefix("Slide 1,"))
         tap("slides.save")
-        XCTAssertTrue(require("strip.IMG_6376").isSelected)
+        require("slideshow.play")
+        expectSlide("IMG_6384")
+        tap("slide.IMG_6376")
+        expectSlide("IMG_6376")
     }
 
     func testMixedMemoryKeepsLocalAudioTimingAndMute() {
@@ -27,7 +30,8 @@ extension OpenPhotosUITests {
         tap("slideshow.mute")
         XCTAssertEqual(require("slideshow.mute").label, "Mute")
         setMemoryPlaying(false)
-        tap("strip.IMG_6384")
+        tap("slide.IMG_6384")
+        expectSlide("IMG_6384")
         tap("slideshow.more")
         tap("4 seconds")
         tap("6 seconds")
@@ -70,7 +74,7 @@ extension OpenPhotosUITests {
         tab("Collections")
         tap("memory." + title)
         setMemoryPlaying(false)
-        XCTAssertTrue(require("strip.IMG_6376").isSelected)
+        expectSlide("IMG_6376")
         XCTAssertEqual(play.value as? String, "6 seconds per photo")
         XCTAssertEqual(require("slideshow.mute").label, "Mute")
         XCTAssertEqual(require("slideshow.more").value as? String, "Loop On")

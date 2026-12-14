@@ -114,8 +114,11 @@ struct Slideshow: View {
             SlideOrder(photos: photos) { ordered in
                 movie.stop()
                 loadedMovie = nil
-                index = 0
+                // Keep showing the same slide when a reorder moves it, and
+                // fall back to the beginning only when it was removed.
+                let current = photos.indices.contains(index) ? photos[index].id : nil
                 photos = ordered
+                index = ordered.firstIndex(where: { $0.id == current }) ?? 0
                 playbackLoop += 1
             }
         }
@@ -213,6 +216,8 @@ struct Slideshow: View {
     private func options(_ item: Photo) -> some View {
         Menu {
             Button("Share", systemImage: "square.and.arrow.up") { sharing = true }
+                .menuActionDismissBehavior(.enabled)
+                .accessibilityIdentifier("slideshow.share")
             let favorite = library.photo(item.id)?.favorite == true
             Button(favorite ? "Remove from Favorites" : "Add to Favorites",
                    systemImage: favorite ? "heart.slash" : "heart") {
