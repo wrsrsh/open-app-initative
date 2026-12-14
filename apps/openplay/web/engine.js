@@ -2,7 +2,13 @@ export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost"
 export const ink = ["#10c9c6","#ff794d","#ffce42","#7d72f0","#ff577f","#48dc93","#82b8fb","#f8f5eb"];
 export const paints = ["Seafoam", "Papaya", "Mango", "Iris", "Berry", "Clover", "Sky", "Linen"];
 export const themes = ["Lagoon","Peach peaks","Citrus","Moonrise"];
-export const trails = ["Sunfish Pier","Paper Peaks","Mango Drift","Lantern Loop"];
+export const trails = [
+  "Sunfish Pier","Paper Peaks","Mango Drift","Lantern Loop",
+  "Pinwheel Bay","Tangerine Run","Koi Narrows","Comet Relay"
+];
+export const tours = ["Sky trails","Wind Tour"];
+// Course slots 4–6 belong to the builder templates and the school.
+export const courseId = index => index < 4 ? index : index + 3;
 export const errors = ["","Outside the build area","Leave space between pieces",
   "Keep one start and one finish","This yard has room for 180 pieces",
   "Select a piece first","No more changes in this direction","Use a name with 1–28 characters",

@@ -1,6 +1,7 @@
 import { ink, trails } from "./engine.js";
 
 const paths = {
+  hoop: "M5 12a7 8.8 0 1 1 14 0 7 8.8 0 1 1-14 0M5 12 1 11l1 5m17-4 4-1-1 5m-10-8 3 4-3 4-3-4Z",
   book: "M3 4h6q3 0 3 2 0-2 3-2h6v15h-6q-3 0-3 2 0-2-3-2H3ZM12 6v15M6 9h3M6 13h3M15 9h3M15 13h3",
   lock: "M5 10h14v10H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v2",
   helmet: "M3 14V11a9 9 0 1 1 18 0v3M3 14q0-5 9-5t9 5q0 6-9 6t-9-6ZM9 13v2m6-2v2M12 2V0",
@@ -55,7 +56,23 @@ export function button(id,label,style="bare",glyph=id,value=null) {
     (style.includes("icon-only")?"":esc(label))+'</button>';
 }
 
+function windCard(i){
+  const sky=["#6be1f4","#ffdb60","#ffa9aa","#554997"][i];
+  const sea=["#278dac","#17a3ae","#9a62be","#342767"][i];
+  const band=["#ff603d","#13bda7","#a550ee","#f3599f"][i];
+  return '<svg aria-hidden="true" viewBox="0 0 88 70">'+
+    '<rect width="88" height="70" fill="'+sky+'"/><circle cx="71" cy="13" r="9" fill="#fff4b6"/>'+
+    '<path fill="#fff" opacity=".92" d="M1 16q3-6 10-3 6-8 12 0 6-1 8 4H1ZM63 41q4-8 8-4 7-10 11-2 6-1 9 6Z"/>'+
+    '<path d="M0 47q24-5 46 1t42-1v23H0Z" fill="'+sea+'"/>'+
+    '<path d="M27 52 16 61l-1-9-11-4 19-5M61 52l11 9 1-9 11-4-19-5" fill="'+band+'"/>'+
+    '<circle cx="44" cy="34" r="23" fill="none" stroke="#253554" stroke-width="11"/>'+
+    '<circle cx="44" cy="34" r="23" fill="none" stroke="'+band+'" stroke-width="7"/>'+
+    '<circle cx="44" cy="34" r="23" fill="none" stroke="#fffceb" stroke-width="7" stroke-dasharray="5 13.06"/>'+
+    '<path d="m44 20 10 14-10 13-10-13Z" fill="#ffd339" stroke="#ee782f" stroke-width="2"/>'+
+    '<path d="M44 23v20l-7-9Z" fill="#fff6b5"/></svg>';
+}
 export function postcard(i) {
+  if(i>=4)return windCard(i-4);
   const sky=["#5ed9f4","#ffb0a4","#ffd763","#7061c5"][i];
   const floor=["#1eaace","#bd70a0","#65c4aa","#4456a2"][i];
   const mountain=["#21b69f","#f17e61","#fc9b53","#6752ab"][i];
@@ -73,7 +90,7 @@ export function postcard(i) {
 
 export function card(i) {
   return '<button data-act="trail" data-v="'+i+'" aria-label="'+trails[i]+'">'+postcard(i)+
-    '<span><small>Course 0'+(i+1)+'</small>'+trails[i]+'</span></button>';
+    '<span><small>Course 0'+(i%4+1)+'</small>'+trails[i]+'</span></button>';
 }
 
 export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1];

@@ -24,6 +24,10 @@
         <button data-act="settings" class="square" data-icon="settings" aria-label="Settings"></button>
       </nav>
     </header>
+    <div id="collections" role="group" aria-label="Choose a tour">
+      <button data-act="tour" data-v="0"><i data-icon="flag"></i>Sky trails</button>
+      <button data-act="tour" data-v="1"><i data-icon="hoop"></i>Wind Tour</button>
+    </div>
     <section id="poster" class="sheet">
       <div class="line">
         <div id="difficulty"></div><span id="personal"></span>
@@ -59,7 +63,9 @@
         <button data-act="pause" class="square" data-icon="pause" aria-label="Pause" title="Pause (Escape)"></button>
       </nav>
     </header>
-    <div id="route"><i data-icon="arrow"></i><span></span></div>
+    <button id="route" data-act="face" title="Turn toward the next flag or finish (F)">
+      <i data-icon="arrow"></i><span></span>
+    </button>
     <div id="onboard" class="sheet"></div>
     <div id="lesson" class="sheet" role="status" hidden>
       <b id="lesson-number"></b>

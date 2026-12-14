@@ -1,6 +1,6 @@
 # Kiteyard
 
-Build a course above the islands or race a winged courier through one of four original trails. Collect the golden kite ribbons, visit flags in order and land under the finish arch. A personal best leaves a replay to chase. Everything runs on this device.
+Build a course above the islands or race a winged courier through one of eight original courses. Collect the golden kite ribbons, visit flags in order and land under the finish arch. A personal best leaves a replay to chase. Everything runs on this device.
 
 ## Start
 
@@ -17,10 +17,13 @@ Open [Kiteyard on loopback](http://127.0.0.1:8174/) in a WebGL 2 and WebAssembly
 
 Choose **Flight school** on Sunfish Pier for a short lesson. Walk through a ribbon, tap jump to reach the flag and hold jump to glide to the finish. The practice lane slows the courier at each edge so you can read the next instruction. It leaves race records and saved yards unchanged.
 
+The gallery has two tours. **Sky trails** starts with Sunfish Pier and adds moving decks, springs and paper platforms. **Wind Tour** starts with Pinwheel Bay, where you can learn to fly through hoops. Try the tight bends in Koi Narrows or chain all eight hoops in Comet Relay. Select a tour again to return to your last course in that tour.
+
 In a regular race, jump just before the edge. Move with WASD or the arrow keys and jump with Space. Keep Space held after the apex to unfold the wings and glide. Land to recharge. Drag the scene or press Q and E to turn. Scroll to change the camera distance. A phone or tablet has a movement stick and a jump button.
 
 | Action | Control |
 | --- | --- |
+| Look toward the next flag or finish | F or the direction button |
 | Return to the latest flag | R or the circular arrow |
 | Restart the course | Shift + R |
 | Pause or resume | Escape |
@@ -32,7 +35,7 @@ Springs launch the courier and updrafts provide a longer lift. Boost arrows add 
 
 Open **Flight log** from the gallery to check times, ribbons and gold seals. Select a course in the log to jump to its poster. A seal takes one run with every ribbon and no falls or returns to a flag. A slower clean flight still earns a seal and leaves your fastest replay intact. Earlier race records retain their times and ribbon counts. They earn a seal once you complete a clean flight in this version.
 
-Use the helmet button to pick **Pilot colors**. Finish Flight school for the winged Bluebird cap, complete all four gallery courses for Firefly, and collect all four gold seals for Starlight. These rewards and your color choice stay in this browser.
+Use the helmet button to pick **Pilot colors**. Finish Flight school for the winged Bluebird cap. Complete all four Sky trails for Firefly and earn their four gold seals for Starlight. The Wind Tour awards a spinning Pinwheel cap for four finishes and a Moonbeam cap for its four gold seals. You can earn either tour’s prizes first. These rewards and your color choice stay in this browser.
 
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
 
@@ -81,19 +84,22 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/school.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
+.venv/bin/python tests/wind_tour.py --record
 ```
 
-Native tests run the actual 120 Hz simulation. A directional controller finishes all four trails, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
+Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
 
-`tests/routes.py` plays all four published courses in the phone layout. A controller reads the pad positions from the frame event, aims the visible joystick with one touch and uses a second contact for takeoff and glide. It checks all twelve ribbons, eight flags and four finishes without a fall. The browser clock advances in 135 ms steps.
+`tests/routes.py` plays the four Sky trails in the phone layout. A controller reads the pad positions from the frame event, aims the visible joystick with one touch and uses a second contact for takeoff and glide. It checks all twelve ribbons, eight flags and four finishes without a fall. The browser clock advances in 135 ms steps.
 
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
 
-`tests/awards.py` starts with a blank phone profile and wins all three reward outfits through the lesson and four courses. It checks that colors and seals survive a reload. A separate disposable profile checks earlier records and confirms that a clean flight can earn a seal without replacing a faster replay.
+`tests/awards.py` starts with a blank phone profile and wins three reward outfits through the lesson and four Sky trails. It checks that colors and seals survive a reload. A separate disposable profile checks earlier records and confirms that a clean flight can earn a seal without replacing a faster replay.
 
-The second walkthrough covers resizing and rotating a platform from three angles, duplicating two pieces and branching edit history, falling before and after a flag, skipping a required flag, improving a recorded time, and opening an exported course on a new touch profile. Select a group with `--case editor`, `--case checkpoint`, `--case records` or `--case library`. The default output is `../../checkpoints/openplay-scenarios/`.
+`tests/wind_tour.py` checks the F shortcut and tour selector on desktop. It checks the gallery at eight screen sizes, then flies all four Wind Tour courses using the touch controls. It checks 19 hoops, nine flags, sharp turns using the direction button, two new outfits, seals after a reload and a Pinwheel Bay remix.
+
+`tests/scenarios.py` covers resizing and rotating a platform from three angles, duplicating two pieces and branching edit history, falling before and after a flag, skipping a required flag, improving a recorded time, and opening an exported course on a new touch profile. Select a group with `--case editor`, `--case checkpoint`, `--case records` or `--case library`. The default output is `../../checkpoints/openplay-scenarios/`.
 
 The scenery walkthrough tests the three decorations, editing, undo, redo, branching, test flight, saving and an identical export after reload on both screen sizes. It writes to `../../checkpoints/openplay-scenery/` by default.
 

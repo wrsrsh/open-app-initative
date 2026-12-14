@@ -1,36 +1,47 @@
 import { button, card, clock, esc, icon, postcard } from "./art.js";
-import { themes, trails } from "./engine.js";
+import { themes, trails, tours } from "./engine.js";
 
 const $=id=>document.getElementById(id);
 const plural=(n,name)=>n+" "+name+(n===1?"":"s");
 
 export function decorate(){
   document.querySelectorAll("[data-icon]").forEach(node=>node.innerHTML=icon(node.dataset.icon));
-  $("cards").innerHTML=trails.map((_,i)=>card(i)).join("");
   $("flags").innerHTML=icon("flag")+"<b></b>";
   $("ribbons").innerHTML=icon("ribbon")+"<b></b>";
 }
 export function cover(name,state,index,best,log){
+  const tour=Number(index>=4);
+  const list=$("cards");
+  if(list.dataset.tour!==String(tour)){
+    list.dataset.tour=String(tour);
+    list.innerHTML=log.tour(tour).map((_,i)=>card(i+tour*4)).join("");
+    list.scrollLeft=0;
+  }
+  [...$("collections").children].forEach((button,i)=>{
+    button.setAttribute("aria-pressed",String(i===tour&&index>=0));
+    button.title=tours[i]+" · "+log.finished(i)+"/4";
+  });
   $("course-name").textContent=name;
   $("school").hidden=index!==0;
   $("school").classList.toggle("passed",log.unlocked(4));
   $("booklet").hidden=index<0;
-  $("difficulty").textContent=index<0?"My world":["Easy","Medium","Medium","Expert"][index];
-  $("difficulty").dataset.level=String(index<0?3:[0,1,1,2][index]);
+  $("difficulty").textContent=index<0?"My world":["Easy","Medium",tour?"Hard":"Medium","Expert"][index%4];
+  $("difficulty").dataset.level=String(index<0?3:[0,1,1,2][index%4]);
   $("personal").innerHTML=best?icon("clock")+clock(best.seconds):"";
   $("badges").innerHTML='<span>'+icon("flag")+plural(state.flags,"flag")+'</span><span>'+
     icon("ribbon")+plural(state.ribbons,"ribbon")+'</span>';
   $("remix-label").textContent=index<0?"Edit":"Remix";
-  [...$("cards").children].forEach((card,i)=>{
+  [...list.children].forEach(card=>{
+    const i=Number(card.dataset.v);
     const {result}=log.routes[i];
     card.setAttribute("aria-pressed",String(i===index));
-    const status=result?.clean?"Clean flight":result?"Finished":"Course 0"+(i+1);
+    const status=result?.clean?"Clean flight":result?"Finished":"Course 0"+(i%4+1);
     card.querySelector("small").textContent=status;
     card.setAttribute("aria-label",trails[i]+", "+status);
     card.classList.toggle("clean",!!result?.clean);
   });
   // Moving on from a race or the log can select a card beyond the scroll area.
-  const row=$("cards"), selected=row.children[index];
+  const row=$("cards"), selected=row.children[index%4];
   if(selected && row.scrollWidth>row.clientWidth){
     const item=selected.getBoundingClientRect(), track=row.getBoundingClientRect();
     if(item.left<track.left||item.right>track.right){
@@ -82,7 +93,7 @@ function coach(state,touch,learning){
     touch?"Stick up. Hold ↑ until you land.":"Hold W and Space until you land.","jump");
 }
 
-export function raceHud(state,test,options,angle,learning){
+export function raceHud(state,test,options,angle,learning,wind){
   $("back-edit").hidden=!test;
   $("time").textContent=learning?"Lesson":clock(state.seconds);
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
@@ -90,20 +101,22 @@ export function raceHud(state,test,options,angle,learning){
   const prompt=$("onboard");
   coach(state,options.touch,learning);
   prompt.hidden=learning||state.seconds>.01;
-  if(!prompt.hidden)prompt.innerHTML=options.touch?
+  if(!prompt.hidden&&wind){
+    prompt.textContent=options.touch?"Jump at the edge. Hold ↑ to glide through the hoops.":"Jump at the edge. Hold Space to glide through the hoops.";
+  }else if(!prompt.hidden)prompt.innerHTML=options.touch?
     "Move with the stick. Hold ↑ to jump and glide.":
     "<span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump · hold to glide</span><span>Drag to look</span>";
   const direction=Math.atan2(state.marker[0]-state.feet[0],state.feet[2]-state.marker[2])-angle;
   $("route").firstElementChild.style.transform="rotate("+(direction-Math.PI*.5)+"rad)";
-  $("route").lastElementChild.textContent=state.passed===state.flags?"Finish":"Flag "+(state.passed+1);
-  $("route").hidden=state.complete||state.event>=3||$("toast").classList.contains("visible");
+  $("route").lastElementChild.textContent=state.passed===state.flags?"Face finish":"Face flag "+(state.passed+1);
+  $("route").hidden=state.complete||learning;
   $("air").hidden=learning||state.ground>=0||state.complete;
   $("air").querySelector("progress").value=state.wind;
   $("flash").style.opacity=state.flash*1.1;
   if(messages[state.event])toast(messages[state.event]);
 }
 
-function wardrobe(log,current){
+function wardrobe(log,current,tour){
   const suit=({name,paint:[coat,trim]},i)=>{
     const hint=log.requirement(i);
     const active=current===i;
@@ -116,21 +129,23 @@ function wardrobe(log,current){
   const buttons=log.outfits.map(suit);
   return '<div class="columns">'+buttons.slice(0,4).join("")+'</div>'+
     '<h3 class="reward-title">Flight rewards</h3>'+buttons.slice(4).join("")+
-    button("logbook","Flight log · "+log.finished()+"/4","navy","book");
+    button("logbook",tours[tour]+" · "+log.finished(tour)+"/4","navy","book");
 }
 
-function passport(log){
-  const routes=log.routes.map(({name,total,result},i)=>{
+function passport(log,tour){
+  const routes=log.tour(tour).map(({name,total,result},position)=>{
+    const i=position+tour*4;
     const note=result?result.ribbons+"/"+total+" ribbons"+(result.clean?" · Clean flight":""):"No time yet";
     return '<button class="flight-row" data-act="trail" data-v="'+i+'">'+
       '<span class="postcard">'+postcard(i)+(result?.clean?'<i>'+icon("check")+'</i>':"")+'</span>'+
       '<span class="flight-info">'+name+'<small>'+note+'</small></span>'+
       (result?'<time>'+clock(result.seconds)+'</time>':icon("arrow"))+'</button>';
   }).join("");
-  return '<div class="flight-total">'+icon("wing")+'<div><h3>'+log.finished()+
-    ' of 4 courses finished</h3><small>'+plural(log.clean(),"clean flight")+'</small></div></div>'+
+  return '<div class="flight-total">'+icon(tour?"hoop":"wing")+'<div><h3>'+tours[tour]+
+    ' · '+log.finished(tour)+'/4</h3><small>'+plural(log.clean(tour),"clean flight")+'</small></div></div>'+
     '<p>Collect every ribbon and finish without falling or resetting to earn a gold seal.</p>'+
-    routes+button("outfit","Pilot colors","navy","helmet");
+    routes+button("outfit","Pilot colors","navy","helmet")+
+    button("tour","Browse "+tours[1-tour],"outline",tour?"flag":"hoop",1-tour);
 }
 
 export function modal(page,context){
@@ -166,7 +181,7 @@ export function modal(page,context){
       '</small><b>'+clock(state.seconds)+'</b></div><div class="line"><span>'+state.collected+'/'+state.ribbons+
       ' ribbons</span><span>'+state.passed+'/'+state.flags+' flags</span><span>'+plural(state.falls,"return")+'</span></div>'+
       prize+(test?button("back-edit","Return to editor","primary","brush"):
-        index>=0&&index<3?button("next","Next course","primary","arrow"):"")+
+        index>=0&&index%4<3?button("next","Next course","primary","arrow"):"")+
       (!test&&index>=0?button("logbook","Flight log","outline","book"):"")+
       button("restart","Race again","outline","restart")+button("home","Course gallery","bare","home")+
       (result?.saved===false?"<small>Your record could not be saved in this browser.</small>":"");
@@ -175,9 +190,9 @@ export function modal(page,context){
       check("audio","Sound effects")+check("ghost","Race your fastest replay")+
       check("touch","Touch controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){
-    body=wardrobe(log,options.outfit);
+    body=wardrobe(log,options.outfit,Number(index>=4));
   }else if(page==="logbook"){
-    body=passport(log);
+    body=passport(log,Number(index>=4));
   }else if(page==="create"){
     body='<form id="new-form">'+text("My skyway")+select("template","Starting point",["Blank yard","Generated trail","Copy this course"],0)+
       '<label hidden id="seed-field">Seed<input type="number" min="0" max="4294967295" step="1" name="seed" value="'+
@@ -215,7 +230,7 @@ export function modal(page,context){
       '<p>Pan with Shift and drag or WASD. Orbit with right drag. Scroll to zoom. F frames the course. Q and E adjust height. Ctrl or ⌘ with Z undoes an edit.</p>':
       '<p>Reach the flags in order, then land under the checkerboard finish. Golden kite ribbons are optional.</p>'+
       '<p>Move with WASD, the arrow keys or the stick. Tap Space or ↑ to jump. Keep holding through the descent to glide. Land to refill your wings.</p>'+
-      '<p>Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
+      '<p>Tap the arrow at the top or press F to face the next flag or finish. Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
       '<p>Jump through a striped hoop to catch another gust. Release movement after the ring to land nearby, or keep gliding across a longer gap.</p>'+
       '<p>Springs and updrafts lift you. Arrows add speed. Leave the paper pads before they tear.</p>';
     body+=button("close","Got it","primary","check");

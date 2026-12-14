@@ -2,7 +2,7 @@
 use crate::{flight::Flyer, math::*, mesh::*};
 use std::f32::consts::PI;
 
-pub const LIVERIES: [(Color, Color); 7] = [
+pub const LIVERIES: [(Color, Color); 9] = [
     (0xff5c49, 0xffc42e),
     (0x10bdae, 0x99f266),
     (0x8053e6, 0xff81ac),
@@ -10,6 +10,8 @@ pub const LIVERIES: [(Color, Color); 7] = [
     (0x357ce5, 0xffdd5a),
     (0x117567, 0xeffa79),
     (0x30266b, 0x7ff4f0),
+    (0x13a6b9, 0xffb42c),
+    (0x622789, 0xff9591),
 ];
 
 // Each arm unfolds a four-panel kite. Match the frame and cloth to the
@@ -56,7 +58,7 @@ fn sail(m: &mut Mesh, side: f32, reach: f32, clock: f32, coat: Color, trim: Colo
     }
 }
 
-// The three flight rewards also change the little marker on the cap.
+// Flight rewards also change the little marker on the cap.
 fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
     let center = V(0., 0.69, 0.42);
     let stem = V(0., 0.38, 0.262);
@@ -75,7 +77,52 @@ fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
         return;
     }
     m.pole(stem, center, 0.025, INK);
-    if outfit == 6 {
+    if outfit == 7 {
+        // Four folded pinwheel blades, mounted on a brass pivot.
+        for i in 0..4 {
+            let angle = i as f32 * PI * 0.5 + clock * 2.75;
+            m.group(Transform::shift(center).roll(angle), |m| {
+                let tip = V(0.135, 0.155, 0.);
+                let corner = V(-0.022, 0.155, -0.022);
+                let fold = V(0.026, 0.083, 0.052);
+                let paint = if i % 2 == 0 { RED } else { color };
+                m.tri_n(ZERO, tip, fold, Z, paint);
+                m.tri_n(tip, corner, fold, Z, WHITE);
+                m.tri_n(corner, ZERO, fold, Z, tint(paint, 0.8));
+            });
+        }
+        m.pole(center - Z * 0.043, center + Z * 0.054, 0.043, BUTTER);
+    } else if outfit == 8 {
+        // A curved paper moon with two orbiting sparks.
+        let mut outer = V(0.105, 0.136, 0.);
+        let mut inner = outer;
+        for i in 1..=18 {
+            let t = i as f32 / 18.;
+            let a = 0.91 + t * (2. * PI - 1.82);
+            let b = PI * 0.5 + t * PI;
+            let edge = V(0.172 * a.cos(), 0.172 * a.sin(), 0.);
+            let rim = V(0.105 + 0.145 * b.cos(), 0.136 * b.sin(), 0.);
+            m.quad(
+                center + outer,
+                center + edge,
+                center + rim,
+                center + inner,
+                BUTTER,
+            );
+            outer = edge;
+            inner = rim;
+        }
+        for side in [-1., 1.] {
+            let a = clock * 1.2 + side * 0.9;
+            let spark = center
+                + V(
+                    0.085 + 0.048 * a.cos(),
+                    0.066 * side + 0.03 * a.sin(),
+                    -0.037,
+                );
+            crate::pads::diamond(m, spark, if side < 0. { 0.052 } else { 0.038 }, WHITE);
+        }
+    } else if outfit == 6 {
         // A five-pointed star with a ridge on each side.
         m.group(
             Transform::shift(center).roll(0.2 * (clock * 2.).sin()),

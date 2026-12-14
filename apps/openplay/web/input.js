@@ -23,6 +23,12 @@ export function controls(canvas,api,editor){
     pitch=.415;
     radius=8.5;
   }
+  function face(state){
+    const x=state.marker[0]-state.feet[0], z=state.feet[2]-state.marker[2];
+    if(Math.hypot(x,z)>.05)yaw=Math.atan2(x,z);
+    pitch=.415;
+    turn=null;
+  }
   addEventListener("keydown",e=>{
     if(!api.active()||e.target.matches("input,select,textarea"))return;
     const mode=api.state().mode;
@@ -45,6 +51,7 @@ export function controls(canvas,api,editor){
       else editor.key(e.code,ctrl,e.shiftKey);
     }else{
       if(e.code==="Escape"||e.code==="KeyP")api.action("pause");
+      else if(e.code==="KeyF")api.action("face");
       else if(e.code==="KeyR")api.action(e.shiftKey?"restart":"reset");
       else if(e.code==="KeyH")api.action("help");
     }
@@ -124,5 +131,5 @@ export function controls(canvas,api,editor){
     pressedJump=false;
     return [dt,forward,side,Number(jump),yaw];
   }
-  return {read,stop,reset,camera:()=>({yaw,pitch,radius})};
+  return {read,stop,reset,face,camera:()=>({yaw,pitch,radius})};
 }

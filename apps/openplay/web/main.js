@@ -1,4 +1,4 @@
-import { createEngine, errors } from "./engine.js";
+import { createEngine, errors, courseId, trails } from "./engine.js";
 import { renderView } from "./view.js";
 import { frameBudget } from "./quality.js";
 import { pilotLog } from "./pilot.js";
@@ -16,6 +16,7 @@ const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed,log;
+const lastCard=[0,4];
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
 
@@ -84,10 +85,12 @@ function gallery(){
 }
 
 function bundled(number){
+  if(!Number.isInteger(number)||!trails[number])return;
   learning=false;
   index=number;
+  lastCard[Number(index>=4)]=index;
   worldID=null;
-  engine.open(number,0);
+  engine.open(courseId(number),0);
   gallery();
 }
 function local(item,toEdit){
@@ -129,7 +132,7 @@ function play(practice){
   setScreen("race");
   input.reset(plan[state.safe].turn*Math.PI/2);
   followY=state.feet[1];
-  raceHud(state,testing,options,input.camera().yaw,learning);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4);
 }
 function action(id,v){
   repaint=true;
@@ -158,7 +161,8 @@ function action(id,v){
       applyOptions();
       return close();
     case "trail":return bundled(n);
-    case "next":return bundled((index+1)%4);
+    case "tour":return bundled(lastCard[n]);
+    case "next":return bundled(index+1);
     case "pick":case "edit-world":return local(worlds.find(w=>w.id===n),id==="edit-world");
     case "remove":
       removed=worlds.find(w=>w.id===n);
@@ -188,6 +192,9 @@ function action(id,v){
     case "download":return store.download(engine);
     case "upload":return $("upload").click();
     case "restart":return play(testing);
+    case "face":
+      if(active()&&state.mode===1&&!state.complete)input.face(state);
+      break;
     case "reset":
       dismiss();
       engine.recover();
@@ -286,10 +293,10 @@ function rig(dt){
   if(state.mode===0){
     const arc=reduced.matches?0:Math.sin(elapsed*.29)*.035;
     // Keep the courier above the poster on short phones.
-    const compact=Math.max(0,Math.min(1,(710-innerHeight)/145));
+    const compact=Math.max(0,Math.min(1,(740-innerHeight)/170));
     return {rig:{
-      target:portrait?[x,y+.07-.55*compact,z-.48]:[x-1.03*aspect,y+1.07,z-.63],
-      yaw:-.285+arc,pitch:portrait?.21:.162,radius:portrait?5.29:5.11,fov:portrait?68:53
+      target:portrait?[x,y+.07-.78*compact,z-.48]:[x-1.03*aspect,y+1.07-.13*compact,z-.63],
+      yaw:-.285+arc,pitch:portrait?.21:.162,radius:portrait?5.29+3.35*compact:5.11+.12*compact,fov:portrait?68:53
     }};
   }
   const {yaw,pitch,radius}=input.camera();
@@ -308,7 +315,7 @@ function simulate(dt){
   state=engine.state();
   if(state.event)sound.cue(state.event);
   if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
-  raceHud(state,testing,options,input.camera().yaw,learning);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4);
   if(state.complete && !result){
     result=testing?{}:log.finish(state,learning);
     input.stop();

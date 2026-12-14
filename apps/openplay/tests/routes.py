@@ -25,7 +25,13 @@ def route_input(state, target, held):
     route = state["pads"]
     x, _, z = state["position"]
     grounded = state["ground"] >= 0
-    u, v = center(route[target], state["seconds"] + (.7 if grounded else .12))
+    goal = route[target]
+    u, v = center(goal, state["seconds"] + (.7 if grounded else .12))
+    if goal["kind"] == 12:
+        # Aim through the hoop, keeping momentum across its plane.
+        sx, sz = [(0,-1),(1,0),(0,1),(-1,0)][goal["turn"]]
+        u += 4*sx
+        v += 4*sz
     distance = hypot(u - x, v - z)
     dx = (u - x) / max(distance, .001)
     dz = (v - z) / max(distance, .001)
@@ -36,7 +42,8 @@ def route_input(state, target, held):
         edge = abs(x + dx - a) > stand["w"] / 2 or abs(z + dz - b) > stand["d"] / 2
         jump = state["ground"] != target and not held and (edge or distance < 5.9)
     force = min(distance * .46, 1)
-    return dx * force, dz * force, jump
+    right_x, _, right_z = state["view"]["across"]
+    return (dx*right_x+dz*right_z)*force, (dz*right_x-dx*right_z)*force, jump
 
 
 class Routes(Session):
@@ -61,7 +68,10 @@ class Routes(Session):
             self.contact("touchStart", stick, self.jump)
         self.held = jump
 
-    def course(self, index):
+    def after_flag(self, index, state):
+        return state
+
+    def course(self, index, expected=(3, 2)):
         if index:
             self.act("next")
         name = self.page.inner_text("#course-name")
@@ -82,11 +92,16 @@ class Routes(Session):
         target, ribbons, flags = 1, 0, 0
         glided = False
         events = set()
+        gusts = 0
         for frame in range(350):
             self.steer(*route_input(state, target, self.held))
             self.step(135)
             state = self.mark()
             events.add(state["event"])
+            if state["event"] == 13:
+                gusts += 1
+                if gusts == 1:
+                    self.still(f"{index+1}-02-hoop")
             assert state["falls"] == 0, (name, target, state)
             if not glided and state["gliding"] and state["seconds"] > 2:
                 self.still(f"{index+1}-02-glide")
@@ -94,23 +109,25 @@ class Routes(Session):
             if state["flags"] > flags:
                 flags = state["flags"]
                 self.still(f"{index+1}-0{2+flags}-flag")
+                state = self.after_flag(index, state)
             if state["complete"]:
                 break
             goal = state["pads"][target]
             landed = state["ground"] == target and (not goal["ribbon"] or state["ribbons"] > ribbons)
-            if landed or state["event"] in (5, 6):
+            if landed or state["event"] in (5, 6, 13):
                 target += 1
                 ribbons = state["ribbons"]
         else:
             raise AssertionError(f"{name} did not finish at pad {target}")
         self.contact("touchEnd")
-        assert glided and state["ribbons"] == 3 and state["flags"] == 2
+        assert glided and (state["ribbons"],state["flags"]) == expected
+        assert gusts == sum(pad["kind"] == 12 for pad in state["pads"])
         for _ in range(6):
             self.step(180)
         assert self.page.locator("dialog").is_visible()
         self.still(f"{index+1}-05-finish")
         report = {
-            "name": name, "events": sorted(events), "frames": frame + 1,
+            "name": name, "events": sorted(events), "frames": frame + 1, "gusts": gusts,
             **{k: state[k] for k in ["seconds", "falls", "flags", "ribbons", "complete"]},
         }
         print(report, flush=True)
