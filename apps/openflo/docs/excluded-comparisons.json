@@ -50,5 +50,12 @@
       "sha256": "3e24f424eeb6d9714aaf495ce6402b3a64470555c975361f734bf44e537ce89a",
       "reason": "The dismissing journal assistant still covers the Today feed. Separate launches also captured the period screen."
     }
+  },
+  "flo-05": {
+    "flo-065-period": {
+      "reference": "065",
+      "sha256": "fafd39eaac96d28257512ce239d8d25ff607bc525ccf372f35e93678930ce048",
+      "reason": "The journal assistant is still covering the period feed on dismissal. Use the unobstructed screenshots from other test paths for this state."
+    }
   }
 }
