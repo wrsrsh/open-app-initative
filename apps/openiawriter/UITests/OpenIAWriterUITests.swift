@@ -559,6 +559,86 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("082-focus-disabled")
     }
 
+    func testLiveContentAndMutualCycleRecovery() {
+        let app = launch()
+        let editor = app.textViews["writer.editor"]
+
+        func beginSource() {
+            tap(app, "writer.contentBlocks")
+            tap(app, "writer.editContent.Field Notes.md")
+            visible(app.textViews["source.editor"])
+        }
+
+        func heading(_ value: String) {
+            tap(app, "source.heading")
+            let name = visible(app.alerts.textFields.firstMatch)
+            name.tap()
+            name.typeText(value)
+            app.alerts.buttons["Update"].tap()
+            visible(app.staticTexts[value])
+        }
+
+        tap(app, "writer.new")
+        visible(editor).tap()
+        editor.typeText("# Travel Journal\n\n/Fiel")
+        visible(app.buttons["writer.contentSuggestion.Field Notes.md"])
+        capture("083-slash-completion")
+        tap(app, "writer.contentSuggestion.Field Notes.md")
+        let original = editor.value as? String
+        XCTAssertTrue(original?.contains("/Field Notes.md") == true)
+        if app.buttons["writer.hideKeyboard"].exists { tap(app, "writer.hideKeyboard") }
+        tap(app, "writer.preview")
+        visible(app.buttons["writer.contentBlocks"])
+        visible(app.staticTexts["Field Notes"])
+        capture("084-combined-draft")
+        beginSource()
+        heading("River Walk")
+        capture("085-live-chapter-heading")
+        tap(app, "source.insert")
+        tap(app, "source.addByName")
+        let path = visible(app.alerts.textFields.firstMatch)
+        path.tap()
+        path.typeText("Absent.md")
+        app.alerts.buttons["Add"].tap()
+        let missing = app.descendants(matching: .any)["source.warning.0"].firstMatch
+        XCTAssertTrue(visible(missing).label.contains("Absent.md"))
+        capture("086-missing-chapter")
+        tap(app, "source.insert")
+        tap(app, "source.includeHost")
+        let cycle = app.descendants(matching: .any)["source.warning.1"].firstMatch
+        XCTAssertTrue(visible(cycle).label.contains("Circular content"))
+        capture("087-mutual-cycle")
+        tap(app, "source.undo")
+        XCTAssertTrue(cycle.waitForNonExistence(timeout: 5))
+        visible(missing)
+        tap(app, "source.undo")
+        XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
+        visible(app.staticTexts["River Walk"])
+        capture("088-cycle-recovered")
+        tap(app, "source.apply")
+        visible(app.buttons["writer.contentBlocks"])
+        beginSource()
+        heading("Discard this edit")
+        tap(app, "source.cancel")
+        visible(app.alerts.buttons["Discard"]).tap()
+        visible(app.staticTexts["River Walk"])
+        XCTAssertFalse(app.staticTexts["Discard this edit"].exists)
+        capture("089-kept-source-heading")
+        tap(app, "writer.preview")
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("090-host-unchanged")
+        app.terminate()
+        app.launch()
+        tap(app, "writer.list.On My iPhone")
+        tap(app, "writer.file.Field Notes.md")
+        let saved = visible(editor).value as? String
+        XCTAssertTrue(saved?.hasPrefix("# River Walk") == true)
+        XCTAssertTrue(saved?.contains("Compare the editions") == true)
+        XCTAssertFalse(saved?.contains("Absent.md") == true)
+        XCTAssertFalse(saved?.contains("Untitled.md") == true)
+        capture("091-source-reopened")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")

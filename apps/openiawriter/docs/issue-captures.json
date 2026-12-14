@@ -66,7 +66,16 @@
   "Render a combined document and recover from a cycle": [
     "iawriter-021-content-source",
     "iawriter-022-content-warnings",
-    "iawriter-023-content-origin"
+    "iawriter-023-content-origin",
+    "iawriter-083-slash-completion",
+    "iawriter-084-combined-draft",
+    "iawriter-085-live-chapter-heading",
+    "iawriter-086-missing-chapter",
+    "iawriter-087-mutual-cycle",
+    "iawriter-088-cycle-recovered",
+    "iawriter-089-kept-source-heading",
+    "iawriter-090-host-unchanged",
+    "iawriter-091-source-reopened"
   ],
   "Round trip text between Files and the editor": [
     "iawriter-025-utf8-source",
