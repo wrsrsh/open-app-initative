@@ -84,7 +84,7 @@ struct DraftEditor: View {
                             }
                         }
                 }
-                .presentationDetents([.medium, .large])
+                .presentationDetents(value == .focus ? [.large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
             }
         }

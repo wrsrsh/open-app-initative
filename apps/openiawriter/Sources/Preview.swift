@@ -120,9 +120,21 @@ struct WriterControls: View {
     var body: some View {
         Form {
             Section("Focus Mode") {
-                Picker("Scope", selection: store.setting(\.focus)) {
-                    ForEach(WriterFocus.allCases, id: \.self) { value in Text(value.rawValue).tag(value) }
-                }.pickerStyle(.inline).labelsHidden()
+                ForEach(WriterFocus.allCases, id: \.self) { value in
+                    Button {
+                        store.edit { $0.options.focus = value }
+                    } label: {
+                        HStack {
+                            Text(value.rawValue).foregroundStyle(.primary)
+                            Spacer()
+                            if store.library.options.focus == value {
+                                Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
+                            }
+                        }.contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("focus." + value.rawValue)
+                    .accessibilityValue(store.library.options.focus == value ? "Selected" : "")
+                }
             }
             Section("Editor") {
                 Toggle("Syntax", isOn: store.setting(\.syntax)).accessibilityIdentifier("writer.syntax")
