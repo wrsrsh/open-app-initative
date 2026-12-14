@@ -237,8 +237,8 @@ impl Encoder {
             0
         };
         let mut bits = len;
-        for index in start..3 {
-            self.out[index] = (bits as u8 & 0x7f) | if index < 2 { 128 } else { 0 };
+        for slot in &mut self.out[start..3] {
+            *slot = (bits as u8 & 0x7f) | if bits >= 128 { 128 } else { 0 };
             bits >>= 7;
         }
         Ok(&self.out[start..])
