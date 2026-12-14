@@ -149,6 +149,12 @@ struct GraphSheet: View {
                 }.pickerStyle(.segmented)
             }
             if case .blockLink(let id) = panel {
+                if let uid = store.copiedUID, let hit = graph.resolve(uid), hit.id != id {
+                    Section("Copied reference") {
+                        Button { store.insert(hit.block.reference, into: id) } label: { result(hit) }
+                            .accessibilityIdentifier("insert.copied")
+                    }
+                }
                 Section("Blocks") {
                     ForEach(graph.search { $0.id != id && !$0.text.isEmpty && (key.isEmpty || $0.text.localizedCaseInsensitiveContains(key)) }.prefix(100)) { hit in
                         Button { store.insert(hit.block.reference, into: id) } label: { result(hit) }
@@ -281,13 +287,24 @@ struct GraphSheet: View {
             List {
                 result(hit)
                 Button("Jump to Block", systemImage: "arrow.turn.up.right") { store.navigate(hit.page, block: hit.id) }
-                Button("Copy Reference", systemImage: "link") { UIPasteboard.general.string = hit.block.reference; store.panel = nil }
+                Button("Copy Reference", systemImage: "link") { store.copyReference(hit.block); store.panel = nil }
                 Button("Edit Block", systemImage: "pencil") {
                     store.navigate(hit.page, block: hit.id)
                     store.enter(hit.id)
                 }
             }
-        } else { ContentUnavailableView("Block Unavailable", systemImage: "questionmark.square") }
+        } else {
+            ContentUnavailableView {
+                Label("Block Unavailable", systemImage: "questionmark.square")
+            } description: {
+                Text("The source has been removed. Its reference still points to the original block.")
+            } actions: {
+                if store.recoverable(uid) != nil {
+                    Button("Restore Deleted Block") { store.restore(uid) }
+                        .buttonStyle(.borderedProminent).accessibilityIdentifier("reference.restore")
+                }
+            }
+        }
     }
 
     private func backup() {

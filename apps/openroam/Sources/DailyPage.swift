@@ -8,6 +8,9 @@ struct DailyPage: View {
     @State private var linked = true
     @State private var unlinked = false
     @State private var showTitle = false
+    @State private var scroll = ScrollPosition(edge: .top)
+    @State private var offset: CGFloat = 0
+    @State private var savedOffsets: [UUID: CGFloat] = [:]
     @FocusState private var focus: UUID?
     private var page: OutlinePage { store.page }
 
@@ -34,7 +37,9 @@ struct DailyPage: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("roam.start")
                         } else {
                             ForEach(page.visible(root: store.zoom)) { block in
-                                blockRow(block).id(block.id)
+                                if block.id != store.zoom || store.editing == block.id {
+                                    blockRow(block).id(block.id)
+                                }
                             }
                             Button {
                                 store.add(after: store.zoom, child: store.zoom != nil)
@@ -53,6 +58,18 @@ struct DailyPage: View {
                     .padding(.horizontal, 15).padding(.bottom, 110)
                 }
                 .scrollDismissesKeyboard(.interactively)
+                .scrollPosition($scroll)
+                .onScrollGeometryChange(for: CGFloat.self) { geometry in
+                    max(0, geometry.contentOffset.y + geometry.contentInsets.top)
+                } action: { _, value in offset = value }
+                .onChange(of: store.zoom) { old, new in
+                    savedOffsets[old ?? page.id] = offset
+                    let target = savedOffsets[new ?? page.id] ?? 0
+                    Task { @MainActor in
+                        await Task.yield()
+                        scroll.scrollTo(y: target)
+                    }
+                }
                 .onChange(of: store.editing, initial: true) { _, id in
                     focus = id
                     if let id {
@@ -138,20 +155,38 @@ struct DailyPage: View {
 
     private var heading: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(page.title)
-                .font(.system(size: 35, weight: .semibold)).tracking(-0.3).lineLimit(4)
-                .minimumScaleFactor(0.84).accessibilityAddTraits(.isHeader).accessibilityIdentifier("roam.title")
-            if store.zoom != nil {
-                Button("Show Entire Page", systemImage: "arrow.up.left") { store.zoom = nil }
-                    .font(.footnote)
+            if let zoom = store.zoom, let index = page.index(zoom) {
+                let root = page.blocks[index]
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        Button(page.title) { store.focusBranch(nil) }.accessibilityIdentifier("crumb.page")
+                        ForEach(page.ancestors(of: zoom)) { ancestor in
+                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(RoamPalette.muted)
+                            Button(ancestor.body.isEmpty ? "Untitled" : ancestor.body) { store.focusBranch(ancestor.id) }
+                                .lineLimit(1).frame(maxWidth: 170).accessibilityIdentifier("crumb." + ancestor.body)
+                        }
+                    }.font(.system(size: 14)).foregroundStyle(RoamPalette.link).padding(.vertical, 8)
+                }
+                if store.editing != zoom {
+                    Text(root.body.isEmpty ? "Untitled" : root.body)
+                        .font(.system(size: 30, weight: .semibold)).lineLimit(5)
+                        .minimumScaleFactor(0.84).accessibilityAddTraits(.isHeader)
+                        .accessibilityIdentifier("roam.focusedTitle")
+                        .onTapGesture { store.enter(zoom) }
+                        .contextMenu { blockMenu(root) }
+                }
+            } else {
+                Text(page.title)
+                    .font(.system(size: 35, weight: .semibold)).tracking(-0.3).lineLimit(4)
+                    .minimumScaleFactor(0.84).accessibilityAddTraits(.isHeader).accessibilityIdentifier("roam.title")
+                    .onTapGesture { store.finishEditing() }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 32).padding(.bottom, 25)
-        .onTapGesture { store.finishEditing() }
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, store.zoom == nil ? 32 : 12).padding(.bottom, 25)
     }
 
     private func blockRow(_ block: OutlineBlock) -> some View {
-        let base = store.zoom.flatMap(page.index).map { page.blocks[$0].level } ?? 0
+        let base = store.zoom.flatMap(page.index).map { page.blocks[$0].level + 1 } ?? 0
         let depth = min(9, max(0, block.level - base))
         return HStack(alignment: .top, spacing: 0) {
             ForEach(0..<depth, id: \.self) { _ in
@@ -188,12 +223,24 @@ struct DailyPage: View {
                     }.buttonStyle(.plain).accessibilityLabel(checked ? "Reopen Task" : "Complete Task")
                         .accessibilityIdentifier("todo." + block.body)
                 }
-                LinkedBlock(block: block)
-                    .padding(.vertical, 6)
-                    .frame(maxWidth: .infinity, minHeight: 31, alignment: .leading)
-                    .contentShape(Rectangle())
-                    .onTapGesture { store.enter(block.id) }
-                    .accessibilityIdentifier("block." + block.body)
+                if let token = block.tokens.first, token.kind == .block, block.body == "((" + token.text + "))" {
+                    let source = store.graph.resolve(token.text)
+                    Button { store.panel = .reference(token.text) } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: source == nil ? "questionmark.square" : "link").font(.caption)
+                            Text(source?.block.body ?? "Missing block").underline().multilineTextAlignment(.leading)
+                        }.foregroundStyle(source == nil ? RoamPalette.muted : RoamPalette.link)
+                            .frame(maxWidth: .infinity, minHeight: 31, alignment: .leading).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityIdentifier("reference." + (source?.block.body ?? "missing"))
+                } else {
+                    LinkedBlock(block: block)
+                        .padding(.vertical, 6)
+                        .frame(maxWidth: .infinity, minHeight: 31, alignment: .leading)
+                        .contentShape(Rectangle())
+                        .onTapGesture { store.enter(block.id) }
+                        .accessibilityIdentifier("block." + block.body)
+                }
             }
         }
         .background(store.highlight == block.id ? Color.yellow.opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 4))
@@ -208,15 +255,16 @@ struct DailyPage: View {
     @ViewBuilder private func blockMenu(_ block: OutlineBlock) -> some View {
         Button("Edit", systemImage: "pencil") { store.enter(block.id) }
         Button("Zoom In", systemImage: "arrow.up.left.and.arrow.down.right") {
-            store.finishEditing()
-            store.zoom = block.id
-            store.editBlock(block.id) { $0.folded = false }
+            store.focusBranch(block.id)
         }
         Button("Add Child", systemImage: "plus") { store.add(after: block.id, child: true) }
         Button("Indent", systemImage: "increase.indent") { store.editPage { $0.adjust(block.id, indent: true) } }
         Button("Outdent", systemImage: "decrease.indent") { store.editPage { $0.adjust(block.id, indent: false) } }
         Button("Move to Page", systemImage: "arrow.right") { open(.target(block.id)) }
-        Button("Copy Block Reference", systemImage: "link") { UIPasteboard.general.string = block.reference }
+        Button("Copy Block Reference", systemImage: "link") { store.copyReference(block) }
+        if page.previousSibling(of: block.id) != nil {
+            Button("Merge with Previous", systemImage: "arrow.merge") { store.mergePrevious(block.id) }
+        }
         Button("Toggle Task", systemImage: "checkmark.square") { store.editBlock(block.id) { $0.toggle() } }
         Menu("Heading", systemImage: "textformat.size") {
             ForEach(0...3, id: \.self) { level in
@@ -290,7 +338,7 @@ struct DailyPage: View {
                 .accessibilityLabel("Insert Page").accessibilityIdentifier("edit.page")
             Button { store.panel = .blockLink(block.id) } label: { Text("(( ))") }
                 .accessibilityLabel("Insert Block Reference").accessibilityIdentifier("edit.reference")
-            Button { store.add(after: block.id) } label: { Image(systemName: "return") }
+            Button { store.add(after: block.id, child: store.zoom == block.id) } label: { Image(systemName: "return") }
                 .accessibilityLabel("New Block").accessibilityIdentifier("edit.return")
             Spacer(minLength: 0)
             Button("Done") { focus = nil; store.finishEditing() }

@@ -73,6 +73,8 @@ final class GraphStore: ObservableObject {
     @Published private var redoStack: [NoteGraph] = []
     private var disk: RoamDisk?
     private var coalescing: UUID?
+    @Published private(set) var copiedUID: String?
+    private var deletedBranches: [RemovedBranch] = []
     var graph: NoteGraph { library.graph }
     var page: OutlinePage { graph.page(pageID) ?? OutlinePage(id: pageID, title: RoamDate.title(Date())) }
     var canUndo: Bool { !undoStack.isEmpty }
@@ -162,6 +164,7 @@ final class GraphStore: ObservableObject {
         if commit({ $0.current = id }) {
             pageID = UUID()
             editing = nil; zoom = nil; trail = []; undoStack = []; redoStack = []; coalescing = nil
+            copiedUID = nil; deletedBranches = []
             daily(Date())
         }
     }
@@ -217,8 +220,50 @@ final class GraphStore: ObservableObject {
         }
     }
 
+    func focusBranch(_ id: UUID?) {
+        guard id == nil || id.flatMap(page.index) != nil else { return }
+        finishEditing()
+        let origin = zoom
+        if let id {
+            let path = page.ancestors(of: id) + page.blocks.filter { $0.id == id }
+            if path.contains(where: \.folded) { editPage { $0.reveal(id) } }
+        }
+        zoom = id
+        highlight = nil
+        if let origin, page.visible(root: id).contains(where: { $0.id == origin }) { highlight = origin }
+    }
+
+    func copyReference(_ item: OutlineBlock) {
+        copiedUID = item.uid
+        UIPasteboard.general.string = item.reference
+    }
+
+    func mergePrevious(_ id: UUID) {
+        finishEditing()
+        var selected: UUID?
+        if modify({ selected = $0.mergePrevious(id, on: pageID) }), let selected {
+            if zoom == id { zoom = selected }
+            highlight = selected
+        }
+    }
+
+    func recoverable(_ uid: String) -> RemovedBranch? {
+        deletedBranches.last { branch in branch.rows.contains { $0.uid == uid } && graph.canRestore(branch) }
+    }
+
+    func restore(_ uid: String) {
+        guard let item = recoverable(uid) else { return }
+        var restored = false
+        if modify({ $0.update(item.page) { restored = $0.restore(item) } }), restored {
+            deletedBranches.removeAll { $0.rows.first?.id == item.rows.first?.id }
+        } else { error = "The original page could not be restored." }
+    }
+
     func back() {
-        if zoom != nil { zoom = nil; return }
+        if let zoom {
+            focusBranch(page.ancestors(of: zoom).last?.id)
+            return
+        }
         while let id = trail.popLast() {
             if let page = graph.page(id), page.trashed == nil { navigate(id, addToTrail: false); return }
         }
@@ -265,8 +310,13 @@ final class GraphStore: ObservableObject {
 
     func remove(_ block: UUID) {
         finishEditing()
-        if zoom == block { zoom = nil }
-        editPage { _ = $0.take(block) }
+        guard let removed = page.removedBranch(block) else { return }
+        if zoom == block { zoom = removed.parent }
+        if modify({ $0.update(pageID) { _ = $0.take(block) } }) {
+            deletedBranches.append(removed)
+            if deletedBranches.count > 25 { deletedBranches.removeFirst() }
+            highlight = nil
+        }
     }
 
     func togglePin() { editPage { $0.pinned.toggle() } }
