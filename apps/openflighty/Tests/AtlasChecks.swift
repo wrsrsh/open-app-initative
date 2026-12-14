@@ -1,6 +1,33 @@
 import Foundation
 
 @main enum AtlasChecks {
+    static func checkFraming(_ arc: FlightArc, size: CGSize) -> CGFloat {
+        let frame = GlobeRouteFit(arc: arc, size: size)
+        let camera = GlobeProjection(center: frame.reference)
+        func point(_ location: WorldPoint) -> CGPoint {
+            let projected = camera.project(location.vector)
+            precondition(projected.z >= -1e-8)
+            let x = frame.center.x + projected.x * frame.radius
+            let y = frame.center.y + projected.y * frame.radius
+            precondition(x >= 35 && x <= size.width - 86)
+            precondition(y >= 50 && y < size.height - 45)
+            return CGPoint(x: x, y: y)
+        }
+        let a = point(arc.from), b = point(arc.to)
+        let ta = GlobeRouteFit.caption(for: a, other: b, in: size)
+        let tb = GlobeRouteFit.caption(for: b, other: a, in: size)
+        for caption in [ta, tb] {
+            precondition(caption.x >= 72 && caption.x <= size.width - 72)
+            precondition(caption.y >= 25 && caption.y <= size.height - 25)
+            let top = min(61, size.height - 150)
+            if (top - 16...top + 148).contains(caption.y) {
+                precondition(caption.x + 72 <= size.width - 64)
+            }
+        }
+        precondition(abs(ta.x - tb.x) >= 144 || abs(ta.y - tb.y) >= 26)
+        return frame.center.y - frame.radius
+    }
+
     static func main() {
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let flight = Trip(flight: "JL 2", airline: "Japan Airlines", origin: "HND", destination: "SFO",
@@ -50,8 +77,19 @@ import Foundation
         precondition(segments.count == 2)
         precondition(segments[0].last?.lat == segments[1].first?.lat)
         precondition(segments[0].last?.lon == 180 && segments[1].first?.lon == -180)
-        for (a, b) in zip(Airport.list.prefix(200), Airport.list.dropFirst(200)) {
+        let phone = CGSize(width: 393, height: 306)
+        let atlantic = FlightArc(WorldPoint(40.64, -73.78), WorldPoint(51.47, -0.45))
+        let east = checkFraming(atlantic, size: CGSize(width: 393, height: 379))
+        let west = checkFraming(arc, size: phone)
+        precondition((0...40).contains(east) && (0...40).contains(west))
+        let airports = Airport.list
+        precondition(airports.count >= 400)
+        for i in 0..<200 {
+            let a = airports[(i * 37) % airports.count], b = airports[(200 + i * 107) % airports.count]
             let path = FlightArc(WorldPoint(a), WorldPoint(b))
+            for viewport in [CGSize(width: 320, height: 240), phone, CGSize(width: 393, height: 379)] {
+                _ = checkFraming(path, size: viewport)
+            }
             for segment in path.flatSegments() {
                 for (p, q) in zip(segment, segment.dropFirst()) {
                     precondition(abs(q.lon - p.lon) <= 180)

@@ -183,6 +183,61 @@ extension Trip {
     var arc: FlightArc { FlightArc(WorldPoint(from), WorldPoint(to)) }
 }
 
+/// Frame a selected arc in the area that remains above the flight card.
+/// The camera stays north-up. Leave a 44-point hit target around either pin
+/// and room on the trailing side for the vertical map controls.
+struct GlobeRouteFit: Sendable {
+    let reference: WorldPoint
+    let center: CGPoint
+    let radius: CGFloat
+
+    init(arc: FlightArc, size: CGSize) {
+        let width = max(1, size.width), height = max(1, size.height)
+        let middle = arc.point(0.5)
+        // Bias the camera toward the equator to show the curved horizon.
+        // Pull back for very long arcs so neither endpoint goes behind Earth.
+        let tilt = min(26, max(0, 78 - 90 * arc.angle / .pi))
+        let samples = (0...24).map { arc.point(Double($0) / 24).vector }
+        func fit(_ degrees: Double) -> (WorldPoint, CGPoint, CGFloat) {
+            let target = WorldPoint(middle.lat - (middle.lat < 0 ? -degrees : degrees), middle.lon)
+            let camera = GlobeProjection(center: target)
+            let points = samples.map(camera.project)
+            let x = max(0.25, points.map { abs($0.x) }.max() ?? 1)
+            let lo = points.map(\.y).min() ?? 0
+            let hi = points.map(\.y).max() ?? 0
+            let fitX = max(30, width * 0.5 - 62) / x
+            let fitY = max(40, height - 145) / max(0.20, hi - lo)
+            let scale = min(width * 0.78, height * 0.90, fitX, fitY)
+            let origin = CGPoint(x: width * 0.5 - 26, y: height * 0.51 - (lo + hi) * scale / 2)
+            return (target, origin, scale)
+        }
+        let first = fit(tilt)
+        let sky = middle.lat < 0 ? height - first.1.y - first.2 : first.1.y - first.2
+        let excess = max(0, sky - height * 0.10)
+        if excess > 1, tilt > 0 {
+            let degrees = max(0, tilt - excess / max(1, first.2) * 180 / .pi)
+            (reference, center, radius) = fit(degrees)
+        } else {
+            (reference, center, radius) = first
+        }
+    }
+
+    /// A route caption is 144 points wide. On short hops place the pair on
+    /// opposite sides of the arc while leaving both pin locations unchanged.
+    static func caption(for pin: CGPoint, other: CGPoint?, in size: CGSize) -> CGPoint {
+        var above = pin.y >= size.height - 65
+        if let other, abs(pin.y - other.y) < 62, abs(pin.x - other.x) < 220 {
+            above = pin.y == other.y ? pin.x < other.x : pin.y < other.y
+        }
+        let y = min(size.height - 28, max(32, pin.y + (above ? -27 : 27)))
+        let toolsTop = min(61, size.height - 150)
+        let byTools = size.height >= 176 && y > toolsTop - 18 && y < toolsTop + 132 + 18
+        let limit = size.width - (byTools ? 138 : 75)
+        let x = pin.x + (pin.x < size.width * 0.5 - 26 ? 30 : -30)
+        return CGPoint(x: min(limit, max(75, x)), y: y)
+    }
+}
+
 /// Orthographic view coordinates in units of Earth radius. Positive z faces
 /// the viewer and positive y points down, matching the SwiftUI canvas.
 struct GlobeProjection: Sendable {
