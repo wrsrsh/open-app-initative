@@ -77,12 +77,17 @@ private struct SetupFlow: View {
     @State private var changes = false
     @State private var openCommands = false
     @State private var setupInfo = false
+    @State private var issuePrefix = ""
     @FocusState private var naming: Bool
-    private var clean: String { localName.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private var prefix: String {
-        let value = LinearWorkspace.identifier(clean)
-        return value.isEmpty ? "APP" : String(value.prefix(3))
+    @FocusState private var editingPrefix: Bool
+    private var identity: WorkspaceIdentity { WorkspaceIdentity(name: localName, customPrefix: issuePrefix) }
+    private var clean: String { identity.name }
+    private var prefix: String { identity.issuePrefix ?? identity.suggested }
+    private var profile: String {
+        let name = personal.trimmingCharacters(in: .whitespacesAndNewlines)
+        return name.isEmpty ? "You" : name
     }
+    private var teammate: String { member.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         NavigationStack {
@@ -145,9 +150,11 @@ private struct SetupFlow: View {
                         }
                         .accessibilityElement(children: .ignore)
                         .accessibilityLabel("Step \(step.rawValue - Step.tour.rawValue + 1) of 7")
+                        .accessibilityIdentifier("intro.step")
                         Spacer()
                         Color.clear.frame(width: 44, height: 44)
-                    }.padding(.horizontal, 18).padding(.vertical, 15)
+                    }.padding(.horizontal, 18).padding(.vertical, 11)
+                        .background(.thinMaterial)
                 }
             }
         }
@@ -156,6 +163,7 @@ private struct SetupFlow: View {
 
     private func back() {
         naming = false
+        editingPrefix = false
         openCommands = false
         if step == .workspace { step = .choice }
         else if let previous = Step(rawValue: step.rawValue - 1) { step = previous }
@@ -164,7 +172,7 @@ private struct SetupFlow: View {
     private var topInset: CGFloat {
         switch step {
         case .issues: 0
-        case .workspace: naming ? 0 : 18
+        case .workspace: naming || editingPrefix ? 0 : 18
         case .tour: 117
         case .theme, .commands: 92
         case .finish: 0
@@ -205,44 +213,96 @@ private struct SetupFlow: View {
 
     private var workspace: some View {
         VStack(spacing: 20) {
-            if !naming {
+            if !naming && !editingPrefix {
                 HStack(alignment: .top) {
-                    Button("Back") { back() }.buttonStyle(.plain).accessibilityIdentifier("intro.workspaceBack")
+                    Button("Back") { back() }.buttonStyle(.plain)
+                        .frame(minWidth: 44, minHeight: 44).accessibilityIdentifier("intro.workspaceBack")
                     Spacer()
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Local profile").foregroundStyle(.secondary)
-                        Text(personal.isEmpty ? "You" : personal).fontWeight(.medium).lineLimit(1)
+                        Text(profile).fontWeight(.medium).lineLimit(1)
                     }
                 }.font(.subheadline).frame(minHeight: 43)
             }
-            intro("Create a new workspace", "Bring your issues, projects and cycles together in a private workspace on this iPhone.")
-                .padding(.bottom, 11)
-            VStack(alignment: .leading, spacing: 14) {
-                Text("Workspace Name").font(.subheadline.weight(.medium))
-                TextField("Workspace name", text: $localName).textFieldStyle(.roundedBorder)
-                    .focused($naming).submitLabel(.done).onSubmit { naming = false }
-                    .accessibilityIdentifier("intro.name")
-                Text("Issue identifier").font(.subheadline.weight(.medium))
-                Text(prefix + "-1").foregroundStyle(.secondary).font(.system(.body, design: .monospaced))
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(9)
-                    .background(LinearColor.fill, in: RoundedRectangle(cornerRadius: 5))
+            intro("Create a new workspace", "Keep your issues, projects and cycles together in a private workspace on this iPhone.")
+                .padding(.bottom, 7)
+            VStack(alignment: .leading, spacing: 13) {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("Workspace Name").font(.subheadline.weight(.medium))
+                    TextField("Workspace name", text: $localName)
+                        .autocorrectionDisabled().focused($naming).submitLabel(.done).onSubmit { naming = false }
+                        .padding(.horizontal, 12).frame(minHeight: 44)
+                        .overlay { RoundedRectangle(cornerRadius: 6).stroke(LinearColor.separator) }
+                        .accessibilityIdentifier("intro.name")
+                }
+                prefixInput
                 Divider()
-                HStack {
-                    Text("Date format").foregroundStyle(.secondary)
-                    Spacer()
+                HStack(alignment: .center, spacing: 10) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Date format").fontWeight(.medium)
+                        Text(region == "United States" ? "03/14/2026" : "14/03/2026")
+                            .foregroundStyle(.secondary).font(.footnote).monospacedDigit()
+                            .accessibilityIdentifier("intro.dateExample")
+                    }
+                    Spacer(minLength: 0)
                     Menu {
                         Button("United States") { region = "United States" }
                         Button("European Union") { region = "European Union" }
-                    } label: { Label(region, systemImage: "chevron.down") }
-                        .accessibilityIdentifier("intro.region")
+                    } label: {
+                        HStack(spacing: 6) {
+                            Text(region)
+                            Image(systemName: "chevron.down").font(.caption)
+                        }
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .padding(.horizontal, 12).frame(minHeight: 38)
+                        .overlay { RoundedRectangle(cornerRadius: 6).stroke(LinearColor.separator) }
+                        .foregroundStyle(.primary)
+                    }
+                    .accessibilityIdentifier("intro.region")
                 }.font(.subheadline)
-                Text(region == "United States" ? "Example date  03/14/2026" : "Example date  14/03/2026")
-                    .foregroundStyle(.secondary).font(.footnote)
             }
             .padding(18).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).stroke(LinearColor.separator) }
-            .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
-            primary("Create workspace", id: "intro.create") { step = .tour }.disabled(clean.isEmpty)
+            .shadow(color: .black.opacity(0.09), radius: 12, y: 5)
+            primary("Create workspace", id: "intro.create") {
+                naming = false
+                editingPrefix = false
+                step = .tour
+            }
+            .disabled(!identity.canCreate).opacity(identity.canCreate ? 1 : 0.76)
+        }
+    }
+
+    private var prefixInput: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            Text("Issue prefix").font(.subheadline.weight(.medium))
+            HStack(spacing: 8) {
+                TextField(identity.suggested, text: $issuePrefix)
+                    .keyboardType(.asciiCapable).textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .focused($editingPrefix).submitLabel(.done).onSubmit { editingPrefix = false }
+                    .accessibilityLabel("Issue prefix").accessibilityIdentifier("intro.prefix")
+                if !issuePrefix.isEmpty {
+                    Button {
+                        issuePrefix = ""
+                        editingPrefix = false
+                    } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                            .frame(width: 38, height: 44).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain).accessibilityLabel("Use automatic prefix")
+                    .accessibilityIdentifier("intro.resetPrefix")
+                }
+                if let code = identity.issuePrefix {
+                    Text(code + "-1").foregroundStyle(.secondary).font(.system(.subheadline, design: .monospaced))
+                        .fixedSize().accessibilityIdentifier("intro.exampleKey")
+                }
+            }
+            .padding(.horizontal, 12).frame(minHeight: 44)
+            .overlay { RoundedRectangle(cornerRadius: 6).stroke(identity.issuePrefix == nil ? Color.red : LinearColor.separator) }
+            if identity.issuePrefix == nil {
+                Text("Use one to five letters A–Z or digits.").font(.footnote).foregroundStyle(.red)
+                    .accessibilityIdentifier("intro.invalidPrefix")
+            }
         }
     }
 
@@ -271,6 +331,7 @@ private struct SetupFlow: View {
                         }
                         .padding(.horizontal, 17).padding(.vertical, 32).background(theme == value ? LinearColor.fill : .clear)
                     }.buttonStyle(.plain).accessibilityIdentifier("intro." + value)
+                        .accessibilityAddTraits(theme == value ? .isSelected : [])
                 }
             }.overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
             primary("Continue", id: "intro.appearance") { step = .commands }
@@ -320,7 +381,9 @@ private struct SetupFlow: View {
         VStack(spacing: 20) {
             intro("Set up your team", "Add local names to assign issues. No emails or invitations will be sent.")
             TextField("Your name", text: $personal).textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("intro.profile")
             TextField("Optional teammate", text: $member).textFieldStyle(.roundedBorder)
+                .accessibilityIdentifier("intro.member")
             primary("Continue", id: "intro.teammates") { step = .updates }
             Button("I’ll do this later") { member = ""; step = .updates }.accessibilityIdentifier("intro.skip")
         }
@@ -339,14 +402,25 @@ private struct SetupFlow: View {
     }
 
     private var finish: some View {
-        VStack(spacing: 20) {
-            intro("You’re good to go", "Explore the sidebar and create your first issues in the next step.")
+        VStack(spacing: 21) {
+            intro("You’re good to go", "Explore the sidebar and try creating your first issue.")
             VStack(alignment: .leading, spacing: 0) {
-                setupRow("Set up your teams", "Add local teammates and assign the first issues.", icon: "person.crop.square")
+                setupRow("Get to know " + clean,
+                         "Your issues start with " + prefix + "-1. Use the sidebar to find your team and projects.",
+                         icon: "person.crop.square", key: "workspace")
                 Divider()
-                setupRow("Organize your projects", "Group related issues and choose a lead and target date.", icon: "cube")
+                let people = teammate.isEmpty
+                    ? "Assign issues to yourself or add teammates later in Settings."
+                    : "Assign issues to " + teammate + " or to yourself."
+                setupRow("Organize your team", people, icon: "person.2", key: "team")
                 Divider()
-                setupRow("Plan your cycle", "Schedule the work your team will focus on next.", icon: "calendar")
+                let updates = switch (notify, changes) {
+                case (true, true): "Your Inbox will show assignments and project updates."
+                case (true, false): "Your Inbox will show issue assignments."
+                case (false, true): "Your Inbox will show project updates."
+                case (false, false): "You can turn on assignment and project updates in Settings."
+                }
+                setupRow("Check your Inbox", updates, icon: "tray", key: "updates")
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
@@ -354,19 +428,20 @@ private struct SetupFlow: View {
         }
     }
 
-    private func setupRow(_ title: String, _ detail: String, icon: String) -> some View {
-        VStack(alignment: .leading, spacing: 7) {
-            Label(title, systemImage: icon).font(.system(size: 16, weight: .medium))
-            Text(detail).font(.body).foregroundStyle(.secondary).lineSpacing(2)
+    private func setupRow(_ title: String, _ detail: String, icon: String, key: String) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Label(title, systemImage: icon).font(.system(size: 16, weight: .medium)).lineLimit(2)
+            Text(detail).font(.body).foregroundStyle(.primary.opacity(0.75)).lineSpacing(2)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20).padding(.vertical, 16)
+        .padding(.horizontal, 20).padding(.vertical, 17)
+        .accessibilityElement(children: .combine).accessibilityIdentifier("intro.summary." + key)
     }
 
     private var tutorial: LinearWorkspace {
         var data = LinearWorkspace.local(name: clean, team: clean, prefix: prefix,
-                                         user: personal.isEmpty ? "You" : personal, theme: theme)
-        if !member.isEmpty { data.members.append(.init(id: "teammate", name: member, hue: 0.13)) }
+                                         user: profile, theme: theme)
+        if !teammate.isEmpty { data.members.append(.init(id: "teammate", name: teammate, hue: 0.13)) }
         data.notifyAssigned = notify
         data.notifyProjects = changes
         data.regionalDates = region
