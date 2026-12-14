@@ -158,6 +158,7 @@ struct LibraryData: Codable {
     var congratulated: [String]?
     var historicalGoals: [String: Int]?
     var shareReadingWidget: Bool?
+    var dismissedReadingHint: Bool?
 }
 
 enum BookSort: String, CaseIterable, Codable {

@@ -69,6 +69,10 @@ struct ReaderView: View {
     @State private var titleMessage: String?
     @State private var seekPreview: Double?
     @State private var dimScreen: Bool?
+    @State private var jacket = false
+    @State private var themeHint = false
+    @State private var peeking = false
+    @State private var jumping = false
 
     private enum Panel: Int, Identifiable {
         case contents, notes, search, settings
@@ -102,7 +106,7 @@ struct ReaderView: View {
                 paper.ignoresSafeArea()
                 if let issue {
                     ContentUnavailableView("Couldn’t Open Book", systemImage: "book.closed", description: Text(issue))
-                } else if let page {
+                } else if let page, !jacket {
                     pageStack(size: bodySize)
                         .padding(.top, 47).padding(.bottom, 45)
                         .id(generation)
@@ -136,9 +140,17 @@ struct ReaderView: View {
                             .transition(.scale(scale: 0.6, anchor: .bottomTrailing).combined(with: .opacity))
                     }
                 }
-                if busy && page == nil { ProgressView("Opening book…") }
-                if page == nil { closeButton.padding(.top, 4).padding(.trailing, 16)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing) }
+                if peeking, pages.pages.indices.contains(index + 1) {
+                    fold(size: bodySize)
+                }
+                if !jacket || issue != nil {
+                    if busy && page == nil { ProgressView("Opening book…") }
+                    if page == nil || issue != nil {
+                        closeButton.padding(.top, 4).padding(.trailing, 16)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                    }
+                }
+                sampleIntroduction
                 Color.black.opacity(max(0, 1 - settings.brightness) * 0.54).ignoresSafeArea().allowsHitTesting(false)
             }
             .foregroundStyle(foreground)
@@ -148,6 +160,7 @@ struct ReaderView: View {
         .persistentSystemOverlays(showControls ? .visible : .hidden)
         .onAppear {
             BooksRotation.set(orientationLocked ? .portrait : .allButUpsideDown)
+            jacket = sample && reading.position == nil
             if let screen = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first(where: { $0.activationState == .foregroundActive })?.screen {
                 dimScreen = screen.brightness < 0.32
             }
@@ -163,6 +176,7 @@ struct ReaderView: View {
             if shelf.activeReadingID == book.id { shelf.activeReadingID = nil }
             BooksRotation.set(.portrait)
         }
+        .onChange(of: jacket) { _, _ in updateActivity() }
         .onChange(of: panel) { _, _ in updateActivity() }
         .onChange(of: mark) { _, _ in updateActivity() }
         .onChange(of: shelf.today) { before, after in
@@ -194,6 +208,50 @@ struct ReaderView: View {
             Button("Back to Beginning") { go(0, keepPrevious: true) }
             Button("Close Book") { dismiss() }
         }
+    }
+
+    @ViewBuilder private var sampleIntroduction: some View {
+        if jacket && issue == nil {
+            SampleJacket(book: book, paper: paper) {
+                themeHint = shelf.data.dismissedReadingHint != true
+                jacket = false
+            } close: {
+                dismiss()
+            }
+            .environment(\.colorScheme, dark ? .dark : .light)
+            .task {
+                guard shelf.data.dismissedReadingHint != true else { return }
+                let slow = Bookshelf.isStudying && ProcessInfo.processInfo.arguments.contains("-SlowBookNetwork")
+                try? await Task.sleep(for: .milliseconds(slow ? 2300 : 850))
+                if !Task.isCancelled { themeHint = true }
+            }
+        }
+        if themeHint && issue == nil && (jacket || page != nil) {
+            ReaderThemeHint {
+                shelf.data.dismissedReadingHint = true
+                themeHint = false
+            }
+            .environment(\.colorScheme, dark ? .dark : .light)
+        }
+    }
+
+    private func fold(size: CGSize) -> some View {
+        ReadingFold(paper: paper, dark: dark, current: index) { number in
+            let leaf = pages.pages[number]
+            VStack(spacing: 0) {
+                Text(sample ? "Sample" : book.title)
+                    .font(.subheadline).foregroundStyle(.secondary).frame(height: 47)
+                pageContent(leaf, size: size)
+                    .frame(width: size.width, height: size.height, alignment: .top)
+                Text(String(number + 1))
+                    .font(.subheadline).foregroundStyle(.secondary).frame(height: 45)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity).background(paper)
+        } settle: { advance in
+            peeking = false
+            if advance { go(index + 1, keepPrevious: true) }
+        }
+        .environment(\.colorScheme, dark ? .dark : .light)
     }
 
     @ViewBuilder private func pageStack(size: CGSize) -> some View {
@@ -282,20 +340,23 @@ struct ReaderView: View {
                             Label("\(previous + 1)", systemImage: "arrow.uturn.backward.circle.fill")
                                 .font(.caption.bold()).padding(.leading, 11)
                         }.accessibilityLabel("Return to page \(previous + 1)")
+                            .accessibilityIdentifier("reader.return")
                     }
                     Spacer()
-                    if showControls { closeButton }
+                    if showControls && !themeHint { closeButton }
                 }
             }.padding(.horizontal, 14).frame(height: 46)
             Spacer()
-            if let position = seekPreview, pages.pages.indices.contains(Int(position)) {
+            if jumping {
+                pageChooser
+            } else if let position = seekPreview, pages.pages.indices.contains(Int(position)) {
                 let proposed = Int(position)
                 VStack(spacing: 4) {
                     Text(pages.chapterNames[pages.pages[proposed].chapter]).font(.headline).lineLimit(1)
                     Text("Page \(proposed + 1)").font(.caption)
                 }.padding().glassEffect(in: .rect(cornerRadius: 20))
             }
-            if sample && showControls && !showMenu {
+            if sample && showControls && !showMenu && !themeHint && !jumping {
                 HStack {
                     Cover(book: book, width: 24, shadow: false)
                     VStack(alignment: .leading) {
@@ -310,19 +371,27 @@ struct ReaderView: View {
                     .padding(.horizontal, 17).padding(.bottom, 8)
             }
             ZStack {
-                Text(showControls ? "\(index + 1) of \(pages.pages.count)" : "\(index + 1)")
+                Text(showControls && !themeHint ? "\(index + 1) of \(pages.pages.count)" : "\(index + 1)")
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                     .frame(maxWidth: .infinity).frame(height: 42)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 5)
                         .onChanged { value in
                             let fraction = max(0, min(1, value.location.x / max(1, width)))
-                            seekPreview = fraction * Double(max(0, pages.pages.count - 1))
+                            seekPreview = (fraction * Double(max(0, pages.pages.count - 1))).rounded()
                         }.onEnded { _ in
                             if let value = seekPreview { go(Int(value), keepPrevious: true) }
                             seekPreview = nil
+                            jumping = false
                         })
+                    .onTapGesture {
+                        jumping.toggle()
+                        seekPreview = jumping ? Double(index) : nil
+                    }
+                    .accessibilityHint("Tap to choose a page, or drag to scrub through the book")
                     .accessibilityIdentifier("reader.position")
+                    .accessibilityAction(named: "Last Page") { go(pages.pages.count - 1, keepPrevious: true) }
+                    .accessibilityAction(named: "First Page") { go(0, keepPrevious: true) }
                     .accessibilityAdjustableAction { direction in
                         switch direction {
                         case .increment: go(index + 1)
@@ -351,10 +420,45 @@ struct ReaderView: View {
                                     if bookmark != nil { Image(systemName: "bookmark.fill").font(.caption).foregroundStyle(.red) }
                                 }
                         }.accessibilityLabel("Menu").accessibilityIdentifier("reader.menu")
+                    } else if turn == .curl && index + 1 < pages.pages.count {
+                        Button { peeking = true } label: {
+                            Image(systemName: "doc.on.doc").font(.footnote)
+                                .opacity(0.26).frame(width: 44, height: 42).contentShape(Rectangle())
+                        }.accessibilityLabel("Preview Next Page").accessibilityIdentifier("reader.peek")
                     }
                 }.padding(.horizontal, 16)
             }
         }.environment(\.colorScheme, dark ? .dark : .light)
+    }
+
+    private var pageChooser: some View {
+        let count = pages.pages.count
+        let target = max(0, min(count - 1, Int(seekPreview ?? Double(index))))
+        return VStack(spacing: 8) {
+            HStack {
+                Text(pages.chapterNames[pages.pages[target].chapter]).font(.headline).lineLimit(1)
+                Spacer()
+                Text("Page \(target + 1)").monospacedDigit()
+            }
+            Slider(value: Binding(get: { Double(target) }, set: { seekPreview = $0 }),
+                   in: 0...Double(max(1, count - 1)), step: 1)
+                .disabled(count <= 1)
+                .accessibilityIdentifier("reader.slider")
+            HStack {
+                Button("First") { jump(to: 0) }.accessibilityIdentifier("reader.first")
+                Spacer()
+                Button("Go") { jump(to: target) }.buttonStyle(.borderedProminent)
+                    .tint(foreground).foregroundStyle(paper).accessibilityIdentifier("reader.go")
+                Spacer()
+                Button("Last") { jump(to: count - 1) }.accessibilityIdentifier("reader.last")
+            }.font(.subheadline.bold())
+        }.padding(20).glassEffect(in: .rect(cornerRadius: 24)).padding(.horizontal, 21)
+    }
+
+    private func jump(to target: Int) {
+        jumping = false
+        seekPreview = nil
+        go(target, keepPrevious: true)
     }
 
     private var closeButton: some View {
@@ -408,6 +512,8 @@ struct ReaderView: View {
             shelf.noteLocation = nil
             let next = result.index(containing: location)
             seekPreview = nil
+            peeking = false
+            jumping = false
             index = next
             scrollingID = next
             pages = result
@@ -423,12 +529,13 @@ struct ReaderView: View {
     }
 
     private func updateActivity() {
-        let showingPage = page != nil && issue == nil && panel == nil && mark == nil
+        let showingPage = page != nil && !jacket && issue == nil && panel == nil && mark == nil
         shelf.activeReadingID = showingPage ? book.id : nil
     }
 
     private func go(_ next: Int, keepPrevious: Bool = false) {
         if next >= pages.pages.count { finish = true; return }
+        if sample && next == pages.pages.count - 1 { showControls = true }
         guard next >= 0, next != index else { return }
         if keepPrevious { previous = index }
         if turn == .fade { withAnimation(.easeInOut(duration: 0.16)) { index = next } }
@@ -441,7 +548,12 @@ struct ReaderView: View {
         guard let page else { return }
         shelf.update(book, position: page.start, fraction: Double(page.start) / Double(max(pages.total, 1)))
     }
-    private func toggleMenu() { withAnimation(.snappy(duration: 0.22)) { showMenu.toggle() } }
+    private func toggleMenu() {
+        jumping = false
+        seekPreview = nil
+        if themeHint { shelf.data.dismissedReadingHint = true; themeHint = false }
+        withAnimation(.snappy(duration: 0.22)) { showMenu.toggle() }
+    }
     private func present(_ selected: Panel) { showMenu = false; panel = selected }
     private func toggleBookmark() {
         guard let page else { return }
