@@ -49,6 +49,27 @@ struct RoamToken: Equatable {
     }
 }
 
+enum OutlineTaskState: String, CaseIterable {
+    case open = "TODO", done = "DONE", canceled = "CANCELED"
+
+    var prefix: String { "{{[[\(rawValue)]]}}" }
+    var icon: String {
+        switch self {
+        case .open: "square"
+        case .done: "checkmark.square.fill"
+        case .canceled: "minus.square"
+        }
+    }
+    var next: Self { self == .open ? .done : .open }
+    var action: String {
+        switch self {
+        case .open: "Reopen Task"
+        case .done: "Complete Task"
+        case .canceled: "Cancel Task"
+        }
+    }
+}
+
 struct OutlineBlock: Identifiable, Codable, Equatable {
     var id = UUID()
     var text: String
@@ -60,22 +81,27 @@ struct OutlineBlock: Identifiable, Codable, Equatable {
     var reference: String { "((\(uid)))" }
     var tokens: [RoamToken] { RoamToken.parse(text) }
     var links: [String] { tokens.filter { $0.kind != .block }.map(\.text) }
+    var task: OutlineTaskState? {
+        OutlineTaskState.allCases.first { text.hasPrefix($0.prefix) }
+    }
     var checked: Bool? {
-        if text.hasPrefix("{{[[TODO]]}}") { return false }
-        if text.hasPrefix("{{[[DONE]]}}") { return true }
-        return nil
+        switch task {
+        case .open: false
+        case .done: true
+        case .canceled, nil: nil
+        }
     }
     var body: String {
-        if checked != nil {
-            return String(text.dropFirst("{{[[TODO]]}}".count)).trimmingCharacters(in: .whitespaces)
-        }
-        return text
+        guard let task else { return text }
+        return String(text.dropFirst(task.prefix.count)).trimmingCharacters(in: .whitespaces)
     }
-    mutating func toggle() { text = (checked == false ? "{{[[DONE]]}} " : "{{[[TODO]]}} ") + body }
+    mutating func setTask(_ status: OutlineTaskState) { text = status.prefix + " " + body }
+    mutating func toggle() { setTask(task?.next ?? .open) }
 
     mutating func renameLinks(from old: String, to new: String) {
         for token in tokens.reversed()
             where token.kind != .block && token.text.caseInsensitiveCompare(old) == .orderedSame {
+            if task != nil && token.range.location == 2 { continue }
             let prefix = token.kind == .tag ? "#" : ""
             text = (text as NSString).replacingCharacters(in: token.range, with: prefix + "[[\(new)]]")
         }
@@ -238,6 +264,7 @@ struct OutlinePage: Identifiable, Codable, Equatable {
             let indent = String(repeating: "  ", count: max(0, item.level))
             let value = item.text.replacingOccurrences(of: "{{[[TODO]]}}", with: "[ ]")
                 .replacingOccurrences(of: "{{[[DONE]]}}", with: "[x]")
+                .replacingOccurrences(of: "{{[[CANCELED]]}}", with: "[-]")
             return indent + "- " + value
         }
         return "# " + title + "\n\n" + lines.joined(separator: "\n")
@@ -344,6 +371,15 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         available.flatMap { page in
             page.blocks.filter(includes).map { RoamHit(page: page.id, title: page.title, block: $0) }
         }
+    }
+
+    @discardableResult
+    mutating func changeTask(_ block: UUID, on page: UUID, to state: OutlineTaskState) -> Bool {
+        guard let item = self.page(page), item.trashed == nil,
+              let index = item.index(block), item.blocks[index].task != state else { return false }
+        update(page) { $0.blocks[index].setTask(state) }
+        indexLinks(on: page)
+        return true
     }
 
     func backlinks(to id: UUID) -> [RoamHit] {
