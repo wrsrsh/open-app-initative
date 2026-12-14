@@ -217,6 +217,15 @@ final class OpenPinterestUITests: XCTestCase {
             motion.tap()
             XCTAssertEqual(motion.label, "Animate")
             XCTAssertTrue(app.staticTexts["Paused"].firstMatch.exists)
+            let progress = wait("watch-progress-roll")
+            let start = progress.coordinate(withNormalizedOffset: CGVector(dx: 0.26, dy: 0.5))
+            let finish = progress.coordinate(withNormalizedOffset: CGVector(dx: 0.72, dy: 0.5))
+            start.press(forDuration: 0.12, thenDragTo: finish)
+            let position = progress.value as? String ?? ""
+            let percent = Int(position.dropLast()) ?? -1
+            XCTAssertTrue((62...82).contains(percent), "Unexpected seek position \(position)")
+            Thread.sleep(forTimeInterval: 0.35)
+            XCTAssertEqual(progress.value as? String, position)
             motion.tap()
             XCTAssertEqual(motion.label, "Pause")
         } else {
