@@ -412,9 +412,10 @@ final class OpenThingsUITests: XCTestCase {
         capture("053-saved-project-checklist")
     }
 
-    private func expectProgress(_ app: XCUIApplication, _ identifier: String, _ label: String) {
+    private func expectProgress(_ app: XCUIApplication, _ identifier: String, _ label: String,
+                                file: StaticString = #filePath, line: UInt = #line) {
         let predicate = NSPredicate(format: "identifier == %@ AND label == %@", identifier, label)
-        visible(app.descendants(matching: .any).matching(predicate).firstMatch)
+        visible(app.descendants(matching: .any).matching(predicate).firstMatch, file: file, line: line)
     }
 
     private func nameList(_ title: String, in app: XCUIApplication) {
@@ -455,8 +456,16 @@ final class OpenThingsUITests: XCTestCase {
         let destination = visible(app.staticTexts["Planting"])
         XCTAssertLessThan(herb.frame.midY, destination.frame.midY)
         capture("054-heading-progress")
-        herb.press(forDuration: 0.65, thenDragTo: destination, withVelocity: .slow, thenHoldForDuration: 0.65)
+        let handle = visible(app.buttons["heading.move.Sow herbs"])
+        XCTAssertTrue(handle.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertEqual(handle.frame.midY, herb.frame.midY, accuracy: 3)
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let finish = app.coordinate(withNormalizedOffset: CGVector(
+            dx: (handle.frame.midX - app.frame.minX) / app.frame.width,
+            dy: (destination.frame.midY - app.frame.minY) / app.frame.height))
+        start.press(forDuration: 0.15, thenDragTo: finish, withVelocity: .slow, thenHoldForDuration: 0.2)
         expectProgress(app, "heading.progress.Planting", "0 of 2 completed")
+        expectProgress(app, "heading.progress.Planning", "1 of 1 completed")
         expectProgress(app, "project.progress.Kitchen garden", "1 of 3 completed")
         XCTAssertGreaterThan(herb.frame.midY, destination.frame.midY)
         capture("055-task-dropped")

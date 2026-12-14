@@ -35,6 +35,12 @@ struct TaskPage: View {
         let day: Date?
     }
     @State private var bounds: [Placement: CGRect] = [:]
+    private struct HeadingLift {
+        let id: UUID
+        let location: CGPoint
+    }
+    @GestureState private var lifted: HeadingLift? = nil
+    @State private var headingFrames: [UUID: CGRect] = [:]
     @State private var hover: Placement?
     @State private var dragging = false
     @State private var showUndo = false
@@ -74,6 +80,11 @@ struct TaskPage: View {
             }
         }
         .listStyle(.plain)
+        .overlay {
+            if let project, !project.headings.isEmpty, movement == nil {
+                headingHandles(in: project)
+            }
+        }
         .onDisappear { if sheet == nil { closeExpanded() } }
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
@@ -300,6 +311,11 @@ struct TaskPage: View {
             ForEach(project.headings) { heading in
                 ProjectHeadingRow(project: project, heading: heading, sheet: $sheet,
                                   completed: $revealedCompleted, finishEditing: closeExpanded)
+                    .background(lifted.flatMap { dropHeading(at: $0.location) } == heading.id
+                                ? ThingsColor.blue.opacity(0.15) : Color.clear,
+                                in: RoundedRectangle(cornerRadius: 10))
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { headingFrames[heading.id] = $0 }
+                    .onDisappear { headingFrames[heading.id] = nil }
                     .taskRowInsets()
                 if heading.collapsed != true {
                     taskRows(tasks.filter { $0.heading == heading.id })
@@ -406,6 +422,7 @@ struct TaskPage: View {
             } else {
             TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,
                      timelineDay: day, open: { open(item, on: day) }, toggle: { toggle(item) })
+                .padding(.trailing, canDragHeading(item) ? 44 : 0)
                 .background(hover == place ? ThingsColor.blue.opacity(0.14) : .clear,
                             in: RoundedRectangle(cornerRadius: 9))
                 .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds[place] = $0 }
@@ -466,6 +483,72 @@ struct TaskPage: View {
                 .taskRowInsets()
             }
         }
+    }
+
+    private func canDragHeading(_ item: Todo) -> Bool {
+        item.active && selected.isEmpty && expandedID == nil &&
+        project?.headings.contains(where: { $0.id != item.heading }) == true
+    }
+
+    private func dropHeading(at point: CGPoint) -> UUID? {
+        if let title = headingFrames.first(where: { $0.value.contains(point) }) { return title.key }
+        guard let row = bounds.first(where: { $0.value.contains(point) }) else { return nil }
+        return tasks.first(where: { $0.id == row.key.id })?.heading
+    }
+
+    // Give the handle its own hit target above the List. A row's long press
+    // belongs to its context menu, and its vertical pan scrolls the list.
+    private func headingHandles(in project: Project) -> some View {
+        GeometryReader { proxy in
+            let viewport = proxy.frame(in: .global)
+            ForEach(tasks.filter(canDragHeading)) { item in
+                if let row = bounds[Placement(id: item.id, day: nil)], viewport.contains(CGPoint(x: row.midX, y: row.midY)) {
+                    Image(systemName: "line.3.horizontal")
+                        .font(.system(size: 15, weight: .medium))
+                        .foregroundStyle(lifted?.id == item.id ? ThingsColor.blue : Color.secondary.opacity(0.55))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                        .gesture(headingDrag(for: item, in: project))
+                        .accessibilityElement()
+                        .accessibilityLabel("Move " + item.title)
+                        .accessibilityHint("Drag to a heading or activate to choose a list")
+                        .accessibilityIdentifier("heading.move." + item.title)
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { beginMove([item.id]) }
+                        .position(x: row.maxX - viewport.minX - 22, y: row.midY - viewport.minY)
+                }
+            }
+            if let lifted, let item = tasks.first(where: { $0.id == lifted.id }) {
+                Text(item.title)
+                    .lineLimit(1).font(.subheadline.weight(.medium))
+                    .padding(.horizontal, 15).padding(.vertical, 9)
+                    .background(.regularMaterial, in: Capsule())
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .frame(width: min(210, viewport.width * 0.65))
+                    .position(x: min(viewport.width - 104, max(104, lifted.location.x - viewport.minX)),
+                              y: max(24, lifted.location.y - viewport.minY - 45))
+                    .accessibilityHidden(true).allowsHitTesting(false)
+            }
+        }
+    }
+
+    private func headingDrag(for item: Todo, in project: Project) -> some Gesture {
+        DragGesture(minimumDistance: 0, coordinateSpace: .global)
+            .updating($lifted) { drag, state, _ in
+                if hypot(drag.translation.width, drag.translation.height) >= 6 {
+                    state = HeadingLift(id: item.id, location: drag.location)
+                }
+            }
+            .onEnded { drag in
+                if hypot(drag.translation.width, drag.translation.height) < 6 {
+                    beginMove([item.id])
+                    return
+                }
+                guard let target = dropHeading(at: drag.location), target != item.heading else { return }
+                withAnimation(.snappy) {
+                    _ = planner.edit { $0.assign([item.id], to: target, in: project.id) }
+                }
+            }
     }
 
     private func beginMove(_ ids: Set<UUID>) {
