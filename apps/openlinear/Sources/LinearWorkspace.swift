@@ -191,6 +191,7 @@ struct LinearWorkspace: Codable, Equatable {
     var pinned: [UUID] = []
     var recent: [UUID] = []
     var theme = "System"
+    var regionalDates: String?
     var notifyAssigned = true
     var notifyProjects = true
     var cycle = 14

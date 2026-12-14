@@ -11,6 +11,9 @@ struct OpenLinearApp: App {
                 else { LinearShell() }
             }
             .environmentObject(desk)
+            .environment(\.locale, desk.workspace.regionalDates.map {
+                Locale(identifier: $0 == "United States" ? "en_US" : "en_GB")
+            } ?? .current)
             .preferredColorScheme(desk.scheme)
             .tint(LinearColor.violet)
             .onOpenURL(perform: desk.follow)
