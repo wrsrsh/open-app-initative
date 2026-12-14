@@ -9,5 +9,5 @@ ulimit -c 0
 swiftc -swift-version 6 -module-cache-path "$work/modules" \
     Sources/IdeaShelf.swift Sources/PhotoPalette.swift Sources/DiscoverySetup.swift \
     Sources/IdeaBoard.swift Sources/ScrapbookPage.swift Sources/DiscoveryArchive.swift \
-    Tests/*.swift -o "$work/checks"
+    Sources/PosterClock.swift Tests/*.swift -o "$work/checks"
 "$work/checks" Sources/Resources/offline-ideas.json

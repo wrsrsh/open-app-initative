@@ -2,6 +2,7 @@ import Foundation
 
 @main struct DiscoveryChecks {
     static func main() throws {
+        PosterChecks.run()
         var setup = DiscoverySetup()
         setup.next()
         precondition(setup.step == .address && !setup.canContinue)
