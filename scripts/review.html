@@ -14,12 +14,25 @@ aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}bod
 @media(max-width:650px){#views{flex-wrap:wrap;gap:0 16px}#views button{padding:9px 1px}.table,table,tbody{display:block;width:100%}thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 3px;border-bottom:1px solid #dce1ed;padding:10px 11px 12px}tbody tr:last-child{border:0}td{display:block;border:none;min-width:0;padding:0;overflow-wrap:anywhere;font-size:12px}td:first-child{grid-column:1/-1;min-width:0;font-size:15px;margin-bottom:3px}td:not(:first-child):before{display:block;content:attr(data-title);color:#61718b;font-size:11px;margin-bottom:3px}td:nth-child(5){grid-column:span 2}td a{display:inline-block;padding:1px 0}td small{font-size:11px}.gauge{gap:4px}tr:has(code) td:nth-child(3){grid-column:span 2}.num{white-space:normal}.tools input,.tools select{font-size:16px}#links a{font-size:12px}#views small{margin-left:4px}#query{width:100%}}
 .better{color:#08785c}.lower{color:#a53a2f}
 @media(max-width:650px){tr:has(td:nth-child(7)) td:nth-child(5){grid-column:span 1}tr:has(td:nth-child(7)) td:nth-child(6){grid-column:span 1}}
+#coverage{margin:12px 0 18px;border:1px solid #d6dfed;border-radius:12px;background:#fff;overflow-wrap:anywhere}
+#coverage summary{cursor:pointer;padding:13px 16px;font-size:14px;font-weight:650;color:#204477}
+#coverage p{margin:0;padding:0 16px 13px;max-width:84ch;font-size:14px}
+#coverageList{display:flex;flex-wrap:wrap;gap:7px;padding:0 16px}
+#coverageList:not(:empty){padding-bottom:14px}
+#coverageList button{white-space:normal;text-align:left;max-width:100%;font:inherit;font-size:13px;border:1px solid #d4e1ee;border-radius:8px;padding:8px 10px;background:#f4f8fc;color:#244878;cursor:pointer}
+#coverageList button:hover,#coverageList button:focus-visible{border-color:#2762ae;background:#e6f0ff}
 </style>
 <header><strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="#a8b8ff" d="M0 6Q0 0 6 0H12V12H0ZM14 0H20Q26 0 26 6V12H14ZM0 14H12V26H6Q0 26 0 20Z"/><circle cx="20" cy="20" r="6" fill="#53ddbb"/></svg> Open Apps &nbsp; / &nbsp; Recording review</strong><span id="inventory"></span></header>
 <noscript>This offline interactive report uses JavaScript. You can also read the build tables in verification.md.</noscript>
 <main><aside><h2>Projects</h2><select id="choose" aria-label="Choose a project"></select><nav id="nav" aria-label="Projects"></nav></aside>
 <section><div class="apphead"><div><div id="category" class="tag"></div><h1 id="title"></h1></div><div id="links"></div></div>
 <p id="about"></p>
+<details id="coverage" hidden>
+<summary id="coverageTitle"></summary>
+<p id="coverageIntro"></p>
+<div id="coverageList"></div>
+<p class="muted" id="coverageGaps"></p>
+</details>
 <div class="runline" id="runs"><label for="run">Recording</label><select id="run"></select><span id="kind" class="muted"></span></div>
 <div class="metrics" id="metrics"></div><p id="note"></p>
 <nav id="views" aria-label="Review type"></nav>
@@ -93,6 +106,36 @@ function metric(title,value,detail,state=''){
   return c
 }
 function latest(item){return item.runs.find(x=>!x.selected)||item.runs[0]}
+function updateCoverage(){
+  const data=app.coverage
+  const panel=$('coverage')
+  panel.hidden=!data
+  panel.open=false
+  $('coverageList').replaceChildren()
+  if(!data)return
+  const followups=data.sources.length-1
+  const total=data.matched+' / '+data.total+(data.flows?' screens · '+data.completed+' / '+data.flows+' flows':' screens')
+  $('coverageTitle').textContent=total+' · '+(followups?'Full run and '+followups+(followups===1?' retest':' retests'):'Latest full recording')
+  $('coverageIntro').textContent='Reference coverage from '+data.sources.join(', ')+'. Each counted flow ran in order in a single test. These totals describe recorded states. Test outcomes and similarity scores appear separately for each run.'+(data.gained.length?' Open a recovered screen or flow below.':'')
+  for(const [view,key,id,query] of data.gained){
+    const b=node('button',(view==='Flows'?'Flow · ':'Screen ')+key+' ↗')
+    b.title='View '+key+' in '+id
+    b.onclick=()=>{
+      selectRun(id)
+      show(view)
+      $('query').value=query
+      table()
+      $('query').focus({preventScroll:true})
+      $('views').scrollIntoView({block:'start'})
+    }
+    $('coverageList').append(b)
+  }
+  const gaps=[]
+  if(data.missing.length)gaps.push('Missing screens · '+data.missing.join(', '))
+  if(data.incomplete.length)gaps.push('Incomplete flows · '+data.incomplete.join(', '))
+  if(data.excluded.length)gaps.push('Different reference set · '+data.excluded.join(', '))
+  $('coverageGaps').textContent=gaps.join(' / ')||'Every listed reference has a recording.'
+}
 function selectApp(slug,preferred){
   app=apps.find(a=>a.slug===slug)||apps[0]
   document.title=app.name+' · Open Apps'
@@ -102,6 +145,7 @@ function selectApp(slug,preferred){
   $('title').textContent=app.name
   $('links').replaceChildren(anchor('Review · HUG-'+app.issue,base+app.issue),anchor('Guide ↗',app.guide),anchor('Project ↗',app.project))
   $('about').textContent=app.status||app.about
+  updateCoverage()
   $('runs').hidden=!app.runs.length
   options($('run'),app.runs.map(r=>[r.id,r.id+'  ·  '+(r.selected?'Retest':'Full recording')+'  ·  '+r.passed+'/'+r.total+' tests']))
   selectRun(preferred)

@@ -117,6 +117,71 @@ def index_run(slug, name, root):
                 fingerprints={f["name"]: f.get("referenceSHA256") for f in measures["screens"]})
 
 
+def recovery_summary(runs):
+    """Use the most recent full recording and only its later, compatible retests.
+
+    Runs arrive newest first. Never concatenate partial journeys. A flow must
+    already have a complete ordered match within one test in one recording.
+    """
+    base_index = next((i for i, run in enumerate(runs) if not run["selected"]), None)
+    if base_index is None:
+        return None
+    base = runs[base_index]
+    if not base["references"]:
+        return None
+
+    def catalog(run):
+        rows = {}
+        for name, ref, value, *_ in run["screens"]:
+            if not ref or not ref.isdigit() or value is None:
+                continue
+            fingerprint = run["fingerprints"].get(name)
+            if ref in rows and fingerprint and rows[ref][0] and rows[ref][0] != fingerprint:
+                raise ValueError("Different sources for reference " + ref)
+            rows.setdefault(ref, (fingerprint, name))
+        return rows
+
+    def order(run):
+        return [(f[0], f[2], f[4], f[6]) for f in run["flows"]]
+
+    def complete(run):
+        return {i for i, f in enumerate(run["flows"]) if f[1] == f[2] and f[2] > 0}
+
+    seen = catalog(base)
+    universe = set(seen) | set(base["gaps"])
+    if len(universe) != base["references"] or len(seen) != base["matched"]:
+        return None
+    done = complete(base)
+    gained, excluded = [], []
+    sources = [base["id"]]
+    for current in reversed(runs[:base_index]):
+        rows = catalog(current)
+        if not rows:
+            continue
+        same = (current["kind"] == base["kind"]
+                and order(current) == order(base)
+                and current["references"] == len(universe)
+                and current["matched"] == len(rows)
+                and (set(rows) | set(current["gaps"])) == universe
+                and all(rows[k][0] and rows[k][0] == seen[k][0] for k in rows.keys() & seen.keys()))
+        if not same:
+            excluded.append(current["id"])
+            continue
+        sources.append(current["id"])
+        for key in sorted(rows.keys() - seen.keys()):
+            gained.append(["Screens", key, current["id"], rows[key][1]])
+        seen.update(rows)
+        extra = complete(current) - done
+        for idx in sorted(extra):
+            title = current["flows"][idx][0]
+            gained.append(["Flows", title, current["id"], title])
+        done.update(extra)
+    return dict(base=base["id"], sources=sources, excluded=excluded, gained=gained,
+                matched=len(seen), total=len(universe), completed=len(done),
+                flows=len(base["flows"]), missing=sorted(universe - seen.keys()),
+                incomplete=[f[0] for idx, f in enumerate(base["flows"]) if idx not in done])
+
+
 def add_changes(runs):
     """Compare with the last observation of the same state and reference bytes."""
     previous = {}
@@ -165,6 +230,7 @@ def records(root=ROOT):
             info["status"] = plan["status"]
             info["runs"] = [dict(index_run(slug, name, root), note=text)
                             for name, text in reversed(list(plan["runs"].items()))]
+            info["coverage"] = recovery_summary(info["runs"])
             add_changes(info["runs"])
         apps.append(info)
     return apps
