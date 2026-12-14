@@ -28,10 +28,9 @@ struct FlightDetails:View {
     let remove:(Trip)->Void
     @State private var calendar=false
     @State private var revealBooking=false
-    @State private var refreshing=false
+    @State private var report=false
     @State private var timeline=false
     @State private var aircraft=false
-    @State private var issues=""
     var phase:FlightPhase { t.phase(at:library.now) }
     var sourceCaption:String {
         switch t.source {
@@ -54,14 +53,13 @@ struct FlightDetails:View {
                         airportBlock(departure:false)
                     }
                     if let next=library.nextLeg(t){ connection(to:next) }
-                    Label(sourceCaption,systemImage:t.source == .example ? "circle.dotted" : "clock")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if !issues.isEmpty {Text(issues).font(.footnote).foregroundStyle(.orange)}
-                    if t.source == .provider {
-                        Button { refresh() } label: {
-                            HStack{ if refreshing {ProgressView()};Label("Refresh status",systemImage:"arrow.clockwise") }
-                        }.disabled(refreshing)
-                    }
+                    Button { report = true } label: {
+                        HStack(spacing: 10) {
+                            Label(sourceCaption, systemImage: t.source == .example ? "circle.dotted" : "clock")
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }.font(.caption).foregroundStyle(.secondary).contentShape(Rectangle())
+                    }.accessibilityIdentifier("status-about")
                     if phase == .aloft { progress }
                     booking
                     tail
@@ -79,6 +77,7 @@ struct FlightDetails:View {
             toolbar
         }
         .sheet(isPresented:$calendar){SaveEvent(trip:t)}
+        .sheet(isPresented:$report){FlightReportPanel(id:t.id)}
         .sheet(isPresented:$timeline){Chronology(trip:t)}
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
     }
@@ -215,15 +214,15 @@ struct FlightDetails:View {
         VStack(alignment:.leading,spacing:9){
             let portion=t.portion(library.now)
             HStack {
-                Text(t.latitude == nil ? "Scheduled progress" : "Last reported position").font(.headline)
+                Text(t.hasPosition(at:library.now) ? "Last reported position" : "Scheduled progress").font(.headline)
                 Spacer()
                 Text(portion.formatted(.percent.precision(.fractionLength(0)))).font(.subheadline.bold())
             }
             ProgressView(value:portion).tint(.flightBlue)
             HStack {
-                if let alt=t.altitude { Text("\(Int(alt*3.28084).formatted()) ft") }
-                if let speed=t.speed{Text("\(Int(speed)) km/h")}
-                if t.latitude == nil {Text("Plane position estimated along the route.")}
+                if t.hasPosition(at:library.now),let alt=t.altitude { Text("\(Int(alt*3.28084).formatted()) ft") }
+                if t.hasPosition(at:library.now),let speed=t.speed{Text("\(Int(speed)) km/h")}
+                if !t.hasPosition(at:library.now) {Text("Plane position estimated along the route.")}
             }.font(.caption).foregroundStyle(.secondary)
         }.padding(15).background(Color.flightBackground,in:.rect(cornerRadius:17))
     }
@@ -279,6 +278,7 @@ struct FlightDetails:View {
         HStack(spacing:13){
             Menu {
                 Button("Edit flight",systemImage:"pencil"){open(.edit(t))}
+                Button("Flight updates",systemImage:"arrow.clockwise"){report=true}
                 Button("Change traveler",systemImage:"person.crop.circle"){open(.move(t))}
                 Button("Add to Calendar",systemImage:"calendar.badge.plus"){calendar=true}
                 Button("Remove flight",systemImage:"trash",role:.destructive){remove(t)}
@@ -300,17 +300,6 @@ struct FlightDetails:View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
         }.foregroundStyle(.primary).padding(.horizontal,17).padding(.vertical,12).padding(.bottom,3)
             .background(.ultraThinMaterial)
-    }
-    private func refresh(){
-        refreshing=true
-        Task {
-            defer {refreshing=false}
-            do {
-                let updated=try await AirlineService.shared.refresh(t,key:library.providerKey)
-                guard let existing=library.trip(t.id),existing==t else {return}
-                library.save(updated);issues=""
-            } catch {issues=error.localizedDescription}
-        }
     }
 }
 

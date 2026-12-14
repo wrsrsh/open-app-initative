@@ -47,7 +47,7 @@ final class RoutePin: NSObject, MKAnnotation {
     init(_ flight:Trip,at date:Date) {
         let portion=flight.portion(date)
         self.airport=nil; self.flight=flight;self.bearing=flight.heading(at:portion)
-        if let a=flight.latitude,let b=flight.longitude { coordinate = .init(latitude:a,longitude:b) }
+        if flight.hasPosition(at:date),let a=flight.latitude,let b=flight.longitude { coordinate = .init(latitude:a,longitude:b) }
         else { coordinate=flight.waypoint(portion) }
         title=flight.flight
         weather=nil

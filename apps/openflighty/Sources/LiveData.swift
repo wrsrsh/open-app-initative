@@ -46,7 +46,7 @@ struct LiveFlightResponse: Decodable {
         struct Carrier: Decodable { let name: String? }
         struct Identifier: Decodable { let iata: String? }
         struct Aircraft: Decodable { let registration, iata: String? }
-        struct Position: Decodable { let latitude, longitude, altitude, speed_horizontal: Double? }
+        struct Position: Decodable { let latitude, longitude, altitude, speed_horizontal: Double?; let updated: String? }
         let flight_status:String?
         let departure, arrival:Leg?
         let airline:Carrier?
@@ -64,7 +64,9 @@ struct LiveFlightResponse: Decodable {
             item.delay=a.difference;item.arrivalDelay=b.difference
             item.aircraft=aircraft?.iata ?? "";item.tail=aircraft?.registration ?? ""
             item.refreshed=asOf
-            if let lat=live?.latitude,let lon=live?.longitude,(-90...90).contains(lat),(-180...180).contains(lon) {
+            if let lat=live?.latitude,let lon=live?.longitude,(-90...90).contains(lat),(-180...180).contains(lon),
+               let timestamp = a.time(live?.updated), (-60...Trip.reportLifetime).contains(asOf.timeIntervalSince(timestamp)) {
+                item.positionDate = timestamp
                 item.latitude=lat;item.longitude=lon;item.altitude=live?.altitude;item.speed=live?.speed_horizontal
             }
             item.reportedPhase=["active":.aloft,"landed":.landed,"cancelled":.cancelled,"diverted":.diverted][flight_status ?? ""]
@@ -134,14 +136,8 @@ actor AirlineService {
     }
     func refresh(_ existing:Trip,key:String) async throws -> Trip {
         let results=try await lookup(key:key,flight:existing.flight)
-        guard var found=results.first(where: { candidate in
-            existing.from.calendar.isDate(candidate.departure,inSameDayAs:existing.departure) &&
-            candidate.origin==existing.origin && candidate.destination==existing.destination
-        }) else { throw FlightError.data }
-        found.id=existing.id; found.note=existing.note; found.seat=existing.seat
-        found.booking=existing.booking; found.friend=existing.friend
-        found.alertLevel=existing.alertLevel;found.cabin=existing.cabin
-        return found
+        guard let found = results.first(where: existing.matchingFlight) else { throw ReportIssue.route }
+        return try existing.refreshing(with: found, now: .now)
     }
 }
 
