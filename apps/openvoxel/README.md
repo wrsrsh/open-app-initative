@@ -76,6 +76,29 @@ Choose **Build** or press Enter. Before leaving, choose **Undo** or Backspace fo
 
 A lantern arch, including either house entrance, appears on your map as a **Haven**. Select it to travel. Keep the space under its lantern clear. Removing part of the arch takes it off the map. You can rebuild it by hand with a plank between two shale blocks, two fir logs on each side, a lantern between two skyglass blocks and three clay tiles on top.
 
+## Drafting bench
+
+Open **Plans** and choose **Drafting bench**. Start with a blank sheet, adapt any unlocked plan or aim at a block you placed before opening Plans and choose **Trace a build**. Tracing follows blocks joined face to face. It skips natural terrain, excavated spaces and signal towers. The drawing must fit inside a 7 × 7 × 7 cube and use at most 128 blocks.
+
+Choose a material and drag on layer 1. **Fill** changes connected squares of the same material. Erase with the eraser or the right mouse button. One drag is one undo step. Build upward with the numbered layer buttons. Faint stripes mark the blocks directly below. **Copy below**, rotate, flip and clear affect the current layer. Turning the small model only changes the view. High contrast adds material initials to occupied squares.
+
+**Preview** shows the full structure, the materials you need and a suggested spot. The gold dot marks the ground contact. Cancel the preview to return to the same drawing. After building, **Undo** restores the ground and your supplies. A working arch becomes a travel stop and a working garden bed appears in **Weather garden**, including when you designed them yourself.
+
+| Action | Keyboard | Controller |
+| --- | --- | --- |
+| Focus the grid | G | Press the right stick |
+| Move and paint | Arrow keys and Space | Direction pad and A |
+| Draw, fill or erase | D, F or X | Choose a brush with A or press X on the grid to erase |
+| Change layers | Q and E | Left and right shoulders |
+| Change material | Tab to the palette and press Space | Left and right triggers |
+| Undo or redo | Ctrl or Command + Z, add Shift to redo | View or press the left stick |
+| Preview | Activate the Preview button | Y |
+| Leave the grid | Tab | B |
+
+Edit the name at the top of a sheet. Use up to 24 characters. The eight shelf slots are shared across valleys in this browser. Each drawing saves after each stroke. Up to 64 undo steps last while the sheet stays open. Making a copy starts a fresh history. Removing a drawing leaves any finished buildings in the world.
+
+Use the download button to keep a separate `.vplan` file, then choose **Open .vplan** to add it to a free shelf slot. A damaged drawing stays in its slot until you confirm removal. The shelf is separate from `.dusk` backups. If storage is unavailable, download any drawing marked **This tab only** before reloading or leaving the game.
+
 ## Map pins
 
 Click or tap a place on the travel map to preview a walking route. The arrow keys move the selection one block while the map has focus. Give the place a name of up to 24 characters and choose **Save & track**. The compass shows your tracked pin in teal. The pin card gives its distance in blocks. Each world can hold eight places.
@@ -138,6 +161,9 @@ make playtest PYTHON=.venv/bin/python
 # Preview, build, undo, reload, visit a haven and walk into the observatory
 .venv/bin/python tests/planner.py --record
 .venv/bin/python tests/planner_view.py
+# Draw a gate and a garden, trace, transfer and test damaged files
+.venv/bin/python tests/drawing.py --record
+.venv/bin/python tests/drawing_files.py
 # Compare weather and lantern shelters on keyboard and touch
 .venv/bin/python tests/weather.py --record
 .venv/bin/python tests/weather_view.py
@@ -196,4 +222,4 @@ Run `.venv/bin/python tests/quality.py` to compare **Full** and **Auto** during 
 
 ## Engine
 
-Rust owns generation, weather schedules, shelter checks, gardening, wildlife, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.
+Rust owns generation, weather schedules, shelter checks, gardening, wildlife, world editing, building plans, drawing history and transfers, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.

@@ -153,7 +153,7 @@ export function bindControls(canvas, options, active, action) {
   }
   addEventListener("pointerup", up);
   addEventListener("pointercancel", up);
-  function poll(dt,state,page,planner,studio) {
+  function poll(dt,state,page,planner,studio,bench) {
     pad = controller.poll(dt);
     if (!pad) return;
     const p = pad, book = document.getElementById("book");
@@ -167,6 +167,7 @@ export function bindControls(canvas, options, active, action) {
       }
       return padMenu(p,book,()=>action("close"),book.querySelector(".close"));
     }
+    if (page === "bench") return bench.control(p,padMenu);
     if (page === "planner") {
       const actions = {0:"confirm",1:"close",2:"turn",3:"undo",4:"previous",5:"next",11:"center"};
       for (const [button,cmd] of Object.entries(actions)) {

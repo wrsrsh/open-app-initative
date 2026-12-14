@@ -13,11 +13,11 @@ const descriptions = [
 const warnings = [
   "", "Stay inside the valley", "Blocked · move or turn the plan",
   "Move the plan away from you", "Build within ten blocks",
-  "Missing materials", "Restore more towers"
+  "Missing materials", "Restore more towers", "Add a block on layer 1"
 ];
 
 // The illustrations use the same cells that Rust will place in the world.
-function miniature(parts) {
+export function miniature(parts) {
   const pieces = [];
   let lowX=Infinity,lowY=Infinity,highX=-Infinity,highY=-Infinity;
   for (let i=0; i<parts.length; i+=4) {
@@ -63,7 +63,10 @@ export function planCards(catalogue,state) {
       icon(locked?"locked":"arrow")+'</button>';
   });
   return '<p>Choose a plan to preview it nearby. Materials are spent when you build.</p>'+
-    '<button class="ghost" data-action="garden">'+icon("garden")+'Weather garden</button>'+
+    '<div class="plan-choices">'+
+      '<button class="ghost" data-action="bench">'+icon("bench")+'Drafting bench</button>'+
+      '<button class="ghost" data-action="garden">'+icon("garden")+'Weather garden</button>'+
+    '</div>'+
     '<div class="stack">'+cards.join("")+'</div>';
 }
 
@@ -123,26 +126,37 @@ export function planView(cells,survey,angle,pitch,aspect) {
 export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
   const panel=$("planner"), build=$("construct");
   let spec, proposal, placed, angle, pitch, state, time, drag, survey;
+  let builtMessage;
+  function landmarks() {
+    return {havens:new Set(engine.havens().map(h=>h.key)),beds:engine.garden().total};
+  }
+  function describe(before) {
+    const now=landmarks();
+    const gate=[...now.havens].some(key=>!before.havens.has(key));
+    const bed=now.beds>before.beds;
+    if(gate && bed)return "Built · haven and garden";
+    if(gate)return "Built · haven on the map";
+    if(bed)return "Built · garden bed";
+    return "Built";
+  }
   function details() {
     const status=proposal.status;
     panel.classList.toggle("placed",placed);
     panel.classList.toggle("blocked",!placed && status!==0);
     $("site-name").textContent=spec.name;
-    $("site-address").textContent=proposal.x+" E · "+proposal.z+" S · "+spec.count+" blocks";
+    $("site-address").textContent=proposal.x+" E · "+proposal.z+" S · "+spec.count+(spec.count===1?" block":" blocks");
     $("site-bill").innerHTML=placed?"":bill(spec,state);
-    $("site-status").textContent=placed ?
-      ([0,3,4].includes(spec.id)?"Built · haven on the map":"Built") :
-      warnings[status] || "Ready to build";
+    $("site-status").textContent=placed ? builtMessage : warnings[status] || "Ready to build";
     build.disabled=!placed && status!==0;
     build.innerHTML=icon(placed?"check":"plans")+(placed?"Keep":"Build");
-    $("cancel-build").setAttribute("aria-label",placed?"Keep and resume":"Back to plans");
+    $("cancel-build").setAttribute("aria-label",placed?"Keep and resume":spec.id===catalogue.length?"Back to drawing":"Back to plans");
     invalidate();
   }
-  function open(id,current,clock) {
+  function open(id,current,clock,drawing=null) {
     state=current;
     time=clock;
     placed=false;
-    spec=catalogue[id];
+    spec=drawing || catalogue[id];
     proposal=engine.proposal(id);
     survey=engine.survey();
     angle=proposal.turn*Math.PI/2-.49;
@@ -177,10 +191,12 @@ export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
       proposal=engine.proposal(id,x,z,turn);
     } else if (!placed) {
       if (cmd==="confirm" && !proposal.status) {
+        const before=landmarks();
         const issue=engine.construct(proposal);
         if (issue) proposal=engine.proposal(id,x,z,turn);
         else {
           placed=true;
+          builtMessage=describe(before);
           state=engine.state();
           sounds.cue(2,9);
         }

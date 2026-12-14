@@ -843,4 +843,236 @@ body[data-pad] :is(input,button,select):focus { outline: 3px solid #84ffed; outl
 .contrast .slot.selected { box-shadow: 0 0 0 3px var(--gold); background: #173e31 }
 .contrast #book { background: #0a211b }
 .contrast #compass { background: #071a18d6; border-radius: 10px }
+/* The bench is separate from the world. The map and belt remain as they
+   were until a player confirms a full-size placement. */
+.plan-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 8px }
+.plan-choices button { min-height: 44px; padding: 8px; gap: 7px }
+#site-banner .round { flex: none }
+#site-banner>div { min-width: 0 }
+#site-name { overflow-wrap: anywhere }
+#site-bill { max-height: 14dvh; overflow-y: auto; pointer-events: auto }
+#desk {
+  width: min(790px, 96vw);
+  max-width: none;
+  max-height: 96dvh;
+  padding: 0;
+  color: var(--paper);
+  background: radial-gradient(ellipse at top left, #345749, #1b3029 69%);
+  border: 1px solid #ffda8270;
+  border-radius: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #688c77 transparent;
+  box-shadow: 0 24px 84px #06110f70;
+}
+#desk::backdrop { background: #08181587; backdrop-filter: blur(6px) }
+#desk:not([data-view=editor]) { width: min(680px,96vw) }
+#desk[data-view=help], #desk[data-view=remove] { width: min(440px,94vw) }
+.shelf-body, .desk-confirm, .draft-editor { padding: clamp(16px,2.4vw,25px); display: grid; gap: 13px }
+#desk header { display: flex; align-items: center; gap: 9px; justify-content: space-between }
+#desk header p { margin-top: 5px }
+#desk h2 { font-size: 2.12rem }
+#desk p { color: #d1dfcc; line-height: 1.45; font-size: .93rem }
+#desk h3 { margin-top: 4px; display: flex; justify-content: space-between; gap: 6px }
+#desk h3 span { color: var(--gold); font-weight: 600 }
+#desk button { padding: 8px; min-width: 0; gap: 6px; min-height: 40px }
+#desk button:not(.gold) { border-color: var(--line); background-color: #0b211d5e }
+#desk button[aria-pressed=true] { background: #365d4b; color: var(--gold); border-color: var(--gold) }
+#desk [data-draw=back] .icon { transform: rotate(180deg) }
+#desk .shelf-body header { align-items: start }
+#desk :is(button,input):focus-visible, body[data-pad] #desk button:focus {
+  outline: 2px solid #95ffe3;
+  outline-offset: 2px;
+}
+#desk #sheet-notice { min-height: 1.3em }
+#desk #sheet-notice.notice { color: var(--gold) }
+.shelf-start, .starter-sheets, .my-sheets { display: grid; gap: 9px; grid-template-columns: repeat(3,minmax(0,1fr)) }
+.my-sheets { grid-template-columns: 1fr 1fr }
+.starter-sheets button, .shelf-item>button:first-child { justify-content: start; font-size: .92rem; text-align: left }
+.shelf-item { display: flex; gap: 4px; min-width: 0 }
+.shelf-item>button:first-child { flex: 1 }
+.shelf-item b, .shelf-item small { display: block; overflow-wrap: anywhere }
+.shelf-item small { margin-top: 4px; color: var(--muted) }
+.small-model, #scale-model { display: grid; place-items: center; min-width: 0; min-height: 0 }
+.small-model { flex: none; width: 50px; height: 50px }
+.small-model>svg, #scale-model>svg { width: 100%; height: 100%; filter: drop-shadow(0 4px 2px #0002) }
+.starter-sheets span:last-child .icon { vertical-align: middle; width: 16px; height: 16px }
+.desk-confirm p { overflow-wrap: anywhere }
+.desk-confirm>div { display: grid; grid-template-columns: 1fr 1fr; gap: 12px }
+#desk [data-draw=delete] { color: #ffbb96; border-color: #ffbb9677 }
+
+.draft-editor {
+  grid-template-columns: minmax(0,1.12fr) minmax(0,1fr);
+  grid-template-areas: "head head" "work model" "work paints" "work build" "note note";
+  grid-template-rows: auto minmax(144px,1fr) auto auto auto;
+  column-gap: clamp(14px,2.5vw,26px);
+}
+.draft-editor>header { grid-area: head }
+#desk input { padding: 7px 12px; font-size: 1.31rem; font-family: var(--display); min-width: 0; flex: 1 }
+#desk header button, #desk .layer-tools button, #desk .draw-tools button { min-width: 39px }
+.work-grid { grid-area: work; display: grid; gap: 9px; align-content: start; min-width: 0 }
+.layer-nav, .draw-tools, .layer-tools, .draft-actions>div, .paint-box>div:first-child {
+  display: flex; gap: 6px; align-items: center; justify-content: space-between;
+}
+#desk .draw-tools button { padding-inline: 9px }
+#desk .layer-tools button:first-child { flex: 1 }
+#desk .layer-nav button { flex: 1; min-height: 36px; padding: 4px 0 8px; position: relative; font-size: 1.02rem }
+.layer-nav button.has-blocks::after {
+  position: absolute; bottom: 3px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; content: "";
+}
+.layer-nav>span { font-weight: 650; color: var(--muted); font-size: .87rem; padding-right: 6px }
+#square-board {
+  position: relative; display: grid; grid-template-columns: repeat(7,1fr); grid-template-rows: repeat(7,1fr);
+  aspect-ratio: 1; padding: 5px; gap: 2px; width: 100%; min-width: 0;
+  background: #10231d; border-radius: 11px; box-shadow: inset 0 2px 5px #0005;
+  touch-action: none; cursor: crosshair;
+}
+#desk #square-board button {
+  background: #214035; font: inherit; position: relative; padding: 0; min-height: 0; touch-action: none;
+  border-color: #72967731; cursor: crosshair; border-radius: 4px; transition: none; transform: none;
+}
+#desk #square-board button:nth-child(odd) { background: #27463a }
+#desk #square-board button[data-paint=ink] {
+  background: var(--pigment); border-color: #ffe3ba33;
+  box-shadow: inset -4px -6px #0920223d, inset 4px 5px #fffbd844;
+}
+#desk #square-board button[data-paint=below] {
+  background: repeating-linear-gradient(-45deg,#17362eb8 0 4px,#17362e85 4px 7px),var(--pigment);
+  border-color: var(--pigment);
+}
+#square-board .pivot::before {
+  content:""; width: 20%; height: 20%; pointer-events: none; border-radius: 50%;
+  background: var(--gold); box-shadow: 0 0 0 2px #23392e;
+}
+#desk #square-board button:focus-visible, body[data-pad] #desk #square-board button:focus { outline-offset: -3px; outline-width: 3px }
+.grow { flex: 1 }
+.model-panel {
+  grid-area: model;
+  display: grid; place-items: center; position: relative; border: 1px solid var(--line); border-radius: 12px;
+  background: radial-gradient(ellipse at 50% 60%,#51846c,#1d3d37 80%);
+}
+#scale-model { position: absolute; inset: 8% 10% 12% }
+#scale-model>svg { filter: drop-shadow(0 9px 3px #0c1f1f48) }
+.empty-model { text-align: center; color: #cddfcf; font-weight: 600; font-size: .91rem }
+.empty-model .icon { width: 39px; height: 39px; display: block; margin: auto auto 6px }
+#desk [data-draw=spin] { position: absolute; right: 8px; bottom: 8px; background: #0d211bd9 }
+.paint-box { grid-area: paints; display: grid; gap: 7px; min-width: 0 }
+#stock, #storage-note { font-size: .85rem; font-weight: 600 }
+#stock:not(.lacking), #storage-note:not(.lacking) { color: var(--muted) }
+#materials { display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 5px }
+#desk #materials button { padding: 4px; min-height: 42px }
+#materials .cube { width: 33px; height: 33px }
+.draft-actions { grid-area: build; display: grid; gap: 9px; align-content: end }
+#desk .draft-actions button { min-height: 46px }
+.draft-editor #sheet-notice { grid-area: note }
+.contrast #desk { background: #0a211b }
+.contrast #desk button:not(.gold) { border-color: #ffffdeb0 }
+.contrast #desk #square-board button { border-color: #a5ccacd6 }
+.contrast #square-board [data-paint=ink]::after {
+  content: attr(data-mark); pointer-events: none; padding: 1px 2px;
+  color: white; background: #12201d; font: bold 11px/1.1 system-ui; border-radius: 3px;
+}
+.contrast #square-board .pivot::before { position: absolute; right: 2px; top: 2px }
+@media (hover:hover) {
+  #desk button:not(.gold):hover:enabled { border-color: var(--gold); background-color: #374d3c }
+  #desk #square-board button:hover { outline: 2px solid var(--gold); outline-offset: -2px }
+}
+@media (max-width:760px) {
+  .draft-editor { padding: 14px; gap: 12px }
+  #desk .draw-tools { gap: 4px }
+  #desk .draw-tools button { padding: 5px }
+  .draw-tools .grow { display: none }
+}
+@media (max-width:650px) {
+  .shelf-body, .draft-editor { padding: 12px; gap: 9px }
+  .shelf-start, .my-sheets { grid-template-columns: 1fr }
+  .starter-sheets { grid-template-columns: 1fr 1fr }
+  #desk h2 { font-size: 1.85rem }
+  #desk .starter-sheets button { padding: 5px; font-size: .87rem }
+  .starter-sheets .small-model { width: 38px; height: 40px }
+  .draft-editor {
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr);
+    grid-template-areas: "head head" "model build" "work work" "paints paints" "note note";
+    grid-template-rows: auto 91px auto auto auto;
+  }
+  .draft-editor>header { gap: 5px }
+  #desk input { padding-inline: 8px; font-size: max(16px,1.13rem) }
+  .work-grid { gap: 6px; width: min(100%, max(275px, 42dvh)); justify-self: center }
+  #square-board { max-width: min(100%, max(267px,42dvh)); justify-self: center; padding: 4px }
+  #desk .layer-nav button { min-height: 33px }
+  #desk .layer-nav { gap: 4px }
+  .layer-nav>span { padding-right: 2px }
+  .empty-model { font-size: .83rem }
+  .empty-model .icon { width: 24px; height: 24px }
+  #desk #scale-model { inset: 5px 35px 9px 5px }
+  #desk [data-draw=spin] { padding: 4px; min-height: 35px; right: 4px; bottom: 4px }
+  .draft-actions { align-content: space-between; gap: 5px }
+  .draft-actions>div { flex-direction: column; gap: 1px; font-size: .93rem }
+  #materials { grid-template-columns: repeat(8,minmax(0,1fr)); gap: 4px }
+  #desk #materials button { min-height: 38px; padding: 2px }
+  #materials .cube { width: 100%; max-width: 32px; height: auto }
+  #desk .draw-tools button[data-draw=brush] { flex: 1 }
+  #desk .draw-tools .icon { width: 17px; height: 17px }
+}
+@media (max-width:370px), (min-width:651px) and (max-width:701px) {
+  #desk .draw-tools button[data-draw=brush] .icon { display: none }
+  #desk header button { min-width: 35px; padding: 5px }
+  .draft-editor { padding: 9px; gap: 8px }
+  #desk header { gap: 4px }
+}
+/* A portrait phone has room for the board above the palette. In
+   landscape, move the layer tools to the side so a finger can draw
+   across the whole board without needing to pan the dialog. */
+@media (min-width:530px) and (max-height:565px) and (orientation:landscape) {
+  #desk[data-view=editor] { width: min(940px,98vw) }
+  .draft-editor {
+    --space: clamp(4px,1.5dvh,9px);
+    --key: clamp(30px,9.9dvh,42px);
+    --swatch: clamp(28px,9dvh,42px);
+    padding: 6px 8px;
+    gap: var(--space);
+    grid-template-columns: minmax(0,2.14fr) minmax(163px,1fr);
+    grid-template-areas: "head head" "work model" "work paints" "work build" "note note";
+    grid-template-rows: auto minmax(40px,1fr) auto auto auto;
+    min-height: min(calc(96dvh - 2px),504px);
+  }
+  #desk .draft-editor header button { padding: 3px 6px; min-height: var(--key) }
+  #desk .draft-editor input { padding: 4px 8px; height: var(--key); font-size: 16px }
+  .work-grid {
+    width: 100%; display: grid;
+    grid-template-columns: minmax(136px,1fr) minmax(0,min(65%,calc(96dvh - 84px)));
+    grid-template-areas: "pens board" "levels board" "more board";
+    align-items: center;
+    align-content: space-between;
+    gap: var(--space);
+  }
+  #square-board { grid-area: board; width: 100%; max-width: none; align-self: center }
+  #desk .work-grid button[data-draw] { padding: 3px; min-width: 0; min-height: var(--key); font-size: .86rem }
+  #desk .draw-tools, #desk .layer-tools, #desk .layer-nav { display: grid; gap: 4px }
+  #desk .draw-tools { grid-area: pens; grid-template-columns: repeat(6,1fr); align-self: start }
+  #desk .draw-tools [data-draw=brush] { grid-column: span 2 }
+  #desk .draw-tools [data-draw=brush] .icon, #desk .grow { display: none }
+  #desk .draw-tools :is([data-draw=undo],[data-draw=redo]) { grid-column: span 3 }
+  #desk .layer-nav { grid-area: levels; grid-template-columns: repeat(4,1fr) }
+  #desk .layer-nav button[data-draw] { padding-bottom: 7px }
+  #desk .layer-nav span { font-size: .78rem; padding: 0 }
+  #desk .layer-tools { grid-area: more; grid-template-columns: repeat(3,1fr); align-self: end }
+  #desk .layer-tools [data-draw=repeat] { grid-column: 1/-1 }
+  #desk .paint-box { gap: 3px; font-size: .86rem }
+  #desk #materials { grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px }
+  #desk #materials button { min-height: var(--swatch); padding: 1px }
+  #desk #materials .cube { height: calc(var(--swatch) - 4px); width: 100%; max-width: 35px }
+  #desk #scale-model { inset: 4px 39px 4px 4px }
+  #desk [data-draw=spin] { right: 5px; bottom: 5px; min-height: var(--key); padding: 4px }
+  #desk .draft-actions { gap: 3px }
+  #desk .draft-actions>div { flex-direction: row; font-size: .85rem }
+  #desk .draft-actions button { min-height: var(--key); padding: 4px }
+  #desk .empty-model .icon { display: none }
+  #desk #storage-note, #desk #stock { font-size: .78rem }
+  #desk #storage-note { flex: none }
+  #desk .draft-editor #amount { text-wrap: balance; font-size: .8rem }
+  #desk .draft-editor #sheet-notice { font-size: .84rem }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }

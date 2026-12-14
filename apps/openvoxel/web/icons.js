@@ -1,6 +1,14 @@
 import { colors } from "./engine.js";
 
 const strokes = {
+  bench:"M3 20V4h18v16Zm4-4 3-5 3 2 4-6m-4 0h4v4M7 7h1",
+  bucket:"M3 11 12 2l9 9-9 9Zm1 0h15M8 4l5 5m5 10 2-3 2 3a2 2 0 1 1-4 0Z",
+  erase:"m2 14 11-11 8 8-9 10H9Zm5-5 8 8M9 21h13",
+  duplicate:"M8 8h13v13H8Zm8-3V3H3v13h2",
+  remove:"M4 6h16M9 6V3h6v3m3 0-1 15H7L6 6m4 4v7m4-7v7",
+  undo:"m8 4-6 6 6 6m-5-6h11a6 6 0 0 1 0 12",
+  redo:"m16 4 6 6-6 6m5-6H10a6 6 0 0 0 0 12",
+  mirror:"M12 2v20M3 5l6 7-6 7Zm18 0-6 7 6 7Z",
   garden:"M12 21v-6m0 1Q4 16 3 8q8 0 9 8Zm0-3q1-9 9-9-1 9-9 9ZM6 21h12",
   wildlife:"M12 10V7m0 3L6 5H3v5l2 3-1 4 2 2h3l3-4 3 4h3l2-2-1-4 2-3V5h-3ZM12 8 9 4m3 4 3-4m-3 6v5",
   arrow:"M4 12h16m-6-6 6 6-6 6",

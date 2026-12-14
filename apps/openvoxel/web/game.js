@@ -5,6 +5,7 @@ import { renderView } from "./view.js";
 import { fieldCamera } from "./camera.js";
 import { species } from "./wildlife.js";
 import { createPlanner, patterns } from "./plans.js";
+import { drawingBench } from "./bench.js";
 import { icon } from "./icons.js";
 import { frameBudget } from "./quality.js";
 import { preferences, worlds, write, pack, unpack, download, soundscape } from "./device.js";
@@ -20,7 +21,7 @@ const budget = frameBudget();
 const slots = worlds();
 const sounds = soundscape();
 const measure = new URL(location.href).searchParams.has("metrics");
-let engine, render, controls, state, belt, studio, catalogue, planner;
+let engine, render, controls, state, belt, studio, catalogue, planner, bench;
 let pins = {entries:[]}, chart;
 let plot, gardenSite, planningFromGarden=false;
 let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
@@ -347,6 +348,11 @@ function action(id, value = 0) {
     case "bed-open":
       if (active()) show("garden",value);
       break;
+    case "bench":
+      if (page!=="plans") return;
+      page="bench";
+      book.close();
+      return bench.open(state);
     case "design":
       if ((page !== "plans" && page!=="garden") || !catalogue[value]) return;
       planningFromGarden=page==="garden";
@@ -419,7 +425,18 @@ function connect() {
   }, journal => show(journal ? "wildlife" : "pause"));
   controls = bindControls(canvas,options,active,action);
   catalogue = patterns(engine);
+  bench=drawingBench(engine,catalogue,() => show("plans"),drawing=>{
+    controls.release();
+    planningFromGarden=false;
+    page="planner";
+    planner.open(drawing.id,state,time,drawing);
+  });
   planner = createPlanner(canvas,engine,catalogue,sounds,() => { repaint = true; },(placed,proposal) => {
+    if (!placed && proposal.id===catalogue.length){
+      controls.release();
+      page="bench";
+      return bench.resume();
+    }
     if (!placed) return show(planningFromGarden?"garden":"plans");
     if (proposal.id===5 || planningFromGarden) {
       if(proposal.id===5) gardenSite=(proposal.z*144+proposal.x)*56+proposal.y;
@@ -447,7 +464,7 @@ function connect() {
       lastTap = event;
       return;
     }
-    const button = event.target.closest("#hud button[data-action], #studio button, #planner button");
+    const button = event.target.closest("#hud button[data-action], #studio button, #planner button, #desk button[data-draw]");
     if (!button || button.disabled || (button.closest("#hud") && !active())) return;
     if (!button.contains(document.elementFromPoint(event.clientX,event.clientY))) return;
     lastTap = event;
@@ -549,7 +566,7 @@ function frame(now) {
   try {
     const dt = Math.min(.2, Math.max(0,(now - lastFrame)/1000));
     lastFrame = now;
-    controls.poll(dt,state,page,planner,studio);
+    controls.poll(dt,state,page,planner,studio,bench);
     if (page === "planner") {
       const graphics = budget(now, options.quality, false);
       resize({...graphics, limit:Math.min(1280,graphics.limit)});
