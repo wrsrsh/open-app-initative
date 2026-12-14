@@ -1,0 +1,140 @@
+//! Versioned, little-endian save stream. Terrain and water are regenerated
+//! from the seed. Only edits, inventory and expedition state are persisted.
+use crate::{game::Game, material::*, math::*, player::blocked, terrain::*};
+use std::collections::BTreeSet;
+
+const MAGIC: &[u8] = b"DUSK\x01";
+pub const LIMIT: usize = VOLUME * 5 + 256;
+
+fn checksum(bytes: &[u8]) -> u32 {
+    bytes
+        .iter()
+        .fold(0x811c9dc5, |h, &b| (h ^ b as u32).wrapping_mul(0x01000193))
+}
+
+struct Reader<'a>(&'a [u8]);
+impl Reader<'_> {
+    fn read<const N: usize>(&mut self) -> Option<[u8; N]> {
+        let (a, b) = self.0.split_at_checked(N)?;
+        self.0 = b;
+        a.try_into().ok()
+    }
+    fn byte(&mut self) -> Option<u8> {
+        Some(self.read::<1>()?[0])
+    }
+    fn u32(&mut self) -> Option<u32> {
+        Some(u32::from_le_bytes(self.read()?))
+    }
+    fn float(&mut self) -> Option<f32> {
+        let f = f32::from_le_bytes(self.read()?);
+        f.is_finite().then_some(f)
+    }
+}
+
+impl Game {
+    pub fn save(&self) -> Vec<u8> {
+        let mut bytes = MAGIC.to_vec();
+        for n in [self.world.seed, self.day, self.mined, self.built] {
+            bytes.extend(n.to_le_bytes());
+        }
+        bytes.extend([
+            self.creative as u8,
+            self.player.flying as u8,
+            self.selected,
+            self.signals,
+        ]);
+        let Vec3(x, y, z) = self.player.feet;
+        for f in [x, y, z, self.player.yaw, self.player.pitch, self.hour] {
+            bytes.extend(f.to_le_bytes());
+        }
+        for n in self.inventory {
+            bytes.extend(n.to_le_bytes());
+        }
+        for (&index, &block) in &self.world.edits {
+            if block == SIGNAL {
+                continue;
+            }
+            bytes.extend((index as u32).to_le_bytes());
+            bytes.push(block);
+        }
+        bytes.extend(checksum(&bytes).to_le_bytes());
+        bytes
+    }
+
+    /// Return a complete replacement or leave the current game untouched.
+    pub fn load(data: &[u8]) -> Option<Self> {
+        if data.len() > LIMIT || !data.starts_with(MAGIC) {
+            return None;
+        }
+        let (body, tail) = data.split_at(data.len() - 4);
+        if checksum(body) != u32::from_le_bytes(tail.try_into().ok()?) {
+            return None;
+        }
+        let mut r = Reader(body.strip_prefix(MAGIC)?);
+        let seed = r.u32()?;
+        let day = r.u32()?;
+        let mined = r.u32()?;
+        let built = r.u32()?;
+        let creative = r.byte()?;
+        let flight = r.byte()?;
+        let selected = r.byte()?;
+        let signals = r.byte()?;
+        if creative > 1
+            || flight > creative
+            || !(1..ROOT).contains(&selected)
+            || signals > 7
+            || day == 0
+        {
+            return None;
+        }
+        let feet = Vec3(r.float()?, r.float()?, r.float()?);
+        let yaw = r.float()?;
+        let pitch = r.float()?;
+        let hour = r.float()?;
+        if !(0.0..24.0).contains(&hour) || pitch.abs() > 1.54 || yaw.abs() > 7. {
+            return None;
+        }
+        let mut inventory = [0; ITEMS];
+        for count in &mut inventory {
+            *count = u16::from_le_bytes(r.read()?);
+            if *count > MAX_COUNT {
+                return None;
+            }
+        }
+        let mut game = Game::new(seed, creative != 0);
+        game.inventory = inventory;
+        game.selected = selected;
+        game.signals = signals;
+        game.day = day;
+        game.hour = hour;
+        game.mined = mined;
+        game.built = built;
+        let mut seen = BTreeSet::new();
+        while !r.0.is_empty() {
+            let index = r.u32()? as usize;
+            let b = r.byte()?;
+            if index >= VOLUME || b >= ROOT || !seen.insert(index) {
+                return None;
+            }
+            let p = coords(index);
+            if (ROOT..=SIGNAL).contains(&game.world.get(p)) {
+                return None;
+            }
+            game.world.edit(p, b);
+        }
+        for i in 0..3 {
+            if signals & (1 << i) != 0 {
+                game.world.edit(game.world.sites[i], SIGNAL);
+            }
+        }
+        game.world.flood();
+        if blocked(&game.world, feet) {
+            return None;
+        }
+        game.player.move_to(feet);
+        game.player.yaw = yaw;
+        game.player.pitch = pitch;
+        game.player.flying = flight != 0;
+        Some(game)
+    }
+}
