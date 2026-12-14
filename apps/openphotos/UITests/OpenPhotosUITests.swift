@@ -205,9 +205,9 @@ final class OpenPhotosUITests: XCTestCase {
         require("viewer.back")
     }
 
-    private func setCopiedSection(_ section: String, enabled: Bool,
+    func setNativeSwitch(_ identifier: String, enabled: Bool,
                                   file: StaticString = #filePath, line: UInt = #line) {
-        let control = app.switches["copyEdits." + section].firstMatch
+        let control = app.switches[identifier].firstMatch
         XCTAssertTrue(control.waitForExistence(timeout:6),file:file,line:line)
         let expected = enabled ? "1" : "0"
         // SwiftUI can expose the switch as the entire List row. Press the
@@ -217,7 +217,7 @@ final class OpenPhotosUITests: XCTestCase {
         let value = NSPredicate(format:"value == %@",expected)
         let changed = XCTNSPredicateExpectation(predicate:value,object:control)
         XCTAssertEqual(XCTWaiter.wait(for:[changed],timeout:4),.completed,
-                       "Expected \(section) switch \(expected)",file:file,line:line)
+                       "Expected \(identifier) switch \(expected)",file:file,line:line)
     }
 
     func testCheckpointTour3MetadataAndEditing() {
@@ -260,9 +260,9 @@ final class OpenPhotosUITests: XCTestCase {
         record("copy-settings")
         XCTAssertFalse(element("copyEdits.Crop").exists)
         XCTAssertFalse(element("copyEdits.Adjustments").exists)
-        setCopiedSection("Filter", enabled: false)
+        setNativeSwitch("copyEdits.Filter", enabled: false)
         XCTAssertTrue(require("copyEdits.confirm").wait(for: \.isEnabled, toEqual: false, timeout: 4))
-        setCopiedSection("Filter", enabled: true)
+        setNativeSwitch("copyEdits.Filter", enabled: true)
         XCTAssertTrue(require("copyEdits.confirm").wait(for: \.isEnabled, toEqual: true, timeout: 4))
         tap("copyEdits.confirm")
         record("settings-copied")
@@ -527,7 +527,7 @@ final class OpenPhotosUITests: XCTestCase {
         tap("filter.Vivid")
         tap("edit.more")
         tap("Copy Edits")
-        setCopiedSection("Crop", enabled: false)
+        setNativeSwitch("copyEdits.Crop", enabled: false)
         XCTAssertTrue(require("copyEdits.confirm").isEnabled)
         tap("copyEdits.confirm")
         tap("edit.cancel")
