@@ -160,9 +160,28 @@ final class GraphStore: ObservableObject {
     func select(_ id: UUID) {
         guard library.graphs.contains(where: { $0.id == id }) else { return }
         if commit({ $0.current = id }) {
+            pageID = UUID()
             editing = nil; zoom = nil; trail = []; undoStack = []; redoStack = []; coalescing = nil
             daily(Date())
         }
+    }
+
+    var hasBackup: Bool {
+        guard let disk else { return false }
+        return FileManager.default.fileExists(atPath: disk.backupURL.path)
+    }
+
+    func backup() throws {
+        guard let disk else { throw CocoaError(.fileWriteUnknown) }
+        try disk.backup(graph)
+    }
+
+    func restoreGraph(from data: Data? = nil) throws {
+        guard let disk else { throw CocoaError(.fileReadUnknown) }
+        let bytes = try data ?? Data(contentsOf: disk.backupURL)
+        var copy = library
+        let id = try copy.importCopy(bytes)
+        if commit({ $0 = copy }) { panel = nil; select(id) }
     }
 
     func daily(_ date: Date) { open(RoamDate.title(date), date: date) }

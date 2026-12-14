@@ -32,5 +32,11 @@
     "roam-007-backlinks",
     "roam-015-field-notes",
     "roam-016-reading-group"
+  ],
+  "Export a graph and reopen a safe copy": [
+    "roam-023-original-graph",
+    "roam-024-local-backup",
+    "roam-025-imported-graph",
+    "roam-026-restored-outline"
   ]
 }

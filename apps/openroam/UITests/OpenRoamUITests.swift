@@ -130,6 +130,34 @@ final class OpenRoamUITests: XCTestCase {
         capture("019-tomorrow")
     }
 
+    func testLocalGraphRecovery() {
+        let app = launch()
+        open("Field Notes", in: app)
+        visible(app.buttons["todo.Bring the library books"])
+        capture("023-original-graph")
+        tap(app, "roam.sidebar")
+        tap(app, "sidebar.settings")
+        let save = visible(app.buttons["settings.backup"])
+        if !save.isHittable { app.swipeUp() }
+        save.tap()
+        let restore = visible(app.buttons["settings.restore"])
+        if !restore.isHittable { app.swipeUp() }
+        capture("024-local-backup")
+        restore.tap()
+        tap(app, "roam.graphs")
+        visible(app.buttons["graph.Serena_Cearra (2)"])
+        capture("025-imported-graph")
+        tap(app, "graph.Serena_Cearra (2)")
+        open("Field Notes", in: app)
+        visible(app.buttons["todo.Bring the library books"])
+        capture("026-restored-outline")
+        tap(app, "todo.Bring the library books")
+        tap(app, "roam.graphs")
+        tap(app, "graph.Serena_Cearra")
+        open("Field Notes", in: app)
+        XCTAssertEqual(visible(app.buttons["todo.Bring the library books"]).label, "Complete Task")
+    }
+
     func testGraphIsolationAndCreatePage() {
         let app = launch()
         tap(app, "roam.graphs")

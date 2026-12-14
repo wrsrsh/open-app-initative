@@ -10,6 +10,9 @@ struct GraphSheet: View {
     @State private var showDone = false
     @State private var exporting = false
     @State private var export: GraphExport?
+    @State private var importing = false
+    @State private var replacing = false
+    @State private var result = ""
     @FocusState private var input: Bool
     private var graph: NoteGraph { store.graph }
     private var key: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
@@ -55,6 +58,17 @@ struct GraphSheet: View {
                 }
             }
         }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { selection in
+            do {
+                let url = try selection.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                try store.restoreGraph(from: Data(contentsOf: url))
+            } catch { result = error.localizedDescription }
+        }
+        .confirmationDialog("Replace the previous local backup?", isPresented: $replacing, titleVisibility: .visible) {
+            Button("Replace Backup", role: .destructive) { backup() }
+        }
         .fileExporter(isPresented: $exporting, document: export, contentType: .json,
                       defaultFilename: graph.name + ".json") { result in
             if case .failure(let error) = result { store.error = error.localizedDescription }
@@ -81,7 +95,7 @@ struct GraphSheet: View {
             }
             Section {
                 Button("Trash", systemImage: "trash") { store.panel = .trash }
-                Button("Settings", systemImage: "gearshape") { store.panel = .settings }
+                Button("Settings", systemImage: "gearshape") { store.panel = .settings }.accessibilityIdentifier("sidebar.settings")
                 Button("QuickCapture", systemImage: "plus.circle") { store.panel = nil; store.tab = .capture }
             }
         }.listStyle(.insetGrouped)
@@ -276,6 +290,13 @@ struct GraphSheet: View {
         } else { ContentUnavailableView("Block Unavailable", systemImage: "questionmark.square") }
     }
 
+    private func backup() {
+        do {
+            try store.backup()
+            result = "Local backup saved"
+        } catch { result = error.localizedDescription }
+    }
+
     private var settings: some View {
         Form {
             Section("Display") {
@@ -295,6 +316,17 @@ struct GraphSheet: View {
                         exporting = true
                     } catch { store.error = error.localizedDescription }
                 }
+                Button("Import JSON as New Graph", systemImage: "square.and.arrow.down") { importing = true }
+                    .accessibilityIdentifier("settings.import")
+                Button("Save Local Backup", systemImage: "archivebox") {
+                    if store.hasBackup { replacing = true } else { backup() }
+                }.accessibilityIdentifier("settings.backup")
+                if store.hasBackup {
+                    Button("Restore Backup as New Graph", systemImage: "arrow.counterclockwise") {
+                        do { try store.restoreGraph() } catch { result = error.localizedDescription }
+                    }.accessibilityIdentifier("settings.restore")
+                }
+                if !result.isEmpty { Text(result).font(.subheadline).foregroundStyle(.secondary) }
             } header: { Text("Storage") } footer: {
                 Text("This graph is stored on your iPhone. Exports contain all pages, drafts, and deleted pages.")
             }
@@ -323,9 +355,7 @@ private struct GraphExport: FileDocument {
     static var readableContentTypes: [UTType] { [.json] }
     var data: Data
     init(_ graph: NoteGraph) throws {
-        let encoder = JSONEncoder()
-        encoder.outputFormatting = [.sortedKeys, .prettyPrinted]
-        data = try encoder.encode(graph)
+        data = try GraphTransfer.data(for: graph)
     }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
