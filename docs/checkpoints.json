@@ -1,11 +1,12 @@
 {
   "openflighty": {
     "issue": "HUG-300",
-    "status": "All five tests in the last full run passed. We aligned the recording with all 36 captures and verified clips and stills on 21 of 28 feature issues. Only five screenshots have comparable sources. We have no verified complete Mobbin collection for Flighty, so the total screen and flow coverage is unknown.",
+    "status": "The expanded run passed 23 of 25 cases. All 153 named screenshots were aligned to the recording. The 28 feature issues each have a video excerpt and two stills. Fourteen screens had phone-format references, with 61.19 mean visual similarity. Eleven more had a link for review only. A complete Mobbin archive and full-flow denominator remain unavailable.",
     "runs": {
       "flighty-01": "The airport favorite control and the friends list failed during the first walkthrough.",
       "flighty-02": "Both paths passed on retry, including the trip through Passport.",
-      "flighty-03": "All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references."
+      "flighty-03": "All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references.",
+      "flighty-04": "The 25-case run covers the globe, airport activity, alternate itinerary states, Passport, local calendar and CSV exchange. Removing a reminder and editing the cabin failed when the controls were outside the visible area. The saved-flight view scored 47.33, the lowest comparable screen. Aircraft class, seat and tail numbers scored 74.51."
     },
     "commits": {
       "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.",
@@ -23,7 +24,13 @@
       "600b44c": "Exercise swapping departure and arrival airports and saving the same route on another day.",
       "8b768c5": "Remove a personal departure reminder if a flight is assigned to a friend.",
       "a0930c6": "Cover traveler changes and retiring a friend after arrival.",
-      "e7998f2": "Preserve a damaged archive and recover valid flights separately."
+      "e7998f2": "Preserve a damaged archive and recover valid flights separately.",
+      "80011b0": "Move reminder actions above the list and check that the cabin editor is reachable.",
+      "17229f9": "Declare the expanded 220-state test plan, 17 phone-format comparison pairs and 16 contextual examples.",
+      "7446e34": "Reserve both columns of the Passport report and stack them for larger text.",
+      "17f1142": "Update stop markers and phase-specific arrival details.",
+      "91e81eb": "Distinguish airframes, class, seat and tail registration in aircraft reports.",
+      "aea9e86": "Assert both column positions and the filtered monthly count."
     }
   },
   "openphotos": {
@@ -90,7 +97,11 @@
       "959e240": "Import local audio tracks for a memory.",
       "120ad5e": "Render rotated clips, stills, source audio and a repeating soundtrack into an MP4 file.",
       "ab7eb5d": "Preserve slide identity after reordering and make the slideshow controls independently addressable.",
-      "99def52": "Use identical, ungrouped pixel dimensions in the movie report and the photo viewer."
+      "99def52": "Use identical, ungrouped pixel dimensions in the movie report and the photo viewer.",
+      "253f16b": "Anchor the selected grid cell during a density change.",
+      "d6bef23": "Verify grid zoom and month selection, and reach the trailing edit switches.",
+      "653b74f": "Keep the same memory grade in playback, a saved image and an exported video.",
+      "97c2cbc": "Check the trailing signature switch and its value before saving the drawing."
     }
   },
   "openapplebooks": {
@@ -143,7 +154,13 @@
       "d5d2f37": "Check an actual change in the margin setting and reopen the book to verify it.",
       "8e762d2": "Put the camera permission choice on the scanner and cancel pending requests when leaving.",
       "97c2fbd": "Identify the editions and authors in monthly and genre shelves.",
-      "f122779": "Size print and audiobook jackets independently."
+      "f122779": "Size print and audiobook jackets independently.",
+      "03a843a": "Resolve the controls in the theme sheet against the reader appearance.",
+      "dea1309": "Open an author or a related edition directly from a chart shelf.",
+      "845c677": "Place the reading goal below bestsellers in an empty library.",
+      "7e53746": "Give the classic edition an original Alpine landscape.",
+      "f74c86b": "Fit portrait and botanical details across classic and audio covers.",
+      "47056e5": "Add two reading guides and verify returning to Staff Picks after getting a novel."
     }
   },
   "openheadspace": {
@@ -229,7 +246,9 @@
       "c31511e": "Preserve grouping and tags in Today when moving several tasks.",
       "fe5831b": "Move tasks between headings and fold completed sections.",
       "609121a": "Filter by tag and handle copied links to deleted tasks.",
-      "0347fa9": "Cover heading moves, filtering and restoring tasks from the trash in UI tests."
+      "0347fa9": "Cover heading moves, filtering and restoring tasks from the trash in UI tests.",
+      "4135977": "Keep separate start and deadline dates when a local weekend spans 71, 72 or 73 hours.",
+      "3512c18": "Record a separate timeline row for the task start and the deadline."
     }
   },
   "openiawriter": {
@@ -254,7 +273,10 @@
       "edd8636": "Verify embedded links and reopening without changing the source document.",
       "dcb987f": "Restore selections after changing a paragraph containing Unicode characters.",
       "d04c688": "Keep paragraph focus and cursor navigation aligned after undo.",
-      "2f7d717": "Exercise undo, rotation and the focus settings in a real editor."
+      "2f7d717": "Exercise undo, rotation and the focus settings in a real editor.",
+      "25592da": "Validate changes against the original document before saving an edited include.",
+      "911a941": "Edit included sources directly from preview and report missing files or cycles.",
+      "ffee083": "Verify cancellation and recovery after a circular reference between two documents."
     }
   },
   "openroam": {
@@ -266,7 +288,10 @@
     "commits": {
       "817b4d4": "Save destination dates and retain outline order when a capture changes graphs.",
       "24f0ddb": "Preserve task identity when toggling state from another surface.",
-      "1866fa3": "Check cancellation, completion and reopening in search."
+      "1866fa3": "Check cancellation, completion and reopening in search.",
+      "3d89a7e": "Reject incomplete graphs and preserve the saved file on validation errors.",
+      "01353fd": "Review the pages of a validated snapshot and open it in its own graph.",
+      "51e00af": "Exercise imports, identical titles, graph-specific search and independent drafts."
     }
   },
   "opentolan": {
@@ -370,7 +395,9 @@
     "commits": {
       "c172554": "Keep the entire typed memo and present explicit decisions about the card status.",
       "287497b": "Reconcile the example opening and closing balances with posted charges and separate holds.",
-      "51e7c89": "Open the selected day, filter pending items and inspect an individual receipt."
+      "51e7c89": "Open the selected day, filter pending items and inspect an individual receipt.",
+      "b33a487": "Show original sample receipts, requests, account spaces and transfer summaries in the introduction.",
+      "f0052f4": "Visit the six introductory pages and check the demo disclosure before opening the example ledger."
     }
   },
   "openlinear": {
@@ -383,7 +410,10 @@
     "commits": {
       "0d7845e": "Pin grouped issue views and reopen them on other navigation surfaces.",
       "e2a48c4": "Verify sub-issues, saved views, triage and archive recovery.",
-      "0ff5f06": "Present pinned views at full height, check dismissal and place the nested Display control beside the filters."
+      "0ff5f06": "Present pinned views at full height, check dismissal and place the nested Display control beside the filters.",
+      "b8f8bbe": "Retain each draft ID and reject duplicate issue creation.",
+      "1c9b014": "Select an unfinished issue and keep project choices with the correct team.",
+      "eb07a0d": "Exercise independent team drafts and tab reordering."
     }
   },
   "openduolingo": {

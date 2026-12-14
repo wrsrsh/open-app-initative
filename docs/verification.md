@@ -4,7 +4,7 @@ These journals follow the iOS test runs on the AWS Mac. Each recording uses an i
 
 ## OpenFlighty · Builds and verification
 
-All five tests in the last full run passed. We aligned the recording with all 36 captures and verified clips and stills on 21 of 28 feature issues. Only five screenshots have comparable sources. We have no verified complete Mobbin collection for Flighty, so the total screen and flow coverage is unknown.
+The expanded run passed 23 of 25 cases. All 153 named screenshots were aligned to the recording. The 28 feature issues each have a video excerpt and two stills. Fourteen screens had phone-format references, with 61.19 mean visual similarity. Eleven more had a link for review only. A complete Mobbin archive and full-flow denominator remain unavailable.
 
 [Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
@@ -15,15 +15,23 @@ All five tests in the last full run passed. We aligned the recording with all 36
 | flighty-01 | 3/5 | 4/27 | 57.16 | Public images | Unmeasured |
 | flighty-02 | 5/5 | 5/36 | 59.10 | Public images | Unmeasured |
 | flighty-03 | 5/5 | 5/36 | 58.05 | Public images | Unmeasured |
+| flighty-04 | 23/25 | 14/153 | 61.19 | Public images | Unmeasured |
 
 ### What changed
 
+- **flighty-04** The 25-case run covers the globe, airport activity, alternate itinerary states, Passport, local calendar and CSV exchange. Removing a reminder and editing the cabin failed when the controls were outside the visible area. The saved-flight view scored 47.33, the lowest comparable screen. Aircraft class, seat and tail numbers scored 74.51.
 - **flighty-03** All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references.
 - **flighty-02** Both paths passed on retry, including the trip through Passport.
 - **flighty-01** The airport favorite control and the friends list failed during the first walkthrough.
 
 ### Source milestones
 
+- [aea9e86](https://github.com/wrsrsh/open-app-initative/commit/aea9e86) Assert both column positions and the filtered monthly count.
+- [91e81eb](https://github.com/wrsrsh/open-app-initative/commit/91e81eb) Distinguish airframes, class, seat and tail registration in aircraft reports.
+- [17f1142](https://github.com/wrsrsh/open-app-initative/commit/17f1142) Update stop markers and phase-specific arrival details.
+- [7446e34](https://github.com/wrsrsh/open-app-initative/commit/7446e34) Reserve both columns of the Passport report and stack them for larger text.
+- [17229f9](https://github.com/wrsrsh/open-app-initative/commit/17229f9) Declare the expanded 220-state test plan, 17 phone-format comparison pairs and 16 contextual examples.
+- [80011b0](https://github.com/wrsrsh/open-app-initative/commit/80011b0) Move reminder actions above the list and check that the cabin editor is reachable.
 - [e7998f2](https://github.com/wrsrsh/open-app-initative/commit/e7998f2) Preserve a damaged archive and recover valid flights separately.
 - [a0930c6](https://github.com/wrsrsh/open-app-initative/commit/a0930c6) Cover traveler changes and retiring a friend after arrival.
 - [8b768c5](https://github.com/wrsrsh/open-app-initative/commit/8b768c5) Remove a personal departure reminder if a flight is assigned to a friend.
@@ -95,6 +103,10 @@ Three of five recent movie checks passed. Two stopped at the display of 1,280 pi
 
 ### Source milestones
 
+- [97c2cbc](https://github.com/wrsrsh/open-app-initative/commit/97c2cbc) Check the trailing signature switch and its value before saving the drawing.
+- [653b74f](https://github.com/wrsrsh/open-app-initative/commit/653b74f) Keep the same memory grade in playback, a saved image and an exported video.
+- [d6bef23](https://github.com/wrsrsh/open-app-initative/commit/d6bef23) Verify grid zoom and month selection, and reach the trailing edit switches.
+- [253f16b](https://github.com/wrsrsh/open-app-initative/commit/253f16b) Anchor the selected grid cell during a density change.
 - [99def52](https://github.com/wrsrsh/open-app-initative/commit/99def52) Use identical, ungrouped pixel dimensions in the movie report and the photo viewer.
 - [ab7eb5d](https://github.com/wrsrsh/open-app-initative/commit/ab7eb5d) Preserve slide identity after reordering and make the slideshow controls independently addressable.
 - [120ad5e](https://github.com/wrsrsh/open-app-initative/commit/120ad5e) Render rotated clips, stills, source audio and a repeating soundtrack into an MP4 file.
@@ -179,6 +191,12 @@ The last full recording reached 262 of 273 screens and completed 79 of 82 flows.
 
 ### Source milestones
 
+- [47056e5](https://github.com/wrsrsh/open-app-initative/commit/47056e5) Add two reading guides and verify returning to Staff Picks after getting a novel.
+- [f74c86b](https://github.com/wrsrsh/open-app-initative/commit/f74c86b) Fit portrait and botanical details across classic and audio covers.
+- [7e53746](https://github.com/wrsrsh/open-app-initative/commit/7e53746) Give the classic edition an original Alpine landscape.
+- [845c677](https://github.com/wrsrsh/open-app-initative/commit/845c677) Place the reading goal below bestsellers in an empty library.
+- [dea1309](https://github.com/wrsrsh/open-app-initative/commit/dea1309) Open an author or a related edition directly from a chart shelf.
+- [03a843a](https://github.com/wrsrsh/open-app-initative/commit/03a843a) Resolve the controls in the theme sheet against the reader appearance.
 - [f122779](https://github.com/wrsrsh/open-app-initative/commit/f122779) Size print and audiobook jackets independently.
 - [97c2fbd](https://github.com/wrsrsh/open-app-initative/commit/97c2fbd) Identify the editions and authors in monthly and genre shelves.
 - [8e762d2](https://github.com/wrsrsh/open-app-initative/commit/8e762d2) Put the camera permission choice on the scanner and cancel pending requests when leaving.
@@ -353,6 +371,8 @@ The latest recording completed all eleven public preview states in order and pas
 
 ### Source milestones
 
+- [3512c18](https://github.com/wrsrsh/open-app-initative/commit/3512c18) Record a separate timeline row for the task start and the deadline.
+- [4135977](https://github.com/wrsrsh/open-app-initative/commit/4135977) Keep separate start and deadline dates when a local weekend spans 71, 72 or 73 hours.
 - [0347fa9](https://github.com/wrsrsh/open-app-initative/commit/0347fa9) Cover heading moves, filtering and restoring tasks from the trash in UI tests.
 - [609121a](https://github.com/wrsrsh/open-app-initative/commit/609121a) Filter by tag and handle copied links to deleted tasks.
 - [fe5831b](https://github.com/wrsrsh/open-app-initative/commit/fe5831b) Move tasks between headings and fold completed sections.
@@ -391,6 +411,9 @@ The third walkthrough passed all eleven tests, including local file transfer, sy
 
 ### Source milestones
 
+- [ffee083](https://github.com/wrsrsh/open-app-initative/commit/ffee083) Verify cancellation and recovery after a circular reference between two documents.
+- [911a941](https://github.com/wrsrsh/open-app-initative/commit/911a941) Edit included sources directly from preview and report missing files or cycles.
+- [25592da](https://github.com/wrsrsh/open-app-initative/commit/25592da) Validate changes against the original document before saving an edited include.
 - [2f7d717](https://github.com/wrsrsh/open-app-initative/commit/2f7d717) Exercise undo, rotation and the focus settings in a real editor.
 - [d04c688](https://github.com/wrsrsh/open-app-initative/commit/d04c688) Keep paragraph focus and cursor navigation aligned after undo.
 - [dcb987f](https://github.com/wrsrsh/open-app-initative/commit/dcb987f) Restore selections after changing a paragraph containing Unicode characters.
@@ -430,6 +453,9 @@ The initial outline, navigation, capture and focus checks passed. More extensive
 
 ### Source milestones
 
+- [51e00af](https://github.com/wrsrsh/open-app-initative/commit/51e00af) Exercise imports, identical titles, graph-specific search and independent drafts.
+- [01353fd](https://github.com/wrsrsh/open-app-initative/commit/01353fd) Review the pages of a validated snapshot and open it in its own graph.
+- [3d89a7e](https://github.com/wrsrsh/open-app-initative/commit/3d89a7e) Reject incomplete graphs and preserve the saved file on validation errors.
 - [1866fa3](https://github.com/wrsrsh/open-app-initative/commit/1866fa3) Check cancellation, completion and reopening in search.
 - [24f0ddb](https://github.com/wrsrsh/open-app-initative/commit/24f0ddb) Preserve task identity when toggling state from another surface.
 - [817b4d4](https://github.com/wrsrsh/open-app-initative/commit/817b4d4) Save destination dates and retain outline order when a capture changes graphs.
@@ -662,6 +688,8 @@ All transfers and balances belong to an isolated example ledger. The first recor
 
 ### Source milestones
 
+- [f0052f4](https://github.com/wrsrsh/open-app-initative/commit/f0052f4) Visit the six introductory pages and check the demo disclosure before opening the example ledger.
+- [b33a487](https://github.com/wrsrsh/open-app-initative/commit/b33a487) Show original sample receipts, requests, account spaces and transfer summaries in the introduction.
 - [51e7c89](https://github.com/wrsrsh/open-app-initative/commit/51e7c89) Open the selected day, filter pending items and inspect an individual receipt.
 - [287497b](https://github.com/wrsrsh/open-app-initative/commit/287497b) Reconcile the example opening and closing balances with posted charges and separate holds.
 - [c172554](https://github.com/wrsrsh/open-app-initative/commit/c172554) Keep the entire typed memo and present explicit decisions about the card status.
@@ -692,6 +720,9 @@ The recorded demo workspace passed nine of ten tests. Opening a pinned view work
 
 ### Source milestones
 
+- [eb07a0d](https://github.com/wrsrsh/open-app-initative/commit/eb07a0d) Exercise independent team drafts and tab reordering.
+- [1c9b014](https://github.com/wrsrsh/open-app-initative/commit/1c9b014) Select an unfinished issue and keep project choices with the correct team.
+- [b8f8bbe](https://github.com/wrsrsh/open-app-initative/commit/b8f8bbe) Retain each draft ID and reject duplicate issue creation.
 - [0ff5f06](https://github.com/wrsrsh/open-app-initative/commit/0ff5f06) Present pinned views at full height, check dismissal and place the nested Display control beside the filters.
 - [e2a48c4](https://github.com/wrsrsh/open-app-initative/commit/e2a48c4) Verify sub-issues, saved views, triage and archive recovery.
 - [0d7845e](https://github.com/wrsrsh/open-app-initative/commit/0d7845e) Pin grouped issue views and reopen them on other navigation surfaces.
