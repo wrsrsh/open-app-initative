@@ -82,6 +82,19 @@ struct DiscoveryArchive: Codable, Equatable, Sendable {
         pages.insert(page,at:0)
     }
 
+    /// Keep the editor and its last successful snapshot independent until the
+    /// replacement archive passes the same checks as a cold launch.
+    func savingPage(_ draft: ScrapbookPage, to file: URL, shelf: IdeaShelf) throws -> Self {
+        var next = self
+        next.savePage(draft)
+        next.setup = setup.draft
+        guard next.valid(for: shelf) else { throw PageSaveError.invalidContent }
+        try next.write(file)
+        return next
+    }
+
+    enum PageSaveError: Error { case invalidContent, busy, readOnly }
+
     func valid(for shelf: IdeaShelf) -> Bool {
         let media = Set(shelf.byID.keys)
         let allowed = media.union(imported.map(\.id))
