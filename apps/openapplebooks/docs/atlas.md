@@ -93,7 +93,7 @@ The UI suite declares **372 paired captures** for **273 of 273 screens**. The pl
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
+Additional unscored evidence includes `edition-alpine-jacket`, `edition-alpine-information`, `edition-alpine-publisher`, `edition-austen-jacket`, `edition-austen-information`, `edition-austen-publisher`, `audio-imported-library`, `audio-imported-paused`, `audio-imported-mini`, `audio-imported-restored`, `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
 ### testCheckpoints
 
