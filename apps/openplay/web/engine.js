@@ -1,0 +1,66 @@
+export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost","Start","Finish"];
+export const ink = ["#10c9c6","#ff794d","#ffce42","#7d72f0","#ff577f","#48dc93","#82b8fb","#f8f5eb"];
+export const paints = ["Seafoam", "Papaya", "Mango", "Iris", "Berry", "Clover", "Sky", "Linen"];
+export const themes = ["Lagoon","Peach peaks","Citrus","Moonrise"];
+export const trails = ["Sunfish Pier","Paper Peaks","Mango Drift","Lantern Loop"];
+export const errors = ["","Outside the build area","Leave space for nearby platforms",
+  "Keep one start and one finish","This yard has room for 180 platforms",
+  "Select a platform first","No more changes in this direction","Use a name with 1–28 characters",
+  "Invalid platform or course","Damaged or unrecognized .kite file"];
+export const edits = {undo:0,redo:1,delete:2,duplicate:3,rotate:4,earlier:5,later:6,theme:7};
+export async function createEngine(){
+  const response = await fetch("./kiteyard.wasm");
+  if (!response.ok) throw Error("The course engine is missing. Build Kiteyard and reload.");
+  const {instance} = await WebAssembly.instantiate(await response.arrayBuffer());
+  const w = instance.exports;
+  const bytes = (pointer,length) => new Uint8Array(w.memory.buffer,pointer,length);
+  function send(data, apply){
+    const pointer = w.reserve(data.length);
+    if (!pointer) return 9;
+    bytes(pointer,data.length).set(data);
+    return apply();
+  }
+  function receive(length){
+    return bytes(w.transfer(),length).slice();
+  }
+  return {
+    open: w.open_course, mode: w.mode, advance:w.advance, recover:w.recover,
+    appearance:w.appearance, refresh:w.refresh, select:w.select,
+    clearPreview:w.clear_preview, pick:(origin,dir)=>w.pick(...origin,...dir),
+    edit:(name,value=0)=>Object.hasOwn(edits,name)?w.edit(edits[name],value):8,
+    name:()=>new TextDecoder().decode(bytes(w.name_ptr(),w.name_len())),
+    rename:name=>send(new TextEncoder().encode(name),w.rename),
+    save:()=>receive(w.save()), load:data=>send(data,w.load),
+    trace:()=>receive(w.trace()), ghost:data=>send(data,w.ghost),
+    pad(p,{replace=false,preview=false}={}){
+      const action = (preview?0:2) + Number(replace);
+      return w.pad(action,p.kind,p.x,p.h,p.z,p.w,p.d,p.ink,p.turn,Number(p.ribbon));
+    },
+    state(){
+      const ptr = w.snapshot();
+      const a = new Float32Array(w.memory.buffer,ptr,36).slice();
+      return {
+        mode:a[0],revision:a[1],theme:a[2],length:a[3],flags:a[4],ribbons:a[5],
+        selected:a[6],undo:a[7],redo:a[8],isolated:a[9],seconds:a[10],complete:!!a[11],
+        passed:a[12],collected:a[13],falls:a[14],feet:a.slice(15,18),velocity:a.slice(18,21),
+        facing:a[21],ground:a[22],wind:a[23],gliding:!!a[24],boost:a[25],flash:a[26],
+        event:a[27],next:a[28],marker:a.slice(29,32),safe:a[32],celebration:a[33],outfit:a[34],ticks:a[35]
+      };
+    },
+    plan(length) {
+      const pointer=w.plan();
+      const raw=new Int16Array(w.memory.buffer,pointer,length*10);
+      return Array.from({length},(_,i)=>{
+        const [kind,x,h,z,w,d,ink,turn,ribbon,order] = raw.subarray(i*10,i*10+10);
+        return {kind,x,h,z,w,d,ink,turn,ribbon:!!ribbon,order};
+      });
+    },
+    meshes(time,submit){
+      const base = w.background();
+      if (base) submit(0,bytes(base,w.vertices(0)*20));
+      const live = w.foreground(time);
+      submit(1,bytes(live,w.vertices(1)*20));
+    },
+    counters:()=>({ wasmBytes:w.memory.buffer.byteLength, staticTriangles:w.vertices(0)/3, movingTriangles:w.vertices(1)/3 })
+  };
+}

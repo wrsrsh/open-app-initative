@@ -1,8 +1,14 @@
 //! Kiteyard course data, construction, play simulation and portable scene generation.
 
+mod bridge;
 pub mod codec;
+pub mod courier;
 pub mod edit;
 pub mod flight;
 pub mod math;
+pub mod mesh;
+pub mod pads;
+pub mod scene;
+pub mod scenery;
 pub mod trails;
 pub mod yard;

@@ -1,0 +1,90 @@
+import { ink, trails } from "./engine.js";
+
+const paths = {
+  helmet: "M3 14V11a9 9 0 1 1 18 0v3M3 14q0-5 9-5t9 5q0 6-9 6t-9-6ZM9 13v2m6-2v2M12 2V0",
+  folder: "M3 19V5h7l2 3h9v11ZM3 11h18",
+  settings: "M10 3h4l1 2 2 1 3-1 2 4-2 2v2l2 2-2 4-3-1-2 1-1 2h-4l-1-2-2-1-3 1-2-4 2-2v-2L2 9l2-4 3 1 2-1Zm5 9a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  play: "M6 3v18l15-9Z",
+  brush: "m7 14 10-11q1-1 3 1t1 3L10 17ZM10 17q-1 5-8 4 2-2 2-4t3-3",
+  plus: "M5 12h14M12 5v14",minus:"M5 12h14",
+  pause: "M8 5v14m8-14v14",
+  restart: "M3 11a9 9 0 1 1 3 8M3 4v7h7",
+  wing: "M3 20Q3 4 21 3l-2 6-6 1 4 2-3 3-5 1 2 2Z",
+  arrow: "M4 12h16m-6-6 6 6-6 6",
+  up: "M12 21V3M4 11l8-8 8 8",
+  close: "M6 6l12 12M18 6 6 18",
+  home: "m2 11 10-9 10 9m-17-2v11h14V9m-9 11v-7h4v7",
+  undo: "M9 5 3 11l6 6M3 11h10q8 0 8 8",
+  redo: "m15 5 6 6-6 6m6-6h-10q-8 0-8 8",
+  sliders: "M3 6h5m5 0h8M3 12h12m5 0h1M3 18h2m5 0h11M13 6a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M20 12a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0M10 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0",
+  focus: "M8 3H3v5M16 3h5v5M8 21H3v-5m13 5h5v-5M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+  select: "M5 3 8 21l4-7 8-3Z",
+  place: "M3 4h12v10H3ZM13 18h8M17 14v8",
+  orbit: "M21 12a9 5 0 1 1-18 0 9 5 0 1 1 18 0M12 3q4 0 4 9t-4 9-4-9 4-9",
+  pan: "M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3",
+  erase: "m2 14 11-11 9 8-9 10H9Zm5-5 9 9m-6 3h12",
+  duplicate: "M9 9h12v12H9ZM5 15H3V3h12v2",
+  rotate: "M5 12a7 7 0 1 0 2-5L3 11m0-6v6h6",
+  delete: "M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15m-8 4v7m4-7v7",
+  upload: "M12 17V3M6 9l6-6 6 6M3 15v6h18v-6",
+  download: "M12 3v14m-6-6 6 6 6-6M3 15v6h18v-6",
+  clock: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2",
+  flag: "M5 21V3l7 2 8-2v10l-8 2-7-2",
+  ribbon: "M12 2 5 9l7 8 7-8ZM12 17l-2 2 3 3M5 9h14",
+  check: "m4 12 5 5 11-11",more: "M5 12h.5m6 0h.5m6 0h.5",
+  save: "M4 4h13l3 3v13H4ZM8 4v5h8V4M8 20v-6h8v6",
+  help: "M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M9 9q0-4 4-3t0 6l-1 2M12 17v.2"
+};
+export const icon = (id) => '<svg class="icon" viewBox="0 0 24 24" fill="' +
+  (id==="play"?"currentColor":"none") + '" stroke="currentColor" stroke-width="' +
+  (id==="pause"?4:2.15) + '" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + paths[id] + '"/></svg>';
+
+export const esc = value => String(value).replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+})[c]);
+export const clock = seconds => {
+  const hundredths=Math.floor(seconds*100+.0001);
+  return [Math.floor(hundredths/6000),Math.floor(hundredths/100)%60,hundredths%100]
+    .map(n=>String(n).padStart(2,"0")).join(":").replace(/:(\d+)$/,".$1");
+};
+export function button(id,label,style="bare",glyph=id,value=null) {
+  return '<button class="'+style+'" data-act="'+id+'"'+(value===null?"":' data-v="'+esc(value)+'"')+
+    ' title="'+esc(label)+'" aria-label="'+esc(label)+'">'+(glyph?icon(glyph):"")+
+    (style.includes("icon-only")?"":esc(label))+'</button>';
+}
+
+export function card(i) {
+  const sky=["#5ed9f4","#ffb0a4","#ffd763","#7061c5"][i];
+  const floor=["#1eaace","#bd70a0","#65c4aa","#4456a2"][i];
+  const mountain=["#21b69f","#f17e61","#fc9b53","#6752ab"][i];
+  const flags=["#ff5a53","#8652b5","#16b9ac","#f8579b"];
+  const image = '<svg aria-hidden="true" viewBox="0 0 88 70">' +
+    '<rect width="88" height="70" fill="'+sky+'"/><circle cx="65" cy="19" r="10" fill="#fffaad"/>' +
+    '<path fill="#fff" opacity=".8" d="M1 13q3-6 8-3 6-9 12 0 8-2 9 4H1ZM54 32q1-5 5-4 2-6 7-3 7-10 12 1 5-1 8 6Z"/>' +
+    '<path fill="'+mountain+'" d="M-12 64 23 22l20 23 11-9 15 13 17-11 8 26Z"/>' +
+    '<path fill="'+floor+'" d="M0 51q27-5 46 0t42-2v21H0Z"/>' +
+    '<path fill="#263457" d="m16 48 27-8 27 8v6l-27 9-27-9Z"/>' +
+    '<path fill="#fff7df" d="m16 48 27-8 27 8-27 9Z"/>' +
+    '<path stroke="#253456" stroke-width="3" stroke-linecap="round" d="M39 48V12"/>'+
+    '<path fill="'+flags[i]+'" d="M41 13q13-5 22 3l-4 5 3 7q-11-7-21-2Z"/></svg>';
+  return '<button data-act="trail" data-v="'+i+'" aria-label="'+trails[i]+'">'+image+
+    '<span><small>Course 0'+(i+1)+'</small>'+trails[i]+'</span></button>';
+}
+
+export const kitColors=[1,4,3,0,6,5,2];
+export function stamp(i) {
+  const paint=ink[kitColors[i]??0];
+  const detail=[
+    '<path fill="#fff6dd" d="M12 19 32 12l20 7-20 7Z"/>',
+    '<ellipse cx="32" cy="19" rx="14" ry="6" fill="#233453"/><ellipse cx="32" cy="18" rx="10" ry="4" fill="white"/>',
+    '<path stroke="white" stroke-width="3" fill="none" d="M25 15l-7 3 7 4m14-7 7 3-7 4"/>',
+    '<path stroke="#27385a" stroke-width="3" d="M29 23V2"/><path fill="#ff5b55" d="M30 3h15l-3 5 3 6H30Z"/>',
+    '<path fill="#fff4cc" d="M10 19 32 11l22 8-22 8Z"/><path stroke="#bb7541" stroke-dasharray="2 2" d="m22 15 20 8"/>',
+    '<path stroke="white" stroke-width="3" fill="none" d="M32 23V7m-7 7 7-7 7 7"/>',
+    '<path stroke="white" stroke-width="3" fill="none" d="m22 20 10-4 10 4m-20 4 10-4 10 4"/>'
+  ][i];
+  return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">' +
+    '<path fill="#263457" d="m5 19 27-8 27 8v11l-27 10-27-10Z"/>' +
+    '<path fill="'+paint+'" d="m4 18 28-10 28 10v9l-28 10-28-10Z"/>' +
+    '<path fill="#ffffff55" d="M4 18 32 8l28 10-28 10Z"/>'+detail+'</svg>';
+}

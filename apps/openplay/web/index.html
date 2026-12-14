@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#8ddff6">
+  <title>Kiteyard</title>
+  <link rel="icon" href="./kite.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="loading">
+  <canvas id="sky" aria-label="The 3D course" tabindex="-1"></canvas>
+  <section id="loading" class="layer">
+    <img src="./kite.svg" alt="" width="84" height="88">
+    <p id="status">Catching the wind…</p>
+  </section>
+
+  <main id="lobby" class="layer">
+    <header class="top">
+      <div class="brand"><img src="./kite.svg" alt="">Kiteyard</div>
+      <nav>
+        <button data-act="outfit" class="square" data-icon="helmet" aria-label="Pilot colors" title="Pilot colors"></button>
+        <button data-act="library" class="pill"><i data-icon="folder"></i>My worlds</button>
+        <button data-act="settings" class="square" data-icon="settings" aria-label="Settings"></button>
+      </nav>
+    </header>
+    <section id="poster" class="sheet">
+      <div class="line"><div id="difficulty"></div><span id="personal"></span></div>
+      <h1 id="course-name"></h1>
+      <div id="badges"></div>
+      <div class="play-row">
+        <button data-act="play" class="primary"><i data-icon="play"></i>Play</button>
+        <button data-act="remix" class="outline"><i data-icon="brush"></i><span id="remix-label">Remix</span></button>
+      </div>
+    </section>
+    <footer>
+      <div id="cards" aria-label="Pick a course"></div>
+      <button data-act="create" id="create" class="primary yellow"><i data-icon="plus"></i><span>Build a world</span></button>
+    </footer>
+  </main>
+
+  <section id="race" class="layer" aria-label="Play">
+    <header class="top">
+      <div id="lap" class="sheet">
+        <span id="time">00:00.00</span>
+        <span id="flags"></span><span id="ribbons"></span>
+      </div>
+      <nav>
+        <button data-act="back-edit" class="pill" id="back-edit"><i data-icon="brush"></i>Editor</button>
+        <button data-act="reset" class="square" data-icon="restart" aria-label="Return to checkpoint" title="Checkpoint (R)"></button>
+        <button data-act="pause" class="square" data-icon="pause" aria-label="Pause" title="Pause (Escape)"></button>
+      </nav>
+    </header>
+    <div id="route"><i data-icon="arrow"></i><span></span></div>
+    <div id="onboard" class="sheet"></div>
+    <div id="air"><i data-icon="wing"></i><progress max="1" value="1" aria-label="Glide time"></progress></div>
+    <div id="touch">
+      <div id="joystick" role="application" aria-label="Movement"><b></b></div>
+      <button id="jump" class="primary" data-icon="up" aria-label="Jump and glide"></button>
+    </div>
+    <div id="flash"></div>
+  </section>
+
+  <section id="builder" class="layer" aria-label="Course editor">
+    <header class="top">
+      <div class="sheet line" id="edit-info">
+        <button class="bare" data-act="home" data-icon="home" aria-label="Back to gallery"></button>
+        <button class="bare" data-act="rename" id="edit-name"></button>
+        <span id="saved"></span>
+      </div>
+      <nav>
+        <button class="square" data-act="undo" data-icon="undo" aria-label="Undo" title="Undo"></button>
+        <button class="square" data-act="redo" data-icon="redo" aria-label="Redo" title="Redo"></button>
+        <button class="square" data-act="file" data-icon="folder" aria-label="World options" title="World options"></button>
+        <button class="primary" data-act="test"><i data-icon="play"></i>Test</button>
+      </nav>
+    </header>
+    <div id="tools" class="toolbar sheet"></div>
+    <aside id="inspector" class="sheet" aria-label="Platform properties"></aside>
+    <button id="show-props" class="square" data-act="props" data-icon="sliders" aria-label="Platform properties"></button>
+    <div id="zooms" class="toolbar sheet">
+      <button data-act="zoom-in" data-icon="plus" aria-label="Zoom in"></button>
+      <button data-act="fit" data-icon="focus" aria-label="Frame all platforms"></button>
+      <button data-act="zoom-out" data-icon="minus" aria-label="Zoom out"></button>
+    </div>
+    <div id="hint"></div>
+    <footer id="tray" class="sheet" aria-label="Platform kit"></footer>
+  </section>
+
+  <dialog id="dialog">
+    <div class="dialog-head line">
+      <h2></h2>
+      <button class="bare" data-act="close" data-icon="close" aria-label="Close"></button>
+    </div>
+    <div id="content"></div>
+    <p id="warning" role="status"></p>
+  </dialog>
+  <div id="toast" role="status"></div>
+  <input type="file" accept=".kite,application/octet-stream" id="upload" hidden>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

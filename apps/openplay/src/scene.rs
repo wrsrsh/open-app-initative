@@ -1,0 +1,191 @@
+use crate::{
+    courier,
+    edit::Studio,
+    flight::{Run, TracePoint, trace_at},
+    math::*,
+    mesh::*,
+    pads, scenery,
+    yard::*,
+};
+use std::f32::consts::TAU;
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Mode {
+    Lobby,
+    Flight,
+    Build,
+}
+
+pub struct View {
+    pub mode: Mode,
+    pub outfit: usize,
+    pub preview: Option<(Pad, bool)>,
+    pub ghost: Vec<TracePoint>,
+    pub show_ghost: bool,
+}
+
+impl Default for View {
+    fn default() -> Self {
+        Self {
+            mode: Mode::Lobby,
+            outfit: 0,
+            preview: None,
+            ghost: vec![],
+            show_ghost: true,
+        }
+    }
+}
+
+fn animated(kind: Kind) -> bool {
+    matches!(kind, Kind::Shuttle | Kind::Paper | Kind::Draft)
+}
+
+pub fn background(m: &mut Mesh, course: &Course) {
+    m.vertices.clear();
+    scenery::draw(m, course);
+    for &p in &course.pads {
+        if !animated(p.kind) {
+            pads::platform(m, p, p.anchor(), 0.);
+        }
+    }
+}
+
+fn winds(m: &mut Mesh, p: V, t: f32, kind: Kind) {
+    let power = if kind == Kind::Draft { 3.2 } else { 1.35 };
+    for i in 0..9 {
+        let a = i as f32 * 2.4 + t;
+        let h = (t * 0.62 + i as f32 * 0.17).fract();
+        let point = p + V(a.cos(), 0.2 + h * power, a.sin());
+        let d = V(-a.sin(), 0.24, a.cos());
+        m.pole(point, point + d * 0.29, (1. - h) * 0.026 + 0.01, WHITE);
+    }
+}
+
+fn burst(m: &mut Mesh, center: V, t: f32) {
+    let mut r = Seed(17034);
+    for _ in 0..135 {
+        let a = r.unit() * TAU;
+        let speed = r.unit() * 6.;
+        let phase = (t + r.unit() * 0.72) % 2.;
+        let y = (8. + r.unit() * 5.) * phase - 7. * phase * phase;
+        let offset = V(speed * a.sin() * phase, y, speed * a.cos() * phase);
+        m.group(
+            Transform::shift(center + offset)
+                .roll(phase * 9. + a)
+                .yaw(a * 2. + phase * 6.),
+            |m| {
+                m.cuboid(
+                    ZERO,
+                    V(0.13, 0.25, 0.03),
+                    pads::INKS[(r.roll() % 7) as usize],
+                );
+            },
+        );
+    }
+}
+
+pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: f32) {
+    m.vertices.clear();
+    let course = studio.course();
+    let edit = view.mode == Mode::Build;
+    let flight = view.mode == Mode::Flight;
+    let phase = if edit {
+        0.
+    } else if flight {
+        run.seconds
+    } else {
+        clock
+    };
+    scenery::drifting(m, course, clock);
+    let mut flag_order = 0;
+    let mut landing = None;
+    let mut floor = f32::NEG_INFINITY;
+    for (i, &pad) in course.pads.iter().enumerate() {
+        let p = if edit {
+            pad.anchor()
+        } else {
+            pad.center(phase)
+        };
+        let on_screen = edit || !run.missing(i);
+        if animated(pad.kind) && on_screen {
+            let wobble = if run.tearing(i) && flight {
+                (clock * 38.).sin() * 0.081
+            } else {
+                0.
+            };
+            pads::platform(m, pad, p + Y * wobble, clock);
+        }
+        if matches!(pad.kind, Kind::Draft | Kind::Spring) {
+            winds(m, p, clock, pad.kind);
+        }
+        if pad.kind == Kind::Flag {
+            pads::pennant(m, pad, clock, flag_order < run.passed);
+            flag_order += 1;
+        }
+        if pad.ribbon && (edit || !run.collected[i]) {
+            pads::collectible(m, p, clock + i as f32 * 0.71);
+        }
+        if edit && studio.selected() == Some(i) {
+            pads::outline(m, pad, 0x113570);
+            if pad.kind == Kind::Shuttle {
+                for side in [-1., 1.] {
+                    let q = p + pad.travel() * side;
+                    m.pole(p + Y * 0.32, q + Y * 0.32, 0.059, INK);
+                    m.ball(q + Y * 0.32, V(0.16, 0.16, 0.16), BUTTER, 8);
+                }
+            }
+        }
+        if on_screen
+            && p.1 <= run.flyer.feet.1 + 0.01
+            && p.1 > floor
+            && pad.spans(run.flyer.feet, p, 0.)
+        {
+            floor = p.1;
+            landing = Some(p);
+        }
+    }
+    if let Some((pad, valid)) = view.preview.filter(|_| edit) {
+        m.style = 4;
+        let color = if valid { 0x53e5a7 } else { RED };
+        let q = pad.anchor() - Y * 0.18;
+        m.soft_box(q, pad.half() * 2. + Y * 0.48, 0.21, color);
+        m.style = 1;
+        pads::outline(m, pad, color);
+        m.style = 0;
+    }
+    if !edit {
+        if let Some(p) = landing {
+            let distance = (run.flyer.feet.1 - p.1).max(0.);
+            let radius = 0.32 + (distance * 0.048).min(0.32);
+            let shadow = run.flyer.feet.flat() + Y * (p.1 + 0.04);
+            m.style = 5;
+            m.taper(shadow, shadow + Y * 0.003, radius, radius, INK, 20);
+            m.style = 0;
+        }
+        courier::draw(
+            m,
+            &run.flyer,
+            clock,
+            view.outfit,
+            !flight || run.complete,
+            run.complete,
+        );
+    }
+    if flight
+        && view.show_ghost
+        && !run.complete
+        && let Some(record) = trace_at(&view.ghost, run.seconds)
+        && (record.feet - run.flyer.feet).length() > 0.8
+    {
+        let mut ghost = run.flyer;
+        ghost.feet = record.feet;
+        ghost.facing = record.facing;
+        m.style = 4;
+        courier::draw(m, &ghost, clock, view.outfit, false, false);
+        m.style = 0;
+    }
+    if flight && run.complete {
+        burst(m, run.flyer.feet, run.celebration);
+    }
+}

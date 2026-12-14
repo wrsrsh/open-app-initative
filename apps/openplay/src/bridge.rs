@@ -1,0 +1,419 @@
+//! The browser owns its camera and menus. These calls are the only way to
+//! modify a course or advance the race. Pointers are borrowed until the next
+//! call that may grow Wasm memory.
+use crate::{
+    codec::MAX_BYTES,
+    edit::*,
+    flight::*,
+    math::*,
+    mesh::Mesh,
+    scene::{self, Mode, View},
+    trails,
+    yard::*,
+};
+use std::cell::RefCell;
+
+const BUFFER_LIMIT: usize = 6000 * 8;
+struct Session {
+    studio: Studio,
+    run: Run,
+    view: View,
+    still: Mesh,
+    live: Mesh,
+    dirty: bool,
+    transfer: Vec<u8>,
+    header: [f32; 36],
+    plan: Vec<i16>,
+    isolated: Option<usize>,
+}
+
+impl Session {
+    fn new(course: Course) -> Self {
+        let run = Run::new(&course);
+        let isolated = course.isolated();
+        Self {
+            studio: Studio::new(course),
+            run,
+            view: View::default(),
+            still: Mesh::default(),
+            live: Mesh::default(),
+            dirty: true,
+            transfer: vec![],
+            header: [0.; 36],
+            plan: vec![],
+            isolated,
+        }
+    }
+    fn open(&mut self, course: Course) {
+        self.studio = Studio::new(course);
+        self.view.mode = Mode::Lobby;
+        self.changed();
+    }
+    fn changed(&mut self) {
+        self.run = Run::new(self.studio.course());
+        self.view.preview = None;
+        self.view.ghost.clear();
+        self.dirty = true;
+        self.isolated = self.studio.course().isolated();
+    }
+    fn edited(&mut self, result: Result<(), Error>) -> u32 {
+        match result {
+            Ok(()) => {
+                self.changed();
+                0
+            }
+            Err(e) => e as u32,
+        }
+    }
+}
+
+thread_local! {
+    static SESSION:RefCell<Session>=RefCell::new(Session::new(trails::trail(0)));
+}
+fn with<T>(run: impl FnOnce(&mut Session) -> T) -> T {
+    SESSION.with_borrow_mut(run)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn open_course(index: u32, seed: u32) {
+    with(|s| {
+        s.open(match index {
+            4 => trails::empty(),
+            5 => trails::generated(seed),
+            i => trails::trail(i as usize),
+        })
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn mode(value: u32) {
+    with(|s| {
+        s.view.mode = match value {
+            1 => Mode::Flight,
+            2 => Mode::Build,
+            _ => Mode::Lobby,
+        };
+        s.view.preview = None;
+        s.run = Run::new(s.studio.course());
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn advance(dt: f32, forward: f32, side: f32, jump: u32, yaw: f32) {
+    with(|s| {
+        if s.view.mode == Mode::Flight {
+            s.run.advance(
+                s.studio.course(),
+                dt,
+                Input {
+                    forward,
+                    side,
+                    jump: jump != 0,
+                    yaw,
+                },
+            );
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn recover() {
+    with(|s| s.run.recover(s.studio.course()));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn appearance(outfit: u32, ghost: u32) {
+    with(|s| {
+        s.view.outfit = outfit as usize % 4;
+        s.view.show_ghost = ghost != 0;
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pick(x: f32, y: f32, z: f32, u: f32, v: f32, w: f32) -> i32 {
+    with(|s| {
+        s.studio
+            .course()
+            .pick(V(x, y, z), V(u, v, w))
+            .map_or(-1, |i| i as i32)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn select(index: i32) {
+    with(|s| s.studio.select((index >= 0).then_some(index as usize)));
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn clear_preview() {
+    with(|s| s.view.preview = None);
+}
+
+/// 0 and 1 preview a new or a moved pad. 2 and 3 commit the same operation.
+#[unsafe(no_mangle)]
+pub extern "C" fn pad(
+    action: u32,
+    kind: u32,
+    x: i32,
+    h: i32,
+    z: i32,
+    w: u32,
+    d: u32,
+    ink: u32,
+    turn: u32,
+    ribbon: u32,
+) -> u32 {
+    with(|s| {
+        let Some(&kind) = Kind::ALL.get(kind as usize) else {
+            return Error::Invalid as u32;
+        };
+        if [x, h, z].iter().any(|&v| i16::try_from(v).is_err())
+            || [w, d, ink, turn].iter().any(|&v| v > 255)
+        {
+            return Error::Outside as u32;
+        }
+        let value = Pad {
+            kind,
+            x: x as i16,
+            h: h as i16,
+            z: z as i16,
+            w: w as u8,
+            d: d as u8,
+            ink: ink as u8,
+            turn: turn as u8,
+            ribbon: ribbon != 0,
+        };
+        if action < 2 {
+            let selected = if action == 1 {
+                s.studio.selected()
+            } else {
+                None
+            };
+            let result = s.studio.course().check_pad(value, selected);
+            s.view.preview = Some((value, result.is_ok()));
+            return result.err().unwrap_or(Error::None) as u32;
+        }
+        let result = s.studio.apply(if action == 2 {
+            Edit::Append(value)
+        } else {
+            Edit::Replace(value)
+        });
+        s.edited(result)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn edit(op: u32, value: u32) -> u32 {
+    with(|s| {
+        let result = match op {
+            0 => s.studio.undo(),
+            1 => s.studio.redo(),
+            2 => s.studio.apply(Edit::Delete),
+            3 => s.studio.apply(Edit::Duplicate),
+            4 => s.studio.apply(Edit::Rotate),
+            5 => s.studio.apply(Edit::Earlier),
+            6 => s.studio.apply(Edit::Later),
+            7 if value < 4 => s.studio.apply(Edit::Theme(value as u8)),
+            _ => Err(Error::Invalid),
+        };
+        s.edited(result)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn snapshot() -> *const f32 {
+    with(|s| {
+        let r = &mut s.run;
+        let event = r.take_event();
+        let c = s.studio.course();
+        let (undo, redo) = s.studio.history();
+        let f = r.flyer;
+        let next = r.next(c);
+        let p = c.pads[next].anchor();
+        s.header = [
+            s.view.mode as u8 as f32,
+            s.studio.revision as f32,
+            c.theme as f32,
+            c.pads.len() as f32,
+            r.flags.len() as f32,
+            c.ribbons() as f32,
+            s.studio.selected().map_or(-1., |i| i as f32),
+            undo as f32,
+            redo as f32,
+            s.isolated.map_or(-1., |i| i as f32),
+            r.seconds,
+            r.complete as u8 as f32,
+            r.passed as f32,
+            r.count as f32,
+            r.falls as f32,
+            f.feet.0,
+            f.feet.1,
+            f.feet.2,
+            f.velocity.0,
+            f.velocity.1,
+            f.velocity.2,
+            f.facing,
+            f.grounded.map_or(-1., |i| i as f32),
+            f.wind_level(),
+            f.gliding as u8 as f32,
+            f.boost,
+            r.respawn_flash,
+            event as u8 as f32,
+            next as f32,
+            p.0,
+            p.1,
+            p.2,
+            r.safe as f32,
+            r.celebration,
+            s.view.outfit as f32,
+            r.ticks as f32,
+        ];
+        s.header.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn plan() -> *const i16 {
+    with(|s| {
+        s.plan.clear();
+        let mut flags = 0;
+        for &p in &s.studio.course().pads {
+            let order = if p.kind == Kind::Flag {
+                flags += 1;
+                flags
+            } else {
+                0
+            };
+            s.plan.extend([
+                p.kind as i16,
+                p.x,
+                p.h,
+                p.z,
+                p.w as i16,
+                p.d as i16,
+                p.ink as i16,
+                p.turn as i16,
+                p.ribbon as i16,
+                order,
+            ]);
+        }
+        s.plan.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn name_len() -> usize {
+    with(|s| s.studio.course().name.len())
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn name_ptr() -> *const u8 {
+    with(|s| s.studio.course().name.as_ptr())
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn reserve(length: usize) -> *mut u8 {
+    with(|s| {
+        if length > BUFFER_LIMIT {
+            return std::ptr::null_mut();
+        }
+        s.transfer.resize(length, 0);
+        s.transfer.as_mut_ptr()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn rename() -> u32 {
+    with(|s| {
+        let Ok(name) = std::str::from_utf8(&s.transfer) else {
+            return Error::BadName as u32;
+        };
+        let result = s.studio.apply(Edit::Rename(name.to_owned()));
+        s.edited(result)
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn load() -> u32 {
+    with(|s| {
+        if s.transfer.len() > MAX_BYTES {
+            return Error::Damaged as u32;
+        }
+        match Course::decode(&s.transfer) {
+            Ok(c) => {
+                s.open(c);
+                0
+            }
+            Err(e) => e as u32,
+        }
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn save() -> usize {
+    with(|s| {
+        s.transfer = s.studio.course().encode();
+        s.transfer.len()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn transfer() -> *const u8 {
+    with(|s| s.transfer.as_ptr())
+}
+
+// Replay points are quantized in centimetres and milliradians at 20 Hz.
+#[unsafe(no_mangle)]
+pub extern "C" fn trace() -> usize {
+    with(|s| {
+        s.transfer.clear();
+        for point in &s.run.trace {
+            let V(x, y, z) = point.feet;
+            for v in [x * 100., y * 100., z * 100., point.facing * 1000.] {
+                s.transfer.extend((v.round() as i16).to_le_bytes());
+            }
+        }
+        s.transfer.len()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn ghost() {
+    with(|s| {
+        s.view.ghost.clear();
+        for bytes in s.transfer.as_chunks::<8>().0 {
+            let read = |i: usize| i16::from_le_bytes([bytes[i], bytes[i + 1]]) as f32;
+            s.view.ghost.push(TracePoint {
+                feet: V(read(0), read(2), read(4)) * 0.01,
+                facing: read(6) * 0.001,
+            });
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn refresh() {
+    with(|s| s.dirty = true);
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn background() -> *const u8 {
+    with(|s| {
+        if !s.dirty {
+            return std::ptr::null();
+        }
+        scene::background(&mut s.still, s.studio.course());
+        s.dirty = false;
+        s.still.vertices.as_ptr().cast()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn foreground(clock: f32) -> *const u8 {
+    with(|s| {
+        scene::foreground(&mut s.live, &s.studio, &s.run, &s.view, clock);
+        s.live.vertices.as_ptr().cast()
+    })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn vertices(layer: u32) -> usize {
+    with(|s| {
+        if layer == 0 {
+            s.still.vertices.len()
+        } else {
+            s.live.vertices.len()
+        }
+    })
+}

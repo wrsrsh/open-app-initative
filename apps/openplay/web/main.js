@@ -1,0 +1,340 @@
+import { createEngine, errors } from "./engine.js";
+import { renderView } from "./view.js";
+import { createEditor } from "./editor.js";
+import { controls } from "./input.js";
+import { createAudio } from "./sound.js";
+import { cover, decorate, modal, raceHud, toast } from "./gallery.js";
+import * as store from "./storage.js";
+
+const $=id=>document.getElementById(id);
+const canvas=$("sky"),dialog=$("dialog");
+const options=store.preferences(), worlds=store.library();
+const sound=createAudio();
+const reduced=matchMedia("(prefers-reduced-motion: reduce)");
+const measure=new URL(location.href).searchParams.has("metrics");
+let engine,render,input,editor,state,plan,best,result,removed;
+let index=0,worldID=null,saved=true,testing=false,pages=[];
+let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
+
+const active=()=>running&&!dialog.open;
+const sync=()=>{
+  state=engine.state();
+  plan=engine.plan(state.length);
+  repaint=true;
+};
+function save(){
+  if(worldID===null)return;
+  saved=store.saveWorld(worlds,worldID,engine,state);
+  $("saved").textContent=saved?"Saved":"Storage full";
+  if(!saved)toast("Save a .kite file before leaving. Browser storage is unavailable.");
+}
+
+function applyOptions(){
+  document.body.classList.toggle("touch",options.touch);
+  engine.appearance(options.outfit,Number(options.ghost));
+  repaint=true;
+}
+
+function setScreen(name){
+  document.body.dataset.screen=name;
+  $("toast").classList.remove("visible");
+  input.stop();
+  repaint=true;
+}
+
+function present(page,replace=false){
+  input.stop();
+  if(replace)pages=[];
+  pages.push(page);
+  modal(page,{state,name:engine.name(),index,test:testing,options,worlds,result,removed});
+}
+function dismiss(){
+  if(dialog.open)dialog.close();
+  pages=[];
+  input.stop();
+  lastFrame=performance.now();
+  repaint=true;
+}
+function close(){
+  if(pages.at(-1)==="finish")return testing?build(false):gallery();
+  pages.pop();
+  if(pages.length)present(pages.pop());
+  else dismiss();
+}
+
+function gallery(){
+  dismiss();
+  testing=false;
+  engine.mode(0);
+  sync();
+  best=store.record(store.signature(engine));
+  cover(engine.name(),state,index,best);
+  setScreen("lobby");
+}
+
+function bundled(number){
+  index=number;
+  worldID=null;
+  engine.open(number,0);
+  gallery();
+}
+function local(item,toEdit){
+  if(!item)return;
+  const code=engine.load(store.unpack(item.data));
+  if(code)return toast(errors[code]);
+  worldID=item.id;
+  index=-1;
+  if(toEdit)build(true);
+  else gallery();
+}
+
+function fresh(){
+  worldID=crypto.getRandomValues(new Uint32Array(1))[0];
+  while(worlds.some(w=>w.id===worldID))worldID++;
+  index=-1;
+  build(true);
+}
+
+function build(initial){
+  dismiss();
+  testing=false;
+  engine.mode(2);
+  sync();
+  setScreen("builder");
+  if(initial)editor.reset();
+  else editor.refresh();
+  save();
+}
+function play(practice){
+  dismiss();
+  testing=practice;
+  result=null;
+  sound.enable(options.audio);
+  engine.mode(1);
+  best=practice?null:store.record(store.signature(engine));
+  engine.ghost(best?store.unpack(best.path):new Uint8Array());
+  sync();
+  setScreen("race");
+  input.reset(plan[state.safe].turn*Math.PI/2);
+  followY=state.feet[1];
+  raceHud(state,testing,options,input.camera().yaw);
+}
+function action(id,v){
+  repaint=true;
+  const n=Number(v);
+  if(state.mode===2&&editor.action(id,v))return;
+  switch(id){
+    case "play": return play(false);
+    case "pause": return present("pause",true);
+    case "settings":case "help":case "file":case "outfit":case "rename":case "create":
+      return present(id);
+    case "library":return present(id,true);
+    case "close":return close();
+    case "suit":
+      options.outfit=n;
+      store.write("preferences",options);
+      applyOptions();
+      return dismiss();
+    case "trail":return bundled(n);
+    case "next":return bundled((index+1)%4);
+    case "pick":case "edit-world":return local(worlds.find(w=>w.id===n),id==="edit-world");
+    case "remove":
+      removed=worlds.find(w=>w.id===n);
+      return present("remove");
+    case "delete-world":
+      if(!store.deleteWorld(worlds,removed.id))return toast("This browser could not update your library.");
+      if(removed.id===worldID)bundled(0);
+      return present("library",true);
+    case "remix":
+      if(index>=0){
+        engine.rename(engine.name()+" remix");
+        return fresh();
+      }
+      return build(true);
+    case "home":
+      if(state.mode===2){
+        save();
+        if(!saved)return present("unsaved");
+      }
+      return gallery();
+    case "leave":return gallery();
+    case "test":return play(true);
+    case "back-edit":return build(false);
+    case "save":
+      save();
+      return toast(saved?"Saved in this browser.":"Download a copy to keep your changes.");
+    case "download":return store.download(engine);
+    case "upload":return $("upload").click();
+    case "restart":return play(testing);
+    case "reset":
+      dismiss();
+      engine.recover();
+      sync();
+      followY=state.feet[1];
+      input.reset(plan[state.safe].turn*Math.PI/2);
+      sound.cue(11);
+      return toast("Back at checkpoint");
+  }
+}
+
+function bind(){
+  const api={active,action,save,sync,toast,state:()=>state,pads:()=>plan};
+  editor=createEditor(engine,canvas,api);
+  input=controls(canvas,api,editor);
+  document.addEventListener("click",e=>{
+    const node=e.target.closest("[data-act]");
+    if(node&&!node.disabled)action(node.dataset.act,node.dataset.v);
+  });
+  dialog.addEventListener("cancel",e=>{e.preventDefault();close();});
+  dialog.addEventListener("click",e=>{if(e.target===dialog)close();});
+  dialog.addEventListener("change",e=>{
+    const node=e.target;
+    if(node.id==="template")$("seed-field").hidden=node.value!=="1";
+    if(Object.hasOwn(options,node.id)){
+      options[node.id]=node.type==="checkbox"?node.checked:Number(node.value);
+      if(node.id==="audio")sound.enable(options.audio);
+      store.write("preferences",options);
+      applyOptions();
+    }
+  });
+  dialog.addEventListener("submit",e=>{
+    e.preventDefault();
+    const form=new FormData(e.target);
+    const name=String(form.get("name")).trim();
+    if(!name)return toast(errors[7]);
+    if(e.target.id==="new-form"){
+      const template=Number(form.get("template"));
+      if(template===2)engine.load(engine.save());
+      else engine.open(template===0?4:5,Number(form.get("seed")));
+      const code=engine.rename(name);
+      if(code)return toast(errors[code]);
+      engine.edit("theme",Number(form.get("new-theme")));
+      // A new course starts with a clean edit history, even when copied.
+      engine.load(engine.save());
+      fresh();
+    }else if(e.target.id==="rename-form"){
+      const code=engine.rename(name);
+      if(code)return toast(errors[code]);
+      dismiss();
+      editor.commit(0);
+    }
+  });
+  $("upload").addEventListener("change",async e=>{
+    const file=e.target.files[0];
+    e.target.value="";
+    if(!file)return;
+    if(file.size>4096)return toast("This file is too large for a Kiteyard course.");
+    try{
+      const data=new Uint8Array(await file.arrayBuffer());
+      if(!["create","library"].includes(pages.at(-1)))return;
+      const code=engine.load(data);
+      if(code)return toast(errors[code]);
+      fresh();
+    }catch{toast("Could not read the selected course.");}
+  });
+  addEventListener("resize",()=>{repaint=true;});
+  addEventListener("pagehide",()=>{if(state.mode===2)save();});
+  canvas.addEventListener("webglcontextlost",e=>{
+    e.preventDefault();
+    if(state.mode===1&&active())present("pause",true);
+    running=false;
+    toast("Waiting for graphics to recover…");
+  });
+  canvas.addEventListener("webglcontextrestored",()=>{
+    render=renderView(canvas,engine);
+    running=true;
+    repaint=true;
+    requestAnimationFrame(frame);
+  });
+}
+
+function resize(){
+  const cap=[840,1280,1920][options.quality];
+  const dpr=Math.min(devicePixelRatio,[.8,1,1.55][options.quality],cap/Math.max(innerWidth,innerHeight));
+  const w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));
+  if(canvas.width!==w||canvas.height!==h){
+    canvas.width=w;canvas.height=h;
+    repaint=true;
+  }
+}
+function rig(dt){
+  const aspect=canvas.width/canvas.height;
+  const portrait=aspect<.90;
+  const [x,y,z]=state.feet;
+  if(state.mode===2)return editor.view();
+  if(state.mode===0){
+    const arc=reduced.matches?0:Math.sin(elapsed*.29)*.035;
+    return {rig:{
+      target:portrait?[x,y+.07,z-.48]:[x-1.03*aspect,y+1.07,z-.63],
+      yaw:-.285+arc,pitch:portrait?.21:.162,radius:portrait?5.29:5.11,fov:portrait?68:53
+    }};
+  }
+  const {yaw,pitch,radius}=input.camera();
+  const lead=portrait?1.35:1.63;
+  if(Math.abs(y-followY)>5||state.event===11)followY=y;
+  followY+=(y-followY)*(1-Math.exp(-9*dt));
+  return {rig:{
+    target:[x+Math.sin(yaw)*lead,followY+1.03,z-Math.cos(yaw)*lead],
+    yaw,pitch,radius:portrait?radius*1.08:radius,fov:portrait?70:58
+  }};
+}
+function simulate(dt){
+  if(state.mode===2){input.read(dt);return;}
+  if(state.mode!==1)return;
+  engine.advance(...input.read(dt));
+  state=engine.state();
+  if(state.event)sound.cue(state.event);
+  if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
+  raceHud(state,testing,options,input.camera().yaw);
+  if(state.complete && !result){
+    result=testing?{}:store.complete(store.signature(engine),state,engine);
+    input.stop();
+  }
+  if(state.complete&&state.celebration>=.95)present("finish",true);
+}
+
+function frame(now){
+  if(!running)return;
+  try{
+    const dt=Math.min(.2,Math.max(0,(now-lastFrame)/1000));
+    lastFrame=now;
+    resize();
+    if(active()){
+      simulate(dt);
+      const animating=state.mode===1||state.mode===2||(!reduced.matches&&now-lastPaint>33);
+      if(animating)repaint=true;
+    }
+    if(repaint){
+      if(active())elapsed+=Math.min(.20,Math.max(0,now-lastPaint)/1000);
+      lastPaint=now;
+      const camera=rig(dt);
+      const view=render(state,elapsed,{...camera,quality:options.quality});
+      if(measure){
+        const detail={...engine.counters(),timestamp:now,seconds:state.seconds,mode:state.mode,
+          position:[...state.feet],speed:[...state.velocity],count:state.length,
+          flags:state.passed,ribbons:state.collected,revision:state.revision,
+          view:{eye:view.eye,ahead:view.ahead,across:view.across,above:view.above,lens:view.lens}};
+        canvas.dispatchEvent(new CustomEvent("kiteyard-frame",{detail}));
+      }
+      repaint=false;
+    }
+    requestAnimationFrame(frame);
+  }catch(error){fail(error);}
+}
+function fail(error){
+  running=false;
+  if(dialog.open)dialog.close();
+  document.body.dataset.screen="loading";
+  $("status").textContent=error.message||"Kiteyard could not start.";
+  console.error(error);
+}
+try{
+  engine=await createEngine();
+  render=renderView(canvas,engine);
+  decorate();
+  bind();
+  applyOptions();
+  running=true;
+  bundled(0);
+  frame(performance.now());
+}catch(error){fail(error);}
