@@ -127,7 +127,15 @@ struct WriterPreview: View {
                 }
             }.accessibilityIdentifier("writer.task." + block.value)
         case .paragraph:
-            if let link = Markdown.wikilinks(block.value).first, link.range.length == block.value.utf16.count {
+            if let picture = WriterImageReference(line: block.value),
+               let image = WriterImageLoader.read(picture, from: store.images) {
+                WriterImageBlock(reference: picture, image: image)
+            } else if let missing = WriterImageReference(line: block.value),
+                      block.value.hasPrefix("Images/") || block.value.hasPrefix("/Images/") || block.value.hasPrefix("![") {
+                Label("Image unavailable · " + missing.name, systemImage: "photo.badge.exclamationmark")
+                    .font(.subheadline).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("writer.missingImage")
+            } else if let link = Markdown.wikilinks(block.value).first, link.range.length == block.value.utf16.count {
                 Button(link.label) { follow(link.destination, origin?.id) }
                     .accessibilityIdentifier("writer.link." + link.destination)
             } else {

@@ -3,7 +3,7 @@ import SwiftUI
 enum WriterPanel: String, Identifiable {
     case outline = "Quick Search", stats = "Statistics", settings = "Settings", focus = "Focus"
     case commands = "Command Palette", history = "Versions", links = "Wikilinks", find = "Find and Replace"
-    case matches = "Choose a Document"
+    case matches = "Choose a Document", images = "Images"
     case export = "Export", author = "Mark As", include = "Content Blocks"
     var id: String { rawValue }
 }
@@ -102,6 +102,10 @@ struct DraftEditor: View {
                         Button("Open Wikilink", systemImage: "arrow.up.forward") { follow(target) }
                             .keyboardShortcut(.return, modifiers: .command)
                     }
+                    if !preview {
+                        Button("Insert Image", systemImage: "photo") { show(.images) }
+                            .keyboardShortcut("i", modifiers: [.shift, .command])
+                    }
                     if !barsHidden {
                         Button("Hide Toolbars", systemImage: "arrow.up.left.and.arrow.down.right") {
                             barsHidden = true
@@ -158,7 +162,7 @@ struct DraftEditor: View {
                             }
                         }
                 }
-                .presentationDetents(value == .focus || value == .export ? [.large] : [.medium, .large])
+                .presentationDetents(value == .focus || value == .export || value == .images ? [.large] : [.medium, .large])
                 .presentationDragIndicator(.visible)
             }
         }
@@ -275,6 +279,12 @@ struct DraftEditor: View {
         case .links: links
         case .matches: choices
         case .include: includes
+        case .images:
+            WriterImagePanel { image in
+                guard let edit = image.edit(in: draft.text, selection: selectedRange) else { return }
+                panel = nil
+                selection.apply(edit)
+            }
         case .commands: commands
         case .outline: outline
         case .find: finder
@@ -300,6 +310,7 @@ struct DraftEditor: View {
             Section {
                 Button("Wikilink", systemImage: "link") { panel = .links }
                 Button("Add Content Block", systemImage: "doc.badge.plus") { panel = .include }.disabled(preview)
+                Button("Insert Image", systemImage: "photo") { panel = .images }.disabled(preview)
                 Button("Mark As", systemImage: "person.2") { panel = .author }
                 Button("Find and Replace", systemImage: "magnifyingglass") { panel = .find }
                 Button("Focus", systemImage: "scope") { panel = .focus }

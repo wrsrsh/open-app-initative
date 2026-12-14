@@ -40,6 +40,8 @@ final class WriterStore: ObservableObject {
     @Published var path: [WriterPage] = []
     @Published var error: String?
     private var disk: WriterDisk?
+    private(set) var exampleLibrary = false
+    var images: WriterImageFolder? { disk.map { WriterImageFolder(disk: $0) } }
     private(set) var exchange: WriterExchange?
     var colorScheme: ColorScheme? {
         switch library.options.appearance {
@@ -58,6 +60,7 @@ final class WriterStore: ObservableObject {
             let disk = try WriterDisk.library(sample)
             library = try disk.open(sample: sample != nil)
             self.disk = disk
+            exampleLibrary = sample != nil
             do { exchange = try WriterExchange.make(disk: disk, sample: sample != nil) }
             catch { self.error = "Unable to open the Exports folder. " + error.localizedDescription }
         } catch { self.error = "The original library was preserved. " + error.localizedDescription }
