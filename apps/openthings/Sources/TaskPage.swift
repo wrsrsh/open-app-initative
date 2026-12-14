@@ -13,6 +13,7 @@ struct TaskPage: View {
     let list: TaskList
     @State private var sheet: PlannerSheet?
     @State private var filter: String?
+    @State private var revealedCompleted = Set<UUID>()
     // The List can keep an editor alive for its removal animation. Its binding
     // must remain valid until SwiftUI releases that row.
     @State private var expandedDraft = Todo()
@@ -75,8 +76,7 @@ struct TaskPage: View {
         .sheet(item: $sheet, onDismiss: { selected.removeAll() }) {
             PlannerModal(sheet: $sheet, content: $0)
         }
-        .confirmationDialog("Delete \(planner.book.title(list))?", isPresented: $deleting,
-                            titleVisibility: .visible) {
+        .alert(list == .smart(.trash) ? "Empty Trash?" : "Delete \(planner.book.title(list))?", isPresented: $deleting) {
             if list == .smart(.trash) {
                 Button("Empty Trash", role: .destructive) {
                     planner.edit { $0.todos.removeAll { $0.deleted != nil } }
@@ -86,6 +86,7 @@ struct TaskPage: View {
                     if planner.edit({ $0.removeContainer(list) }) { dismiss() }
                 }
             }
+            Button("Cancel", role: .cancel) {}
         } message: {
             Text(list == .smart(.trash) ? "Remove all items from Trash." : "Your to-dos will be kept outside this list.")
         }
@@ -266,8 +267,19 @@ struct TaskPage: View {
         } else if let project {
             taskRows(tasks.filter { $0.heading == nil })
             ForEach(project.headings) { heading in
-                headingTitle(heading, project: project)
-                taskRows(tasks.filter { $0.heading == heading.id })
+                ProjectHeadingRow(project: project, heading: heading, sheet: $sheet,
+                                  completed: $revealedCompleted, finishEditing: closeExpanded)
+                    .taskRowInsets()
+                if heading.collapsed != true {
+                    taskRows(tasks.filter { $0.heading == heading.id })
+                    if revealedCompleted.contains(heading.id) {
+                        let logged = planner.book.items(.smart(.logbook)).filter { item in
+                            item.project == project.id && item.heading == heading.id &&
+                            (filter.map { item.tags.contains($0) } ?? true)
+                        }
+                        taskRows(logged)
+                    }
+                }
             }
         } else if list == .smart(.anytime) || list == .smart(.someday) {
             taskRows(tasks.filter { $0.area == nil && $0.project == nil })
@@ -351,34 +363,6 @@ struct TaskPage: View {
         .padding(.top, destination == nil ? 34 : 46).padding(.bottom, 8).taskRowInsets()
     }
 
-    private func headingTitle(_ heading: Heading, project: Project) -> some View {
-        VStack(spacing: 9) {
-            HStack {
-                Text(heading.title).font(.headline.bold())
-                Spacer()
-                Menu {
-                    Button("Add To-Do") {
-                        sheet = .editor(planner.newTask(in: list, heading: heading.id), nil)
-                    }
-                    Button("Rename Heading") { sheet = .heading(project.id, heading) }
-                    Button("Delete Heading", role: .destructive) {
-                        planner.edit { $0.removeHeading(heading.id, project: project.id) }
-                    }
-                } label: { Image(systemName: "ellipsis").frame(width: 32, height: 28) }
-                    .accessibilityLabel("Options for \(heading.title)")
-            }.foregroundStyle(Color.accentColor)
-            Divider()
-        }
-        .padding(.top, 24).padding(.bottom, 8)
-        .dropDestination(for: String.self) { values, _ in
-            let ids = Set(values.compactMap(UUID.init(uuidString:)))
-            guard !ids.isEmpty else { return false }
-            planner.update(ids) { $0.file(in: list, under: heading.id) }
-            return true
-        }
-        .taskRowInsets()
-    }
-
     @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
         ForEach(items) { item in
             if expandedID == item.id {
@@ -412,6 +396,15 @@ struct TaskPage: View {
                         Button("Deadline", systemImage: "flag") { sheet = .schedule([item.id], true) }
                         Button("Tags", systemImage: "tag") { sheet = .tags([item.id]) }
                         Button("Move", systemImage: "folder") { sheet = .move([item.id]) }
+                        if let project, project.headings.contains(where: { $0.id != item.heading }) {
+                            Menu("Move to Heading", systemImage: "text.alignleft") {
+                                ForEach(project.headings.filter { $0.id != item.heading }) { heading in
+                                    Button(heading.title) {
+                                        planner.edit { $0.assign([item.id], to: heading.id, in: project.id) }
+                                    }
+                                }
+                            }
+                        }
                         Button("Duplicate", systemImage: "doc.on.doc") {
                             var copy = item
                             copy.id = UUID()
