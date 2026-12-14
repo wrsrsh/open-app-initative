@@ -252,12 +252,18 @@ final class OpenAppleBooksUITests: XCTestCase {
             XCTFail("Missing choice \(label)", file: file, line: line)
             return false
         }
-        guard let item = candidates.allElementsBoundByIndex.first(where: { visibleCenter($0) && $0.isHittable }) else {
-            XCTFail("No visible choice \(label)", file: file, line: line)
-            return false
-        }
-        item.tap()
-        return true
+        // Native menus expose their actions before the presentation animation ends.
+        // During that interval a previous menu can still have an offscreen match.
+        let deadline = Date(timeIntervalSinceNow: timeout)
+        repeat {
+            if let item = candidates.allElementsBoundByIndex.first(where: { visibleCenter($0) && $0.isHittable }) {
+                item.tap()
+                return true
+            }
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.15))
+        } while Date() < deadline
+        XCTFail("No visible choice \(label)", file: file, line: line)
+        return false
     }
 
     @discardableResult
