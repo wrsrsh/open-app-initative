@@ -234,7 +234,7 @@ private struct ThingsHome: View {
                             ListButton(list: .area(area.id))
                             Button {
                                 withAnimation(.snappy) {
-                                    planner.edit { book in
+                                    _ = planner.edit { book in
                                         guard let i = book.areas.firstIndex(where: { $0.id == area.id }) else { return }
                                         book.areas[i].collapsed.toggle()
                                     }

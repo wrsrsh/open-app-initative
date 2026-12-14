@@ -106,10 +106,10 @@ struct QuickCapture: View {
                     }.accessibilityIdentifier("capture.page")
                     HStack(spacing: 4) {
                         Text("•").foregroundStyle(RoamPalette.icon).padding(.trailing, 6)
-                        Text("[[").foregroundStyle(RoamPalette.faint) +
-                        Text(RoamDate.title(stamp)).foregroundStyle(RoamPalette.link) +
-                        Text("]]").foregroundStyle(RoamPalette.faint) +
-                        Text(" at \(RoamDate.time(stamp))")
+                        let open = Text("[[").foregroundStyle(RoamPalette.faint)
+                        let close = Text("]]").foregroundStyle(RoamPalette.faint)
+                        let day = Text(RoamDate.title(stamp)).foregroundStyle(RoamPalette.link)
+                        Text("\(open)\(day)\(close) at \(RoamDate.time(stamp))")
                     }.padding(.leading, 20).padding(.top, 14)
                     HStack(alignment: .top, spacing: 10) {
                         Rectangle().fill(RoamPalette.faint).frame(width: 1)
