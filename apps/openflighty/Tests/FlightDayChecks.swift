@@ -1,9 +1,87 @@
 import Foundation
 
 @main enum FlightDayChecks {
-    static func main() {
+    private static func gateChecks(_ source: Trip) throws {
+        var manual = source
+        manual.source = .manual
+        manual.terminal = ""
+        manual.gate = ""
+        manual.arrivalTerminal = ""
+        manual.exitGate = ""
+        manual.baggage = ""
+        var draft = FlightGateDraft(manual)
+        precondition(draft.editable && draft.changed.isEmpty)
+        precondition(draft.description(.departure) == "Terminal not recorded, Gate not recorded")
+        precondition(draft.description(.arrival) == "Terminal not recorded, Gate not recorded, Baggage belt not recorded")
+        precondition(draft.label(.gate) == "Gate —" && draft.value(.gate).isEmpty)
+        draft[.gate] = " -- "
+        precondition(draft.changed.isEmpty)
+        draft[.terminal] = " 2 "
+        draft[.gate] = "C 12"
+        draft[.arrivalTerminal] = "B"
+        draft[.exitGate] = "D6"
+        draft[.baggage] = " 17 "
+        precondition(draft.changed.count == 5 && draft.invalidField == nil)
+        var updated = manual
+        updated.seat = "32A"
+        updated.arrivalDelay = 12
+        let edited = try draft.applying(to: updated)
+        precondition(edited.terminal == "2" && edited.gate == "C 12" && edited.exitGate == "D6")
+        precondition(edited.arrivalTerminal == "B" && edited.baggage == "17")
+        precondition(edited.seat == "32A" && edited.arrivalDelay == 12 && edited.source == .manual)
+        precondition(edited.id == manual.id && edited.flightKey == manual.flightKey)
+        let stored = try JSONDecoder().decode(Trip.self, from: JSONEncoder().encode(edited))
+        precondition(stored == edited && (try? draft.applying(to: stored)) == stored)
+        var clear = FlightGateDraft(stored)
+        clear[.exitGate] = " "
+        clear[.baggage] = "—"
+        let reset = try clear.applying(to: stored)
+        precondition(reset.arrivalTerminal == "B" && reset.exitGate.isEmpty && reset.baggage.isEmpty)
+        precondition(reset.gate == "C 12")
+        var concurrent = stored
+        concurrent.gate = "C 13"
+        let merged = try clear.applying(to: concurrent)
+        precondition(merged.gate == "C 13" && merged.baggage.isEmpty)
+        concurrent.exitGate = "A7"
+        precondition((try? clear.applying(to: concurrent)) == nil)
+        concurrent = stored
+        concurrent.destination = "SEA"
+        precondition((try? clear.applying(to: concurrent)) == nil)
+        concurrent = stored
+        concurrent.id = UUID()
+        precondition((try? clear.applying(to: concurrent)) == nil)
+        draft[.gate] = String(repeating: "A", count: 25)
+        precondition(draft.invalidField == .gate && (try? draft.applying(to: manual)) == nil)
+        draft[.gate] = "C\n12"
+        precondition(draft.invalidField == .gate && (try? draft.applying(to: manual)) == nil)
+        var provider = stored
+        provider.source = .provider
+        var report = FlightGateDraft(provider)
+        precondition(report.available && !report.editable && report.label(.exitGate) == "Gate D6")
+        report[.gate] = "77"
+        precondition((try? report.applying(to: provider)) == nil)
+        for status in [FlightPhase.cancelled, .diverted] {
+            var interrupted = stored
+            interrupted.reportedPhase = status
+            let hidden = FlightGateDraft(interrupted)
+            precondition(!hidden.available && !hidden.editable)
+            precondition(hidden.value(.gate).isEmpty && !hidden.description(.arrival).contains("D6"))
+            precondition((try? clear.applying(to: interrupted)) == nil)
+        }
+        for source in [Origin.example, .calendar] {
+            var t = stored
+            t.source = source
+            var change = FlightGateDraft(t)
+            change[.terminal] = "6"
+            let result = try change.applying(to: t)
+            precondition(result.source == source && result.terminal == "6" && result.exitGate == "D6")
+        }
+    }
+
+    static func main() throws {
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let sample = RouteExample.samples(now)
+        try gateChecks(sample[1])
         let jl = FlightDay(sample[0], at: now)
         for width in [210, 236, 280, 296, 351, 369, 406, 585, 744] as [CGFloat] {
             let layout = FlightActionLayout(available: width)

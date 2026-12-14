@@ -193,6 +193,113 @@ struct FlightDay: Sendable {
     }
 }
 
+/// A gate editor carries only changes until Save. Unknowns are presentation
+/// placeholders, never invented gate assignments or persisted dashes.
+struct FlightGateDraft: Sendable {
+    enum Field: String, CaseIterable, Sendable {
+        case terminal, gate, arrivalTerminal, exitGate, baggage
+
+        var title: String {
+            switch self {
+            case .terminal, .arrivalTerminal: "Terminal"
+            case .gate, .exitGate: "Gate"
+            case .baggage: "Baggage belt"
+            }
+        }
+
+        fileprivate var path: WritableKeyPath<Trip, String> {
+            switch self {
+            case .terminal: \.terminal
+            case .gate: \.gate
+            case .arrivalTerminal: \.arrivalTerminal
+            case .exitGate: \.exitGate
+            case .baggage: \.baggage
+            }
+        }
+    }
+
+    enum Issue: LocalizedError {
+        case unavailable, stale, readOnly, invalid
+        var errorDescription: String? {
+            switch self {
+            case .unavailable: "Gate details are unavailable for this flight."
+            case .stale: "The flight or its gate assignments changed. Reopen the details to check the latest values."
+            case .readOnly: "Provider reports are read-only here."
+            case .invalid: "Use one line and up to 24 characters per field."
+            }
+        }
+    }
+
+    private let original: Trip
+    private var edits: [Field: String] = [:]
+
+    init(_ trip: Trip) { original = trip }
+    var id: UUID { original.id }
+    var available: Bool { original.reportedPhase != .cancelled && original.reportedPhase != .diverted }
+    var editable: Bool { available && original.source != .provider }
+
+    static func fields(_ event: FlightDay.Event) -> [Field] {
+        event == .departure ? [.terminal, .gate] : [.arrivalTerminal, .exitGate, .baggage]
+    }
+
+    private func clean(_ raw: String) -> String {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ["-", "--", "—"].contains(value) ? "" : value
+    }
+
+    subscript(_ field: Field) -> String {
+        get { edits[field] ?? clean(original[keyPath: field.path]) }
+        set { edits[field] = newValue }
+    }
+
+    func value(_ field: Field) -> String {
+        available ? clean(self[field]) : ""
+    }
+
+    func label(_ field: Field, spoken: Bool = false) -> String {
+        let text = value(field)
+        let fallback = spoken ? "not recorded" : "—"
+        return field.title + " " + (text.isEmpty ? fallback : text)
+    }
+
+    func description(_ event: FlightDay.Event) -> String {
+        guard available else { return "Gate details unavailable" }
+        return Self.fields(event).map { label($0, spoken: true) }.joined(separator: ", ")
+    }
+
+    var changed: [Field] {
+        Field.allCases.filter { clean(self[$0]) != clean(original[keyPath: $0.path]) }
+    }
+
+    var invalidField: Field? {
+        changed.first { field in
+            let text = clean(self[field])
+            return text.count > 24 || text.rangeOfCharacter(from: .controlCharacters) != nil
+        }
+    }
+
+    /// An edit to another field (for example the seat) may land while the
+    /// sheet is open. Keep it, but never silently overwrite a newer gate.
+    func applying(to latest: Trip) throws -> Trip {
+        guard available, latest.reportedPhase != .cancelled, latest.reportedPhase != .diverted else {
+            throw Issue.unavailable
+        }
+        guard editable && latest.source != .provider else { throw Issue.readOnly }
+        guard latest.id == id, latest.source == original.source, latest.origin == original.origin,
+              latest.destination == original.destination, latest.flight == original.flight,
+              latest.departure == original.departure, latest.arrival == original.arrival,
+              latest.friend == original.friend else { throw Issue.stale }
+        guard invalidField == nil else { throw Issue.invalid }
+        var result = latest
+        for field in changed {
+            let stored = clean(latest[keyPath: field.path])
+            guard stored == clean(original[keyPath: field.path]) || stored == value(field) else { throw Issue.stale }
+            result[keyPath: field.path] = value(field)
+        }
+        return result
+    }
+}
+
 /// Five independent controls above the departure clock. Give the two menus
 /// full hit targets and reserve space for the longest action before sharing
 /// the rest between the shorter labels. Compact pills can fall back to icons.
