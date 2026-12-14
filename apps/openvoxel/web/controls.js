@@ -47,7 +47,7 @@ export function bindControls(canvas, options, active, action) {
   function selectedBinding(code) {
     return {
       Escape: "pause", KeyB: "bag", Tab: "bag", KeyC: "craft", KeyM: "map", KeyH: "guide", KeyN: "plans", KeyT: "weather", KeyJ: "pins", KeyL: "wildlife", KeyU: "garden",
-      KeyF: "flight", KeyG: "track", KeyE: "relight", KeyR: "travel", KeyP: "photo", KeyV: "place"
+      KeyF: "flight", KeyG: "track", KeyY: "stride", KeyE: "relight", KeyR: "travel", KeyP: "photo", KeyV: "place"
     }[code];
   }
   addEventListener("keydown", e => {
@@ -193,6 +193,7 @@ export function bindControls(canvas, options, active, action) {
     if (p.pressed(6)) return action("place");
     if (p.pressed(7)) tapMine = true;
     if (p.pressed(8)) return action(state.creative?"flight":"craft");
+    if (p.pressed(10) && !p.x && !p.y) return action("stride");
     if (p.pressed(11)) return action("pick");
     if (p.pressed(12)) return action("plans");
     if (p.pressed(13)) return action("weather");

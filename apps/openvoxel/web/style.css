@@ -157,6 +157,32 @@ h1 { margin: .05em 0 .14em -.035em; font-size: clamp(6rem, 9.8vw, 10rem); line-h
   width: max-content; max-width: calc(100vw - 24px);
   white-space: normal; padding: 5px 5px 5px 12px;
 }
+#guidance .direction { min-width: 0; display: grid }
+#guidance.route .direction { flex: 1 }
+#guidance.route #destination { white-space: nowrap; text-overflow: ellipsis; overflow: hidden }
+#steps-left { font-variant-numeric: tabular-nums }
+#steps-left:empty { display: none }
+#trail-progress {
+  position: absolute; bottom: -2px; height: 4px; left: 9px; right: 9px;
+  background: #11221f; border-radius: 4px; overflow: hidden;
+}
+#trail-progress span { display: block; height: 100%; background: var(--gold); transform-origin: left }
+.touch #guidance.route { width: min(360px,100vw - 24px) }
+.touch #guidance.route button { padding: 7px 9px; min-height: 44px }
+.touch #guidance #stride { min-width: 92px }
+@media (max-width: 370px) {
+  .touch #guidance.route { gap: 6px }
+  .touch #guidance.route button { padding: 7px 6px; gap: 3px }
+  .touch #guidance #stride { min-width: 80px }
+}
+@media (orientation: landscape) and (max-height: 510px) and (max-width: 675px) {
+  .touch #guidance.route { width: clamp(248px,100vw - 302px,324px); gap: 6px }
+  .touch #guidance.route button { padding-inline: 6px; gap: 3px }
+  .touch #guidance #stride { min-width: 78px }
+}
+@media (orientation: landscape) and (max-height: 510px) and (max-width: 580px) {
+  .touch #guidance.route { width: clamp(248px,100vw - 254px,312px) }
+}
 #destination { min-width: 0; text-wrap: balance }
 .touch #guidance button { display: inline-flex }
 .touch #quest kbd, .touch #guide-key { display: none }
@@ -765,6 +791,14 @@ form { display: grid; gap: 15px }
 #tracker b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
 #tracker span { white-space: nowrap; font-variant-numeric: tabular-nums }
 #tracker i, #tracker .icon { width: 17px; height: 17px }
+@media (orientation: portrait) and (max-width: 780px) {
+  #hud:has(#tracker:not([hidden])) ~ #toast {
+    top: max(176px,24vh,calc(env(safe-area-inset-top) + 164px));
+  }
+}
+@media (orientation: portrait) and (max-width: 580px) and (max-height: 750px) {
+  #hud:has(#tracker:not([hidden])):has(#guidance:not([hidden])) ~ #toast { top: calc(29vh + 66px) }
+}
 #dial .bearing {
   top: 35px;
   height: 22px;

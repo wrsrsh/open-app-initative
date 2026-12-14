@@ -8,9 +8,16 @@ const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const quest = $("quest");
 let point, objective, resource, ready, label, animal, bed;
 let lastCard = "", pin = false, reached = false;
+let walking = false;
+
+function caption(id, text) {
+  if ($(id).textContent !== text) $(id).textContent = text;
+}
 
 export function stopGuidance() {
   point = null;
+  walking = false;
+  $("stride").hidden = true;
   animal = bed = null;
   $("trail-camera").hidden = $("trail-bed").hidden = true;
   $("guidance").classList.remove("flower");
@@ -37,7 +44,7 @@ export function track(engine, state, action, toast) {
   if (!point) return toast("Trail blocked. Return to camp on the map or dig a way through.",4800);
   resource = objective === 1 ? 10 : objective === 2 ? 6 : 0;
   label = resource ? names[resource] : sites[state.sites.findIndex(site => site[0] === point[0])];
-  drawGuide(state);
+  drawGuide(engine.state());
 }
 
 export function followPin(state, place) {
@@ -77,10 +84,15 @@ export function steer(input) {
   input[3] |= 16 | (reduced.matches ? 32 : 0);
 }
 
-export function drawGuide(state) {
+export function drawGuide(state, notify) {
   const arrived = state.near >= 0 && !(state.signals & (1 << state.near)) &&
     (!point || (state.atTrailEnd && state.target === 18));
   const special=animal!=null || bed!=null;
+  if (point && walking) {
+    if (state.walk === 2) notify?.("Trail blocked. Stop and choose a new route.",4200);
+    else if (state.atTrailEnd && pin) notify?.("Arrived · "+label);
+    else if (state.atTrailEnd && objective === 4 && !special) notify?.("Choose Light to set your sun lens.");
+  }
   if (point && (state.objective !== objective || state.event === 1 || state.event === 2 ||
       state.event === 6 || (pin || special ? state.flying : objective === 4 && arrived))) {
     stopGuidance();
@@ -88,27 +100,52 @@ export function drawGuide(state) {
   reached = (pin || special) && state.atTrailEnd;
   updateCard(state, arrived);
   if (!point) return;
-  const delta = point.map((v,i) => v-state.eye[i]);
-  const distance = Math.ceil(Math.hypot(...delta));
   const photo = reached && animal != null;
   const tending = reached && bed != null;
+  const pad = document.body.hasAttribute("data-pad");
+  const left = state.trailLength-state.trailStep;
+  walking = state.walk === 1;
   ready = state.atTrailEnd && !!resource && state.target === resource && (state.grounded || state.swimming);
   $("guidance").hidden = false;
   $("interact").hidden = true;
   $("take").hidden = !ready;
-  $("approach").hidden = ready || photo || tending;
+  $("approach").hidden = ready || photo || tending || walking;
+  $("stride").hidden = !left;
   $("trail-bed").hidden = !tending;
   $("guidance").classList.toggle("flower",tending);
+  $("guidance").classList.toggle("route",!!left);
   $("trail-camera").hidden = !photo;
-  const caption = photo || tending ? label : reached ? "Arrived · " + label : ready ? label : label + " · " + distance + " blocks";
-  if ($("destination").textContent !== caption) $("destination").textContent = caption;
-  const hold = reached ? "Release" : "Hold to walk";
-  if ($("walk-caption").textContent !== hold) $("walk-caption").textContent = hold;
-  const pad = document.body.hasAttribute("data-pad");
+  caption("destination",reached && !special ? "Arrived · "+label : label);
+  caption("walk-caption",reached ? "Release" : "Hold");
+  caption("steps-left",left ? left+(left===1?" step left":" steps left") : "");
+
+  const meter = $("trail-progress");
+  meter.hidden = !left;
+  if (left) {
+    // The route starts with our current cell. Reaching its center
+    // establishes the starting line, even on a one-step approach.
+    const done = Math.max(0,state.trailStep-1);
+    const total = done+left;
+    if (meter.getAttribute("aria-valuemax") !== String(total) ||
+        meter.getAttribute("aria-valuenow") !== String(done)) {
+      meter.setAttribute("aria-valuemax",total);
+      meter.setAttribute("aria-valuenow",done);
+      meter.firstElementChild.style.transform = "scaleX(" + done/total + ")";
+    }
+    const title = walking ? "Pause walk" : state.walk === 2 ? "Retry" : "Walk";
+    const stride = $("stride");
+    const text = (pad ? "L3 · " : "")+title;
+    if (stride.textContent !== text) {
+      stride.innerHTML = (pad ? "" : icon(walking?"pause":"arrow"))+text;
+      stride.setAttribute("aria-label",title);
+    }
+  }
   const gather = document.body.classList.contains("tap-gather") ? "Tap " : "Hold ";
+  const toggle = pad ? "L3" : "Y";
   const keys = tending ? (pad?"X · Tend garden":"G · Tend garden") : photo ? (pad?"X · Field camera":"G · Field camera") : reached ? (pad?"Release stick":"Release W") :
-    ready ? gather+(pad?"RT":"Q")+" to gather" : pad?"Stick forward":"Hold W to walk";
-  if ($("guide-key").textContent !== keys) $("guide-key").textContent = keys;
+    ready ? gather+(pad?"RT":"Q")+" to gather" : walking ? toggle+" · Pause walk" :
+    pad ? "L3 · Walk or push forward" : "Y · Walk or hold W";
+  caption("guide-key",keys);
 }
 
 function updateCard(state, arrived) {

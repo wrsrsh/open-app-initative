@@ -183,7 +183,7 @@ export async function createEngine() {
     },
     state() {
       const ptr = wasm.snapshot();
-      const s = new Float32Array(wasm.memory.buffer, ptr, 128).slice();
+      const s = new Float32Array(wasm.memory.buffer, ptr, 129).slice();
       return {
         seed: wasm.seed() >>> 0,
         eye: s.subarray(0, 3), yaw: s[3], pitch: s[4], hour: s[5], day: s[6],
@@ -195,6 +195,7 @@ export async function createEngine() {
         sites: [s.subarray(50, 53), s.subarray(53, 56), s.subarray(56, 59)],
         lights: s.subarray(60, 108), belt: [...s.subarray(108,115)], objective: s[115],
         atTrailEnd: !!s[116], speed: s.subarray(117,120), observed: s[120], cellAfterEdit: s[123],
+        trailStep: s[121], trailLength: s[122], walk: s[128],
         rain: s[124], clouds: s[125], snowline: s[126], shelter: s[127]
       };
     },

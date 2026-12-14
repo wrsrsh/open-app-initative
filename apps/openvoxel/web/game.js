@@ -67,7 +67,7 @@ function sync() {
   if (state.event === 4 || state.event === 5) flash = .35;
   if (playing) {
     updateHud(state,name,belt);
-    drawGuide(state);
+    drawGuide(state,toast);
   }
   repaint = true;
 }
@@ -316,11 +316,14 @@ function action(id, value = 0) {
     case "new": slot = value; show("new"); break;
     case "capture": controls.capture(); break;
     case "track": track(engine,state,action,toast); break;
+    case "stride":
+      if (active() && !photo && !$("stride").hidden) issue(10);
+      break;
     case "slot": equip(value); break;
     case "cycle": equip((belt.indexOf(state.selected)+value+belt.length)%belt.length); break;
     case "equip": choose(value); break;
     case "pick": choose(state.target); break;
-    case "place": issue(1); break;
+    case "place": stopGuidance(); issue(1); break;
     case "make": {
       engine.command(2,value);
       state = engine.state();
@@ -396,6 +399,7 @@ function action(id, value = 0) {
       if (page === "pause") return useCamera();
       break;
     case "photo":
+      stopGuidance();
       photo = !photo;
       $("hud").style.visibility = photo ? "hidden" : "";
       break;
@@ -611,6 +615,7 @@ function frame(now) {
             target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
             swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
             tracked:state.tracked?.site ?? -1, atTrailEnd:state.atTrailEnd, observed:state.observed,
+            trailStep:state.trailStep, trailLength:state.trailLength, walk:state.walk,
             rain:state.rain, clouds:state.clouds, snowline:state.snowline, shelter:state.shelter,
             flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined
           };

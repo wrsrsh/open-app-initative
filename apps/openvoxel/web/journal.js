@@ -124,16 +124,17 @@ export function paintMap(state, survey, mapCanvas, havens, chart) {
 
 function guide(touch) {
   const entries = touch ? [
-    ["Track objective","Tap Find"],["Move", "Left stick"],["Look","Swipe"],["Gather","Hold hand"],["Place","Cube"],
+    ["Track objective","Tap Find"],["Walk or pause","Tap Walk / Pause"],["Move", "Left stick"],["Look","Swipe"],["Gather","Hold hand"],["Place","Cube"],
     ["Swim or fly","↑ / ↓"],["Journal","Bag"]
   ] : [
-    ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
+    ["Track objective","G"],["Walk or pause","Y"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
     ["Map pins","J"],["Forecast","T"],["Wildlife","L"],["Garden","U"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
+    '<li>'+(touch?"Tap Walk":"Press Y")+' to follow one trail. Pause anywhere, or hold forward to walk at your own pace. You stop at the destination.</li>' +
     '<li>Gather <strong>amber</strong> from the gold-flecked rocks by the jetty and <strong>sand</strong> at the water’s edge.</li>' +
     '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
     '<li>Open Plans in the journal to build a lantern arch. Keep the doorway clear and your map will show it as a travel stop.</li>' +
@@ -143,7 +144,7 @@ function guide(touch) {
     '<li>Build a garden bed from Plans and choose a seed. Rain or snow forms a bud. Harvest after dawn from Garden on the map.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<details class="pad-guide" '+(document.body.hasAttribute("data-pad")?"open":"")+'><summary>Standard controller</summary>'+
-    '<p>Move with the left stick and look with the right. Press the left stick to sprint. A rises and B descends. X follows an objective. Y opens the satchel.</p>'+
+    '<p>Move with the left stick and look with the right. Press the left stick while moving to sprint. On a trail, press it at rest to walk or pause. A rises and B descends. X follows an objective. Y opens the satchel.</p>'+
     '<p>The right trigger gathers and the left places. The shoulders change slots or journal tabs. On the direction pad, up opens Plans, down opens Forecast, right opens the map and left opens pins.</p>'+
     '<p>Use Menu to pause. In a menu, A chooses and B returns. In Plans, move with the direction pad, rotate with X and press A to build. Y undoes the build.</p></details>'+
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';

@@ -18,6 +18,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Action | Keyboard and mouse |
 | --- | --- |
 | Face the next objective or stop tracking | G |
+| Walk a trail or pause along it | Y |
 | Walk or sprint | W A S D, hold Shift |
 | Look | Mouse or arrow keys |
 | Jump, swim up or rise | Space |
@@ -37,7 +38,9 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Pause | Escape |
 | Download a backup | Pause and select Save file |
 
-For a guided first lens, tap **Find** or press G to face an exposed deposit. On touch screens hold **Walk** until the deposit is within reach, then hold **Gather**. On a keyboard use W and Q. The expedition starts with one amber in your satchel. Gather one more amber and two sand, then select **Make** on the objective to open the workshop. The guide looks for a clear route across hills and water. Steering or looking away returns full control. When you reach an unlit tower with a lens, choose **Light**. If a build blocks a trail, leave the guide, clear the obstruction and select **Find** to plan a new route.
+For a guided first lens, tap **Find** or press G to face an exposed deposit. Tap **Walk** or press Y to follow the trail. At the deposit, hold **Gather** or Q. The expedition starts with one amber in your satchel. Gather one more amber and two sand, then select **Make** on the objective to open the workshop. When you reach an unlit tower with a lens, choose **Light**.
+
+The guide counts the steps remaining over hills and through water. **Pause walk** or Y stops you anywhere along the route. You can also hold the up arrow beside **Walk**, W or the controller stick forward and release it to stop. Steer sideways or look away to leave the trail. If a build blocks the route, clear the obstruction and select **Find** again. Each walk ends at the destination. Gathering, placing a lens and taking a photo need separate actions.
 
 On a touch device, use the left stick and swipe the scene to look. The hand gathers, the cube places, the arrows control height and the feather toggles flight. Tap the bag for the field journal. Select a quick slot and then a material in the satchel to change your belt. Touch controls and scenery quality can also be set in Settings.
 
@@ -50,7 +53,8 @@ Press a button on a controller with the browser’s standard mapping. A, B, X an
 | While exploring | Controller |
 | --- | --- |
 | Move and look | Left and right sticks |
-| Sprint | Press the left stick |
+| Sprint | Press the left stick while moving |
+| Walk or pause on a trail | Press the centered left stick (L3) |
 | Rise or descend | A or B |
 | Follow an objective or set a lens | X |
 | Satchel | Y |
@@ -105,7 +109,7 @@ Click or tap a place on the travel map to preview a walking route. The arrow key
 
 Press J or tap your pin card to pick a saved place. **Here** marks the floor beneath you, useful in a cabin or a tunnel. Selecting a new point on the map picks its surface. A pin remembers its original elevation even after you build over it.
 
-**Follow trail** turns toward a route on foot or through water. Hold W or the on-screen walk button to move and release it when you arrive. Look around or steer to leave the trail. Your marker stays on the compass. If a cliff or edit blocks the route, the map keeps the pin so you can approach another way or build steps. Land before following a trail in free build.
+**Follow trail** turns toward a route on foot or through water. Tap **Walk**, press Y or click the centered left stick to start walking. Look around or steer to leave the trail. Your marker stays on the compass. If a cliff or edit blocks the route, the map keeps the pin so you can approach another way or build steps. Land before following a trail in free build.
 
 ## Weather and shelter
 
@@ -125,7 +129,7 @@ An open bed catches the next rain or snow. A new seed planted during a shower ca
 | Glass bells | 2 skyglass | 4 skyglass |
 | Timber lily | 3 fir | 3 fir |
 
-Use **Walk to bed** to find a view of a plant. Hold W, the walk button or the left stick forward. At the bed choose **Tend**, G or X on a controller. Plant or harvest within ten blocks in Expedition. Free build has unlimited supplies and lets you tend distant beds. Harvest all three flowers to bring honeybees to your plants and add one block to every later harvest.
+Use **Walk to bed** to find a view of a plant. Use **Walk**, Y or a press of the centered left stick. At the bed choose **Tend**, G or X on a controller. Plant or harvest within ten blocks in Expedition. Free build has unlimited supplies and lets you tend distant beds. Harvest all three flowers to bring honeybees to your plants and add one block to every later harvest.
 
 Each valley can have twelve plants at once. Keep the two blocks above the center clear. A roof keeps out the shower. Breaking the bed or its only lantern uproots the flower. Seeds are free.
 
@@ -135,7 +139,7 @@ Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use th
 
 ## Wildlife journal
 
-Choose **Wildlife** on the map or pause menu, or press L while walking. Pick a trail to a lookout for the lantern moth, reed teal, rusttail fox or arch owl. Hold W, the on-screen walk button or the left stick forward. At the lookout use **Frame**, press G or press X on the controller. The camera points toward the animal and adjusts the lens. Drag to recompose or press the circular arrow to center the subject again.
+Choose **Wildlife** on the map or pause menu, or press L while walking. Pick a trail to a lookout for the lantern moth, reed teal, rusttail fox or arch owl. Use **Walk**, Y or a press of the centered left stick. At the lookout use **Frame**, press G or press X on the controller. The camera points toward the animal and adjusts the lens. Drag to recompose or press the circular arrow to center the subject again.
 
 You can also find animals yourself. Bring an animal into the center of the field camera within 16 blocks and with a clear view. Choose **Log** or press L to record the day, time and weather. **Save PNG** downloads a separate picture to your device. In the journal, **Visit** returns to a clear view of each animal you have logged. Once you find all four, fireflies gather around the moth’s lantern after dusk.
 
@@ -156,6 +160,7 @@ make check
 make playtest PYTHON=.venv/bin/python
 # Gather the first lens with keyboard and touch controls
 .venv/bin/python tests/first_lens.py --record
+.venv/bin/python tests/walk.py --record
 # Restore all three towers from camp and revisit every stop
 .venv/bin/python tests/restore.py --record
 # Preview, build, undo, reload, visit a haven and walk into the observatory
@@ -199,6 +204,8 @@ cargo test --release --locked --test wildlife -- --include-ignored
 `tests/garden.py` uses ordinary keyboard and touch input with a simulation clock. It reloads a bud, imports a second copy of a flowering garden and checks the harvest in each slot. It checks touch controls at seven sizes and drives the journal with simulated controller input. `tests/garden_upgrade.py` copies a previous HTML game to a temporary file. It creates a version 4 save there, replaces only the temporary file with a new standalone build and verifies the original pin, shelter and wildlife note after a version 5 harvest. Chromium runs offline throughout the upgrade.
 
 `tests/wildlife.py` follows all four trails on desktop and on an emulated phone. It checks camera framing, clean PNG downloads, unlocked return visits, backup import and per-world records. A second pass on a simulated controller tests framing at five viewport sizes. The Rust suite checks blocked subjects, moving habitats, first-sighting dates, damaged data and old save versions.
+
+`tests/walk.py` opens an isolated offline HTML build using a 320 × 568 phone, desktop keyboard and simulated standard controller. It checks one-press travel, pausing, touch targets after rotating to landscape, manual takeover, focus loss, a controller disconnect, a first tower, a swim to a pin and a wildlife lookout. Pass `--standalone PATH` to verify an existing Duskvale.html.
 
 `tests/pins.py` names and renames map pins, selects their markers, interrupts a walk, swims to a pin, reloads to return to camp, cancels a deletion, removes a pin and imports an earlier backup. It uses the keyboard and actual touch events on an emulated phone.
 
