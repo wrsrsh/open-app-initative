@@ -26,8 +26,21 @@ extension OpenFloUITests {
         visible("history");shot(69,"history-section")
         visible("sleep-report");shot(70,"sleep-section")
         visible("open-graphs");shot(71,"trends")
-        visible("view-battery");shot(72,"pattern-summary")
-        tap("view-battery");need("battery-tabs")
+        // The final card is below the trend graph. A fast fling can bounce back,
+        // leaving its action behind the tab bar. Advance through the last card
+        // in short drags and check that the button is fully clear of the bar.
+        let observation = find("view-battery")
+        for _ in 0..<5 {
+            if observation.exists, observation.isHittable,
+               observation.frame.maxY < app.frame.maxY - 93 { break }
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.77))
+                .press(forDuration: 0.08, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.52)),
+                       withVelocity: .slow, thenHoldForDuration: 0.25)
+        }
+        XCTAssertTrue(observation.exists && observation.isHittable)
+        shot(72,"pattern-summary","view-battery")
+        observation.tap()
+        need("battery-tabs")
     }
     func testBatteryAndChat(){
         launch(period:true)
