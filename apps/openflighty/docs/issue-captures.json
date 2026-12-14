@@ -92,6 +92,16 @@
     "flighty-011-actions",
     "flighty-012-alerts"
   ],
+  "Verify glanceable flight progress on system surfaces": [
+    "flighty-065-widget-preview",
+    "flighty-066-widget-before",
+    "flighty-067-widget-gate",
+    "flighty-068-widget-enroute",
+    "flighty-069-widget-stale",
+    "flighty-070-widget-landed",
+    "flighty-071-widget-restored",
+    "flighty-072-widget-cleared"
+  ],
   "Reconcile profile options and archive ownership": [
     "flighty-031-profile",
     "flighty-032-privacy"
