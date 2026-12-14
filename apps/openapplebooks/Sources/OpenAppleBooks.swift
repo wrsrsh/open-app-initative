@@ -368,33 +368,23 @@ private struct AudioArt: View {
     let book: Book
     let width: CGFloat
     var body: some View {
-        let magi = book.id == "magi"
-        let ink = magi ? Color(rgb: 0xFFD970) : Color(rgb: 0xF1E7CA)
+        let daylight = book.id == "magi"
+        let title = daylight ? "THE GIFT OF THE MAGI" : book.id == "heart" ? "THE TELL-TALE HEART" : "THE BLACK CAT"
         ZStack {
-            LinearGradient(colors: [book.tint, book.tint.opacity(0.8), .black.opacity(0.34)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Canvas { context, size in
-                let w = size.width
-                let center = CGPoint(x: w / 2, y: w * 0.56)
-                for i in 0..<96 {
-                    let a = Double(i) * Double.pi / 48
-                    var line = Path()
-                    let outer = w * (i.isMultiple(of: 2) ? 0.33 : 0.26)
-                    line.move(to: CGPoint(x: center.x + cos(a) * w * 0.15, y: center.y + sin(a) * w * 0.15))
-                    line.addLine(to: CGPoint(x: center.x + cos(a) * outer, y: center.y + sin(a) * outer))
-                    context.stroke(line, with: .color(ink.opacity(0.4)), lineWidth: w / 450)
-                }
-            }
-            Rectangle().stroke(ink.opacity(0.6), lineWidth: width / 330).padding(width * 0.04)
-            Image(systemName: magi ? "gift.fill" : book.id == "heart" ? "heart.fill" : "cat.fill")
-                .font(.system(size: width * 0.21, weight: .light)).offset(y: width * 0.055)
+            VerseScene(id: book.id)
             VStack(spacing: 0) {
-                Text(book.title).font(.system(size: width * 0.127, weight: .black, design: .serif))
-                    .lineLimit(2).minimumScaleFactor(0.5)
-                Spacer(minLength: width * 0.19)
-                Text(book.author.uppercased()).font(.system(size: width * 0.064, weight: .semibold))
-                    .tracking(width * 0.007).lineLimit(1).minimumScaleFactor(0.45)
-            }.multilineTextAlignment(.center).padding(width * 0.075)
-        }.foregroundStyle(ink)
+                Text(title)
+                    .font(.system(size: width * 0.108, weight: .black, design: .serif))
+                    .tracking(-width * 0.002).lineLimit(1).minimumScaleFactor(0.54)
+                    .foregroundStyle(Color(rgb: daylight ? 0x18323C : 0xFFE9B7))
+                    .frame(height: width * 0.21)
+                Spacer(minLength: 0)
+                Text(book.author.uppercased())
+                    .font(.system(size: width * 0.067, weight: .semibold))
+                    .tracking(width * 0.007).lineLimit(1).minimumScaleFactor(0.58)
+                    .foregroundStyle(Color(rgb: 0xFBE7BC)).frame(height: width * 0.17)
+            }.padding(.horizontal, width * 0.065)
+        }.frame(width: width, height: width)
     }
 }
 
