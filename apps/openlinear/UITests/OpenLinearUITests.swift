@@ -300,6 +300,49 @@ final class OpenLinearUITests: XCTestCase {
         capture("087-tab-order-reset")
     }
 
+    func testDiscussUpdateFromInbox() {
+        let app = launch()
+        let comments = "project.comments.P-HBT-1"
+        let reply = "I checked the latest build."
+        func updates() {
+            tap(app, "notification.P-HBT-1")
+            tap(app, "segment.Updates")
+            visible(app.buttons[comments])
+        }
+        updates()
+        tap(app, "project.react")
+        tap(app, "reaction.pick.👀")
+        let reaction = visible(app.buttons["project.reaction.👀"])
+        capture("088-reacted-to-project-update")
+        tap(app, comments)
+        type(reply, in: "discussion.input", app: app)
+        visible(app.buttons["discussion.send"])
+        capture("089-update-comment-draft")
+        tap(app, "discussion.done")
+        XCTAssertTrue(visible(app.buttons[comments]).label.contains("Draft"))
+        app.terminate()
+        app.launch()
+        updates()
+        visible(reaction)
+        tap(app, comments)
+        let input = visible(app.descendants(matching: .any).matching(identifier: "discussion.input").firstMatch)
+        XCTAssertEqual(input.value as? String, reply)
+        capture("090-update-draft-reopened")
+        tap(app, "discussion.send")
+        visible(app.staticTexts[reply])
+        XCTAssertEqual(app.buttons.matching(identifier: "discussion.more").count, 1)
+        capture("091-update-discussion")
+        tap(app, "discussion.more")
+        tap(app, "Delete")
+        visible(app.alerts.buttons["Cancel"]).tap()
+        visible(app.staticTexts[reply])
+        tap(app, "discussion.done")
+        XCTAssertTrue(visible(app.buttons[comments]).label.contains("1 comment"))
+        reaction.tap()
+        XCTAssertTrue(reaction.waitForNonExistence(timeout: 5))
+        capture("092-reaction-removed")
+    }
+
     func testDemoProjectsAndNavigation() {
         let app = launch("--intro")
         tap(app, "intro.begin")

@@ -329,6 +329,7 @@ struct ProjectUpdateRow: View {
     var project: LinearProject
     var update: ProjectUpdate
     var includeTitle = false
+    @State private var discussing = false
 
     var body: some View {
         let author = desk.workspace.member(update.author)
@@ -347,7 +348,23 @@ struct ProjectUpdateRow: View {
                 Text(update.created, style: .relative).lineLimit(1)
             }.font(.system(size: 13)).foregroundStyle(.secondary)
             RichIssueText(value: update.text)
-        }.padding(.vertical, 7)
+            HStack(spacing: 10) {
+                Button { discussing = true } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "bubble.left")
+                        Text(update.commentDraft != nil ? "Draft" : update.comments.isEmpty
+                             ? "Comment" : "\(update.comments.count) " + (update.comments.count == 1 ? "comment" : "comments"))
+                    }
+                    .padding(.horizontal, 9).frame(minHeight: 31)
+                    .overlay(Capsule().stroke(LinearColor.fill))
+                }
+                .accessibilityIdentifier("project.comments." + project.code)
+                UpdateReactions(project: project.id, update: update)
+            }
+            .buttonStyle(.plain).font(.system(size: 13)).foregroundStyle(.secondary)
+        }
+        .padding(.vertical, 5)
+        .sheet(isPresented: $discussing) { ProjectDiscussion(project: project.id, update: update.id) }
     }
 }
 
