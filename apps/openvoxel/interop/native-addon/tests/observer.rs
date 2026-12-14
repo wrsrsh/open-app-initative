@@ -216,6 +216,95 @@ fn nullable_status_counts_and_extreme_metrics_stay_numeric() {
 }
 
 #[test]
+fn source_failure_after_play_is_terminal_without_fabricating_success() {
+    let interim = live(1, false);
+    for category in [
+        "UnexpectedEof",
+        "TimedOut",
+        "InvalidData",
+        "PermissionDenied",
+    ] {
+        let failure = json!({
+            "ok": false, "kind": category, "error": "PRIVATE endpoint\n\u{1b}[2J"
+        });
+        let (rows, diagnostic) =
+            command(entries(&[interim.clone(), failure.clone()]).as_bytes(), 1);
+        assert!(diagnostic.is_empty());
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0]["final"], false);
+        assert_eq!(
+            rows[1],
+            json!({"line": 2, "analysis_version": 1, "kind": "upstream_error", "category": category})
+        );
+        for trailing in [live(2, true), live(1, true), session(), failure.clone()] {
+            reject(&entries(&[interim.clone(), failure.clone(), trailing]));
+        }
+    }
+
+    for bad in [
+        json!({"ok":false, "kind":"TimedOut"}),
+        json!({"ok":false, "kind":"TimedOut", "error":""}),
+        json!({"ok":false, "kind":"TimedOut", "error":"reason", "sequence":2}),
+        json!({"ok":false, "kind":"TimedOut", "error":"reason", "final":true}),
+        json!({"ok":false, "kind":"\u{1b}[2J", "error":"reason"}),
+        json!({"ok":false, "kind":"TimedOut", "error":-1}),
+    ] {
+        reject(&entries(&[interim.clone(), bad]));
+    }
+    for key in [
+        "sequence",
+        "session_us",
+        "teleports",
+        "frames_in",
+        "keepalives",
+    ] {
+        let mut invalid = live(2, true);
+        invalid[key] = json!(-1);
+        reject(&entries(&[interim.clone(), invalid]));
+    }
+}
+
+#[test]
+fn pose_requires_a_fresh_position_in_each_play_entry_even_at_the_origin() {
+    let first = live(1, false);
+    let mut configure = live(2, false);
+    configure["event"] = json!("configuration");
+    configure["configurations"] = json!(2);
+    configure["joined"] = json!(false);
+    configure["position"] = json!([0.0, 0.0, 0.0]);
+    configure["rotation"] = json!([0.0, 0.0]);
+    let mut reentry = configure.clone();
+    reentry["event"] = json!("join");
+    reentry["sequence"] = json!(3);
+    reentry["joined"] = json!(true);
+    reentry["joins"] = json!(2);
+    let mut idle = reentry.clone();
+    idle["event"] = json!("keepalive");
+    idle["sequence"] = json!(4);
+    idle["keepalives"] = json!(2);
+    let mut origin = idle.clone();
+    origin["event"] = json!("position");
+    origin["sequence"] = json!(5);
+    origin["teleports"] = json!(2);
+    let mut last = origin.clone();
+    last["sequence"] = json!(6);
+    last["event"] = json!("disconnect");
+    last["disconnected"] = json!(true);
+    last["final"] = json!(true);
+    let (rows, _) = command(
+        entries(&[first, configure, reentry, idle, origin, last]).as_bytes(),
+        0,
+    );
+    assert!(rows[0]["last_pose"].is_object());
+    for row in &rows[1..=3] {
+        assert!(row["last_pose"].is_null());
+        assert_eq!(row["totals"]["teleports"], 1);
+    }
+    assert_eq!(rows[4]["last_pose"]["position"], json!([0.0, 0.0, 0.0]));
+    assert_eq!(rows[5]["last_pose"], rows[4]["last_pose"]);
+}
+
+#[test]
 fn reject_gaps_repeats_cross_session_data_and_missing_terminators() {
     reject(&live(2, true).to_string());
     reject(&live(1, false).to_string());

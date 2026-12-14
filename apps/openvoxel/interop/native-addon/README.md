@@ -36,17 +36,26 @@ Use one UTF-8 JSON object per line. A final newline is optional. Compact `--json
 
 Every output row includes `analysis_version: 1` and a one-based `line`. The analyzer projects selected fields only. Server-provided release labels, position and orientation can still be private. Check the output before sharing it.
 
-A live input is **one session per pipe**. Each event uses the full cumulative join payload, explicit `schema_version: 1`, a `sequence` starting at 1, an `event` token and a boolean `final`. A stream must finish with a final event. The session protocol must stay fixed. Sequence numbers must advance by one. Time and every counter must be nondecreasing. A reconfiguration can temporarily set `joined` to false after a Play entry. A final snapshot marks completion of observation. The separate `disconnected` flag records an actual disconnect.
+A live input is **one session per pipe**. Each event uses the full cumulative join payload, explicit `schema_version: 1`, a `sequence` starting at 1, an `event` token and a boolean `final`. A successful stream finishes with a final event. As described in the [client event contract](../docs/session-events.md), a failed session can end with a single unsequenced `ok: false` record after interim measurements. The observer emits this as `upstream_error` and rejects subsequent input. Use a new pipe for each connection. The session protocol must stay fixed. Sequence numbers must advance by one. Time and every counter must be nondecreasing. A reconfiguration can temporarily set `joined` to false after a Play entry. A final snapshot marks completion of observation. The separate `disconnected` flag records an actual disconnect.
 
 ### Interpret an interval
 
 The first interval spans the start of the measured session to its first event. Subsequent intervals subtract the preceding snapshot. Independent snapshots each start at zero. Frame rates use the respective inbound and outbound frame deltas divided by elapsed seconds. Decoded bytes count inbound packet bodies after decoding. This measures decoding throughput. Wire bandwidth is unknown. No ping or packet-loss estimate is inferred from keepalives. Zero elapsed time gives null rates. No inbound frames gives a null mean body size. Exact integer counters remain in `totals` and `interval.delta` even when floating-point rates are rounded.
 
-Position must contain three finite numbers. Rotation must contain two finite values representable in the source client's 32-bit format. Before a recorded position update, `last_pose` is null so the client’s initial zero vector is not presented as a measurement.
+Position must contain three finite numbers. Rotation must contain two finite values representable in the source client's 32-bit format. Before a recorded position update, `last_pose` is null. Live reconfiguration and Play re-entry clear the observed pose even when the cumulative teleport count is positive. A new position measurement at the origin is valid. A standalone snapshot lacks per-entry history and can only indicate whether the connection ever recorded a position.
 
 ### Bounds and errors
 
-The reader accepts at most 64 KiB per line including separators, 8 MiB total and 4,096 records. It keeps one line and the previous counter state. Catalogs are capped at 512 protocols and 64 releases per protocol. A malformed row stops processing. Already emitted rows are retained. For a live pipeline, check the process exit status and final event before treating the data as complete.
+Every line is limited to 64 KiB including its separator. The first validated record determines the remaining budget.
+
+| Input | Total input | Record limit |
+| --- | --- | --- |
+| Independent snapshots | 8 MiB | 4,096 records including errors |
+| One sequenced live session | 1 GiB | 1,000,000 successful events plus at most one source failure |
+
+The live event ceiling follows the [client session packet budget](../src/session.rs). Login consumes at least one inbound frame before the first event, and each Play packet emits at most one event. The byte limit includes the initial line and any source failure. The observer processes one bounded line at a time and retains the prior counter state. A consumer that stores every output row needs additional space. Catalogs are capped at 512 protocols and 64 releases per protocol.
+
+A malformed row stops processing. Already emitted rows are retained. A validation error identifies the rejected line without including the source text. For a live pipeline, check the process exit status and final event before treating the data as complete.
 
 | Exit | Meaning |
 | --- | --- |
@@ -74,4 +83,14 @@ cargo test --all-targets --offline --locked
 
 The offline replay on obl checked all 144 client records from the same saved loopback run across 48 protocol IDs. It compared the reported protocol, version and ping for each status, then the cumulative counters, pose, disconnect flag and decoded-byte rate for each join. The example produced 96 join summaries, including 48 disconnects. The six checked-in records provide a smaller reproducible subset.
 
-The separate `versions --json` pipe preserved the source binary’s 53 mappings and 84 release labels. The mapping count includes protocols outside that loopback run. The live-stream cases in this revision use generated version 1 events. The saved peer report supplies independent snapshots only.
+The separate `versions --json` pipe preserved the source binary’s 53 mappings and 84 release labels. The mapping count includes protocols outside that loopback run. That saved peer report supplies independent snapshots only.
+
+A separate live check used the [stress fixtures](../harness/stress/README.md) with client SHA-256 `2f5dc9000c25262de7ed263f439ec140830f93738bb9ced995b1333f7f130da1`. Each client’s `--stream` output went directly to the monitor, then the captured records were replayed through the JSON analyzer. A socket audit checked 86 sequential IPv4 loopback connections.
+
+| Scenario | Sessions | Observations |
+| --- | ---: | --- |
+| Six position and keepalive pairs on each of 53 protocol IDs | 53 | 772 events, matching the peer’s final counters |
+| Truncated login, truncated Play, short Play entry, invalid disconnect reason and Play timeout | 30 | 30 source errors, including 18 after entry |
+| Long exchanges on protocols 5, 775 and 778 | 3 | 4,602, 4,604 and 7,204 events respectively, all through disconnect |
+
+The monitor’s displayed rates were checked against the elapsed time and counter changes for each interval. The analyzer’s pose was checked across configuration and re-entry. Separate offline generated inputs covered the one-million-event and 1 GiB limits. The limit checks exercised only local parsing.

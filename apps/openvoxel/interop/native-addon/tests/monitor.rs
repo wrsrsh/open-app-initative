@@ -219,6 +219,123 @@ fn malformed_stream_never_prints_rejected_input_or_a_false_finish() {
 }
 
 #[test]
+fn preserve_last_live_block_and_redact_failure_details() {
+    let rows = input(&[
+        event(1, false, 2000, 2),
+        event(2, false, 4000, 3),
+        json!({"ok":false,"kind":"TimedOut","error":"PRIVATE address\n\u{1b}[2J"}),
+    ]);
+    let plain = render(rows.as_bytes(), false, false, 80);
+    assert_eq!(plain.lines().count(), 3);
+    assert!(plain.ends_with("SOURCE ERROR category=TimedOut after=#2\n"));
+    assert!(!plain.contains("PRIVATE"));
+    assert!(!plain.contains("final=true"));
+    let tty = render(rows.as_bytes(), true, false, 80);
+    // Only #2 overwrites #1. A terminal failure appends below #2.
+    assert_eq!(tty.matches("\x1b[5A").count(), 1);
+    let last_block = tty.split("#2 phase=play").last().unwrap();
+    assert!(last_block.contains("SOURCE ERROR category=TimedOut after=#2"));
+    assert!(!last_block.contains("PRIVATE"));
+    assert!(!last_block.contains("\x1b[2J"));
+}
+
+#[test]
+fn diagnostics_locate_the_rejected_row_without_printing_input_or_io_details() {
+    let first = event(1, false, 1000, 23);
+    let second = event(2, false, 2000, 71);
+    for (tail, expected) in [
+        (event(1, true, 3000, 80), "sequence"),
+        (event(4, true, 3000, 80), "sequence"),
+        (event(3, true, 1999, 80), "clock decreased"),
+        (event(3, true, 3000, 70), "counter decreased"),
+        (json!({"PRIVATE":"\u{1b}[2J"}), "invalid JSON"),
+    ] {
+        let text = input(&[first.clone(), second.clone(), tail]);
+        let mut output = Vec::new();
+        let error = monitor(
+            text.as_bytes(),
+            &mut output,
+            Display::new(false, false, None),
+        )
+        .unwrap_err();
+        let detail = screen::diagnostic(&error);
+        assert!(detail.starts_with("line 3: "), "{detail}");
+        assert!(detail.contains(expected));
+        assert!(!detail.contains("PRIVATE"));
+        assert_eq!(String::from_utf8(output).unwrap().lines().count(), 2);
+    }
+    let forged = io::Error::new(io::ErrorKind::InvalidData, "PRIVATE diagnostics");
+    assert_eq!(screen::diagnostic(&forged), "input or output failure");
+}
+
+#[test]
+fn live_reader_crosses_batch_limits_and_flushes_bounded_records() {
+    use std::io::{BufReader, Cursor, Read};
+    use voxel_native_addon::{MAX_BYTES, MAX_RECORDS};
+
+    // The producer and sink each hold at most one row. Extra JSON whitespace
+    // crosses the batch byte limit independently of the successful event limit.
+    const LAST: usize = MAX_RECORDS + 7;
+    const WIDTH: usize = 2100;
+    struct Source {
+        n: usize,
+        row: Cursor<Vec<u8>>,
+    }
+    impl Read for Source {
+        fn read(&mut self, out: &mut [u8]) -> io::Result<usize> {
+            if self.row.position() == self.row.get_ref().len() as u64 && self.n < LAST {
+                self.n += 1;
+                let n = self.n as u32;
+                let mut line = event(n, self.n == LAST, u64::from(n) * 50, u64::from(n))
+                    .to_string()
+                    .into_bytes();
+                line.resize(WIDTH - 1, b' ');
+                line.push(b'\n');
+                self.row = Cursor::new(line);
+            }
+            self.row.read(out)
+        }
+    }
+    #[derive(Default)]
+    struct Sink {
+        n: usize,
+        row: Vec<u8>,
+    }
+    impl Write for Sink {
+        fn write(&mut self, data: &[u8]) -> io::Result<usize> {
+            assert!(self.row.len() + data.len() < 512);
+            self.row.extend_from_slice(data);
+            Ok(data.len())
+        }
+        fn flush(&mut self) -> io::Result<()> {
+            self.n += 1;
+            let line = std::str::from_utf8(&self.row).unwrap();
+            assert_eq!(line.lines().count(), 1);
+            assert!(line.contains(&format!(" #{} ", self.n)));
+            assert!(line.contains("dt=50us"));
+            assert_eq!(line.contains("final=true"), self.n == LAST);
+            self.row.clear();
+            Ok(())
+        }
+    }
+    const { assert!(LAST * WIDTH > MAX_BYTES) };
+    let source = Source {
+        n: 0,
+        row: Cursor::default(),
+    };
+    let mut sink = Sink::default();
+    let report = monitor(
+        BufReader::new(source),
+        &mut sink,
+        Display::new(false, false, None),
+    )
+    .unwrap();
+    assert_eq!(report.records, LAST);
+    assert_eq!(sink.n, LAST);
+    assert_eq!(report.upstream_errors, 0);
+}
+
+#[test]
 fn writing_to_closed_sink_stops_promptly() {
     struct Closed;
     impl Write for Closed {

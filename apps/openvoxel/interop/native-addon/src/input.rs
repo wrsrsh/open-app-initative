@@ -110,18 +110,23 @@ pub(super) enum State {
         sequence: u32,
         elapsed: u64,
         counters: Counters,
+        positioned: bool,
     },
     Ended,
 }
 
 impl State {
+    pub(super) fn is_stream(&self) -> bool {
+        matches!(self, Self::Live { .. } | Self::Ended)
+    }
+
     pub(super) fn unfinished(&self) -> bool {
         matches!(self, Self::Live { .. })
     }
 
     pub(super) fn parse(&mut self, line: &[u8]) -> Check<Observation> {
         if matches!(self, Self::Ended) {
-            return Err("data after the final stream event");
+            return Err("data after stream end, use a new pipe for a new connection");
         }
         let header: Header = decode(line)?;
         if header.schema_version.is_some_and(|v| v != 1) {
@@ -139,18 +144,25 @@ impl State {
             }
             return self.join(line, header, true);
         }
-        if self.unfinished() {
-            return Err("missing stream markers in a live session");
-        }
-        *self = Self::Batch;
         if !header.ok {
             if !token(&header.kind) || decode::<Failure>(line)?.error.is_empty() {
                 return Err("invalid upstream failure record");
             }
+            // voxel-link writes a single unsequenced error after any successful
+            // interim records. It ends observation without claiming a checkpoint.
+            *self = if self.unfinished() {
+                Self::Ended
+            } else {
+                Self::Batch
+            };
             return Ok(Observation::UpstreamError {
                 category: header.kind,
             });
         }
+        if self.unfinished() {
+            return Err("missing stream markers in a live session");
+        }
+        *self = Self::Batch;
         match header.kind.as_str() {
             "join" => self.join(line, header, false),
             "status" => {
@@ -184,19 +196,23 @@ impl State {
         {
             return Err("non-finite position or orientation");
         }
-        let (previous_us, previous, expected) = match self {
+        let (previous_us, previous, expected, prior_pose) = match self {
             Self::Live {
                 protocol,
                 sequence,
                 elapsed,
                 counters,
+                positioned,
             } => {
                 if *protocol != input.protocol {
                     return Err("session protocol changed");
                 }
-                (*elapsed, *counters, *sequence + 1)
+                if *sequence >= crate::MAX_LIVE_EVENTS {
+                    return Err("live stream exceeds the event limit");
+                }
+                (*elapsed, *counters, *sequence + 1, *positioned)
             }
-            _ => (0, Counters::default(), 1),
+            _ => (0, Counters::default(), 1, false),
         };
         let (event, terminal) = if live {
             let event = header
@@ -218,6 +234,11 @@ impl State {
         let delta = totals
             .difference(previous)
             .ok_or("cumulative session counter decreased")?;
+        // Teleports are cumulative across entries, but the pose is reset on
+        // reconfiguration. An actual position at the origin is still valid.
+        let positioned = input.joined
+            && (delta.teleports > 0
+                || (prior_pose && delta.joins == 0 && delta.configurations == 0));
         if live {
             *self = if terminal {
                 Self::Ended
@@ -227,10 +248,11 @@ impl State {
                     sequence: expected,
                     elapsed: input.session_us,
                     counters: totals,
+                    positioned,
                 }
             };
         }
-        let last_pose = (totals.teleports > 0).then_some(Pose {
+        let last_pose = positioned.then_some(Pose {
             position: input.position,
             rotation: input.rotation,
         });
@@ -247,5 +269,42 @@ impl State {
             interval: Interval::new(elapsed, delta),
             last_pose,
         })))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::MAX_LIVE_EVENTS;
+
+    #[test]
+    fn last_live_slot_and_separate_source_failure_are_bounded() {
+        // Set the prior event count explicitly to keep the debug test fast.
+        let mut state = State::Live {
+            protocol: 775,
+            sequence: MAX_LIVE_EVENTS - 1,
+            elapsed: 0,
+            counters: Counters::default(),
+            positioned: false,
+        };
+        let mut sample = serde_json::json!({
+            "ok":true, "schema_version":1, "sequence":MAX_LIVE_EVENTS,
+            "kind":"join", "event":"keepalive", "final":false, "protocol":775,
+            "joined":true, "disconnected":false, "session_us":30, "joins":1,
+            "configurations":1, "keepalives":1, "teleports":0, "frames_in":5,
+            "frames_out":7, "decoded_bytes":80, "position":[0,0,0], "rotation":[0,0]
+        });
+        assert!(state.parse(sample.to_string().as_bytes()).is_ok());
+        sample["sequence"] = serde_json::json!(MAX_LIVE_EVENTS + 1);
+        assert_eq!(
+            state.parse(sample.to_string().as_bytes()).unwrap_err(),
+            "live stream exceeds the event limit"
+        );
+        let failure = br#"{"ok":false,"kind":"InvalidData","error":"source budget"}"#;
+        assert!(matches!(
+            state.parse(failure),
+            Ok(Observation::UpstreamError { .. })
+        ));
+        assert!(state.parse(failure).is_err());
     }
 }

@@ -39,6 +39,10 @@ For a streaming client build and your own isolated peer, set `PORT` to its assig
 
 A terminal uses `--columns` or `COLUMNS` with a 48-column fallback. The layout reserves the last column, wraps long fields and accepts widths from 8 to 160. Live updates replace only the previous monitor block. Setting `NO_COLOR` or `TERM=dumb` disables all escape sequences, including cursor movement. Use `--plain` for one record per line. Pipes and files always get this plain format.
 
-The monitor omits entity IDs, positions, packet contents and upstream error details. Unsafe label characters are rejected or displayed as `unlisted`. If a record is malformed or the stream ends early, valid earlier records remain visible and the monitor exits 2. A reported upstream failure exits 1. Successful input exits 0. The observer’s [input limits](README.md#bounds-and-errors) apply.
+The monitor omits entity IDs, positions, packet contents and upstream error details. Unsafe label characters are rejected or displayed as `unlisted`. A source failure following Play leaves the last measured block visible and appends a category and the last successful sequence, for example `SOURCE ERROR category=TimedOut after=#12`. This exits 1 without a fictitious final checkpoint. A source error before entry has no `after` field.
 
-Run `cargo test --offline --locked --test monitor` for deterministic checks of measured rates, phase changes, redraw behavior, narrow widths, missing values, control characters, broken pipes and incomplete streams.
+A malformed or incomplete input exits 2. The diagnostic names the rejected line and the failed check. For a premature end it names the next expected line. When a connection ends, open a fresh pipe before reconnecting. Concatenating live sessions is rejected. Successful input exits 0.
+
+The [input limits](README.md#bounds-and-errors) distinguish independent batches from a single live stream. Only the last 24 chart intervals and the prior counters are retained between updates. Each record is flushed immediately. Redirect logs judiciously, since a long session can produce a large plain text file.
+
+Run `cargo test --offline --locked --test monitor` for deterministic checks of measured rates, phase changes, redraw behavior, narrow widths, missing values, control characters, broken pipes, interrupted sessions, record ordering and live data beyond both batch limits.

@@ -11,7 +11,28 @@ use std::io::{self, BufRead, Read};
 pub const MAX_LINE: usize = 64 * 1024;
 pub const MAX_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_RECORDS: usize = 4096;
+/// Live limits apply after the first valid schema 1 event. The client's Play
+/// loop can emit at most one event per received frame after a login frame.
+/// One unsequenced source failure can follow the last successful event.
+pub const MAX_LIVE_EVENTS: u32 = 1_000_000;
+pub const MAX_LIVE_BYTES: usize = 1 << 30;
 pub const ANALYSIS_VERSION: u8 = 1;
+
+/// A safe diagnostic made only of a record number and a fixed message.
+/// Displaying arbitrary input or output errors could expose private text.
+#[derive(Debug)]
+pub struct InputError {
+    line: usize,
+    detail: &'static str,
+}
+
+impl std::fmt::Display for InputError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "line {}: {}", self.line, self.detail)
+    }
+}
+
+impl std::error::Error for InputError {}
 
 #[derive(Debug, Serialize)]
 pub struct Record {
@@ -63,7 +84,7 @@ pub struct Session {
     pub session_us: u64,
     pub totals: Counters,
     pub interval: Interval,
-    /// A zero-initialized pose before the first position update is not a measurement.
+    /// A reset pose before the next position update is not a measurement.
     pub last_pose: Option<Pose>,
 }
 
@@ -132,7 +153,7 @@ pub struct Outcome {
 }
 
 /// Consume one compact object per line. Independent snapshots can be batched.
-/// A sequenced stream must occupy the entire input and end with a final event.
+/// A sequenced stream occupies the entire input and ends at a final event or a source failure.
 /// Earlier records may already have been delivered when an error occurs.
 pub fn consume(
     mut source: impl BufRead,
@@ -144,7 +165,9 @@ pub fn consume(
     let mut line = Vec::new();
     loop {
         line.clear();
-        let max = MAX_LINE.min(MAX_BYTES - bytes);
+        let live = state.is_stream();
+        let remaining = (if live { MAX_LIVE_BYTES } else { MAX_BYTES }) - bytes;
+        let max = MAX_LINE.min(remaining);
         let n = source
             .by_ref()
             .take(max as u64 + 1)
@@ -153,14 +176,27 @@ pub fn consume(
             break;
         }
         let number = result.records + 1;
-        let invalid = |message: &str| {
+        let invalid = |detail| {
             io::Error::new(
                 io::ErrorKind::InvalidData,
-                format!("line {number}: {message}"),
+                InputError {
+                    line: number,
+                    detail,
+                },
             )
         };
-        if n > max || number > MAX_RECORDS {
-            return Err(invalid("input exceeds the line, byte or record limit"));
+        if n > MAX_LINE {
+            return Err(invalid("record exceeds the line limit"));
+        }
+        if n > remaining {
+            return Err(invalid(if live {
+                "live stream exceeds the byte limit"
+            } else {
+                "batch exceeds the byte limit"
+            }));
+        }
+        if !live && number > MAX_RECORDS {
+            return Err(invalid("batch exceeds the record limit"));
         }
         bytes += n;
         let observation = state.parse(&line).map_err(invalid)?;
@@ -177,13 +213,19 @@ pub fn consume(
     if result.records == 0 {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,
-            "expected voxel-link JSON on stdin",
+            InputError {
+                line: 1,
+                detail: "expected voxel-link JSON on stdin",
+            },
         ));
     }
     if state.unfinished() {
         return Err(io::Error::new(
             io::ErrorKind::UnexpectedEof,
-            "stream ended without a final snapshot",
+            InputError {
+                line: result.records + 1,
+                detail: "stream ended without a final snapshot or source error",
+            },
         ));
     }
     Ok(result)

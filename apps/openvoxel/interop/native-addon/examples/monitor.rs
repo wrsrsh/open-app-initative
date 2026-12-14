@@ -136,6 +136,7 @@ fn wrap(line: &str, width: usize, rows: &mut Vec<String>) {
 struct View {
     display: Display,
     previous_rows: usize,
+    last_live: Option<u32>,
     history: VecDeque<char>,
 }
 
@@ -172,7 +173,14 @@ impl View {
                 mappings.len()
             )],
             Observation::UpstreamError { category } => {
-                vec![format!("SOURCE ERROR category={}", token(category))]
+                // Keep the last measured block on screen. The failure itself
+                // has no counters and is never a successful final event.
+                self.previous_rows = 0;
+                let after = self
+                    .last_live
+                    .take()
+                    .map_or_else(String::new, |n| format!(" after=#{n}"));
+                vec![format!("SOURCE ERROR category={}{after}", token(category))]
             }
             Observation::Join(session) => {
                 if matches!(session.sequence, None | Some(1)) {
@@ -184,6 +192,7 @@ impl View {
                 self.history
                     .push_back(activity(session.interval.incoming_frames_per_second));
                 updating = session.sequence.is_some() && !session.terminal;
+                self.last_live = session.sequence;
                 session_lines(session)
             }
         };
@@ -246,9 +255,22 @@ pub fn monitor(
     let mut view = View {
         display,
         previous_rows: 0,
+        last_live: None,
         history: VecDeque::with_capacity(HISTORY),
     };
     consume(input, |line| view.render(&line.observation, &mut output))
+}
+
+pub fn diagnostic(error: &io::Error) -> String {
+    // Only the observer can construct this type. Arbitrary I/O errors might
+    // contain local paths, control characters or input bytes.
+    match error
+        .get_ref()
+        .and_then(|cause| cause.downcast_ref::<voxel_native_addon::InputError>())
+    {
+        Some(detail) => detail.to_string(),
+        None => "input or output failure".to_owned(),
+    }
 }
 
 #[cfg(not(test))]
@@ -291,12 +313,7 @@ fn main() -> std::process::ExitCode {
         Ok(report) if report.upstream_errors > 0 => ExitCode::FAILURE,
         Ok(_) => ExitCode::SUCCESS,
         Err(error) => {
-            let reason = match error.kind() {
-                io::ErrorKind::UnexpectedEof => "no input or incomplete live stream",
-                io::ErrorKind::InvalidData => "invalid record, stream order or input limit",
-                _ => "input or output failure",
-            };
-            eprintln!("monitor: {reason}");
+            eprintln!("monitor: {}", diagnostic(&error));
             ExitCode::from(2)
         }
     }
