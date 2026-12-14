@@ -161,6 +161,7 @@ struct LibraryData: Codable {
     var dismissedReadingHint: Bool?
     var groupSeries: Bool?
     var removeFinishedDownloads: Bool?
+    var hiddenShelves: Set<String>?
 }
 
 enum BookSort: String, CaseIterable, Codable {

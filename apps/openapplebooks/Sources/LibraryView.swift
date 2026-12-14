@@ -70,7 +70,6 @@ struct LibraryView: View {
                     collections = false
                     selectedCollection = collection
                 })
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { CloseButton() } }
             }
         }
         .toolbar {
@@ -215,104 +214,6 @@ struct LibraryView: View {
         else { selected.formUnion(ids) }
     }
     private func finish() { selecting = false; selected = [] }
-}
-
-struct CollectionsView: View {
-    @Environment(Bookshelf.self) private var shelf
-    @State private var renameID: UUID?
-    @State private var naming = false
-    @State private var name = ""
-    @FocusState private var focused: Bool
-    var onSelect: ((Shelf) -> Void)?
-    var onCustom: ((UUID) -> Void)?
-    @State private var deleting: CollectionItem?
-    private var canSave: Bool { shelf.validCollectionName(name, except: renameID) }
-    var body: some View {
-        List {
-            Section {
-                ForEach(Shelf.allCases) { group in
-                    if let onSelect {
-                        Button { onSelect(group) } label: { row(group: group, chevron: true) }
-                            .accessibilityIdentifier("collection.\(group.id)")
-                    } else { NavigationLink(value: Destination.shelf(group)) { row(group: group, chevron: false) } }
-                }
-            }
-            Section {
-                ForEach(shelf.data.collections) { item in
-                    Group {
-                        if let onCustom {
-                            Button { onCustom(item.id) } label: {
-                                HStack {
-                                    Label(item.name, systemImage: "text.alignleft")
-                                    Spacer()
-                                    Text("\(item.members.count)").foregroundStyle(.secondary)
-                                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
-                                }
-                            }
-                            .accessibilityIdentifier("custom.\(item.name)")
-                        } else { NavigationLink(item.name, value: Destination.collection(item.id)) }
-                    }
-                    .swipeActions {
-                        Button("Delete", role: .destructive) { deleting = item }
-                        Button("Rename") { name = item.name; renameID = item.id; naming = true }.tint(.blue)
-                    }
-                }
-                .onMove { indices, offset in shelf.data.collections.move(fromOffsets: indices, toOffset: offset) }
-                if naming {
-                    HStack {
-                        Image(systemName: "text.alignleft").foregroundStyle(.secondary)
-                        TextField("Collection Name", text: $name)
-                            .autocorrectionDisabled()
-                            .textInputAutocapitalization(.never)
-                            .focused($focused).submitLabel(.done).onSubmit { saveName() }
-                            .accessibilityIdentifier("books.collectionName")
-                            .onAppear { focused = true }
-                        Button("Cancel", systemImage: "xmark.circle.fill") { naming = false }
-                            .labelStyle(.iconOnly).foregroundStyle(.secondary).buttonStyle(.borderless)
-                    }
-                    if !canSave && !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                        Text("This collection name is already in use.").font(.footnote).foregroundStyle(.secondary)
-                    }
-                } else {
-                    Button("New Collection…", systemImage: "plus") { name = ""; renameID = nil; naming = true }
-                        .accessibilityIdentifier("books.newCollection")
-                }
-            }
-        }
-        .listStyle(.insetGrouped).navigationTitle("Collections").navigationBarTitleDisplayMode(.inline)
-        .confirmationDialog("Delete Collection?", isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-                            titleVisibility: .visible, presenting: deleting) { item in
-            Button("Delete", role: .destructive) { shelf.data.collections.removeAll { $0.id == item.id } }
-        } message: { item in Text("The books in “\(item.name)” will stay in your library.") }
-        .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if naming {
-                    Button("Save", systemImage: "checkmark") { saveName() }.disabled(!canSave)
-                        .accessibilityIdentifier("books.collectionSave")
-                } else { EditButton() }
-            }
-        }
-    }
-
-    private func saveName() {
-        guard canSave else { return }
-        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let index = shelf.data.collections.firstIndex(where: { $0.id == renameID }) {
-            shelf.data.collections[index].name = trimmed
-        } else { shelf.data.collections.append(CollectionItem(name: trimmed)) }
-        naming = false
-        focused = false
-    }
-
-    private func row(group: Shelf, chevron: Bool) -> some View {
-        HStack {
-            Label(group.rawValue, systemImage: group.icon)
-            Spacer()
-            let count = shelf.items(in: group).count
-            if count > 0 { Text("\(count)").foregroundStyle(.secondary) }
-            if chevron { Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary) }
-        }.frame(minHeight: 28).contentShape(Rectangle())
-    }
 }
 
 extension Bookshelf {
