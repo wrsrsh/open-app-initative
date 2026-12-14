@@ -16,6 +16,7 @@ struct ChartsPage: View {
     private let audio: Bool
     private let expanded: Bool
     @State private var selection: ChartSelection
+    @State private var overClassics = false
 
     init(audio: Bool, selection: ChartSelection? = nil) {
         self.audio = audio
@@ -57,6 +58,10 @@ struct ChartsPage: View {
         }
         .id(selection)
         .navigationTitle(expanded ? selection.title : "Top Charts")
+        .toolbarBackground(overClassics ? Color(rgb: 0x262626) : Color(.systemBackground), for: .navigationBar)
+        .toolbarBackground(overClassics ? .visible : .automatic, for: .navigationBar)
+        .toolbarColorScheme(overClassics ? .dark : nil, for: .navigationBar)
+        .onChange(of: selection) { _, _ in overClassics = false }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) { chartMenu }
         }
@@ -142,6 +147,12 @@ struct ChartsPage: View {
         .padding(.bottom, 25)
         .frame(maxWidth: .infinity, alignment: .leading)
         .foregroundStyle(.white).background(Color(rgb: 0x262626))
+        .onGeometryChange(for: Bool.self) { proxy in
+            let section = proxy.frame(in: .scrollView(axis: .vertical))
+            return section.minY <= 0 && section.maxY > 0
+        } action: { visible in
+            overClassics = visible
+        }
     }
 
     private var explanation: some View {

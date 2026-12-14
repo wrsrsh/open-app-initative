@@ -10,6 +10,7 @@ struct FeaturePage: View {
         switch feature {
         case .staff: widthClass == .compact ? "Staff Picks\nBooks for\n\(month)" : "Staff Picks for \(month)"
         case .firsts: "Staff Picks\nFirst Novels"
+        case .listen: "Books you’ve\nalways meant\nto read"
         default: feature.rawValue
         }
     }
@@ -83,7 +84,7 @@ struct FeaturePage: View {
                 }
                 .frame(height: 321).accessibilityHidden(true)
         default:
-            FeatureArt(feature: feature).frame(height: feature == .staff || feature == .firsts ? 238 : 222)
+            FeatureArt(feature: feature).frame(height: feature == .listen ? 240 : 238)
         }
     }
 

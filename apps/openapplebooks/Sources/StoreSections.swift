@@ -93,6 +93,14 @@ struct StoreGenrePage: View {
     }
     private var subcategory: String { audio ? "Short Listens" : "Book Club Picks" }
 
+    /// Saved editions lead the rail and the rest keep their catalog order.
+    /// An already finished or hidden title shouldn't return as an unread pick.
+    private var stillToRead: [Book] {
+        let saved = Set(shelf.data.want)
+        let candidates = starters.filter { shelf.state($0).completed == nil && shelf.state($0).hidden != true }
+        return candidates.filter { saved.contains($0.id) } + candidates.filter { !saved.contains($0.id) }
+    }
+
     private var starters: [Book] {
         if audio || genre != "Fiction & Literature" { return books }
         return books + related.filter { !books.contains($0) }
@@ -159,6 +167,12 @@ struct StoreGenrePage: View {
                             Divider()
                         }
                     }.padding(27)
+                    if genre == "Fiction & Literature" && !audio {
+                        let pending = stillToRead
+                        CoverShelf(title: "Still to Read", books: pending,
+                                   destination: .grid("Still to Read", pending),
+                                   subtitle: "Your saved titles come first.", jacketWidth: 159)
+                    }
                     StoreRibbon(title: audio ? "Listen Next" : "Our Favorite Fiction",
                                 note: "Editors’ picks for your next free hour.", books: related, background: 0x38516E)
                 }
