@@ -84,7 +84,11 @@ struct Overview: View {
         if cursor != nil { return dateLabel(day) }
         return Date.now.formatted(.dateTime.month(.wide).year())
     }
-    private var summary: (credit: Int, debit: Int) { space.summary(since: -days) }
+    private var window: LedgerWindow { cursor == nil ? .recent(days: days) : .day(day) }
+    private var summary: (credit: Int, debit: Int) {
+        let report = ActivityStatement(space: space, window: window)
+        return (report.received, report.spent)
+    }
     private var series: [Int] { (-days...0).map { space.balance(through: $0) } }
 
     var body: some View {
@@ -123,14 +127,13 @@ struct Overview: View {
                         }
                     }.font(.footnote).lineLimit(1).minimumScaleFactor(0.75)
                 }.padding(.horizontal, 21).padding(.top, 22)
-                BalanceGraph(values: series, selected: $cursor).frame(height: 173)
+                BalanceGraph(values: hidden ? [0, 0] : series, selected: $cursor).frame(height: 173)
                     .allowsHitTesting(!hidden).accessibilityHidden(hidden)
                 VStack(alignment: .leading, spacing: 17) {
-                    HStack(spacing: 6) {
-                        Text(period).font(.title3.weight(.medium))
-                        Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.secondary)
-                    }
-                    NavigationLink(value: BankLink.accounts) {
+                    HeaderLink(label: period, route: .statement(window))
+                        .disabled(hidden)
+                        .accessibilityIdentifier("statement.open")
+                    NavigationLink(value: BankLink.statement(window)) {
                         HStack {
                             VStack(alignment: .leading, spacing: 5) {
                                 Text("Money in")
@@ -141,7 +144,7 @@ struct Overview: View {
                                 money(summary.debit, income: false, icon: true)
                             }.frame(maxWidth: .infinity, alignment: .leading)
                         }.font(.subheadline)
-                    }.buttonStyle(.plain)
+                    }.buttonStyle(.plain).disabled(hidden)
                     Divider().padding(.vertical, 6)
                     Text("Cards").font(.title3.weight(.medium))
                     ForEach(space.cards) { item in
@@ -159,7 +162,7 @@ struct Overview: View {
                                 HStack {
                                     Label(item.name, systemImage: "doc.text")
                                     Spacer()
-                                    Text(Cash.string(item.cents))
+                                    Text(hidden ? "••••" : Cash.string(item.cents))
                                 }
                             }.buttonStyle(.plain)
                         }
@@ -168,7 +171,7 @@ struct Overview: View {
                     Text("Transactions").font(.title3.weight(.medium))
                     ForEach(space.activity.filter { cursor == nil || $0.day == day }.prefix(5)) { record in
                         NavigationLink(value: BankLink.activity(record.id)) {
-                            ActivityRow(record: record)
+                            ActivityRow(record: record, hidden: hidden)
                         }.buttonStyle(.plain)
                     }
                     if cursor != nil, !space.activity.contains(where: { $0.day == day }) {
@@ -191,6 +194,7 @@ struct Overview: View {
 
 struct ActivityRow: View {
     let record: Activity
+    var hidden = false
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: record.symbol).foregroundStyle(.secondary)
@@ -202,8 +206,8 @@ struct ActivityRow: View {
             }
             Spacer()
             if record.hasReceipt { Image(systemName: "paperclip").font(.caption) }
-            Text(Cash.string(record.cents, signed: true))
-                .font(.subheadline).monospacedDigit().foregroundStyle(record.cents > 0 ? Color.gain : .primary)
+            Text(hidden ? "••••" : Cash.string(record.cents, signed: true))
+                .font(.subheadline).monospacedDigit().foregroundStyle(!hidden && record.cents > 0 ? Color.gain : .primary)
         }.padding(.vertical, 4).contentShape(Rectangle())
     }
 }

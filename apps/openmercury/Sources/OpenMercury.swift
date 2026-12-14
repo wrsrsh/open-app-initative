@@ -177,7 +177,7 @@ struct DemoArtwork: View {
 }
 
 enum BankLink: Hashable {
-    case activity(UUID), account(String), request(UUID), card(String), appearance, notices, accounts, allocation
+    case statement(LedgerWindow), activity(UUID), account(String), request(UUID), card(String), appearance, notices, accounts, allocation
 }
 
 enum BankSheet: String, Identifiable {
@@ -238,6 +238,7 @@ struct BankShell: View {
             }
             .navigationDestination(for: BankLink.self) { route in
                 switch route {
+                case .statement(let window): StatementView(space: book.current, window: window)
                 case .activity(let id): Receipt(space: $book.current, id: id)
                 case .card(let id): CardView(space: $book.current, id: id)
                 case .request(let id): RequestView(space: $book.current, id: id)

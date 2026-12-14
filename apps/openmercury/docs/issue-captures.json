@@ -13,7 +13,13 @@
     "mercury-010-filter",
     "mercury-011-memo",
     "mercury-012-receipt",
-    "mercury-013-removed"
+    "mercury-013-removed",
+    "mercury-029-statement",
+    "mercury-030-spending",
+    "mercury-031-spending-detail",
+    "mercury-032-pending",
+    "mercury-033-no-transfers",
+    "mercury-034-quiet-day"
   ],
   "Review and cancel a local transfer": [
     "mercury-014-invalid",

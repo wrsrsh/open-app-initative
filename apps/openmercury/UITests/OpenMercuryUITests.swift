@@ -185,6 +185,36 @@ final class OpenMercuryUITests: XCTestCase {
         shot("023-reopened-card")
     }
 
+    func testStatementSelectionAndReceipt() {
+        launch()
+        tap("statement.open")
+        item("statement.close")
+        item("statement.holds")
+        shot("029-statement")
+        tap("Out")
+        item("statement.North Line")
+        XCTAssertFalse(app.descendants(matching: .any)["statement.Willow Print Shop"].exists)
+        shot("030-spending")
+        tap("statement.North Line")
+        item("memo")
+        shot("031-spending-detail")
+        app.navigationBars.buttons.firstMatch.tap()
+        tap("Pending")
+        item("statement.Willow Print Shop")
+        shot("032-pending")
+        tap("Transfers")
+        item("statement.empty")
+        shot("033-no-transfers")
+        app.navigationBars.buttons.firstMatch.tap()
+        let chart = item("balance.chart")
+        chart.coordinate(withNormalizedOffset: CGVector(dx: 0.2, dy: 0.4)).tap()
+        item("chart.reset")
+        tap("statement.open")
+        item("statement.empty")
+        XCTAssertFalse(app.descendants(matching: .any)["statement.holds"].exists)
+        shot("034-quiet-day")
+    }
+
     func testRequestAndAppearance() {
         launch()
         tab("Move Money")
