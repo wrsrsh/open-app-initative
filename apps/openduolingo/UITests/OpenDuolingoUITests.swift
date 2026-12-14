@@ -280,7 +280,7 @@ final class OpenDuolingoUITests: XCTestCase {
         tap("continue.answer")
         tap("tile.0")
         item("return.0")
-        XCTAssertTrue(item("check").isEnabled)
+        XCTAssertFalse(item("check").isEnabled)
         shot("079-start-bank")
         tap("return.0")
         XCTAssertTrue(item("tile.0").isEnabled)
@@ -383,7 +383,9 @@ final class OpenDuolingoUITests: XCTestCase {
         tap("placement")
         mark("answer.0")
         fill([5,4,1,2,3])
+        XCTAssertTrue(item("check").isEnabled)
         tap("check")
+        item("correct")
         tap("continue.answer")
         item("question.13")
         if app.buttons["use.text"].exists { tap("use.text") }
