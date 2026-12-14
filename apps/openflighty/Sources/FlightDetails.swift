@@ -40,6 +40,7 @@ struct FlightDetails:View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var report=false
     @State private var timeline=false
+    @State private var arrivals=false
     @State private var aircraft=false
     var phase:FlightPhase { t.phase(at:library.now) }
     var sourceCaption:String {
@@ -95,6 +96,19 @@ struct FlightDetails:View {
                         }.font(.headline).padding(16)
                             .background(Color.flightBackground,in:.rect(cornerRadius:19))
                     }.accessibilityIdentifier("timeline")
+                    Button { arrivals = true } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "chart.bar.xaxis")
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Arrival History").font(.headline)
+                                Text("Last 60 days · " + (t.source == .example ? "Sample flights" : "My flights"))
+                                    .font(.caption).foregroundStyle(.secondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                        }.padding(16)
+                            .background(Color.flightBackground, in: .rect(cornerRadius: 19))
+                    }.accessibilityIdentifier("history.open")
                     Text("Check gate, boarding and connection details with the airline. Time-based progress is an estimate.")
                         .foregroundStyle(.secondary).font(.footnote)
                 }.padding(.horizontal,18).padding(.top,4).padding(.bottom, phase.actionsAboveClocks ? 34 : 15)
@@ -109,6 +123,7 @@ struct FlightDetails:View {
         }
         .sheet(isPresented:$report){FlightReportPanel(id:t.id)}
         .sheet(isPresented:$timeline){Chronology(trip:t)}
+        .sheet(isPresented: $arrivals) { ArrivalHistoryPanel(trip: t) }
         .sheet(item: $transfer) { ConnectionPanel(inbound: t, next: $0, open: select) }
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
         .onDisappear { revealBooking = false }
