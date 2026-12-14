@@ -11,6 +11,8 @@ final class OpenThingsUITests: XCTestCase {
     }
 
     private func capture(_ name: String) {
+        // The inline editor and sheets animate after their accessibility nodes appear.
+        Thread.sleep(forTimeInterval: 0.42)
         let attachment = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         attachment.name = "things-" + name + "--at-" + String(Int64(Date().timeIntervalSince1970 * 1000))
         attachment.lifetime = .keepAlways
@@ -27,8 +29,19 @@ final class OpenThingsUITests: XCTestCase {
         visible(app.buttons[name]).tap()
     }
 
+    private func back(_ app: XCUIApplication) {
+        let button = visible(app.navigationBars.buttons.firstMatch)
+        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        button.tap()
+    }
+
     private func home(_ app: XCUIApplication) {
-        visible(app.navigationBars.buttons.firstMatch).tap()
+        back(app)
+        // The home list can retain a scrolled position after visiting a project.
+        visible(app.buttons["things.settings"])
+        if !app.buttons["things.quickFind"].exists {
+            app.swipeDown()
+        }
         visible(app.buttons["things.quickFind"])
     }
 
@@ -53,6 +66,8 @@ final class OpenThingsUITests: XCTestCase {
             advance.tap()
         }
         visible(app.buttons["list.Meet Things for iPhone"])
+        XCTAssertTrue(app.buttons["tour.next.4"].waitForNonExistence(timeout: 5))
+        visible(app.buttons["things.quickFind"])
         capture("007-tutorial-home")
         tap(app, "list.Anytime")
         tap(app, "task.Tap this to-do")
@@ -131,6 +146,9 @@ final class OpenThingsUITests: XCTestCase {
         if !saved.isHittable { app.swipeUp() }
         saved.tap()
         visible(app.buttons["expanded.done"])
+        visible(app.buttons["expanded.check.Streamers"])
+        let restored = visible(app.descendants(matching: .any)["expanded.notes"].firstMatch)
+        XCTAssertTrue((restored.value as? String)?.contains("Ask Robert about the balloons.") == true)
         capture("018-restored")
         tap(app, "expanded.done")
         tap(app, "check.Buy party decorations")
@@ -221,6 +239,8 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "list.Anytime")
         tap(app, "task.Tap this to-do")
         visible(app.buttons["expanded.move"])
+        let restored = visible(app.descendants(matching: .any)["expanded.notes"].firstMatch)
+        XCTAssertTrue((restored.value as? String)?.contains("Logbook") == true)
         capture("008-expanded-task")
         tap(app, "expanded.details")
         tap(app, "editor.checklist")
@@ -294,11 +314,11 @@ final class OpenThingsUITests: XCTestCase {
         XCTAssertTrue(app.buttons["project.start"].waitForNonExistence(timeout: 5))
         // Return through both levels and verify that clearing the date
         // removed the project from Upcoming before returning to the root.
-        visible(app.navigationBars.buttons.firstMatch).tap()
+        back(app)
         let upcoming = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@",
                                                             "things.listTitle", "Upcoming")).firstMatch
         visible(upcoming)
-        XCTAssertFalse(app.buttons["list.Project 101"].exists)
+        XCTAssertTrue(app.buttons["list.Project 101"].waitForNonExistence(timeout: 5))
         home(app)
         visible(app.buttons["list.Project 101"])
         capture("043-reactivated-project")
@@ -372,6 +392,8 @@ final class OpenThingsUITests: XCTestCase {
         saved.tap()
         let detail = visible(app.descendants(matching: .any)["expanded.notes"].firstMatch)
         XCTAssertTrue((detail.value as? String)?.contains("soft cover") == true)
+        visible(app.buttons["expanded.check.Covers"])
+        visible(app.buttons["expanded.check.Paper"])
         capture("053-saved-project-checklist")
     }
 
@@ -472,6 +494,7 @@ final class OpenThingsUITests: XCTestCase {
         capture("063-create-shared-tag")
         tap(app, "tags.create")
         tap(app, "tags.done")
+        XCTAssertTrue(app.buttons["tags.done"].waitForNonExistence(timeout: 5))
         visible(app.buttons["task.Revise introduction"])
         home(app)
         tap(app, "list.Vacation in Rome")
@@ -480,6 +503,7 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "tag.Research")
         capture("064-tag-second-project")
         tap(app, "tags.done")
+        XCTAssertTrue(app.buttons["tags.done"].waitForNonExistence(timeout: 5))
         visible(app.buttons["task.Borrow Emma’s travel guide"])
         home(app)
         tap(app, "things.quickFind")
@@ -536,6 +560,7 @@ final class OpenThingsUITests: XCTestCase {
 
         tap(app, "Delete")
         visible(app.alerts.buttons["Move to Trash"]).tap()
+        XCTAssertTrue(app.buttons["editor.save"].waitForNonExistence(timeout: 5))
         visible(app.buttons["things.quickFind"])
         tap(app, "things.settings")
         visible(app.buttons["widget.Finish expense report"])
@@ -599,6 +624,7 @@ final class OpenThingsUITests: XCTestCase {
             XCTAssertTrue(suggestion.label.contains(day))
             if captureDue { capture("081-weekend-deadline") }
             suggestion.tap()
+            XCTAssertTrue(input.waitForNonExistence(timeout: 5))
         }
 
         func scrollTo(_ element: XCUIElement) {
@@ -688,6 +714,8 @@ final class OpenThingsUITests: XCTestCase {
         capture("088-no-destination")
         tap(app, "move.cancel")
         XCTAssertTrue(app.buttons["move.cancel"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["selection.done"].waitForNonExistence(timeout: 5))
+        visible(app.buttons["things.options"])
         visible(task).tap()
         tap(app, "expanded.move")
         tap(app, "move.search")
