@@ -1,0 +1,62 @@
+import Foundation
+
+@main
+struct WeatherChecks {
+    static func main() throws {
+        let clouds = WeatherReport.example(.seattle)
+        let index = clouds.index(at:clouds.fetched)
+        precondition(clouds.valid && clouds.hours[index].sky == .cloudy && clouds.hours[index].celsius == 9)
+        precondition(clouds.days.count == 7 && clouds.dayIndex(at:index) == 0)
+        let alert = clouds.exampleAlert!
+        precondition(!alert.active(at:clouds.fetched) && alert.active(at:alert.starts) && !alert.active(at:alert.ends))
+        let lisboa = WeatherReport.example(.lisbon)
+        let lisbonNow = lisboa.index(at:lisboa.fetched)
+        let current = lisboa.hours[lisbonNow]
+        precondition(current.sky == .mostly && current.celsius == 21 && current.compass == "NE")
+        precondition(lisboa.hours[lisbonNow+4].sky == .drizzle && lisboa.hours[lisbonNow+4].chance == 38)
+        precondition(lisboa.hours[lisbonNow+9].day == false && lisboa.hours[lisbonNow+9].aqi == nil)
+        for city in Place.examples {
+            let series = WeatherReport.example(city)
+            precondition(series.valid && series.days.count == 7)
+            for day in 0...6 {
+                let midday = series.noon(on:day)
+                precondition(city.local(series.hours[midday].time,"HH") == "12" && series.dayIndex(at:midday) == day)
+            }
+        }
+        var units = WeatherUnits()
+        precondition(units.degrees(current.celsius) == "21°C")
+        units.fahrenheit = true
+        units.imperial = true
+        units.speed = .mph
+        precondition(units.degrees(current.celsius) == "70°F")
+        precondition(abs(units.rain(25.4)-1) < 1e-7 && abs(units.wind(10)-22.36936) < 0.001)
+        precondition(units.distance(1609.344) == 1 && units.degrees(nil) == "—")
+        var atlas = WeatherAtlas()
+        atlas.add(.london)
+        atlas.add(.london)
+        atlas.remove(.seattle)
+        precondition(atlas.places.count == 2 && atlas.place == .london)
+        atlas.cache[clouds.place.id] = clouds
+        atlas.skin = .play
+        let storage = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at:storage) }
+        let url = storage.appendingPathComponent("Atlas.plist")
+        try atlas.save(url)
+        let loaded = try WeatherAtlas.load(url)
+        precondition(loaded == atlas)
+        let invalid = Data(#"{"hourly":{"time":[0]},"daily":{"time":[0]}}"#.utf8)
+        precondition((try? WeatherProvider.decodeForecast(invalid,air:nil,for:.london,fetched:Date())) == nil)
+        if let folder = CommandLine.arguments.dropFirst().first {
+            func fixture(_ name: String) throws -> Data { try Data(contentsOf:URL(fileURLWithPath:folder+"/"+name+".json")) }
+            let matches = try WeatherProvider.decodePlaces(fixture("search"))
+            guard let city = matches.first else { fatalError("Geocoder returned no cities") }
+            let live = try WeatherProvider.decodeForecast(fixture("meteo"),air:fixture("air"),for:city,fetched:Date())
+            let partial = try WeatherProvider.decodeForecast(fixture("meteo"),air:nil,for:city,fetched:Date())
+            precondition(live.valid && live.days.count == 7 && live.hours.count >= 166)
+            precondition(partial.hours.allSatisfy { $0.aqi == nil && $0.pollen == nil })
+            precondition(live.stale(at:live.fetched.addingTimeInterval(4*3600)))
+            print("Provider responses decoded:",city.name,live.place.zone,live.hours.count,"hours,",live.days.count,"days")
+        }
+        print("Weather checks passed: local days, sun, air gaps, units, stale forecasts, expiry, location and skin persistence")
+    }
+}
