@@ -193,7 +193,8 @@ final class OpenAppleBooksUITests: XCTestCase {
             guard element("reader.menu").waitForExistence(timeout: 30) else { XCTFail("Sample did not load"); return }
             capture("books-058-sample")
             guard tap("reader.get"), tap("reader.close") else { return }
-            XCTAssertTrue(element("books.get").waitForExistence(timeout: 6))
+            XCTAssertEqual(expect("books.get").label, "Read")
+            position("books.publisher", near: 0.80)
             capture("books-068-acquired")
         }
 
@@ -369,8 +370,16 @@ final class OpenAppleBooksUITests: XCTestCase {
     func testReviews() {
         start()
         XCTContext.runActivity(named: "Ratings and private review history") { _ in
-            guard edition() else { return }
+            guard tab("Search") else { return }
+            let search = app.searchFields.firstMatch
+            XCTAssertTrue(search.waitForExistence(timeout: 6))
+            search.tap()
+            search.typeText("Pride\n")
+            expect("filter.Series")
+            guard tap("row.pride") else { return }
+            position("books.publisher", near: 0.82)
             snap(35, "before-reviews", "books.sample")
+            guard acquireText() else { return }
             position("books.reviews", near: 0.54).tap()
             capture("books-037-rating")
             guard tap("reviews.write") else { return }
@@ -404,10 +413,14 @@ final class OpenAppleBooksUITests: XCTestCase {
             expect("reviews.write")
             XCTAssertTrue(app.staticTexts["Tap to rate."].waitForExistence(timeout: 4))
             XCTAssertFalse(app.staticTexts["A good read"].exists)
-            snap(52, "rating-removed")
+            bookBack()
+            position("books.publisher", near: 0.80)
+            XCTAssertEqual(expect("books.get").label, "Read")
+            snap(52, "rating-removed", "books.author")
             app.terminate()
             start(clean: false)
             XCTAssertTrue(edition())
+            XCTAssertEqual(expect("books.get").label, "Read")
             position("books.reviews", near: 0.54).tap()
             expect("reviews.write")
             XCTAssertFalse(app.staticTexts["A good read"].exists)
@@ -540,9 +553,30 @@ final class OpenAppleBooksUITests: XCTestCase {
         capture("books-087-scroll-enabled")
         XCTAssertEqual(expect("theme.turn").value as? String, "Scroll")
         tap("theme.close")
+
+        // Change from the sample to the full text with Scroll still selected.
+        // The old pages stay on screen until the full book is laid out.
+        let get = expect("reader.get")
+        XCTAssertTrue(get.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let page = expect("reader.position")
+        let samplePosition = page.label
+        get.tap()
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", samplePosition),
+                                                object: page)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 45), .completed)
+        func count(_ position: String) -> Int {
+            position.split(separator: " ").last.flatMap { Int($0.filter(\.isNumber)) } ?? 0
+        }
+        XCTAssertGreaterThan(count(samplePosition), 0)
+        XCTAssertGreaterThan(count(page.label), count(samplePosition))
+        XCTAssertFalse(get.exists)
+        tap("reader.title")
+        XCTAssertTrue(expect("reader.title").label.contains("left in chapter"))
         screenPoint(0.42, 0.68).press(forDuration: 0.08, thenDragTo: screenPoint(0.42, 0.44),
                                       withVelocity: .slow, thenHoldForDuration: 0.15)
         capture("books-088-scroll-page")
+        screenPoint(0.42, 0.42).press(forDuration: 0.08, thenDragTo: screenPoint(0.42, 0.75),
+                                      withVelocity: .slow, thenHoldForDuration: 0.15)
         tap("reader.menu")
         let rail = expect("reader.rail")
         capture("books-089-scroll-menu")
