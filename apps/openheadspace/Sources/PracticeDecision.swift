@@ -10,6 +10,7 @@ struct PracticeDecision: View {
     let primary: String
     var secondary: String?
     var removesItem = false
+    var stacked = false
     var commit: () -> Void = {}
 
     var body: some View {
@@ -48,9 +49,10 @@ struct PracticeDecision: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .lineSpacing(3)
                 .padding(.bottom, 23)
-            let layout = size.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+            let layout = size.isAccessibilitySize || stacked
+                ? AnyLayout(VStackLayout(spacing: 14)) : AnyLayout(HStackLayout(spacing: 10))
             layout {
-                if let secondary {
+                if let secondary, !stacked {
                     Button(secondary, role: .cancel) { dismiss() }
                         .buttonStyle(DecisionButton())
                 }
@@ -59,6 +61,10 @@ struct PracticeDecision: View {
                     commit()
                 }
                 .buttonStyle(DecisionButton())
+                if let secondary, stacked {
+                    Button(secondary, role: .cancel) { dismiss() }
+                        .buttonStyle(DecisionButton(alternate: true))
+                }
             }
         }
         .foregroundStyle(Color.ink)
@@ -66,19 +72,20 @@ struct PracticeDecision: View {
         .padding(.bottom, 24)
         .padding(.top, 6)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white, in: .rect(cornerRadius: 24))
+        .background(Color.white, in: .rect(cornerRadius: stacked ? 14 : 24))
     }
 }
 
 private struct DecisionButton: ButtonStyle {
+    var alternate = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(.body.weight(.semibold))
             .multilineTextAlignment(.center)
-            .foregroundStyle(.white)
+            .foregroundStyle(alternate ? Color.ink : .white)
             .padding(.horizontal, 8)
             .padding(.vertical, 12)
             .frame(maxWidth: .infinity, minHeight: 49)
-            .background(Color.action.opacity(configuration.isPressed ? 0.78 : 1), in: Capsule())
+            .background((alternate ? Color.milk : Color.action).opacity(configuration.isPressed ? 0.78 : 1), in: Capsule())
     }
 }

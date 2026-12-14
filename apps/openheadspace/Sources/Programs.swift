@@ -119,11 +119,14 @@ struct ProgramOverview: View {
 }
 
 struct ProgramSessions: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject private var store: PracticeStore
     let path: Pathway
     @State private var options = false
     @State private var leaving = false
     @State private var requestedLeave = false
+    @State private var requestedOverview = false
+    @State private var confirmedLeave = false
     @State private var introduction = false
     @State private var beginAfterPreview = false
     private var next: Practice { store.journal.next(path) }
@@ -202,23 +205,47 @@ struct ProgramSessions: View {
         }
         .sheet(isPresented: $options, onDismiss: {
             if requestedLeave { requestedLeave = false; leaving = true }
-        }) {
-            VStack {
-                LinkRow("info.circle", "View program overview") {
-                    options = false
-                    if store.path.dropLast().last == .pathway(path) { store.back() } else { store.open(.pathway(path)) }
-                }
-                LinkRow("rectangle.portrait.and.arrow.right", "Leave program") { requestedLeave = true; options = false }
-                    .foregroundStyle(.red).accessibilityIdentifier("program-leave")
-            }.padding(24).presentationDetents([.height(192)]).presentationDragIndicator(.visible)
-        }
-        .alert("Leave this program?", isPresented: $leaving) {
-            Button("Leave", role: .destructive) {
-                if store.journal.activeCourse == path.id { store.journal.activeCourse = nil }
-                store.choose(.explore)
+            if requestedOverview {
+                requestedOverview = false
+                if store.path.dropLast().last == .pathway(path) { store.back() }
+                else { store.open(.pathway(path)) }
             }
-            Button("Stay", role: .cancel) {}
-        } message: { Text("Your progress will be here when you return.") }
+        }) {
+            VStack(alignment: .leading, spacing: 3) {
+                Button { requestedOverview = true; options = false } label: {
+                    Label("View program overview", systemImage: "info.circle")
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("program-overview")
+                Button { requestedLeave = true; options = false } label: {
+                    Label("Leave program", systemImage: "rectangle.portrait.and.arrow.right")
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .foregroundStyle(.red).accessibilityIdentifier("program-leave")
+            }
+            .buttonStyle(.plain)
+            .font(.body.weight(.medium))
+            .foregroundStyle(Color.ink)
+            .padding(.horizontal, 24).padding(.top, 12)
+            .presentationDetents(typeSize.isAccessibilitySize ? [.medium, .large] : [.height(156), .medium])
+            .presentationBackground(.white)
+            .presentationCornerRadius(22)
+            .presentationDragIndicator(.visible)
+        }
+        .fullScreenCover(isPresented: $leaving, onDismiss: {
+            guard confirmedLeave else { return }
+            confirmedLeave = false
+            if store.journal.activeCourse == path.id { store.journal.activeCourse = nil }
+            store.choose(.explore)
+        }) {
+            PracticeDecision(title: "Do you want to leave this program?",
+                             detail: "You can come back at any time. Your progress will be here when you return.",
+                             primary: "Leave program", secondary: "Stay", stacked: true) {
+                confirmedLeave = true
+            }
+        }
     }
 }
 
