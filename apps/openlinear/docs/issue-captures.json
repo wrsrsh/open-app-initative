@@ -43,7 +43,11 @@
     "linear-078-drafts-across-teams",
     "linear-079-resumed-habit-issue",
     "linear-080-assigned-project-issue",
-    "linear-081-other-team-draft-preserved"
+    "linear-081-other-team-draft-preserved",
+    "linear-098-first-issue-draft",
+    "linear-099-first-issue-in-active",
+    "linear-100-first-issue-mine",
+    "linear-101-first-issue-reopened"
   ],
   "Triage Inbox and change an issue from the detail menu": [
     "linear-029-inbox-dark",
