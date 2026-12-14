@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Generate a reproducible wilderness from a seed",
+    "description": "## Interaction\n\nStart two worlds with the same seed and one with a different seed. Walk from the starting site to the shoreline and locate a high landmark.\n\n## Expected result\n\nThe same seed reproduces terrain and a safe spawn. Different seeds materially change the landscape. No player begins trapped inside a solid cell.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "World and movement",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Traverse slopes, shorelines and deep water",
+    "description": "## Interaction\n\nWalk, jump, swim, rise to the surface and step back onto land. Test a low ceiling, a cliff edge and movement after a long frame.\n\n## Expected result\n\nThe collision volume cannot pass through terrain. Water changes motion smoothly, and recovering from a fall restores control.\n\n## References\n\n[WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "World and movement",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+  },
+  {
+    "title": "Read terrain depth and changing light",
+    "description": "## Interaction\n\nMove from direct light into shade and watch the same valley at several times. Look straight up, down and across the far edge of the scene.\n\n## Expected result\n\nFaces remain legible, distant features fade coherently, and the camera does not reveal missing terrain or invalid triangles.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "World and movement",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Gather materials and edit the shoreline",
+    "description": "## Interaction\n\nIdentify a reachable resource, gather it and use the stored quantity to place new material. Change a connected channel and inspect how water responds.\n\n## Expected result\n\nInventory changes match the edit. There is no placement inside the player. Water respects connectivity and repeated commands cannot duplicate resources.\n\n## References\n\n[WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Construction and discovery",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+  },
+  {
+    "title": "Craft a structure and unlock a destination",
+    "description": "## Interaction\n\nTry a recipe with insufficient resources, gather the missing material and build the first successful construction. Reach the next travel point.\n\n## Expected result\n\nThe recipe consumes exactly the listed inputs once. Reusing a destination spawns the player at a safe landing point.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Construction and discovery",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Plan a route, pause and resume play",
+    "description": "## Interaction\n\nSelect an item, review objectives, pause while moving, switch windows and resume. Repeat using the alternate control scheme.\n\n## Expected result\n\nInputs do not stick after a focus change. The objective text tracks progress and the active slot survives the transition.\n\n## References\n\n[WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Construction and discovery",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+  },
+  {
+    "title": "Restore the changed world and reject a damaged save",
+    "description": "## Interaction\n\nEdit two distant regions, change inventory, save and reload. Corrupt a copy of the save and attempt to load it.\n\n## Expected result\n\nThe valid save reproduces the changed cells and position. The damaged copy is rejected without replacing the playable state.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Persistence and polish",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Measure a long exploration and building session",
+    "description": "## Interaction\n\nRecord a continuous traversal with ten terrain edits and fast camera turns. Repeat at a second viewport size and check frame timing.\n\n## Expected result\n\nThe report identifies build, seed, viewport, control method and frame-time distribution. Memory and mesh counts stay bounded over the same route.\n\n## References\n\n[WebGL](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Persistence and polish",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API"
+  },
+  {
+    "title": "Review a complete playable session and regression results",
+    "description": "From a clean save, record the starting area, primary creation and play actions, recovery from an error and a restored session. Check frame pacing at two sizes and the result of replaying the same actions.\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.\n\n[Technical guide](https://rustwasm.github.io/docs/book/)",
+    "milestone": "Build and verification",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  }
+]

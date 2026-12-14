@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Create, name and reopen a Markdown document",
+    "description": "## Interaction\n\nCreate a text file from an empty folder. Write a first line, rename the file and switch documents while the keyboard is still open.\n\n## Expected result\n\nThe library and editor agree on the name and contents. A rapid relaunch restores the last committed text and does not create two documents.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/a1/3b/e5a13b1b-fce8-6158-fe6b-5a2e78debe88/iPhone__U00286.9-inch_U0029_01.png/320x480bb.jpg) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d9/aa/97/d9aa9752-2561-a60b-d2fd-658245b7e015/iPhone__U00286.9-inch_U0029_05.png/320x480bb.jpg) · [Quick tour](https://ia.net/writer/how-to/quick-tour)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Library and files",
+    "reference": "https://ia.net/writer/how-to/quick-tour"
+  },
+  {
+    "title": "Organize documents without breaking navigation",
+    "description": "## Interaction\n\nBuild nested folders, move a note, favorite it and look it up by both title and body text. Remove the favorite, then cancel deletion.\n\n## Expected result\n\nThe result opens the same file. Moving documents preserves their contents. Name conflicts and empty searches have an explicit recovery path.\n\n## References\n\n[Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d9/aa/97/d9aa9752-2561-a60b-d2fd-658245b7e015/iPhone__U00286.9-inch_U0029_05.png/320x480bb.jpg) · [Syntax highlighting](https://ia.net/writer/support/editor/syntax-highlight?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Library and files",
+    "reference": "https://ia.net/writer/support/editor/syntax-highlight?platform=iphone"
+  },
+  {
+    "title": "Round trip text between Files and the editor",
+    "description": "## Interaction\n\nImport a UTF-8 sample containing accents, emoji and Markdown punctuation. Share the edited document, reopen the result and cancel a second import.\n\n## Expected result\n\nContent remains intact across import and export. A conflict cannot overwrite an unrelated file without an explicit action.\n\n## References\n\n[Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d9/aa/97/d9aa9752-2561-a60b-d2fd-658245b7e015/iPhone__U00286.9-inch_U0029_05.png/320x480bb.jpg) · [Publisher image 10](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f9/0a/98/f90a98ae-999a-d4c5-5191-78bae3b2abc1/iPhone__U00286.9-inch_U0029_10.png/320x480bb.jpg) · [Export](https://ia.net/writer/support/preview/export-share-print?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Library and files",
+    "reference": "https://ia.net/writer/support/preview/export-share-print?platform=iphone"
+  },
+  {
+    "title": "Format a selection and undo typing",
+    "description": "## Interaction\n\nSelect a phrase and apply emphasis, a heading, a task list and a link using the accessory controls. Continue typing with a hardware keyboard and undo the last operation.\n\n## Expected result\n\nEach action changes only the intended source range. Undo restores text and the cursor. Empty selections put the caret between delimiters.\n\n## References\n\n[Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8d/86/5b/8d865bb5-6b6d-a52a-1949-a8e29db4b539/iPhone__U00286.9-inch_U0029_04.png/320x480bb.jpg) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6c/1a/2c/6c1a2cb8-b787-dc2c-fa24-23237f326431/iPhone__U00286.9-inch_U0029_06.png/320x480bb.jpg) · [Quick tour](https://ia.net/writer/how-to/quick-tour)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Writing surface",
+    "reference": "https://ia.net/writer/how-to/quick-tour"
+  },
+  {
+    "title": "Follow the active sentence and paragraph",
+    "description": "## Interaction\n\nSwitch sentence and paragraph focus on a page with quotes, punctuation and a long wrapped paragraph. Move the caret across an empty line and rotate the display.\n\n## Expected result\n\nThe active passage stays readable while surrounding text fades. The selection stays in view, and turning focus off leaves the original text untouched.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e5/a1/3b/e5a13b1b-fce8-6158-fe6b-5a2e78debe88/iPhone__U00286.9-inch_U0029_01.png/320x480bb.jpg) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8d/86/5b/8d865bb5-6b6d-a52a-1949-a8e29db4b539/iPhone__U00286.9-inch_U0029_04.png/320x480bb.jpg) · [Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d8/17/fc/d817fc7d-2267-75b3-f052-d2c08a90b270/iPhone__U00286.9-inch_U0029_08.png/320x480bb.jpg) · [Syntax highlighting](https://ia.net/writer/support/editor/syntax-highlight?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Writing surface",
+    "reference": "https://ia.net/writer/support/editor/syntax-highlight?platform=iphone"
+  },
+  {
+    "title": "Inspect style and syntax highlights",
+    "description": "## Interaction\n\nTurn on two syntax categories, repeat a word deliberately, and toggle style warnings. Use a language without available analysis and return to the original document.\n\n## Expected result\n\nAnnotations never become part of saved Markdown. The app describes the analysis available on the device and avoids unsupported authorship claims.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5f/54/23/5f542353-32ba-a833-4fe1-67f49a054930/iPhone__U00286.9-inch_U0029_02.png/320x480bb.jpg) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/75/3d/d1/753dd11e-a0f3-6d82-6541-331e449c9cbf/iPhone__U00286.9-inch_U0029_03.png/320x480bb.jpg) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8d/86/5b/8d865bb5-6b6d-a52a-1949-a8e29db4b539/iPhone__U00286.9-inch_U0029_04.png/320x480bb.jpg) · [Export](https://ia.net/writer/support/preview/export-share-print?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Writing surface",
+    "reference": "https://ia.net/writer/support/preview/export-share-print?platform=iphone"
+  },
+  {
+    "title": "Read and follow a document link",
+    "description": "## Interaction\n\nEnter a wiki link, choose an existing document, then follow a missing link. Rename the destination and return to the original paragraph.\n\n## Expected result\n\nOpen links resolve predictably. A missing target can be created or canceled, and back navigation preserves the current draft.\n\n## References\n\n[Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d3/ca/53/d3ca5388-8d8d-9297-6b69-6d5fb5c9a576/iPhone__U00286.9-inch_U0029_07.png/320x480bb.jpg) · [Quick tour](https://ia.net/writer/how-to/quick-tour)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Preview and export",
+    "reference": "https://ia.net/writer/how-to/quick-tour"
+  },
+  {
+    "title": "Render a combined document and recover from a cycle",
+    "description": "## Interaction\n\nInclude a second local text document in a draft. Change its heading, add a missing file and create a mutual include while preview is visible.\n\n## Expected result\n\nPreview updates with the source. The resolver reports a missing or cyclic include without hanging or overwriting the draft.\n\n## References\n\n[Publisher image 9](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/1c/4c/4d/1c4c4de3-5c29-1f42-85bf-5beab1325f99/iPhone__U00286.9-inch_U0029_09.png/320x480bb.jpg) · [Syntax highlighting](https://ia.net/writer/support/editor/syntax-highlight?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Preview and export",
+    "reference": "https://ia.net/writer/support/editor/syntax-highlight?platform=iphone"
+  },
+  {
+    "title": "Share typeset output and inspect statistics",
+    "description": "## Interaction\n\nPreview a long document with headings, lists and quoted text. Change typography, review word and reading counts and export a formatted copy.\n\n## Expected result\n\nThe output is readable with sensible page breaks and preserved links. Counts follow the visible text, and returning to edit restores the insertion point.\n\n## References\n\n[Publisher image 10](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f9/0a/98/f90a98ae-999a-d4c5-5191-78bae3b2abc1/iPhone__U00286.9-inch_U0029_10.png/320x480bb.jpg) · [Export](https://ia.net/writer/support/preview/export-share-print?platform=iphone)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Preview and export",
+    "reference": "https://ia.net/writer/support/preview/export-share-print?platform=iphone"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/ia-writer-focused-writing/id775737172)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/ia-writer-focused-writing/id775737172"
+  }
+]

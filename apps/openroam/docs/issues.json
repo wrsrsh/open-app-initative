@@ -1,0 +1,62 @@
+[
+  {
+    "title": "Choose a graph and preserve its data boundary",
+    "description": "## Interaction\n\nSwitch between two example graphs with the same page title, then return through the recent graphs list. Search for a page present in only one graph.\n\n## Expected result\n\nResults, quick capture and backlinks are scoped to the selected graph. A graph change never moves a block across the boundary.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5e/6c/5b/5e6c5baf-dee2-938e-5752-66eef136cdf7/62d38fc1-aede-47ac-94b2-818ead8e1d22_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.26.png/392x696bb.png) · [Roam Research](https://roamresearch.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture and daily notes",
+    "reference": "https://roamresearch.com/"
+  },
+  {
+    "title": "Send a thought to a daily note",
+    "description": "## Interaction\n\nOpen Quick Capture, write a short line and a child, choose a destination date and send once. Open the recent entry and relaunch.\n\n## Expected result\n\nOne new block tree appears on the intended day. A canceled draft does not appear in recent entries, and rapid taps cannot duplicate the capture.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b5/d0/95/b5d09503-c9f3-21bf-54b6-9a544c7761ee/e4a3a265-2808-4142-bf33-7194b148912c_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.34.png/392x696bb.png) · [Help and demonstrations](https://roamresearch.com/#/app/help/page/2h9V-FtAO)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture and daily notes",
+    "reference": "https://roamresearch.com/#/app/help/page/2h9V-FtAO"
+  },
+  {
+    "title": "Traverse the date stream",
+    "description": "## Interaction\n\nCreate notes for two nonconsecutive days, step backward and forward and open today from another page. Cross a month boundary.\n\n## Expected result\n\nA date has a stable page identity across launches. An empty day stays editable without creating duplicate pages.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Roam Research](https://roamresearch.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture and daily notes",
+    "reference": "https://roamresearch.com/"
+  },
+  {
+    "title": "Split, indent and fold blocks",
+    "description": "## Interaction\n\nSplit a sentence at the caret, indent two lines and collapse their parent. Move the parent and then merge two adjacent lines.\n\n## Expected result\n\nMoving a parent moves all descendants. Folding never removes children. Invalid indentation is reversible and cannot produce an outline cycle.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Help and demonstrations](https://roamresearch.com/#/app/help/page/2h9V-FtAO)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Outline editing",
+    "reference": "https://roamresearch.com/#/app/help/page/2h9V-FtAO"
+  },
+  {
+    "title": "Zoom into a block and return along the breadcrumb",
+    "description": "## Interaction\n\nDescend two levels from a daily note, open one block as the editor root and follow the parent breadcrumb back twice.\n\n## Expected result\n\nThe root title and children match the focused block. Back navigation returns to the originating scroll position and preserves selection.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Roam Research](https://roamresearch.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Outline editing",
+    "reference": "https://roamresearch.com/"
+  },
+  {
+    "title": "Toggle tasks and reopen the unfinished list",
+    "description": "## Interaction\n\nAdd an open task inside a project, mark it complete from another view, then reopen it. Search for the same task after relaunch.\n\n## Expected result\n\nTask state is shared by every representation. The incomplete list updates once per change and distinguishes canceled work from finished work.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b5/d0/95/b5d09503-c9f3-21bf-54b6-9a544c7761ee/e4a3a265-2808-4142-bf33-7194b148912c_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.34.png/392x696bb.png) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Help and demonstrations](https://roamresearch.com/#/app/help/page/2h9V-FtAO)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Outline editing",
+    "reference": "https://roamresearch.com/#/app/help/page/2h9V-FtAO"
+  },
+  {
+    "title": "Create wiki links and resolve backlinks",
+    "description": "## Interaction\n\nType a bracketed page name, use completion to link it from a second page, follow the link and inspect references before and after a rename.\n\n## Expected result\n\nBacklinks point to specific source blocks. Links survive page updates and disappear when the source text is removed.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5e/6c/5b/5e6c5baf-dee2-938e-5752-66eef136cdf7/62d38fc1-aede-47ac-94b2-818ead8e1d22_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.26.png/392x696bb.png) · [Roam Research](https://roamresearch.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Linked thought",
+    "reference": "https://roamresearch.com/"
+  },
+  {
+    "title": "Follow a stable block reference and handle deletion",
+    "description": "## Interaction\n\nCopy a block reference into another page, edit the original and then remove it. Reopen the referencing page from search.\n\n## Expected result\n\nThe reference shows the updated passage. An unavailable source renders a recoverable indicator and cannot resolve to another block.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/5a/8b/bd/5a8bbd9a-8fd5-027e-430e-366be17065ee/2aaa33e5-c735-4120-906f-49269a86bc28_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.30.png/392x696bb.png) · [Help and demonstrations](https://roamresearch.com/#/app/help/page/2h9V-FtAO)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Linked thought",
+    "reference": "https://roamresearch.com/#/app/help/page/2h9V-FtAO"
+  },
+  {
+    "title": "Export a graph and reopen a safe copy",
+    "description": "## Interaction\n\nExport example data, import it into an empty test graph and compare page titles, block order, links and dates. Try an invalid file.\n\n## Expected result\n\nA valid round trip preserves identity and hierarchy. Invalid input leaves existing content untouched and displays an actionable error.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple221/v4/5e/6c/5b/5e6c5baf-dee2-938e-5752-66eef136cdf7/62d38fc1-aede-47ac-94b2-818ead8e1d22_Simulator_Screen_Shot_-_iPhone_8_Plus_-_2022-03-30_at_16.25.26.png/392x696bb.png) · [Roam Research](https://roamresearch.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Linked thought",
+    "reference": "https://roamresearch.com/"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/roam-mobile/id1609277273)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/roam-mobile/id1609277273"
+  }
+]

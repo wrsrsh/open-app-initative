@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Enter a playable original world",
+    "description": "## Interaction\n\nOpen the world picker, launch an example course, inspect the route and return to the picker. Start a blank creation separately.\n\n## Expected result\n\nAn example has a clear start and finish. Editing a copy leaves the example unchanged, and a blank world starts on a usable floor.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Create a course",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Place, rotate and resize a platform",
+    "description": "## Interaction\n\nSelect a platform, drag it into the world and change its orientation and size. Inspect it from three camera angles.\n\n## Expected result\n\nA placement preview distinguishes allowed and rejected positions. Edits stay attached to the selected object under zoom and rotation.\n\n## References\n\n[Canvas input](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Create a course",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+  },
+  {
+    "title": "Duplicate, undo and recover deleted scenery",
+    "description": "## Interaction\n\nDuplicate two pieces, remove the middle platform, undo twice and redo once. Start a different edit after undoing.\n\n## Expected result\n\nHistory follows individual actions. Branching an edit clears stale redo state, and duplicate identifiers never collide.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Create a course",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Switch between editing and a real playtest",
+    "description": "## Interaction\n\nPlace a start, a short route and a goal. Start a playtest, traverse two obstacles and return to editing after moving a platform.\n\n## Expected result\n\nThe avatar collides with the displayed pieces. The playtest has an independent position and clock. Stopping it preserves the editable design.\n\n## References\n\n[Canvas input](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Play and progression",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+  },
+  {
+    "title": "Reach a checkpoint and recover a missed jump",
+    "description": "## Interaction\n\nActivate a checkpoint, fall beyond the playable bounds and retry the last section. Repeat before the first checkpoint.\n\n## Expected result\n\nThe first fall restores the correct checkpoint and the second uses the start. Returning to play never leaves controls captured by an old overlay.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Play and progression",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Finish a route and record a personal best",
+    "description": "## Interaction\n\nComplete the route, replay more slowly and then beat the first time. Try to skip a required gate.\n\n## Expected result\n\nOnly a legitimate finish updates the result. Personal bests are scoped to the world and version, and the finish state can be dismissed.\n\n## References\n\n[Canvas input](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Play and progression",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+  },
+  {
+    "title": "Keep a local course library and validate imports",
+    "description": "## Interaction\n\nRename and duplicate a course, export a portable version and import it into an empty library. Try a malformed course and cancel deletion.\n\n## Expected result\n\nObject transforms and checkpoint order survive a round trip. Invalid data leaves the current course unchanged.\n\n## References\n\n[Rust and WebAssembly](https://rustwasm.github.io/docs/book/)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Library and quality",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  },
+  {
+    "title": "Exercise keyboard, pointer and touch layouts",
+    "description": "## Interaction\n\nBuild the same three-platform course on a desktop viewport and a smaller viewport. Pause and resume while a movement key is active.\n\n## Expected result\n\nImportant actions remain visible and accessible. Pointer capture, camera control and the editor tray respond without stealing gameplay input.\n\n## References\n\n[Canvas input](https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events)\n\n## Verification\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.",
+    "milestone": "Library and quality",
+    "reference": "https://developer.mozilla.org/en-US/docs/Web/API/Pointer_events"
+  },
+  {
+    "title": "Review a complete playable session and regression results",
+    "description": "From a clean save, record the starting area, primary creation and play actions, recovery from an error and a restored session. Check frame pacing at two sizes and the result of replaying the same actions.\n\nRecord the original playable build, controls, seed or course, viewport and frame times. Include the playable checkpoint and a reproduction of any failed assertion.\n\n[Technical guide](https://rustwasm.github.io/docs/book/)",
+    "milestone": "Build and verification",
+    "reference": "https://rustwasm.github.io/docs/book/"
+  }
+]
