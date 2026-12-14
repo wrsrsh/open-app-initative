@@ -212,8 +212,13 @@ impl Game {
             z: z.clamp(0, WIDTH - 1),
             turn,
         };
-        let beds = if project == Project::Garden {
+        let beds = if matches!(project, Project::Garden | Project::Haven) {
             self.world.beds()
+        } else {
+            vec![]
+        };
+        let doorways: Vec<Cell> = if project == Project::Garden {
+            self.world.havens().into_iter().map(coords).collect()
         } else {
             vec![]
         };
@@ -235,6 +240,16 @@ impl Game {
                         // A lantern arch and a garden fit together at camp.
                         // Suggest adjacent plots instead of stacking a new
                         // bed on the roof or dropping a roof on a planted bed.
+                        // Leave a little room to tend a flower from the front.
+                        // Explicitly moved plans may still share an edge.
+                        let crowded = |b: &Cell| {
+                            (b.0 - candidate.x).abs() < 4 && (b.2 - candidate.z).abs() < 4
+                        };
+                        if (project == Project::Garden && doorways.iter().any(crowded))
+                            || (project == Project::Haven && beds.iter().any(crowded))
+                        {
+                            continue;
+                        }
                         if project == Project::Garden
                             && ((preview.anchor.1 as f32 - self.player.feet.1).abs() > 2.5
                                 || beds.iter().any(|b| {

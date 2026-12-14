@@ -274,19 +274,31 @@ impl Trail {
         }
         let first = Self::here(game)?;
         let target = center.center() + Vec3(0., 1.2, 0.);
-        let path = search(w, first, center, 45, false, |p| {
-            let eye = feet(p) + Vec3(0., EYE, 0.);
-            let delta = target - eye;
-            if !(2.35..=4.25).contains(&delta.0.hypot(delta.2))
-                || !(-2.55..=0.55).contains(&delta.1)
-            {
-                return false;
-            }
-            DIAGONAL.into_iter().all(|d| {
-                let edge = target + d.base() * 0.35 - Vec3(0., 0.45, 0.);
-                cast(w, eye, edge - eye, 1.).is_none()
+        let turn = w.bed_turn(center)?;
+        let front =
+            [Cell(0, 0, 1), Cell(-1, 0, 0), Cell(0, 0, -1), Cell(1, 0, 0)][turn as usize].base();
+        // The blooms face the gardener who placed the plan. Prefer this
+        // view, with a fallback for beds built along a wall or a cliff.
+        let seek = |face: bool| {
+            search(w, first, center, 45, false, |p| {
+                let eye = feet(p) + Vec3(0., EYE, 0.);
+                let delta = target - eye;
+                let horizontal = delta.0.hypot(delta.2);
+                if !(2.35..=4.25).contains(&horizontal)
+                    || !(-2.55..=0.55).contains(&delta.1)
+                    || (face
+                        && (delta.1 > -0.15
+                            || delta.0 * front.0 + delta.2 * front.2 > -0.84 * horizontal))
+                {
+                    return false;
+                }
+                DIAGONAL.into_iter().all(|d| {
+                    let edge = target + d.base() * 0.35 - Vec3(0., 0.45, 0.);
+                    cast(w, eye, edge - eye, 1.).is_none()
+                })
             })
-        })?;
+        };
+        let path = seek(true).or_else(|| seek(false))?;
         Some(Self {
             target,
             goal: game.objective(),

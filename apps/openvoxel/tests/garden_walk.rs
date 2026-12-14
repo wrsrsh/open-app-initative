@@ -56,6 +56,27 @@ fn the_lantern_does_not_obscure_the_flower_on_arrival() {
 }
 
 #[test]
+fn starter_looks_toward_the_bloom_from_the_front() {
+    for garden_first in [true, false] {
+        let mut g = Game::new(7031, false);
+        let mut projects = [Project::Garden, Project::Haven];
+        if !garden_first {
+            projects.reverse();
+        }
+        for project in projects {
+            g.construct(g.ahead(project)).unwrap();
+        }
+        let center = g.world.beds()[0];
+        let lamp = g.world.havens()[0];
+        assert!(g.visit_haven(lamp));
+        walk(&mut g, center, 0.14);
+        let view = g.player.eye() - center.center();
+        assert!(view.2 >= 0.80 * view.2.hypot(view.0));
+        assert!(view.1 > 1.2);
+    }
+}
+
+#[test]
 fn several_suggested_beds_keep_their_own_footprints() {
     for seed in [0, 42, 7031, 99122] {
         let mut g = Game::new(seed, true);
