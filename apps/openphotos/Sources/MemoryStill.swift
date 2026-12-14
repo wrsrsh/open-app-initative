@@ -21,8 +21,9 @@ struct MemoryStill: View {
                     let size = MemoryTimeline.frame(image.size, in: viewport, closeUp: closeUp, card: card).size
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: viewport.width, height: viewport.height)
-                        .scaleEffect(1.25).blur(radius: 40, opaque: true)
-                        .overlay(Color.black.opacity(0.16))
+                        .scaleEffect(1.25).saturation(MemoryGrade.backdropSaturation)
+                        .blur(radius: 40, opaque: true)
+                        .overlay(Color.black.opacity(MemoryGrade.backdropShade))
                         .accessibilityHidden(true)
                     Image(uiImage: image).resizable()
                         .frame(width: size.width, height: size.height)
@@ -57,7 +58,7 @@ struct MemoryStill: View {
                                           bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
             context.interpolationQuality = .high
             context.draw(bitmap, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-            return buffer[0] > 48
+            return buffer[0] > 150
         }
     }
 }

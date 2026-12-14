@@ -75,9 +75,10 @@ enum MemoryStills {
         let backing = source.transformed(by: CGAffineTransform(a: zoom, b: 0, c: 0, d: zoom,
             tx: (canvas.width - zoom * size.width) / 2, ty: (canvas.height - zoom * size.height) / 2))
             .clampedToExtent()
+            .applyingFilter("CIColorControls", parameters: [kCIInputSaturationKey: MemoryGrade.backdropSaturation])
             .applyingFilter("CIGaussianBlur", parameters: [kCIInputRadiusKey: 58.0])
             .cropped(to: bounds)
-        let shadow = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: 0.16)).cropped(to: bounds)
+        let shadow = CIImage(color: CIColor(red: 0, green: 0, blue: 0, alpha: MemoryGrade.backdropShade)).cropped(to: bounds)
         let foreground = source.transformed(by: CGAffineTransform(a: fit.width / size.width, b: 0,
             c: 0, d: fit.height / size.height, tx: fit.minX, ty: fit.minY))
         let result = foreground.composited(over: shadow.composited(over: backing)).cropped(to: bounds)

@@ -4,18 +4,6 @@ import CoreImage.CIFilterBuiltins
 import ImageIO
 import SwiftUI
 
-enum Look: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
-    case original = "Original", vivid = "Vivid", vividWarm = "Vivid Warm", vividCool = "Vivid Cool"
-    case dramatic = "Dramatic", dramaticWarm = "Dramatic Warm", dramaticCool = "Dramatic Cool"
-    case mono = "Mono", silvertone = "Silvertone", noir = "Noir"
-    case fade = "Fade", warmFade = "Warm Fade", coolFade = "Cool Fade"
-    var id: Self { self }
-
-    static let adjustments: [Look] = [
-        .original, .vivid, .vividWarm, .vividCool, .dramatic, .dramaticWarm, .dramaticCool, .mono, .silvertone, .noir
-    ]
-}
-
 enum Ratio: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
     case original = "Original", freeform = "Freeform", square = "Square", wallpaper = "9:19.5"
     case tall = "9:16", portrait = "4:5", printTall = "5:7", standard = "4:3", print = "3:2", wide = "16:9"
@@ -69,6 +57,8 @@ struct Adjustment: Hashable, Codable, Sendable {
     var eyeCorrections: [EyeCorrection]?
     var values: [Dial: Double] = [:]
     var look: Look = .original
+    // Set only on the transient copy used by the memory preview or export.
+    var memoryLook: Look?
     var strength: Double = 100
     var turns = 0
     var flipped = false
@@ -201,6 +191,35 @@ struct Adjustment: Hashable, Codable, Sendable {
     }
 }
 
+extension Photo {
+    func inMemory(_ look: Look) -> Photo {
+        var result = self
+        result.edit.memoryLook = isVideo || look == .original ? nil : look
+        return result
+    }
+}
+
+private extension MemoryGrade {
+    func render(_ input: CIImage) -> CIImage {
+        var image = input
+        switch film {
+        case .mono: image = image.applyingFilter("CIPhotoEffectMono")
+        case .noir: image = image.applyingFilter("CIPhotoEffectNoir")
+        case .tonal: image = image.applyingFilter("CIPhotoEffectTonal")
+        case nil: break
+        }
+        image = image.applyingFilter("CIColorControls", parameters: [
+            kCIInputSaturationKey: saturation, kCIInputContrastKey: gain, kCIInputBrightnessKey: brightness
+        ])
+        if kelvin != 6500 {
+            image = image.applyingFilter("CITemperatureAndTint", parameters: [
+                "inputNeutral": CIVector(x: kelvin, y: 0)
+            ])
+        }
+        return image.cropped(to: input.extent)
+    }
+}
+
 enum PhotoRenderer {
     private static let context = CIContext(options: [.cacheIntermediates: false])
     private static let thumbnails: NSCache<NSString, UIImage> = {
@@ -215,7 +234,9 @@ enum PhotoRenderer {
         if edit == Adjustment() { return source }
         let corrected = EyeCorrection.render(edit.eyeCorrections ?? [], on: source)
         guard let image = CIImage(image: corrected) else { return nil }
-        let adjusted = edit.apply(image)
+        let base = edit.apply(image)
+        let grade = edit.memoryLook.flatMap { MemoryGrade($0) }
+        let adjusted = grade?.render(base) ?? base
         guard let output = context.createCGImage(adjusted, from: adjusted.extent) else { return nil }
         return AnnotationMark.render(edit.annotations, on: UIImage(cgImage: output))
     }

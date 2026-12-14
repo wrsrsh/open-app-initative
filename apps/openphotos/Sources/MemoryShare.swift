@@ -237,8 +237,8 @@ struct MemoryShare: View {
             result.trimmedDuration = nil
             result.trimmedStart = nil
             result.trimmedEnd = nil
-        } else if !result.isVideo, settings.look != .original {
-            result.edit.look = settings.look
+        } else {
+            result = result.inMemory(settings.look)
         }
         return result
     }

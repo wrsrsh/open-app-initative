@@ -55,7 +55,7 @@ struct Slideshow: View {
                     if item.isVideo {
                         PlayerSurface(player: movie.player)
                     } else {
-                        MemoryStill(item: styled(item, look: look), closeUp: settings.closeUp,
+                        MemoryStill(item: item.inMemory(look), closeUp: settings.closeUp,
                                     didRender: { lightControls = $0 })
                             .ignoresSafeArea()
                     }
@@ -255,11 +255,6 @@ struct Slideshow: View {
         }.accessibilityLabel("More")
             .accessibilityValue(settings.loop ? "Loop On" : "Loop Off")
             .accessibilityIdentifier("slideshow.more")
-    }
-    private func styled(_ photo: Photo, look: Look) -> Photo {
-        var output = photo
-        if look != .original && !photo.isVideo { output.edit.look = look }
-        return output
     }
     private func advance(_ direction: Int) {
         guard !photos.isEmpty else { return }

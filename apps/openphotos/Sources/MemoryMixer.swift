@@ -41,9 +41,7 @@ private struct MixChoice: Equatable {
     ]
 
     func preview(_ photo: Photo) -> Photo {
-        var result = photo
-        if !result.isVideo && look != .original { result.edit.look = look }
-        return result
+        photo.inMemory(look)
     }
 }
 
@@ -273,7 +271,7 @@ struct MemoryLooks: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 20) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 25) {
                     ForEach(options) { style in
                         Button { draft = style } label: {
                             VStack(spacing: 6) {
@@ -287,7 +285,10 @@ struct MemoryLooks: View {
                                             Image(systemName: "checkmark.circle.fill")
                                                 .symbolRenderingMode(.palette)
                                                 .foregroundStyle(.white, .blue)
-                                                .font(.title2).shadow(radius: 2).padding(5)
+                                                .font(.system(size: 23, weight: .medium))
+                                                .background(.white, in: .circle)
+                                                .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                                                .shadow(radius: 2).padding(6)
                                         }
                                     }
                                 Text(style.memoryName).font(.caption.weight(.medium))
@@ -299,7 +300,7 @@ struct MemoryLooks: View {
                         .accessibilityIdentifier("look.\(style.rawValue)")
                         .accessibilityAddTraits(draft == style ? .isSelected : [])
                     }
-                }.padding(.horizontal, 20).padding(.vertical, 12)
+                }.padding(.horizontal, 20).padding(.vertical, 8)
             }
             .navigationTitle("Memory Looks").navigationBarTitleDisplayMode(.large)
             .toolbar {
