@@ -7,5 +7,6 @@ trap 'exit 1' HUP INT TERM
 ulimit -c 0
 
 swiftc -swift-version 6 -module-cache-path "$work/modules" \
-    Sources/MuseModel.swift Sources/MuseShareQueue.swift Sources/BoardCopies.swift Tests/*.swift -o "$work/checks"
+    Sources/MuseModel.swift Sources/MuseShareQueue.swift Sources/BoardCopies.swift \
+    Sources/BoardViewport.swift Tests/*.swift -o "$work/checks"
 "$work/checks"

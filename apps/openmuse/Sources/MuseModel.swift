@@ -87,6 +87,7 @@ struct MuseBoard: Identifiable, Codable, Equatable {
     var placements: [Placement] = []
     var ink: [BoardInk] = []
     var connections: [Connection] = []
+    var position: BoardPosition?
 
     var bounds: CGRect {
         var box = CGRect.null
@@ -239,7 +240,7 @@ struct MuseWorkspace: Codable, Equatable {
             if let source = card.excerptSource, cards[source] == nil { return false }
         }
         for (id,board) in boards {
-            guard board.id == id, cards[id]?.kind == .board else { return false }
+            guard board.id == id, cards[id]?.kind == .board, board.position?.valid != false else { return false }
             let ids = Set(board.placements.map(\.id))
             guard ids.count == board.placements.count,
                   Set(board.connections.map(\.id)).count == board.connections.count,
@@ -291,6 +292,22 @@ struct MuseHistory {
         guard let future = next.popLast() else { return }
         previous.append(workspace)
         workspace = future
+    }
+
+    /// Navigation should not add an undo entry. It must also survive a
+    /// content undo or redo that leaves the board present.
+    @discardableResult
+    mutating func remember(_ value: BoardPosition?, on id: UUID) -> Bool {
+        guard let board = workspace.boards[id], board.position != value,
+              value?.valid != false else { return false }
+        workspace.boards[id]?.position = value
+        for i in previous.indices where previous[i].boards[id] != nil {
+            previous[i].boards[id]?.position = value
+        }
+        for i in next.indices where next[i].boards[id] != nil {
+            next[i].boards[id]?.position = value
+        }
+        return true
     }
 
     mutating func navigate(to id: UUID) {
