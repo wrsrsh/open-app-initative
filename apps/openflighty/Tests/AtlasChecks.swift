@@ -42,6 +42,45 @@ import Foundation
         return frame.center.y - frame.radius
     }
 
+    /// A label can stay against the left margin as the globe rotates. The
+    /// aircraft position directly measures the gesture.
+    static func checkRecordedPan(_ flight: Trip, at now: Date) {
+        let location = flight.arc.point(flight.portion(now))
+        let viewports = [(320, 568), (375, 667), (375, 812), (390, 844), (393, 852),
+                         (402, 874), (430, 932), (440, 956), (768, 1024), (834, 1194)]
+        for (w, h) in viewports {
+            let size = CGSize(width: CGFloat(w), height: CGFloat(h) * 0.36)
+            let fit = GlobeRouteFit(arc: flight.arc, size: size)
+            let bounds = CGRect(origin: .zero, size: size)
+            let controls = FlightMapCaption.controls(in: size)
+            func verify(_ dx: Double) -> CGPoint {
+                let center = WorldPoint(fit.reference.lat, fit.reference.lon - dx * 0.32)
+                let camera = GlobeProjection(center: center)
+                func project(_ location: WorldPoint) -> CGPoint? {
+                    let v = camera.project(location.vector)
+                    let point = CGPoint(x: fit.center.x + fit.radius * v.x, y: fit.center.y + fit.radius * v.y)
+                    return v.z >= 0 && bounds.contains(point) ? point : nil
+                }
+                guard let marker = project(location) else { preconditionFailure("Missing plane on \(size)") }
+                precondition(!controls.contains(marker))
+                let plane = CGRect(x: marker.x - 22, y: marker.y - 22, width: 44, height: 44)
+                let visible = [flight.from, flight.to].compactMap { airport -> FlightMapCaption? in
+                    guard let point = project(WorldPoint(airport)) else { return nil }
+                    return FlightMapCaption(code: airport.code, point: point, width: 144, kind: .city)
+                }
+                let labels = FlightMapCaption.frames(visible, in: size, aircraft: [marker])
+                precondition(labels.count == visible.count && labels["HND"] != nil)
+                for label in labels.values {
+                    precondition(!label.intersects(plane) && !label.intersects(controls))
+                }
+                return marker
+            }
+            let start = verify(0)
+            let panned = verify(Double(w) * 0.39)
+            precondition(panned.x > start.x + 15)
+        }
+    }
+
     static func checkMapLabels() {
         let large = CGSize(width: 393, height: 306)
         // The recorded pan places San Francisco beside the map controls,
@@ -91,6 +130,7 @@ import Foundation
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let flight = Trip(flight: "JL 2", airline: "Japan Airlines", origin: "HND", destination: "SFO",
                           departure: now, arrival: now + 33000, source: .example)
+        checkRecordedPan(RouteExample.samples(now)[0], at: now)
         let automatic = AtlasStyle.automatic
         precondition(automatic.placement(for: nil, at: now).style == .terrain)
         let upcoming = automatic.placement(for: flight, at: now - 90 * 60)
@@ -193,6 +233,6 @@ import Foundation
         precondition(darkArea(noon.subsolar) < 0.001)
         precondition(darkArea(WorldPoint(vector: -noon.direction)) > 3.13)
         precondition(abs(darkArea(WorldPoint(0, noon.subsolar.lon + 90)) - .pi / 2) < 0.002)
-        print("Atlas checks passed for 200 routes, map labels, aircraft clearance, temporary airport views, UTC daylight, rim and date line.")
+        print("Atlas checks passed for 200 routes, 10 pan viewports, map labels, aircraft clearance, temporary airport views, UTC daylight, rim and date line.")
     }
 }

@@ -724,15 +724,19 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertTrue(camera.waitForExistence(timeout: 5))
         XCTAssertGreaterThanOrEqual(departure.frame.midX, 22)
         XCTAssertLessThan(arrival.frame.midX + 22, camera.frame.minX)
+        let marker = element("globe.flight.JL 2")
+        XCTAssertTrue(marker.wait(for: \.isHittable, toEqual: true, timeout: 5))
         let start = departure.frame
+        let originalPlane = marker.frame
         shot("flighty-123-pacific-globe")
         let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.34, dy: 0.24))
         let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.24))
         a.press(forDuration: 0.15, thenDragTo: b)
         shot("flighty-124-globe-pan")
-        XCTAssertTrue(!departure.exists || abs(start.midX - departure.frame.midX) > 15)
-        let marker = element("globe.flight.JL 2")
+        // The caption can remain against a margin while the airport pin moves.
+        // Measure the pan on the aircraft, which always follows its projection.
         XCTAssertTrue(marker.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertGreaterThan(marker.frame.midX, originalPlane.midX + 15)
         for pin in [departure, arrival] where pin.exists {
             XCTAssertFalse(pin.frame.insetBy(dx: 1, dy: 1).intersects(marker.frame))
             XCTAssertFalse(pin.frame.insetBy(dx: 1, dy: 1).intersects(camera.frame))
@@ -742,6 +746,10 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertTrue(departure.waitForExistence(timeout: 6))
         shot("flighty-125-globe-recenter")
         XCTAssertEqual(start.midX, departure.frame.midX, accuracy: 3)
+        XCTAssertEqual(start.midY, departure.frame.midY, accuracy: 3)
+        XCTAssertTrue(marker.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(originalPlane.midX, marker.frame.midX, accuracy: 3)
+        XCTAssertEqual(originalPlane.midY, marker.frame.midY, accuracy: 3)
         departure.tap()
         XCTAssertTrue(element("airport-close").waitForExistence(timeout: 6))
         shot("flighty-126-globe-to-airport")
