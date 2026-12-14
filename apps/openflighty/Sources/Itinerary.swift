@@ -172,11 +172,13 @@ struct Trip: Identifiable, Codable, Hashable {
         case .diverted: return "Diverted"
         case .landed: return "Landed"
         case .boarding: return "Boarding"
-        case .aloft: return "Landing in " + duration(max(0,Int(touchdown.timeIntervalSince(now)/60)))
+        case .aloft:
+            let seconds = touchdown.timeIntervalSince(now)
+            return seconds > 0 ? "Landing in " + duration(Int(ceil(seconds / 60))) : "Arrival pending"
         case .late: return "\(delay)m late"
         case .scheduled:
-            let min = Int(takeoff.timeIntervalSince(now)/60)
-            return min >= 1440 ? from.time(takeoff,pattern:"EEE, MMM d") : "In " + duration(min)
+            let seconds = takeoff.timeIntervalSince(now)
+            return seconds >= 86_400 ? from.time(takeoff, pattern: "EEE, MMM d") : "In " + duration(Int(ceil(seconds / 60)))
         }
     }
 }

@@ -5,6 +5,28 @@ import Foundation
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let sample = RouteExample.samples(now)
         let jl = FlightDay(sample[0], at: now)
+        let clock = FlightDay.Countdown(until: sample[1].takeoff, from: now)!
+        precondition(clock.amount == "8h" && clock.caption == "TO DEPART" && clock.interval == "8h")
+        precondition(FlightDay.Countdown(until: now + 3601, from: now)?.caption == "1 MINUTE")
+        precondition(FlightDay.Countdown(until: now + 3720, from: now)?.caption == "2 MINUTES")
+        precondition(FlightDay.Countdown(until: now + 60.1, from: now)?.amount == "2m")
+        precondition(FlightDay.Countdown(until: now + 1, from: now)?.amount == "1m")
+        precondition(FlightDay.Countdown(until: now, from: now) == nil)
+        precondition(FlightDay.Countdown(until: now + 86400, from: now) == nil)
+        let airborne = FlightDay.boardLabel(for: sample[0], at: now, hour24: true)
+        for value in ["JL 2", "In flight", "Estimated arrival in 5h 45m", "Gate 112, 16:35", "Gate A8, 08:45"] {
+            precondition(airborne.contains(value))
+        }
+        precondition(!airborne.contains("12A") && !airborne.contains("Economy"))
+        precondition(sample[0].description(at: sample[0].touchdown - 0.4) == "Landing in 1m")
+        let waiting = FlightDay.boardLabel(for: sample[1], at: now, hour24: false)
+        precondition(waiting.contains("Departs in 8h") && waiting.contains("11:00 AM"))
+        var changed = sample[2]
+        precondition(FlightDay.boardLabel(for: changed, at: now, hour24: true).contains("25m late"))
+        changed.reportedPhase = .cancelled
+        let cancelled = FlightDay.boardLabel(for: changed, at: now, hour24: true)
+        precondition(cancelled.contains("Cancelled, Original schedule") && cancelled.contains("10:10"))
+        precondition(!cancelled.contains("10:35") && !cancelled.contains("Gate"))
         precondition(jl.total == 550 && jl.elapsed == 205 && jl.remaining == 345)
         precondition(jl.departure.clock(hour24: true) == "16:35" && jl.arrival.clock(hour24: true) == "08:45")
         precondition(jl.departure.clock(hour24: false) == "4:35 PM" && jl.arrival.clock(hour24: false) == "8:45 AM")

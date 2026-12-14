@@ -59,6 +59,54 @@ struct FlightDay: Sendable {
         remaining = total - elapsed
     }
 
+    /// Only count down within a day of departure. Round a partial minute up,
+    /// exactly as the airport clock does in the flight detail.
+    struct Countdown: Equatable, Sendable {
+        let amount: String
+        let caption: String
+        let interval: String
+
+        init?(until departure: Date, from now: Date) {
+            let seconds = departure.timeIntervalSince(now)
+            guard seconds > 0 && seconds < 86_400 else { return nil }
+            let minutes = Int(ceil(seconds / 60))
+            amount = minutes < 60 ? "\(minutes)m" : "\(minutes / 60)h"
+            let remainder = minutes % 60
+            if minutes < 60 || remainder == 0 { caption = "TO DEPART" }
+            else if remainder == 1 { caption = "1 MINUTE" }
+            else { caption = "\(remainder) MINUTES" }
+            interval = duration(minutes)
+        }
+    }
+
+    static func boardLabel(for trip: Trip, at date: Date, hour24: Bool) -> String {
+        let schedule = FlightDay(trip, at: date)
+        var parts = [trip.flight, trip.route]
+        if trip.source == .example { parts.append("Sample itinerary") }
+        if trip.isFriend { parts.append(trip.friend) }
+        switch trip.phase(at: date) {
+        case .cancelled, .diverted:
+            parts.append(trip.description(at: date))
+            parts.append("Original schedule")
+            parts.append(trip.origin + " " + schedule.departure.clock(hour24: hour24, original: true))
+            parts.append(trip.destination + " " + schedule.arrival.clock(hour24: hour24, original: true))
+            return parts.joined(separator: ", ")
+        case .aloft:
+            parts.append("In flight")
+            parts.append("Estimated arrival " + (schedule.arrival.countdown(at: date) ?? schedule.arrival.dateAndZone))
+        case .scheduled, .late, .boarding:
+            if trip.phase(at: date) == .boarding { parts.append("Boarding") }
+            if let countdown = Countdown(until: trip.takeoff, from: date) {
+                parts.append("Departs in " + countdown.interval)
+            } else { parts.append(schedule.departure.dateAndZone) }
+            parts.append(schedule.departure.changeText)
+        case .landed: parts.append("Arrived " + schedule.arrival.changeText.lowercased())
+        }
+        parts.append("Departure, " + schedule.departure.spoken(hour24: hour24))
+        parts.append("Arrival, " + schedule.arrival.spoken(hour24: hour24))
+        return parts.joined(separator: ", ")
+    }
+
     /// Present the nearest future event first and retain previous activity
     /// in reverse order. Arrivals must sort by arrival even after a delay.
     static func board(for airport: Airport, arrivals: Bool, trips: [Trip], at now: Date) -> [Trip] {
