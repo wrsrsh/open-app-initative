@@ -39,12 +39,17 @@
       "f0c203f": "Choose terrain, satellite or globe based on the flight. Preserve an explicit map preference.",
       "81629ac": "Use UTC to place daylight and night lights on the flight globe.",
       "a3eb8d0": "Expose the visibility control separately and remove the code from the hidden accessibility tree. Present Passport full screen.",
-      "360cfa2": "Show a gate countdown and a local date in each time zone, including the spring daylight saving change."
+      "360cfa2": "Show a gate countdown and a local date in each time zone, including the spring daylight saving change.",
+      "292bb70": "Keep flight controls on one row when a flight is scheduled or has landed.",
+      "02723f5": "Exercise gate changes, displayed times and scrolling below the action row.",
+      "efa1cd6": "Calculate the shortest and longest flight and remove private details from shared aircraft summaries.",
+      "bbe70b2": "Show aircraft details by time period and rank types by frequency, duration or distance.",
+      "e21a97f": "Test December flight counts and return to the all-time view."
     }
   },
   "openphotos": {
     "issue": "HUG-176",
-    "status": "The latest full recording passed 41 of 45 tests. All seven selected follow-ups passed, including the four failed cases. Together the two runs cover all 128 archive screens and all 52 ordered flows. Each completed flow has a continuous sequence in one test. The recordings still show differences in image selection, layout and editing controls.",
+    "status": "All 11 selected library tests passed. Two separate comparisons cover 68 Mobbin screens and six states captured in Apple's Photos app. The overlapping sets are reported separately.",
     "runs": {
       "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
       "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
@@ -63,7 +68,8 @@
       "photos-15": "Red-eye correction passed. Two movie checks stopped at the selected slide and the silent check stopped at Share. This focused diagnostic has video and no named screenshots.",
       "photos-16": "The memory player, audio timing and reopening an edited memory passed. The two export assertions failed on the thousands separator. All 11 screenshots aligned with the recording.",
       "photos-17": "The full run recorded 241 frames. It matched 114 archive screens and 44 complete journeys. Two Copy Edits cases and two signature cases stopped early. Library removal and the initial image grid showed the largest differences.",
-      "photos-18": "All seven selected tests passed. Copying edits, switching appearance, checking red eye, adding markup and working with signatures recovered the 14 missing references and eight ordered flows. The recording contains 53 screenshots, including 45 comparable frames."
+      "photos-18": "All seven selected tests passed. Copying edits, switching appearance, checking red eye, adding markup and working with signatures recovered the 14 missing references and eight ordered flows. The recording contains 53 screenshots, including 45 comparable frames.",
+      "photos-19": "Of 90 named states, 68 compared with Mobbin averaged 68.89 and six compared with the Apple runtime averaged 62.77. The remaining 16 are included for review. One comparison uses a frame from the recording."
     },
     "commits": {
       "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.",
@@ -127,7 +133,7 @@
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The last full recording reached 262 of 273 screens and completed 79 of 82 flows. A separate retest reached all eleven missing screens and finished the three interrupted flows. The two runs together cover the archive. The full recording still has two failed tests.",
+    "status": "All 57 selected tests passed across the full run and a targeted theme retest. Together the recordings cover 273 of 273 reference screens and 82 of 82 ordered flows. The comparisons measure visual differences, and several screens still differ from the reference.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
@@ -137,7 +143,11 @@
       "books-06": "The seven interrupted journeys all passed when run together. This recording covers only those tests.",
       "books-07": "All 45 tests passed with 287 captures. The recording covers 216 distinct reference screens and 53 complete ordered flows. All 28 feature tickets have separate reviewed clips.",
       "books-08": "55 of 57 tests passed. Search stopped at the highlighted result and the margin slider stayed at zero. The 367 captures covered 262 distinct reference states. Each of the 28 feature issues has its own video excerpt.",
-      "books-09": "All three retests passed. Changing chapters, searching, editing text, customizing layout and resetting the theme each completed in order. The 30 captures include all 11 screens missing from the previous run."
+      "books-09": "All three retests passed. Changing chapters, searching, editing text, customizing layout and resetting the theme each completed in order. The 30 captures include all 11 screens missing from the previous run.",
+      "books-10": "The 368 screenshots include 361 pairings, with a mean of 69.68. After the first line spacing adjustment, the second drag left the preview at 1.27. The sequence stopped before word spacing, margins and reset. All 28 feature tickets have clips, including partial progress in the theme editor.",
+      "books-11": "On another simulator the Book Store tap left Home selected before the sample opened. The test stopped at the missing Pride and Prejudice feature. The recording is diagnostic only. It produced no named captures or comparison score.",
+      "books-12": "This retest and the one before it ran without the example EPUB files. Restoring all bundled files fixed the empty shelves. No reference comparison was possible.",
+      "books-13": "The focused theme test passed with 19 captures and 18 comparisons averaging 77.17. It changed line and word spacing, adjusted margins and justification, then verified the resulting chapter."
     },
     "commits": {
       "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.",
@@ -181,7 +191,10 @@
       "845c677": "Place the reading goal below bestsellers in an empty library.",
       "7e53746": "Give the classic edition an original Alpine landscape.",
       "f74c86b": "Fit portrait and botanical details across classic and audio covers.",
-      "47056e5": "Add two reading guides and verify returning to Staff Picks after getting a novel."
+      "47056e5": "Add two reading guides and verify returning to Staff Picks after getting a novel.",
+      "ed438b1": "Move the second drag farther along the line spacing control and verify the new value after relaunch.",
+      "3076dd2": "Check the selected tab after a cold launch and retry only if Home is still selected.",
+      "2d81dac": "Build the remote project from a manifest of committed files and check each file digest. The manifest includes all 15 bundled EPUBs."
     }
   },
   "openheadspace": {
@@ -215,7 +228,7 @@
   },
   "openflo": {
     "issue": "HUG-301",
-    "status": "The previous full recording matched every indexed screen. Its two subsequent correction paths now pass separately. A new full test is still needed to verify all flows together.",
+    "status": "All 43 selected tests passed across two recordings. The combined set covers 358 of 358 reference screens and 70 of 70 ordered flows, including the repaired category editor.",
     "runs": {
       "flo-01": "The update banner and water reminder end time interrupted three tests.",
       "flo-02": "The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.",
@@ -224,7 +237,9 @@
       "flo-05": "The 401 verified visual comparisons averaged 74.53. One check found that the sample profile reset its metric setting on launch. The check-in walkthrough is on HUG-248. The complete recording, rankings and three motion comparisons are on HUG-301.",
       "flo-06": "The selected profile retained its unit choice after relaunch. The simulator kept dark mode across tabs. Ten comparable frames averaged 75.31. See HUG-266 for the clip.",
       "flo-07": "The assistant closed. The symptom summary was below the visible portion of Today and the cycle detail test stopped early.",
-      "flo-08": "Today and the cycle detail passed with all 15 captures aligned. The test logged a period, dismissed the guide and opened the trend and symptom summary."
+      "flo-08": "Today and the cycle detail passed with all 15 captures aligned. The test logged a period, dismissed the guide and opened the trend and symptom summary.",
+      "flo-09": "42 of 43 tests passed. Of 414 captures, 396 compare with Mobbin and average 74.60. The category drag showed a gap and the earlier order in two frames. Both are excluded. The run covers 352 reference screens and 69 complete ordered flows.",
+      "flo-10": "The retest moved a category by its handle, reopened the app and verified both order and hidden choices. The 11 captures include ten comparisons averaging 74.93. The six missing reference screens and the remaining ordered flow are covered here."
     },
     "commits": {
       "9a7d63b": "Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.",
@@ -249,7 +264,8 @@
       "775fde3": "Preview six conversation prompts without saving answers or starting a purchase.",
       "6d012b1": "Verify the bottom of the About page before returning to the mission and privacy detail.",
       "104a007": "Add original illustrations and clearer comment previews to archived discussions.",
-      "5764878": "Bring topic search and related questions into the illustrated header."
+      "5764878": "Bring topic search and related questions into the illustrated header.",
+      "7bc862e": "Start a drag on the native row handle and verify hidden categories and saved order after a fresh launch."
     }
   },
   "openthings": {
@@ -276,7 +292,8 @@
       "d8899ae": "Adjust Inbox, Logbook and Anytime icons and the introductory tour.",
       "f97e6a4": "Reveal a moved task under a collapsed heading and clarify the current selection.",
       "74a199c": "Test moving to a heading, finding its parent and restoring the task.",
-      "635f87d": "Wait for navigation after closing the editor and check the restored checklist text."
+      "635f87d": "Wait for navigation after closing the editor and check the restored checklist text.",
+      "183efe3": "Keep the active checklist and move controls visible when expanding a to-do."
     }
   },
   "openiawriter": {
@@ -315,10 +332,12 @@
   },
   "openroam": {
     "issue": "HUG-331",
-    "status": "Two of five compact phone tests passed. Focus and graph selection reached their expected screens. Backup recovery, import review and the full reference recovery path are partial until the navigation and Edit Block fixes pass on a device.",
+    "status": "The ten selected tests passed across two runs on the tall display. They cover recovery, shared tasks, stable references and the import preview. All 15 tests now have a passing recording in the archive, including all 98 named states. Three publisher comparisons are available from the compact recording.",
     "runs": {
       "roam-01": "The first four tests recorded 22 states. No paired reference frames were available.",
-      "roam-02": "The three comparable publisher screens averaged 91.09, from 89.34 for Quick Capture to 92.70 for the graph list. The 16 screenshots include progress before two failures reaching Settings and one ambiguous Edit Block button. These scores do not cover import or recovery."
+      "roam-02": "The three comparable publisher screens averaged 91.09, from 89.34 for Quick Capture to 92.70 for the graph list. The 16 screenshots include progress before two failures reaching Settings and one ambiguous Edit Block button. These scores do not cover import or recovery.",
+      "roam-03": "The 68 states include returning to a nested draft, crossing a month boundary, sharing task state between views and undoing an outline merge. The import test located the identical original text behind its preview and stopped there. None of these new states had comparable tall-screen publisher images.",
+      "roam-04": "Reopened the pending import and checked the seven remaining states in the preview. Rejecting the import kept the graph unchanged. There was no matching publisher image to score."
     },
     "commits": {
       "817b4d4": "Save destination dates and retain outline order when a capture changes graphs.",
@@ -329,7 +348,8 @@
       "51e00af": "Exercise imports, identical titles, graph-specific search and independent drafts.",
       "013ad1e": "Open a uniquely matching graph or create one from the search field.",
       "4b00150": "Test graph switching and creation with the keyboard.",
-      "0f0451c": "Keep Settings in the toolbar and resolve the correct block action without relying on repeated labels."
+      "0f0451c": "Keep Settings in the toolbar and resolve the correct block action without relying on repeated labels.",
+      "a36ad88": "Identify rows within the import preview and check their full text, indentation, order and task status."
     }
   },
   "opentolan": {
@@ -358,7 +378,10 @@
       "cebfb88": "Retain projects and drafts while simplifying the chat history filters.",
       "b0c3eda": "Render Markdown tables and compute whole-file totals for a local CSV.",
       "70c8a52": "Test copy, accessibility and editing an analysis as a Markdown artifact.",
-      "4b70ae8": "Preserve unrelated drafts and verify artifact revisions, interruptions and deletion."
+      "4b70ae8": "Preserve unrelated drafts and verify artifact revisions, interruptions and deletion.",
+      "55f4e56": "Improve contrast in the chat composer and make the copied-text confirmation legible.",
+      "d85b2ed": "Search for text within local chats while excluding private conversations.",
+      "fc02879": "Show the matched excerpt and test copying a reply, reactions and moving chats."
     }
   },
   "openchantlings": {
@@ -422,7 +445,10 @@
       "00b6718": "Tune a brush on a separate practice area.",
       "c185894": "Check tip recall and protect the artwork while practicing.",
       "6c68b7a": "Enter short and full hex colors and keep near-identical fill colors distinct.",
-      "52dea39": "Test invalid color input and the pixel outside a fill after undo."
+      "52dea39": "Test invalid color input and the pixel outside a fill after undo.",
+      "5d5a0e7": "Give the brush practice pad its own drawing surface and add controls for the tablet.",
+      "ebba164": "Verify each practice stroke separately from marks on the artwork.",
+      "1ed1705": "Keep the dimensions and clear buttons accessible throughout canvas setup."
     }
   },
   "openpinterest": {
@@ -441,7 +467,11 @@
       "cc79cc7": "Check independent edits to template layers through undo, redo and saving.",
       "52af4ce": "Open a sample catalog product and save it to a chosen board.",
       "884911f": "Begin from blank or with a template and edit each layer separately.",
-      "03a0faf": "Test product sheets, board persistence and caption edits after reopening."
+      "03a0faf": "Test product sheets, board persistence and caption edits after reopening.",
+      "0df9897": "Check playback timing and 18,432 display meter samples.",
+      "981f46f": "Use distinct welcome photos and match interest images to their topic.",
+      "5f22bf4": "Play an original animated poster and scrub its progress in Watch.",
+      "480220e": "Exercise the paused playback position after dragging the scrubber."
     }
   },
   "openmuse": {
@@ -458,7 +488,13 @@
       "94ad6d2": "Keep separate card edits in duplicated boards while sharing the original files.",
       "0a876a2": "Exercise board duplication, export and reopening the independent copy.",
       "149d146": "Test 8,712 board positions including a return to saved zoom.",
-      "5d1814d": "Move and resize cards at different scales and verify the restored viewport."
+      "5d1814d": "Move and resize cards at different scales and verify the restored viewport.",
+      "f408dc8": "Reject empty, oversized, directory and missing files without changing the current board.",
+      "6e60660": "Send the local example through the same import checks used by Files.",
+      "ffdaccb": "Test the two-page PDF, cancelled import, page selection and a saved link after relaunch.",
+      "f386c21": "Check 96,000 synthesized audio samples, the edited note and its saved waveform.",
+      "91c5177": "Play and seek within draft and saved audio.",
+      "e192c4b": "Keep the last readable voice note after an interruption or denied recording request."
     }
   },
   "openmercury": {
@@ -495,7 +531,9 @@
       "6b853bc": "Preserve answers through a reversible setup and compare workspace themes.",
       "6ae2a17": "Verify setup changes through trial and status previews.",
       "45d2675": "Edit, assign and order local starter issues from the active list.",
-      "e94783c": "Check cancellation, filters, assignment and the reopened first issue."
+      "e94783c": "Check cancellation, filters, assignment and the reopened first issue.",
+      "c1ae619": "Validate automatic and custom issue prefixes independently of workspace names.",
+      "5ced600": "Preview dates for the chosen region and preserve custom prefixes through workspace setup."
     }
   },
   "openduolingo": {
