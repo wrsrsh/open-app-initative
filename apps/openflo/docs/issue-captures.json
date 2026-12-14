@@ -4,5 +4,42 @@
     "flo-141-year-view",
     "flo-142-earlier-date",
     "flo-143-logged-flow"
+  ],
+  "Explore Insights topics, questions and articles": [
+    "flo-065-before-insights",
+    "flo-152-insights",
+    "flo-153-insights-next",
+    "flo-154-insights-more",
+    "flo-155-shortcuts",
+    "flo-156-loading-article",
+    "flo-157-planning",
+    "flo-158-question",
+    "flo-159-expanded",
+    "flo-160-related",
+    "flo-161-reading-end",
+    "flo-154-before-article",
+    "flo-169-irregular",
+    "flo-170-article",
+    "flo-insights-search-answer",
+    "flo-insights-related-return",
+    "flo-insights-bookmarks-empty",
+    "flo-insights-heading-match"
+  ],
+  "Play a captioned lesson and preserve progress on its syllabus": [
+    "flo-155-before-syllabus",
+    "flo-162-course-card",
+    "flo-163-course",
+    "flo-164-syllabus",
+    "flo-165-lesson-wait",
+    "flo-166-lesson-video",
+    "flo-167-lesson-paused",
+    "flo-168-lesson-resume",
+    "flo-transcript",
+    "flo-transcript-position",
+    "flo-lesson-bookmark",
+    "flo-transcript-without-video",
+    "flo-lesson-resumed-after-relaunch",
+    "flo-lesson-complete",
+    "flo-offline-fallback"
   ]
 }
