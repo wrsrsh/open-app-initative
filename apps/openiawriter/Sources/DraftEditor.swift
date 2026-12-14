@@ -3,6 +3,7 @@ import SwiftUI
 enum WriterPanel: String, Identifiable {
     case outline = "Quick Search", stats = "Statistics", settings = "Settings", focus = "Focus"
     case commands = "Command Palette", history = "Versions", links = "Wikilinks", find = "Find and Replace"
+    case matches = "Choose a Document"
     case export = "Export", author = "Mark As", include = "Content Blocks"
     var id: String { rawValue }
 }
@@ -15,6 +16,9 @@ struct DraftEditor: View {
     @State private var preview = false
     @State private var panel: WriterPanel?
     @State private var editingName = false
+    @State private var missing: String?
+    @State private var missingParent: UUID?
+    @State private var candidates: [Manuscript] = []
     @State private var name = ""
     @State private var baseline: WriterRevision?
     @State private var pending: Task<Void, Never>?
@@ -36,7 +40,12 @@ struct DraftEditor: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if selection.editing && !preview { keyboardBar }
+            if selection.editing && !preview {
+                VStack(spacing: 0) {
+                    completionBar
+                    keyboardBar
+                }
+            }
             else { bottomBar }
         }
         .navigationBarTitleDisplayMode(.inline)
@@ -53,6 +62,10 @@ struct DraftEditor: View {
                 Menu {
                     Button("Rename", systemImage: "pencil") { name = draft.name; editingName = true }
                     Button(draft.starred ? "Remove Favorite" : "Favorite", systemImage: "star") { draft.starred.toggle() }
+                    if !preview, let target = currentLink {
+                        Button("Open Wikilink", systemImage: "arrow.up.forward") { follow(target) }
+                            .keyboardShortcut(.return, modifiers: .command)
+                    }
                     Button("Quick Search", systemImage: "magnifyingglass") { show(.outline) }
                     Button("Find and Replace", systemImage: "text.magnifyingglass") { show(.find) }
                         .keyboardShortcut("f", modifiers: .command)
@@ -70,6 +83,14 @@ struct DraftEditor: View {
                 draft.name = store.library.uniqueName(name, in: draft.parent, except: draft.id)
             }.disabled(name.isEmpty)
             Button("Cancel", role: .cancel) {}
+        }
+        .alert("Create a Document?", isPresented: Binding(
+            get: { missing != nil }, set: { if !$0 { missing = nil } }
+        ), presenting: missing) { name in
+            Button("Cancel", role: .cancel) {}
+            Button("Create") { store.create(name, parent: missingParent) }
+        } message: { name in
+            Text("No document matches “\(name)”. Create it alongside this draft?")
         }
         .sheet(item: $panel) { value in
             if value == .settings { WriterSettings() }
@@ -159,6 +180,7 @@ struct DraftEditor: View {
         case .stats: StatisticsPane(file: built)
         case .history: history
         case .links: links
+        case .matches: choices
         case .include: includes
         case .commands: commands
         case .outline: outline
@@ -248,7 +270,9 @@ struct DraftEditor: View {
             TextField("Search or Create a Link", text: $query)
             if !query.isEmpty { Button("Insert [[\(query)]]") { insertLink(query) } }
             ForEach(store.library.files.filter { $0.deleted == nil && $0.id != draft.id && $0.matches(query) }) { file in
-                Button(file.stem, systemImage: "doc") { insertLink(file.stem) }
+                let name = store.library.shortestLink(to: file, from: draft.parent)
+                Button(name, systemImage: "doc") { insertLink(name) }
+                    .accessibilityIdentifier("writer.linkOption." + file.name)
             }
         }
     }
@@ -324,7 +348,77 @@ struct DraftEditor: View {
         selection.insert("[[" + name + "]]", replacing: selectedRange)
     }
 
-    private func follow(_ name: String) { save(); store.follow(name, from: draft) }
+    @ViewBuilder private var completionBar: some View {
+        if let completion = Markdown.unfinishedLink(draft.text, caret: selection.range) {
+            let matches = store.library.files.filter {
+                $0.deleted == nil && $0.id != draft.id &&
+                (completion.query.isEmpty || $0.name.localizedCaseInsensitiveContains(completion.query))
+            }
+            if !matches.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 20) {
+                        ForEach(matches.prefix(12)) { file in
+                            let target = store.library.shortestLink(to: file, from: draft.parent)
+                            Button {
+                                selection.insert("[[" + target + "]]", replacing: completion.span)
+                            } label: {
+                                Label(target, systemImage: "doc.text").font(.subheadline).lineLimit(1)
+                            }.accessibilityIdentifier("writer.suggest." + file.name)
+                        }
+                    }.padding(.horizontal, 14)
+                }
+                .frame(height: 40).background(Color(uiColor: .secondarySystemBackground))
+                Divider()
+            }
+        }
+    }
+
+    private var choices: some View {
+        List {
+            Section("Several documents match the link") {
+                ForEach(candidates) { item in
+                    Button {
+                        panel = nil
+                        if item.id != draft.id { store.open(item.id) }
+                    } label: {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(item.name)
+                            Text((["On My iPhone"] + store.library.folderPath(item.parent)).joined(separator: " / "))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private var currentLink: String? {
+        let location = selection.range.location
+        return Markdown.wikilinks(draft.text).first {
+            $0.range.location <= location && NSMaxRange($0.range) >= location
+        }?.destination
+    }
+
+    private func follow(_ name: String, sourceID: UUID? = nil) {
+        save()
+        guard !dirty else { return }
+        let origin = sourceID.flatMap(store.library.file) ?? draft
+        let matches = store.library.linkCandidates(name, from: origin.parent)
+        if matches.count > 1 {
+            candidates = matches
+            panel = .matches
+        } else if let match = matches.first {
+            if match.id != draft.id { store.open(match.id) }
+        } else {
+            let label = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !label.isEmpty, label != ".", label != "..", !label.contains("/"), !label.contains(":") else {
+                store.error = "This location or path is unavailable. Choose a document in the library or use a filename to create one."
+                return
+            }
+            missingParent = origin.parent
+            missing = label
+        }
+    }
 
     private func go(to range: NSRange) {
         panel = nil

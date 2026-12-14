@@ -72,6 +72,10 @@ struct WriterTextView: UIViewRepresentable {
         view.isScrollEnabled = true
         view.alwaysBounceVertical = true
         view.text = file.text
+        if Range(selection.range, in: file.text) != nil {
+            view.selectedRange = selection.range
+            if selection.range.location > 0 { view.scrollRangeToVisible(selection.range) }
+        }
         view.delegate = context.coordinator
         selection.view = view
         context.coordinator.paint(view)
@@ -107,8 +111,26 @@ struct WriterTextView: UIViewRepresentable {
         func textViewDidEndEditing(_ textView: UITextView) { parent.selection.editing = false }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
-            guard text == "\n", range.length == 0, textView.markedTextRange == nil else { return true }
+            guard range.length == 0, textView.markedTextRange == nil else { return true }
             let source = textView.text as NSString
+            if text == "[", range.location > 0, range.location <= source.length,
+               source.character(at: range.location - 1) == 91,
+               (range.location == 1 || source.character(at: range.location - 2) != 92),
+               let position = textView.selectedTextRange {
+                textView.replace(position, withText: "[]]")
+                textView.selectedRange = NSRange(location: range.location + 1, length: 0)
+                return false
+            }
+            if text == "]", range.location < source.length, source.character(at: range.location) == 93 {
+                let matches = Markdown.wikilinks(textView.text)
+                if matches.contains(where: { match in
+                    (NSMaxRange(match.range) - 2..<NSMaxRange(match.range)).contains(range.location)
+                }) {
+                    textView.selectedRange = NSRange(location: range.location + 1, length: 0)
+                    return false
+                }
+            }
+            guard text == "\n" else { return true }
             let line = source.lineRange(for: range)
             let before = NSRange(location: line.location, length: range.location - line.location)
             guard let marker = Markdown.continuation(source.substring(with: before)) else { return true }

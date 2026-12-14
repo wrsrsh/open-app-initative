@@ -6,7 +6,7 @@ struct WriterPreview: View {
     @EnvironmentObject private var store: WriterStore
     @Binding var file: Manuscript
     let template: WriterTemplate
-    var follow: (String) -> Void
+    var follow: (String, UUID?) -> Void
     private var design: Font.Design {
         switch template {
         case .classic: .serif
@@ -20,7 +20,18 @@ struct WriterPreview: View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
                 ForEach(Markdown.blocks(compiled.document.text)) { block in
-                    row(block, origin: compiled.origins[block.range.location])
+                    let origin = compiled.origins[block.range.location]
+                    row(block, origin: origin)
+                        .environment(\.openURL, OpenURLAction { url in
+                            if url.scheme != "writer-wiki" {
+                                return ["http", "https", "mailto"].contains(url.scheme ?? "") ? .systemAction : .discarded
+                            }
+                            guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
+                                  let name = parts.queryItems?.first(where: { $0.name == "document" })?.value
+                            else { return .discarded }
+                            follow(name, origin?.id)
+                            return .handled
+                        })
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -68,22 +79,39 @@ struct WriterPreview: View {
                 }
             }.accessibilityIdentifier("writer.task." + block.value)
         case .paragraph:
-            if let name = Markdown.links(block.value).first, block.value == "[[\(name)]]" {
-                Button(name) { follow(name) }.accessibilityIdentifier("writer.link." + name)
+            if let link = Markdown.wikilinks(block.value).first, link.range.length == block.value.utf16.count {
+                Button(link.label) { follow(link.destination, origin?.id) }
+                    .accessibilityIdentifier("writer.link." + link.destination)
             } else {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(inline(block.value))
-                    ForEach(Array(Set(Markdown.links(block.value))).sorted(), id: \.self) { name in
-                        Button(name, systemImage: "link") { follow(name) }.font(.subheadline)
-                    }
-                }
+                Text(inline(block.value))
             }
         }
     }
 
     private func inline(_ source: String) -> AttributedString {
-        (try? AttributedString(markdown: source, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
-            ?? AttributedString(source)
+        let links = Markdown.wikilinks(source)
+        func plain(_ string: String) -> AttributedString {
+            (try? AttributedString(markdown: string, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+                ?? AttributedString(string)
+        }
+        if links.isEmpty { return plain(source) }
+        let value = source as NSString
+        var result = AttributedString()
+        var index = 0
+        for match in links {
+            result += plain(value.substring(with: NSRange(location: index, length: match.range.location - index)))
+            var label = AttributedString(match.label)
+            var url = URLComponents()
+            url.scheme = "writer-wiki"
+            url.host = "open"
+            url.queryItems = [URLQueryItem(name: "document", value: match.destination)]
+            label.link = url.url
+            label.foregroundColor = Color.accentColor
+            result += label
+            index = NSMaxRange(match.range)
+        }
+        result += plain(value.substring(from: index))
+        return result
     }
 }
 
@@ -285,7 +313,7 @@ struct ExportPane: View {
         let output = NSMutableAttributedString(string: "")
         for block in Markdown.blocks(file.text) {
             let pointSize: CGFloat
-            var value = block.value
+            var value = block.kind == .code ? block.value : Markdown.displayingLinks(block.value)
             var fontName = "Georgia"
             switch block.kind {
             case .title(let level): pointSize = level == 1 ? 25 : 18; fontName = "Georgia-Bold"

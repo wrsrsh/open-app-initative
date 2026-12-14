@@ -84,8 +84,8 @@ final class WriterStore: ObservableObject {
     }
 
     func open(_ id: UUID) {
-        guard library.file(id)?.deleted == nil else { return }
-        edit { $0.opened(id) }
+        guard let item = library.file(id), item.deleted == nil else { return }
+        guard edit({ $0.opened(id) }) else { return }
         path.append(.document(id))
     }
 
@@ -94,11 +94,6 @@ final class WriterStore: ObservableObject {
         if edit({ id = $0.add(name, text: text, in: parent) }), let id { open(id) }
     }
 
-    func follow(_ target: String, from file: Manuscript) {
-        if let match = library.linked(target, from: file.parent) {
-            if match.id != file.id { open(match.id) }
-        } else { create(target, parent: file.parent) }
-    }
 }
 
 struct LibraryPane: View {
