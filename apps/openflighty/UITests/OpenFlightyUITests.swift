@@ -774,6 +774,24 @@ final class OpenFlightyUITests: XCTestCase {
         tap("passport-close")
     }
 
+    private func checkClockActions(scheduled: Bool, file: StaticString = #filePath, line: UInt = #line) {
+        let header = element("detail-close"), status = element("day.status")
+        XCTAssertTrue(status.waitForExistence(timeout: 5), file: file, line: line)
+        let actions = ["flight.share", "alert-options", "detail-actions"]
+        let shortcuts = ["flight.traveler", "alternatives"]
+        for id in actions + (scheduled ? shortcuts : []) {
+            let action = element(id)
+            XCTAssertTrue(action.waitForExistence(timeout: 5), id, file: file, line: line)
+            XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 4), id, file: file, line: line)
+            XCTAssertGreaterThan(action.frame.midY, header.frame.midY, id, file: file, line: line)
+            XCTAssertLessThan(action.frame.midY, status.frame.midY, id, file: file, line: line)
+        }
+        XCTAssertEqual(app.buttons.matching(identifier: "flight.share").count, 1, file: file, line: line)
+        if !scheduled {
+            for id in shortcuts { XCTAssertFalse(element(id).exists, id, file: file, line: line) }
+        }
+    }
+
     func testLocalClocksAndProgress() {
         launch("-fresh", "-sample")
         tap("flight-JL2")
@@ -797,8 +815,26 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-144-jl2-12-hour")
         tap("detail-close")
         tap("flight-UA215")
-        XCTAssertTrue(element("airport-JFK").waitForExistence(timeout: 5))
+        checkClockActions(scheduled: true)
+        XCTAssertEqual(element("day.status").label, "Gate Departure in 8h")
+        XCTAssertEqual(element("day.badge").label, "Gate A10")
+        XCTAssertEqual(element("day.departure.context").label, "in 8h")
         shot("flighty-145-scheduled-gate")
+
+        // A compact phone can show only the start of the arrival block at rest.
+        tap("panel.handle")
+        XCTAssertTrue(element("airport-JFK").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("day.arrival.context").label, "in 13h 30m")
+        let timeline = element("timeline")
+        for _ in 0..<3 {
+            if timeline.exists && timeline.isHittable && timeline.frame.maxY < app.frame.maxY - 12 { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(timeline.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertLessThan(timeline.frame.maxY, app.frame.maxY - 12)
+        for id in ["detail-actions", "flight.share", "alert-options", "alternatives", "flight.traveler"] {
+            XCTAssertTrue(element(id).isHittable, "Scrolled out of reach: " + id)
+        }
     }
 
     func testChangedClocksAndTerminalStates() {
@@ -831,6 +867,9 @@ final class OpenFlightyUITests: XCTestCase {
         tap("detail-close")
         tap("flight-JL2")
         record("Landed")
+        checkClockActions(scheduled: false)
+        XCTAssertFalse(element("day.badge").exists)
+        XCTAssertTrue(element("day.subtitle").label.contains("9h 10m"))
         shot("flighty-149-landed")
         XCTAssertTrue(element("day.status").label.contains("Arrived"))
         tap("detail-close")
