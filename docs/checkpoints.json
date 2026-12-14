@@ -113,7 +113,11 @@
       "97c2cbc": "Check the trailing signature switch and its value before saving the drawing.",
       "caa54c9": "Save a framed wallpaper copy without transferring the original location.",
       "2844bc9": "Exercise cropping, sharing, relaunch and wallpaper visibility rules.",
-      "badf9c5": "Use a wider range of local example photos when testing grid layouts, memory playback and selection."
+      "badf9c5": "Use a wider range of local example photos when testing grid layouts, memory playback and selection.",
+      "3e0f5d9": "Check 11,700 month positions and 34,880 zoom targets on the portable geometry model.",
+      "3d7168c": "Keep the active month visible and retain manual browsing when switching periods.",
+      "cead693": "Reserve space for the memory mix indicator without changing movie framing.",
+      "5ba96b2": "Reproduce the library and memory model tests from a clean temporary build."
     }
   },
   "openapplebooks": {
@@ -239,7 +243,8 @@
       "1818ceb": "Use the reported sleep range in setup without implying a measured sleep score.",
       "775fde3": "Preview six conversation prompts without saving answers or starting a purchase.",
       "6d012b1": "Verify the bottom of the About page before returning to the mission and privacy detail.",
-      "104a007": "Add original illustrations and clearer comment previews to archived discussions."
+      "104a007": "Add original illustrations and clearer comment previews to archived discussions.",
+      "5764878": "Bring topic search and related questions into the illustrated header."
     }
   },
   "openthings": {
@@ -262,7 +267,10 @@
       "0347fa9": "Cover heading moves, filtering and restoring tasks from the trash in UI tests.",
       "4135977": "Keep separate start and deadline dates when a local weekend spans 71, 72 or 73 hours.",
       "3512c18": "Record a separate timeline row for the task start and the deadline.",
-      "f9ca1ad": "Adjust spacing when moving or expanding a task."
+      "f9ca1ad": "Adjust spacing when moving or expanding a task.",
+      "d8899ae": "Adjust Inbox, Logbook and Anytime icons and the introductory tour.",
+      "f97e6a4": "Reveal a moved task under a collapsed heading and clarify the current selection.",
+      "74a199c": "Test moving to a heading, finding its parent and restoring the task."
     }
   },
   "openiawriter": {
@@ -292,14 +300,19 @@
       "911a941": "Edit included sources directly from preview and report missing files or cycles.",
       "ffee083": "Verify cancellation and recovery after a circular reference between two documents.",
       "72b6dbc": "Keep focus and text controls available in preview and the editor.",
-      "642884c": "Check toolbar restoration across rotation while keeping the source unchanged."
+      "642884c": "Check toolbar restoration across rotation while keeping the source unchanged.",
+      "4aa50a1": "Check local image paths and isolate copies by library.",
+      "5d9b9db": "Preview images and captions from a document.",
+      "699d243": "Keep an image with its caption when printing.",
+      "82812a5": "Test PDF and manuscript assembly with an embedded photo."
     }
   },
   "openroam": {
     "issue": "HUG-331",
-    "status": "The initial outline, navigation, capture and focus checks passed. More extensive graph and transfer tests are now in the suite.",
+    "status": "Two of five compact phone tests passed. Focus and graph selection reached their expected screens. Backup recovery, import review and the full reference recovery path are partial until the navigation and Edit Block fixes pass on a device.",
     "runs": {
-      "roam-01": "The first four tests recorded 22 states. No paired reference frames were available."
+      "roam-01": "The first four tests recorded 22 states. No paired reference frames were available.",
+      "roam-02": "The three comparable publisher screens averaged 91.09, from 89.34 for Quick Capture to 92.70 for the graph list. The 16 screenshots include progress before two failures reaching Settings and one ambiguous Edit Block button. These scores do not cover import or recovery."
     },
     "commits": {
       "817b4d4": "Save destination dates and retain outline order when a capture changes graphs.",
@@ -309,7 +322,8 @@
       "01353fd": "Review the pages of a validated snapshot and open it in its own graph.",
       "51e00af": "Exercise imports, identical titles, graph-specific search and independent drafts.",
       "013ad1e": "Open a uniquely matching graph or create one from the search field.",
-      "4b00150": "Test graph switching and creation with the keyboard."
+      "4b00150": "Test graph switching and creation with the keyboard.",
+      "0f0451c": "Keep Settings in the toolbar and resolve the correct block action without relying on repeated labels."
     }
   },
   "opentolan": {
@@ -333,34 +347,43 @@
     },
     "commits": {
       "3285b2a": "Focus the artifact editor, then offer an explicit Cancel control for chat deletion.",
-      "66f83c9": "Refine conversation typography and list insets."
+      "66f83c9": "Refine conversation typography and list insets.",
+      "cebfb88": "Retain projects and drafts while simplifying the chat history filters.",
+      "b0c3eda": "Render Markdown tables and compute whole-file totals for a local CSV.",
+      "70c8a52": "Test copy, accessibility and editing an analysis as a Markdown artifact."
     }
   },
   "openchantlings": {
     "issue": "HUG-384",
-    "status": "The stage and pitch fallback passed with simulated input. Microphone quality and output timing still need independent measurement.",
+    "status": "The last two full runs passed all three cases. Tests use touch, pitch examples and the simulator permission fallback. Three matched publisher images are available for the compact display only. Physical microphone quality and output latency are still unverified.",
     "runs": {
-      "chantlings-01": "Keeping, replaying and removing a take stopped before completion. The 14 recorded states have no matched screen archive."
+      "chantlings-01": "Keeping, replaying and removing a take stopped before completion. The 14 recorded states have no matched screen archive.",
+      "chantlings-02": "The tall phone recorded 24 screenshots and all seven feature excerpts, including keep, replay, save and remove. The publisher examples are shorter. They are linked for inspection without a score.",
+      "chantlings-03": "On a compact phone all 24 states were captured. The opening, ensemble and full performance averaged 60.65 against the three publisher images. A late movie start put the initial red recording indicator outside the reliable timing matches. Use the following retest for recording and playback.",
+      "chantlings-04": "A repeat of the record, seek, save and remove journey passed with all 11 stills aligned and no timing flags. The full performance image scored 63.61. This selected run did not retest the introduction or pitch checks."
     },
     "commits": {
       "10e7fd2": "Disambiguate discard and wait for replay to close before opening saved takes.",
       "18fb53a": "Move each vocalist independently on the illustrated stage.",
       "c527e88": "Follow the recorded percussion during replay and preserve poses when paused.",
-      "2be0101": "Map all three publisher stills to full-stage or playback views for the next run."
+      "2be0101": "Map all three publisher stills to full-stage or playback views for the next run.",
+      "a28a96b": "Run repeatable pitch checks and generate a local audio sample in a temporary folder."
     }
   },
   "openweather": {
     "issue": "HUG-392",
-    "status": "This study uses example forecasts. The first recording included 18 of 20 public preview frames. The saved place and plan cancellation tests need another run.",
+    "status": "All six cases passed on the second run, including saved places, night mode, cancel and demo restore. The recording contains all 20 indexed public previews and both complete ordered preview flows. The weather values and subscription states are local examples.",
     "runs": {
-      "weather-01": "Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions."
+      "weather-01": "Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions.",
+      "weather-02": "The 48 screenshots include 20 scored comparisons averaging 77.82. The previous recording covered 18 states at 71.81, so the sets differ. The biggest remaining visual gap is the Chroma skin preview at 60.29. Saved city changes and demo restoration now finish in the recorded tests."
     },
     "commits": {
       "74e270a": "Dismiss city search before changing the unit system and verify the demonstration skip.",
       "731d821": "Wait for the system icon dialog before proceeding to the hourly forecast.",
       "a6c00c0": "Keep the companion readings on a common scale without filling in missing data.",
       "500f89d": "Scrub individual hourly readings with the gust or feels-like value alongside them.",
-      "887168a": "Use wind direction and speed to move the vane."
+      "887168a": "Use wind direction and speed to move the vane.",
+      "6ed234b": "Check 168 hours of local forecast data, missing fields and reordered air quality samples."
     }
   },
   "openprocreate": {
@@ -385,7 +408,13 @@
       "574b141": "Lock layers and test reordering and undo across different stacks.",
       "6c5d57a": "Check edge masks and tone corrections at both preview and export resolution.",
       "779b963": "Preview, reset and commit tonal edits without marking the canvas.",
-      "4bf5e15": "Sample pixels and test cancellation, undo and branching history."
+      "4bf5e15": "Sample pixels and test cancellation, undo and branching history.",
+      "9104097": "Reproduce the drawing model and sample gallery checks in a clean folder.",
+      "92869a1": "Model pressure and stroke speed independently for each tip.",
+      "00b6718": "Tune a brush on a separate practice area.",
+      "c185894": "Check tip recall and protect the artwork while practicing.",
+      "6c68b7a": "Enter short and full hex colors and keep near-identical fill colors distinct.",
+      "52dea39": "Test invalid color input and the pixel outside a fill after undo."
     }
   },
   "openpinterest": {
@@ -401,17 +430,22 @@
       "74ed402": "Test navigation, pause and resume from a creator’s post.",
       "48746d8": "Extract distinct colors from visible pixels.",
       "2ab0103": "Verify transfer of an exact sampled shade into color search.",
-      "cc79cc7": "Check independent edits to template layers through undo, redo and saving."
+      "cc79cc7": "Check independent edits to template layers through undo, redo and saving.",
+      "52af4ce": "Open a sample catalog product and save it to a chosen board.",
+      "884911f": "Begin from blank or with a template and edit each layer separately.",
+      "03a0faf": "Test product sheets, board persistence and caption edits after reopening."
     }
   },
   "openmuse": {
     "issue": "HUG-419",
-    "status": "The original board examples demonstrate capture and navigation. There is no matched screen archive for this study.",
+    "status": "All three checks passed on both tested phone sizes. The capture and sharing paths use a local example collection. There is no paired reference archive for a visual score.",
     "runs": {
-      "muse-01": "Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures."
+      "muse-01": "Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures.",
+      "muse-02": "Eighteen screenshots cover nested boards, ink, export, relaunched state, incoming cards and privacy controls on the compact phone. The two recorder clock jumps are excluded from contiguous excerpts."
     },
     "commits": {
-      "d6953d5": "Exercise board navigation, editing and restoration across launches."
+      "d6953d5": "Exercise board navigation, editing and restoration across launches.",
+      "9a2fdea": "Check boards, nested content and recovery with a temporary Swift build."
     }
   },
   "openmercury": {
@@ -445,7 +479,9 @@
       "3462119": "Compose, edit or remove a project update comment.",
       "f95f290": "Keep draft, comment and reaction state with each project update.",
       "6b853bc": "Preserve answers through a reversible setup and compare workspace themes.",
-      "6ae2a17": "Verify setup changes through trial and status previews."
+      "6ae2a17": "Verify setup changes through trial and status previews.",
+      "45d2675": "Edit, assign and order local starter issues from the active list.",
+      "e94783c": "Check cancellation, filters, assignment and the reopened first issue."
     }
   },
   "openduolingo": {

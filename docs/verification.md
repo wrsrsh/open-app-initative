@@ -116,6 +116,10 @@ The latest full recording passed 41 of 45 tests. All seven selected follow-ups p
 
 ### Source milestones
 
+- [5ba96b2](https://github.com/wrsrsh/open-app-initative/commit/5ba96b2) Reproduce the library and memory model tests from a clean temporary build.
+- [cead693](https://github.com/wrsrsh/open-app-initative/commit/cead693) Reserve space for the memory mix indicator without changing movie framing.
+- [3d7168c](https://github.com/wrsrsh/open-app-initative/commit/3d7168c) Keep the active month visible and retain manual browsing when switching periods.
+- [3e0f5d9](https://github.com/wrsrsh/open-app-initative/commit/3e0f5d9) Check 11,700 month positions and 34,880 zoom targets on the portable geometry model.
 - [badf9c5](https://github.com/wrsrsh/open-app-initative/commit/badf9c5) Use a wider range of local example photos when testing grid layouts, memory playback and selection.
 - [2844bc9](https://github.com/wrsrsh/open-app-initative/commit/2844bc9) Exercise cropping, sharing, relaunch and wallpaper visibility rules.
 - [caa54c9](https://github.com/wrsrsh/open-app-initative/commit/caa54c9) Save a framed wallpaper copy without transferring the original location.
@@ -337,6 +341,7 @@ The previous full recording matched every indexed screen. Its two subsequent cor
 
 ### Source milestones
 
+- [5764878](https://github.com/wrsrsh/open-app-initative/commit/5764878) Bring topic search and related questions into the illustrated header.
 - [104a007](https://github.com/wrsrsh/open-app-initative/commit/104a007) Add original illustrations and clearer comment previews to archived discussions.
 - [6d012b1](https://github.com/wrsrsh/open-app-initative/commit/6d012b1) Verify the bottom of the About page before returning to the mission and privacy detail.
 - [775fde3](https://github.com/wrsrsh/open-app-initative/commit/775fde3) Preview six conversation prompts without saving answers or starting a purchase.
@@ -388,6 +393,9 @@ The latest recording completed all eleven public preview states in order and pas
 
 ### Source milestones
 
+- [74a199c](https://github.com/wrsrsh/open-app-initative/commit/74a199c) Test moving to a heading, finding its parent and restoring the task.
+- [f97e6a4](https://github.com/wrsrsh/open-app-initative/commit/f97e6a4) Reveal a moved task under a collapsed heading and clarify the current selection.
+- [d8899ae](https://github.com/wrsrsh/open-app-initative/commit/d8899ae) Adjust Inbox, Logbook and Anytime icons and the introductory tour.
 - [f9ca1ad](https://github.com/wrsrsh/open-app-initative/commit/f9ca1ad) Adjust spacing when moving or expanding a task.
 - [3512c18](https://github.com/wrsrsh/open-app-initative/commit/3512c18) Record a separate timeline row for the task start and the deadline.
 - [4135977](https://github.com/wrsrsh/open-app-initative/commit/4135977) Keep separate start and deadline dates when a local weekend spans 71, 72 or 73 hours.
@@ -429,6 +437,10 @@ The third walkthrough passed all eleven tests, including local file transfer, sy
 
 ### Source milestones
 
+- [82812a5](https://github.com/wrsrsh/open-app-initative/commit/82812a5) Test PDF and manuscript assembly with an embedded photo.
+- [699d243](https://github.com/wrsrsh/open-app-initative/commit/699d243) Keep an image with its caption when printing.
+- [5d9b9db](https://github.com/wrsrsh/open-app-initative/commit/5d9b9db) Preview images and captions from a document.
+- [4aa50a1](https://github.com/wrsrsh/open-app-initative/commit/4aa50a1) Check local image paths and isolate copies by library.
 - [642884c](https://github.com/wrsrsh/open-app-initative/commit/642884c) Check toolbar restoration across rotation while keeping the source unchanged.
 - [72b6dbc](https://github.com/wrsrsh/open-app-initative/commit/72b6dbc) Keep focus and text controls available in preview and the editor.
 - [ffee083](https://github.com/wrsrsh/open-app-initative/commit/ffee083) Verify cancellation and recovery after a circular reference between two documents.
@@ -457,7 +469,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenRoam · Builds and verification
 
-The initial outline, navigation, capture and focus checks passed. More extensive graph and transfer tests are now in the suite.
+Two of five compact phone tests passed. Focus and graph selection reached their expected screens. Backup recovery, import review and the full reference recovery path are partial until the navigation and Edit Block fixes pass on a device.
 
 [Watch the recordings and download rankings on HUG-331](https://linear.app/taicu/issue/HUG-331) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openroam)
 
@@ -466,13 +478,16 @@ The initial outline, navigation, capture and focus checks passed. More extensive
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | roam-01 | 4/4 | 0/22 | — | Unpaired | Unmeasured |
+| roam-02 · retest | 2/5 | 3/16 | 91.09 | Public images | Unmeasured |
 
 ### What changed
 
+- **roam-02** The three comparable publisher screens averaged 91.09, from 89.34 for Quick Capture to 92.70 for the graph list. The 16 screenshots include progress before two failures reaching Settings and one ambiguous Edit Block button. These scores do not cover import or recovery.
 - **roam-01** The first four tests recorded 22 states. No paired reference frames were available.
 
 ### Source milestones
 
+- [0f0451c](https://github.com/wrsrsh/open-app-initative/commit/0f0451c) Keep Settings in the toolbar and resolve the correct block action without relying on repeated labels.
 - [4b00150](https://github.com/wrsrsh/open-app-initative/commit/4b00150) Test graph switching and creation with the keyboard.
 - [013ad1e](https://github.com/wrsrsh/open-app-initative/commit/013ad1e) Open a uniquely matching graph or create one from the search field.
 - [51e00af](https://github.com/wrsrsh/open-app-initative/commit/51e00af) Exercise imports, identical titles, graph-specific search and independent drafts.
@@ -535,6 +550,9 @@ The example workspace uses local replies and sample files. Three of five public 
 
 ### Source milestones
 
+- [70c8a52](https://github.com/wrsrsh/open-app-initative/commit/70c8a52) Test copy, accessibility and editing an analysis as a Markdown artifact.
+- [b0c3eda](https://github.com/wrsrsh/open-app-initative/commit/b0c3eda) Render Markdown tables and compute whole-file totals for a local CSV.
+- [cebfb88](https://github.com/wrsrsh/open-app-initative/commit/cebfb88) Retain projects and drafts while simplifying the chat history filters.
 - [66f83c9](https://github.com/wrsrsh/open-app-initative/commit/66f83c9) Refine conversation typography and list insets.
 - [3285b2a](https://github.com/wrsrsh/open-app-initative/commit/3285b2a) Focus the artifact editor, then offer an explicit Cancel control for chat deletion.
 
@@ -546,7 +564,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenChantlings · Builds and verification
 
-The stage and pitch fallback passed with simulated input. Microphone quality and output timing still need independent measurement.
+The last two full runs passed all three cases. Tests use touch, pitch examples and the simulator permission fallback. Three matched publisher images are available for the compact display only. Physical microphone quality and output latency are still unverified.
 
 [Watch the recordings and download rankings on HUG-384](https://linear.app/taicu/issue/HUG-384) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openchantlings)
 
@@ -555,13 +573,20 @@ The stage and pitch fallback passed with simulated input. Microphone quality and
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | chantlings-01 | 2/3 | 0/14 | — | Unpaired | Unmeasured |
+| chantlings-02 | 3/3 | 0/24 | — | Unpaired | Unmeasured |
+| chantlings-03 | 3/3 | 3/24 | 60.65 | Public images | Unmeasured |
+| chantlings-04 · retest | 1/1 | 1/11 | 63.61 | Public images | Unmeasured |
 
 ### What changed
 
+- **chantlings-04** A repeat of the record, seek, save and remove journey passed with all 11 stills aligned and no timing flags. The full performance image scored 63.61. This selected run did not retest the introduction or pitch checks.
+- **chantlings-03** On a compact phone all 24 states were captured. The opening, ensemble and full performance averaged 60.65 against the three publisher images. A late movie start put the initial red recording indicator outside the reliable timing matches. Use the following retest for recording and playback.
+- **chantlings-02** The tall phone recorded 24 screenshots and all seven feature excerpts, including keep, replay, save and remove. The publisher examples are shorter. They are linked for inspection without a score.
 - **chantlings-01** Keeping, replaying and removing a take stopped before completion. The 14 recorded states have no matched screen archive.
 
 ### Source milestones
 
+- [a28a96b](https://github.com/wrsrsh/open-app-initative/commit/a28a96b) Run repeatable pitch checks and generate a local audio sample in a temporary folder.
 - [2be0101](https://github.com/wrsrsh/open-app-initative/commit/2be0101) Map all three publisher stills to full-stage or playback views for the next run.
 - [c527e88](https://github.com/wrsrsh/open-app-initative/commit/c527e88) Follow the recorded percussion during replay and preserve poses when paused.
 - [18fb53a](https://github.com/wrsrsh/open-app-initative/commit/18fb53a) Move each vocalist independently on the illustrated stage.
@@ -575,7 +600,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenWeather · Builds and verification
 
-This study uses example forecasts. The first recording included 18 of 20 public preview frames. The saved place and plan cancellation tests need another run.
+All six cases passed on the second run, including saved places, night mode, cancel and demo restore. The recording contains all 20 indexed public previews and both complete ordered preview flows. The weather values and subscription states are local examples.
 
 [Watch the recordings and download rankings on HUG-392](https://linear.app/taicu/issue/HUG-392) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openweather)
 
@@ -584,13 +609,16 @@ This study uses example forecasts. The first recording included 18 of 20 public 
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | weather-01 | 4/6 | 18/39 | 71.81 | 18/20 | 1/2 |
+| weather-02 | 6/6 | 20/48 | 77.82 | 20/20 | 2/2 |
 
 ### What changed
 
+- **weather-02** The 48 screenshots include 20 scored comparisons averaging 77.82. The previous recording covered 18 states at 71.81, so the sets differ. The biggest remaining visual gap is the Chroma skin preview at 60.29. Saved city changes and demo restoration now finish in the recorded tests.
 - **weather-01** Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions.
 
 ### Source milestones
 
+- [6ed234b](https://github.com/wrsrsh/open-app-initative/commit/6ed234b) Check 168 hours of local forecast data, missing fields and reordered air quality samples.
 - [887168a](https://github.com/wrsrsh/open-app-initative/commit/887168a) Use wind direction and speed to move the vane.
 - [500f89d](https://github.com/wrsrsh/open-app-initative/commit/500f89d) Scrub individual hourly readings with the gust or feels-like value alongside them.
 - [a6c00c0](https://github.com/wrsrsh/open-app-initative/commit/a6c00c0) Keep the companion readings on a common scale without filling in missing data.
@@ -621,6 +649,12 @@ The first three drawing tests passed. The captures cover finger input and sample
 
 ### Source milestones
 
+- [52dea39](https://github.com/wrsrsh/open-app-initative/commit/52dea39) Test invalid color input and the pixel outside a fill after undo.
+- [6c68b7a](https://github.com/wrsrsh/open-app-initative/commit/6c68b7a) Enter short and full hex colors and keep near-identical fill colors distinct.
+- [c185894](https://github.com/wrsrsh/open-app-initative/commit/c185894) Check tip recall and protect the artwork while practicing.
+- [00b6718](https://github.com/wrsrsh/open-app-initative/commit/00b6718) Tune a brush on a separate practice area.
+- [92869a1](https://github.com/wrsrsh/open-app-initative/commit/92869a1) Model pressure and stroke speed independently for each tip.
+- [9104097](https://github.com/wrsrsh/open-app-initative/commit/9104097) Reproduce the drawing model and sample gallery checks in a clean folder.
 - [4bf5e15](https://github.com/wrsrsh/open-app-initative/commit/4bf5e15) Sample pixels and test cancellation, undo and branching history.
 - [779b963](https://github.com/wrsrsh/open-app-initative/commit/779b963) Preview, reset and commit tonal edits without marking the canvas.
 - [6c5d57a](https://github.com/wrsrsh/open-app-initative/commit/6c5d57a) Check edge masks and tone corrections at both preview and export resolution.
@@ -662,6 +696,9 @@ The first recording covered 14 public frames. Some account and permission steps 
 
 ### Source milestones
 
+- [03a0faf](https://github.com/wrsrsh/open-app-initative/commit/03a0faf) Test product sheets, board persistence and caption edits after reopening.
+- [884911f](https://github.com/wrsrsh/open-app-initative/commit/884911f) Begin from blank or with a template and edit each layer separately.
+- [52af4ce](https://github.com/wrsrsh/open-app-initative/commit/52af4ce) Open a sample catalog product and save it to a chosen board.
 - [cc79cc7](https://github.com/wrsrsh/open-app-initative/commit/cc79cc7) Check independent edits to template layers through undo, redo and saving.
 - [2ab0103](https://github.com/wrsrsh/open-app-initative/commit/2ab0103) Verify transfer of an exact sampled shade into color search.
 - [48746d8](https://github.com/wrsrsh/open-app-initative/commit/48746d8) Extract distinct colors from visible pixels.
@@ -678,7 +715,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenMuse · Builds and verification
 
-The original board examples demonstrate capture and navigation. There is no matched screen archive for this study.
+All three checks passed on both tested phone sizes. The capture and sharing paths use a local example collection. There is no paired reference archive for a visual score.
 
 [Watch the recordings and download rankings on HUG-419](https://linear.app/taicu/issue/HUG-419) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openmuse)
 
@@ -687,13 +724,16 @@ The original board examples demonstrate capture and navigation. There is no matc
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | muse-01 | 3/3 | 0/18 | — | Unpaired | Unmeasured |
+| muse-02 | 3/3 | 0/18 | — | Unpaired | Unmeasured |
 
 ### What changed
 
+- **muse-02** Eighteen screenshots cover nested boards, ink, export, relaunched state, incoming cards and privacy controls on the compact phone. The two recorder clock jumps are excluded from contiguous excerpts.
 - **muse-01** Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures.
 
 ### Source milestones
 
+- [9a2fdea](https://github.com/wrsrsh/open-app-initative/commit/9a2fdea) Check boards, nested content and recovery with a temporary Swift build.
 - [d6953d5](https://github.com/wrsrsh/open-app-initative/commit/d6953d5) Exercise board navigation, editing and restoration across launches.
 
 ### How to read these results
@@ -752,6 +792,8 @@ The recorded demo workspace passed nine of ten tests. Opening a pinned view work
 
 ### Source milestones
 
+- [e94783c](https://github.com/wrsrsh/open-app-initative/commit/e94783c) Check cancellation, filters, assignment and the reopened first issue.
+- [45d2675](https://github.com/wrsrsh/open-app-initative/commit/45d2675) Edit, assign and order local starter issues from the active list.
 - [6ae2a17](https://github.com/wrsrsh/open-app-initative/commit/6ae2a17) Verify setup changes through trial and status previews.
 - [6b853bc](https://github.com/wrsrsh/open-app-initative/commit/6b853bc) Preserve answers through a reversible setup and compare workspace themes.
 - [f95f290](https://github.com/wrsrsh/open-app-initative/commit/f95f290) Keep draft, comment and reaction state with each project update.
