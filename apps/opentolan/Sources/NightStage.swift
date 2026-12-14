@@ -118,12 +118,22 @@ struct TurningCrystal: View {
             StarPrism(time: time, pink: pink, angle: amount)
                 .frame(width: width, height: proxy.size.height)
                 .contentShape(Rectangle())
-                .gesture(DragGesture(minimumDistance: 4)
-                    .updating($drag) { value, state, _ in state = value.translation.width }
-                    .onEnded { story.spin(drag: $0.translation.width, width: width) })
+                .gesture(
+                    DragGesture(minimumDistance: 5).exclusively(before: TapGesture())
+                        .updating($drag) { gesture, state, _ in
+                            if case .first(let motion) = gesture { state = motion.translation.width }
+                        }
+                        .onEnded { gesture in
+                            switch gesture {
+                            case .first(let motion): story.spin(drag: motion.translation.width, width: width)
+                            case .second: story.adjust(clockwise: true)
+                            }
+                        }
+                )
                 .accessibilityIdentifier("crystal")
                 .accessibilityValue("\(Int(amount.rounded()) % 360)°")
-                .accessibilityHint("Drag sideways or swipe up or down to turn the crystal.")
+                .accessibilityHint("Tap to turn one facet, drag sideways or swipe up or down.")
+                .accessibilityAction { story.adjust(clockwise: true) }
                 .accessibilityAdjustableAction { direction in
                     story.adjust(clockwise: direction == .increment)
                 }

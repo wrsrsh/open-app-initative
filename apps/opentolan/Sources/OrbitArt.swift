@@ -55,14 +55,19 @@ private extension GraphicsContext {
         fill(path, with: .radialGradient(gradient, center: CGPoint(x: x - w * 0.23, y: y - h * 0.3),
                                          startRadius: 0, endRadius: max(w, h) * 0.87))
     }
-    func shard(_ a: CGPoint, _ b: CGPoint, _ c: CGPoint, _ color: Color) {
-        var p = Path()
-        p.move(to: a)
-        p.addLine(to: b)
-        p.addLine(to: c)
-        p.closeSubpath()
-        fill(p, with: .color(color))
-        stroke(p, with: .color(color.opacity(0.75)), lineWidth: 0.55)
+    func facet(_ face: PrismMesh.Surface, rose: Bool) {
+        var path = Path()
+        path.move(to: face.a)
+        path.addLine(to: face.b)
+        path.addLine(to: face.c)
+        path.closeSubpath()
+        let glass = face.glass(rose: rose)
+        let color = Gradient(colors: [Color.orbit(glass.top).opacity(glass.opacity),
+                                      Color.orbit(glass.bottom).opacity(glass.opacity)])
+        fill(path, with: .linearGradient(color, startPoint: CGPoint(x: 0, y: face.high),
+                                         endPoint: CGPoint(x: 0, y: face.low)))
+        let rim = face.near ? 0.10 + 0.28 * face.sheen : 0.04
+        stroke(path, with: .color(.white.opacity(rim)), lineWidth: 0.65)
     }
 }
 
@@ -117,39 +122,15 @@ struct StarPrism: View {
                                      startPoint: .top, endPoint: .bottom))
                 .opacity(0.35)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .scaleEffect(0.67)
+                .scaleEffect(0.74)
                 .rotationEffect(.degrees(37 + 23 * sin(time * 0.37 + angle * .pi / 180)))
                 .blur(radius: 2)
             Canvas { c, s in
                 let scale = min(s.width / 330, s.height / 365)
                 c.translateBy(x: s.width / 2, y: s.height / 2)
                 c.scaleBy(x: scale, y: scale)
-                let apex = CGPoint(x: 15 * sin(time / 2), y: -172)
-                let base = CGPoint(x: -6, y: 166)
-                let turn = time * 0.21 + angle * .pi / 180
-                func ring(_ i: Int, _ top: Bool) -> CGPoint {
-                    let a = Double(i) * .pi / 4 + turn + (top ? 0 : 0.16)
-                    let r = top ? 143.0 : 115.0
-                    return CGPoint(x: cos(a) * r, y: (top ? -63 : 54) + sin(a) * (top ? 48 : 37))
-                }
-                for front in [false, true] {
-                    for i in 0..<8 {
-                        let a = (Double(i) + 0.5) * .pi / 4 + turn
-                        if (sin(a) >= 0) != front { continue }
-                        let p = ring(i, true), q = ring(i + 1, true)
-                        let r = ring(i, false), t = ring(i + 1, false)
-                        let hue = pink ? 0.886 : 0.494
-                        let light = (cos(a + 2.8) + 1) * 0.5
-                        func tint(_ saturation: Double, _ brightness: Double) -> Color {
-                            Color(hue: hue + light * 0.052, saturation: saturation,
-                                  brightness: min(1, brightness + light * 0.24)).opacity(front ? 0.78 : 0.53)
-                        }
-                        c.shard(apex, p, q, tint(0.082, 0.98))
-                        c.shard(p, r, q, tint(pink ? 0.32 : 0.18, 0.83))
-                        c.shard(r, t, q, tint(pink ? 0.46 : 0.21, 0.70))
-                        c.shard(r, base, t, tint(pink ? 0.51 : 0.27, 0.56))
-                    }
-                }
+                let mesh = PrismMesh(time: time, angle: angle)
+                for face in mesh.faces { c.facet(face, rose: pink) }
             }
             .overlay(alignment: .top) {
                 Circle().fill(.white.opacity(0.87)).scaleEffect(0.42).blur(radius: 25)

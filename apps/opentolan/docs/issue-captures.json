@@ -27,7 +27,8 @@
     "tolan-024-return-age",
     "tolan-047-turned-crystal",
     "tolan-048-paused-replay",
-    "tolan-055-waving-back"
+    "tolan-055-waving-back",
+    "tolan-058-single-turn"
   ],
   "Handle typed messages and interrupted replies": [
     "tolan-019-first-chat",

@@ -178,12 +178,17 @@ final class OpenTolanUITests: XCTestCase {
 
         let crystal = item("crystal")
         XCTAssertEqual(crystal.value as? String, "0°")
+        tap("crystal")
+        XCTAssertEqual(item("crystal").value as? String, "45°")
+        shot("058-single-turn")
         let left = crystal.coordinate(withNormalizedOffset: CGVector(dx: 0.28, dy: 0.5))
         let right = crystal.coordinate(withNormalizedOffset: CGVector(dx: 0.65, dy: 0.5))
         left.press(forDuration: 0.08, thenDragTo: right)
         let position = item("crystal").value as? String
         XCTAssertNotNil(position)
-        XCTAssertNotEqual(position, "0°")
+        let degrees = position.flatMap { Int($0.dropLast()) } ?? -1
+        XCTAssertGreaterThan(degrees, 96)
+        XCTAssertLessThan(degrees, 270)
         shot("047-turned-crystal")
         XCUIDevice.shared.press(.home)
         app.activate()
