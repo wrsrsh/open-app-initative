@@ -17,7 +17,13 @@
     "muse-037-reopened-url"
   ],
   "Handle an audio thought and its transcript": [
-    "muse-017-before-permission"
+    "muse-017-before-permission",
+    "muse-038-synthesized-example",
+    "muse-039-edited-annotation",
+    "muse-040-denied-retained-draft",
+    "muse-041-audio-outbox",
+    "muse-042-reopened-audio-position",
+    "muse-043-text-only"
   ],
   "Move and resize cards under zoom": [
     "muse-025-zoomed-board",

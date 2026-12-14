@@ -309,6 +309,97 @@ final class OpenMuseUITests: XCTestCase {
         shot("024-copy-reopened")
     }
 
+    #if targetEnvironment(simulator)
+    /// The simulator holds a separate workspace. Reset only this app's
+    /// microphone prompt, and only ever choose the negative system action.
+    func testAudioDraftSurvivesDenialAndRelaunch() {
+        app.terminate()
+        app.resetAuthorizationStatus(for: .microphone)
+        launch()
+        tap("outbox-add")
+        tap("capture-Transcribe")
+        tap("memo-example")
+        let editor = element("memo-transcript")
+        XCTAssertTrue(editor.waitForExistence(timeout: 6))
+        let sample = "Three calls, with a pause between them."
+        XCTAssertEqual(editor.value as? String, sample)
+        XCTAssertTrue(element("memo-duration").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("memo-duration").label, "0:06")
+        shot("038-synthesized-example")
+
+        tap("memo-clear")
+        XCTAssertTrue(editor.exists)
+        XCTAssertFalse(element("memo-text-only").isEnabled)
+        let note = "Three short calls by the pier."
+        editor.tap()
+        editor.typeText(note)
+        tap("memo-finish-editing")
+        XCTAssertEqual(editor.value as? String, note)
+        shot("039-edited-annotation")
+
+        tap("memo-rerecord")
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let decline = system.alerts.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH[c] 'Don' AND label ENDSWITH[c] 'Allow'")
+        ).firstMatch
+        if decline.waitForExistence(timeout: 4) { decline.tap() }
+        let warning = element("memo-warning")
+        XCTAssertTrue(warning.waitForExistence(timeout: 8))
+        XCTAssertTrue(warning.label.contains("Microphone access is off"), warning.label)
+        XCTAssertFalse(element("memo-timer").exists)
+        XCTAssertEqual(editor.value as? String, note)
+        XCTAssertEqual(element("memo-duration").label, "0:06")
+        shot("040-denied-retained-draft")
+        tap("memo-save")
+        let saved = element("outbox-Dawn calls")
+        XCTAssertTrue(saved.waitForExistence(timeout: 6))
+        shot("041-audio-outbox")
+        app.terminate()
+
+        launch(fresh: false)
+        for _ in 0..<3 where !saved.isHittable { app.swipeUp() }
+        tap("outbox-Dawn calls")
+        let caption = element("reader-caption")
+        XCTAssertTrue(caption.waitForExistence(timeout: 6))
+        XCTAssertEqual(caption.label, note)
+        XCTAssertEqual(element("memo-duration").label, "0:06")
+        let play = tap("memo-play")
+        let playbackError = element("memo-playback-failed")
+        if playbackError.exists {
+            XCTAssertTrue(playbackError.label.contains("Playback is unavailable"), playbackError.label)
+        } else {
+            XCTAssertEqual(play.label, "Pause")
+            Thread.sleep(forTimeInterval: 0.9)
+            play.tap()
+            XCTAssertEqual(play.label, "Play")
+        }
+        let seek = app.sliders["memo-position"].firstMatch
+        XCTAssertTrue(seek.waitForExistence(timeout: 5))
+        seek.adjust(toNormalizedSliderPosition: 0.54)
+        let position = element("memo-elapsed").label
+        XCTAssertTrue(["0:02", "0:03", "0:04"].contains(position), position)
+        shot("042-reopened-audio-position")
+        tap("reader-done")
+
+        // A second attempt exercises the already-denied case, so no system
+        // dialog should block the alternate text-only save.
+        tap("outbox-add")
+        tap("capture-Audio Recording")
+        tap("memo-record")
+        XCTAssertTrue(warning.waitForExistence(timeout: 7))
+        XCTAssertTrue(warning.label.contains("Microphone access is off"))
+        XCTAssertTrue(element("memo-write").isEnabled)
+        tap("memo-example")
+        tap("memo-text-only")
+        XCTAssertTrue(element("outbox-" + sample).waitForExistence(timeout: 8))
+        shot("043-text-only")
+        tap("outbox-" + sample)
+        XCTAssertTrue(element("muse-editor").waitForExistence(timeout: 6))
+        XCTAssertEqual(element("muse-editor").value as? String, sample)
+        XCTAssertFalse(element("memo-play").exists)
+    }
+    #endif
+
     func testReadAndPrivacyControls() {
         launch()
         tap("outbox-Finches of the coast")
