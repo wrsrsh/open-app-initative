@@ -14,7 +14,7 @@ from zipfile import ZipFile
 
 from playwright.sync_api import sync_playwright
 
-from package import ARCHIVE, GAMES, ROOT, checksums
+from package import ARCHIVE, GAMES, ROOT, checksums, external_reference
 
 
 def module(name, path):
@@ -25,6 +25,11 @@ def module(name, path):
 
 
 def verify(bundle, stage):
+    assert not external_reference('<path fill="url(#forecast-sky)"/>')
+    assert not external_reference('new URL(location.href).searchParams')
+    for source in ('url(./art.svg#sky)', 'url(#x.svg#sky)', 'URL(https://example.org)',
+                   '<link href="../style.css">', '<script src="./main.js">'):
+        assert external_reference(source), source
     pages = {"index.html", "Duskvale.html", "Kiteyard.html"}
     expected = pages | {"SHA256SUMS", "serve.py", "README.txt"}
     with ZipFile(bundle / ARCHIVE) as archive:
@@ -102,6 +107,51 @@ def play_single(browser, title, document, touch, out, record):
     return {"documents": loaded, "captures": game.frames}
 
 
+def tablet_valley(page, out):
+    def travel_map():
+        page.locator('#hud [data-action="map"]').tap()
+
+    def choice(action):
+        page.locator(f'#book [data-action="{action}"]').tap()
+
+    # Keep the arch and use the new travel stop to find shelter.
+    page.locator("#construct").tap()
+    travel_map()
+    choice("haven")
+    travel_map()
+    choice("weather")
+    assert page.locator(".watch:enabled").count() == 5
+    assert "Lantern shelter" in page.inner_text(".weather-banner")
+    page.screenshot(path=out / "768-forecast.png")
+    page.locator('.watch[data-value="4"]').tap()
+
+    travel_map()
+    choice("weather")
+    assert "Snowfall" in page.inner_text('.watch[data-value="4"]')
+    page.locator('.watch[data-value="4"]').tap()
+    page.wait_for_selector('#clock:has-text("Day 2")')
+    page.screenshot(path=out / "768-snow.png")
+
+    # Mark a second location, then follow its record through a real reload.
+    travel_map()
+    x, y = page.locator("#map").evaluate("""canvas => {
+        const box = canvas.getBoundingClientRect();
+        return [box.left+canvas.clientLeft+72.5/144*canvas.clientWidth,
+                box.top+canvas.clientTop+85.5/144*canvas.clientHeight];
+    }""")
+    page.touchscreen.tap(x,y)
+    page.locator('#pin-form input').fill("Reed cove")
+    page.locator('#pin-form [type=submit]').tap()
+    assert "72 E · 85 S" in page.inner_text(".pin-tools strong")
+    assert page.locator('[data-action="pin-walk"]').is_enabled()
+    page.screenshot(path=out / "768-pin.png")
+    page.reload()
+    page.locator("#enter").tap()
+    page.wait_for_selector('#pin-title:has-text("Reed cove")')
+    assert "Day 2" in page.inner_text("#clock")
+    page.screenshot(path=out / "768-return.png")
+
+
 def launcher(browser, stage, out, w, h):
     out.mkdir(parents=True, exist_ok=True)
     mobile = w < 1100
@@ -148,6 +198,7 @@ def launcher(browser, stage, out, w, h):
                 page.locator("#construct").tap()
                 page.wait_for_selector('#site-status:has-text("Built · haven")')
                 page.screenshot(path=out / f"{w}-haven.png")
+                tablet_valley(page, out)
             else:
                 page.locator('[data-act="pause"]:visible').tap()
                 page.locator('dialog [data-act="home"]').tap()

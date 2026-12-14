@@ -35,6 +35,15 @@ Press N or use Satchel > Plans to preview structures. Start with the
 lantern arch. Build it, then choose Keep. Look for your new haven on the
 map. Restore towers to unlock the cabin and observatory.
 
+Travel to your arch and open Forecast from the map or press T. Rest until
+dawn, dusk, the next shower or another time shown there. In the hills,
+you may see snow even when the lake sees rain.
+
+Choose a spot on the map and give it a name. Choose Save & track, then
+Follow trail. Hold W or the walk button to head there. Let go on arrival.
+Turn to leave a trail. Press J or tap your pin to see saved places. Each
+valley holds up to eight. A .dusk backup includes your named places.
+
 Kiteyard
 
 Try Flight school on Sunfish Pier to learn the first jump. Use WASD, the

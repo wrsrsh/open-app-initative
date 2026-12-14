@@ -79,6 +79,16 @@ def assemble(web, entry, binary, wasm_name):
     return "".join(table)
 
 
+def external_reference(html):
+    # The forecast illustration paints with an inline SVG gradient.
+    # Both games also read their own address for optional metrics.
+    html = html.replace("new URL(location.href)", "")
+    return re.search(
+        r'(?:src|href)\s*=\s*["\'](?:\.\.?/|https?:)|\burl\((?!#[a-z][\w-]*\))',
+        html, re.IGNORECASE,
+    )
+
+
 def standalone(title, directory, entry, icon):
     app = ROOT / "apps" / directory
     web = app / "web"
@@ -106,7 +116,7 @@ def standalone(title, directory, entry, icon):
         if tag not in html:
             raise ValueError(f"Missing asset reference {tag} in {title}")
         html = html.replace(tag, value)
-    if re.search(r'(?:src|href)\s*=\s*["\'](?:\.\.?/|https?:)|\burl\(', html):
+    if external_reference(html):
         raise ValueError(f"Unexpected external asset in {title}")
     return html.encode("utf-8")
 
