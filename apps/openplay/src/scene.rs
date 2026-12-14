@@ -38,7 +38,7 @@ impl Default for View {
 }
 
 fn animated(kind: Kind) -> bool {
-    matches!(kind, Kind::Shuttle | Kind::Paper | Kind::Draft)
+    kind.scenic() || matches!(kind, Kind::Shuttle | Kind::Paper | Kind::Draft)
 }
 
 pub fn background(m: &mut Mesh, course: &Course) {
@@ -97,7 +97,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     } else {
         clock
     };
-    scenery::drifting(m, course, clock);
+    scenery::drifting(m, course, clock, edit);
     let mut flag_order = 0;
     let mut landing = None;
     let mut floor = f32::NEG_INFINITY;
@@ -137,6 +137,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             }
         }
         if on_screen
+            && !pad.kind.scenic()
             && p.1 <= run.flyer.feet.1 + 0.01
             && p.1 > floor
             && pad.spans(run.flyer.feet, p, 0.)
@@ -148,8 +149,12 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     if let Some((pad, valid)) = view.preview.filter(|_| edit) {
         m.style = 4;
         let color = if valid { 0x53e5a7 } else { RED };
-        let q = pad.anchor() - Y * 0.18;
-        m.soft_box(q, pad.half() * 2. + Y * 0.48, 0.21, color);
+        if pad.kind.scenic() && pad.valid() {
+            scenery::ornament(m, pad, color, clock);
+        } else {
+            let q = pad.anchor() - Y * 0.18;
+            m.soft_box(q, pad.half() * 2. + Y * 0.48, 0.21, color);
+        }
         m.style = 1;
         pads::outline(m, pad, color);
         m.style = 0;

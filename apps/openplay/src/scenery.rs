@@ -1,6 +1,10 @@
 //! The airfield sits above an archipelago. All buildings, fish-shaped windsocks,
 //! foliage, balloons and low clouds are composed of original primitives.
-use crate::{math::*, mesh::*, yard::Course};
+use crate::{
+    math::*,
+    mesh::*,
+    yard::{Course, Kind, Pad},
+};
 use std::f32::consts::{PI, TAU};
 
 const LEAVES: [Color; 4] = [0x4cd69a, 0xff8685, 0xb4da52, 0x8773ef];
@@ -278,12 +282,75 @@ fn fish(m: &mut Mesh, p: V, angle: f32, clock: f32, paint: Color, scale: f32) {
     );
 }
 
-pub fn drifting(m: &mut Mesh, course: &Course, clock: f32) {
+/// Place animated festival decorations at authored positions. A half turn
+/// can face the mill or windsock the other way without changing the footprint.
+pub fn ornament(m: &mut Mesh, pad: Pad, color: Color, clock: f32) {
+    let (w, d) = if pad.turn.is_multiple_of(2) {
+        (pad.w, pad.d)
+    } else {
+        (pad.d, pad.w)
+    };
+    let size = V(w as f32, pad.clearance(), d as f32);
+    let pose = Transform::shift(pad.anchor()).yaw(pad.turn as f32 * PI * 0.5);
+    let t = clock + 0.37 * pad.x as f32 + 0.11 * pad.z as f32;
+    match pad.kind {
+        Kind::Balloon => {
+            let stretch = V(size.0 / 4.2, size.1 / 3.5, size.2 / 4.2);
+            m.group(pose.scale(stretch), |m| {
+                let p = Y * (0.95 + 0.17 * (t * 1.4).sin());
+                balloon(m, p, 1., color);
+                // Bunting on all sides of the little basket.
+                for i in 0..4 {
+                    m.at(p - Y * 3.7, i as f32 * PI * 0.5, |m| {
+                        for j in -1..=1 {
+                            let x = X * (j as f32 * 0.31) + Z * 0.54;
+                            let ink = if j == 0 { WHITE } else { color };
+                            m.tri(x - X * 0.15, x + X * 0.15, x - Y * 0.25, ink);
+                        }
+                    });
+                }
+            });
+        }
+        Kind::Koi => {
+            m.group(
+                pose.scale(V(size.0 / 6.2, size.1 / 1.25, size.2 / 3.9)),
+                |m| {
+                    fish(m, -X * 3. - Y * 0.1, 0., t * 2., color, 1.);
+                },
+            );
+        }
+        Kind::Mill => {
+            m.group(
+                pose.scale(V(size.0 / 7.9, size.1 / 5.25, size.2 / 5.)),
+                |m| {
+                    m.at(-Y * 3., 0., |m| {
+                        m.taper(-Y * 2., -Y * 0.42, 0.54, 2.41, 0x537884, 9);
+                        m.taper(-Y * 0.46, -Y * 0.15, 2.34, 2.5, 0xf9bb65, 9);
+                        m.taper(-Y * 0.18, ZERO, 2.45, 2.33, 0x80d977, 9);
+                        mill(m, color);
+                        rotor(m, Y * 4.36, t * 1.12, color);
+                        for i in [-1., 1.] {
+                            m.ball(V(i * 1.7, 0.19, 1.04), V(0.39, 0.62, 0.4), 0x50b889, 8);
+                            m.ball(V(i * 1.42, 0.1, 1.49), V(0.32, 0.4, 0.33), 0xb7e95f, 8);
+                        }
+                    });
+                },
+            );
+        }
+        _ => {}
+    }
+}
+
+pub fn drifting(m: &mut Mesh, course: &Course, clock: f32, editing: bool) {
     let paint = ROOFS[course.theme as usize];
     for (i, (pos, _)) in islands(course).into_iter().enumerate() {
         if i % 3 == 0 {
             rotor(m, pos + Y * 4.36, clock * 0.71, paint);
         }
+    }
+    // Keep the editor free of ambient balloon and windsock lookalikes.
+    if editing {
+        return;
     }
     for (i, (p, s, c)) in [
         (V(16., 6., -4.), 1.35, paint),

@@ -71,9 +71,29 @@ export function card(i) {
     '<span><small>Course 0'+(i+1)+'</small>'+trails[i]+'</span></button>';
 }
 
-export const kitColors=[1,4,3,0,6,5,2];
+export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3];
+
+function sceneryStamp(i, paint){
+  const drawings=[
+    '<path d="m28 32-3-7h14l-3 7" fill="none" stroke="#27385a" stroke-width="2"/>'+
+    '<path d="M32 31C9 13 21 2 32 2s23 11 0 29Z" fill="'+paint+'"/>'+
+    '<path d="M32 30C23 14 27 5 32 2c5 3 9 12 0 28Z" fill="#fff6dd"/>'+
+    '<rect x="26" y="32" width="12" height="9" rx="3" fill="#a46041"/>'+
+    '<rect x="25" y="31" width="14" height="3" rx="1" fill="#29385b"/>',
+    '<path d="M37 23 57 10l-3 11 4 10-19-5ZM22 14 34 8l1 11ZM20 26l13 9 1-11Z" fill="#ffaa35"/>'+
+    '<path d="M8 23C8 6 31 9 48 22 29 35 8 37 8 23Z" fill="'+paint+'"/>'+
+    '<path d="M25 12q5 10 0 19l5-1q5-7 0-17Z" fill="#fff5d8"/>'+
+    '<circle cx="17" cy="20" r="5" fill="white"/><circle cx="16" cy="20" r="3" fill="#27385a"/>',
+    '<path fill="#2b967c" d="M15 33h34l-16 10Z"/><ellipse fill="#93db71" cx="32" cy="33" rx="17" ry="4"/>'+
+    '<path d="m23 33 3-18h12l3 18Z" fill="#fff0ca"/><path fill="'+paint+'" d="m21 18 11-16 11 16Z"/>'+
+    '<path d="m19 8 26 20M44 6 20 30" stroke="#324067" stroke-width="3"/>'+
+    '<path d="M29 34v-7a3 3 0 0 1 6 0v7Z" fill="#243459"/><circle cx="32" cy="18" r="4" fill="#ffc42f"/>'
+  ];
+  return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+drawings[i-9]+'</svg>';
+}
 export function stamp(i) {
   const paint=ink[kitColors[i]??0];
+  if (i>=9) return sceneryStamp(i,paint);
   const detail=[
     '<path fill="#fff6dd" d="M12 19 32 12l20 7-20 7Z"/>',
     '<ellipse cx="32" cy="19" rx="14" ry="6" fill="#233453"/><ellipse cx="32" cy="18" rx="10" ry="4" fill="white"/>',
@@ -81,7 +101,9 @@ export function stamp(i) {
     '<path stroke="#27385a" stroke-width="3" d="M29 23V2"/><path fill="#ff5b55" d="M30 3h15l-3 5 3 6H30Z"/>',
     '<path fill="#fff4cc" d="M10 19 32 11l22 8-22 8Z"/><path stroke="#bb7541" stroke-dasharray="2 2" d="m22 15 20 8"/>',
     '<path stroke="white" stroke-width="3" fill="none" d="M32 23V7m-7 7 7-7 7 7"/>',
-    '<path stroke="white" stroke-width="3" fill="none" d="m22 20 10-4 10 4m-20 4 10-4 10 4"/>'
+    '<path stroke="white" stroke-width="3" fill="none" d="m22 20 10-4 10 4m-20 4 10-4 10 4"/>',
+    '<path fill="white" d="m25 13 16 6-16 6Z"/>',
+    '<path stroke="#27385a" stroke-width="3" fill="none" d="M18 20V6h28v14"/><path stroke="white" stroke-width="2" stroke-dasharray="3" d="M20 6h26"/>'
   ][i];
   return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">' +
     '<path fill="#263457" d="m5 19 27-8 27 8v11l-27 10-27-10Z"/>' +

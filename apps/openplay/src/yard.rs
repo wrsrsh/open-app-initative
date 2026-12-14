@@ -22,9 +22,12 @@ pub enum Kind {
     Boost,
     Start,
     Gate,
+    Balloon,
+    Koi,
+    Mill,
 }
 impl Kind {
-    pub const ALL: [Kind; 9] = [
+    pub const ALL: [Kind; 12] = [
         Kind::Deck,
         Kind::Spring,
         Kind::Shuttle,
@@ -34,7 +37,13 @@ impl Kind {
         Kind::Boost,
         Kind::Start,
         Kind::Gate,
+        Kind::Balloon,
+        Kind::Koi,
+        Kind::Mill,
     ];
+    pub fn scenic(self) -> bool {
+        matches!(self, Kind::Balloon | Kind::Koi | Kind::Mill)
+    }
     pub fn endpoint(self) -> bool {
         matches!(self, Kind::Start | Kind::Gate)
     }
@@ -118,11 +127,43 @@ impl Pad {
             && (-BOUND..=BOUND).contains(&self.x)
             && (-BOUND..=BOUND).contains(&self.z)
     }
+    /// Scenery is centered on the grid point. Horizontal dimensions drive
+    /// vertical scale, so very wide models still have a visible side view.
+    pub fn clearance(self) -> f32 {
+        let size = (self.w as f32 * self.d as f32).sqrt();
+        match self.kind {
+            Kind::Balloon => size * 0.84,
+            Kind::Koi => size * 0.30,
+            Kind::Mill => size * 0.78,
+            _ => 1.5,
+        }
+    }
+
+    /// Intersect an ellipsoid around a prop instead of a flat platform.
+    /// Picking a balloon near the top works even at a low camera angle.
+    fn pick_prop(self, origin: V, ray: V) -> Option<f32> {
+        let h = self.half();
+        let scale = |v: V| V(v.0 / h.0, v.1 / self.clearance(), v.2 / h.2);
+        let p = scale(origin - self.anchor());
+        let d = scale(ray);
+        let a = d.dot(d);
+        let b = p.dot(d);
+        let c = p.dot(p) - 1.;
+        let discriminant = b * b - a * c;
+        if discriminant < 0. || a <= 0. {
+            return None;
+        }
+        let t = (-b - discriminant.sqrt()) / a;
+        (t >= 0.).then_some(t)
+    }
+
     pub fn overlaps(self, other: Self) -> bool {
         let a = self.half() + self.travel();
         let b = other.half() + other.travel();
         let d = self.anchor() - other.anchor();
-        d.0.abs() < a.0 + b.0 && d.2.abs() < a.2 + b.2 && d.1.abs() < 3.
+        d.0.abs() < a.0 + b.0
+            && d.2.abs() < a.2 + b.2
+            && d.1.abs() < self.clearance() + other.clearance()
     }
 }
 
@@ -180,6 +221,9 @@ impl Course {
     }
 
     pub fn check_pad(&self, pad: Pad, replace: Option<usize>) -> Result<(), Error> {
+        if pad.kind.scenic() && pad.ribbon {
+            return Err(Error::Invalid);
+        }
         if !pad.valid() {
             return Err(Error::Outside);
         }
@@ -224,7 +268,7 @@ impl Course {
         while let Some(i) = queue.pop() {
             let a = self.pads[i];
             for (j, b) in self.pads.iter().enumerate() {
-                if arrived[j] {
+                if arrived[j] || b.kind.scenic() {
                     continue;
                 }
                 let rise = b.top() - a.top();
@@ -256,8 +300,15 @@ impl Course {
             return None;
         }
         for (i, &pad) in self.pads.iter().enumerate() {
-            let t = (pad.top() - origin.1) / ray.1;
-            if t >= 0. && t < distance && pad.spans(origin + ray * t, pad.anchor(), 0.) {
+            let hit = if pad.kind.scenic() {
+                pad.pick_prop(origin, ray)
+            } else {
+                let t = (pad.top() - origin.1) / ray.1;
+                (t >= 0. && pad.spans(origin + ray * t, pad.anchor(), 0.)).then_some(t)
+            };
+            if let Some(t) = hit
+                && t < distance
+            {
                 distance = t;
                 result = Some(i);
             }

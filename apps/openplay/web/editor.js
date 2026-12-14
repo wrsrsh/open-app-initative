@@ -9,7 +9,9 @@ const about = [
   "A stable landing pad.", "Launch higher on contact.", "Slides two units each way. Rotate to change its path.",
   "Racers must land here in flag order.", "Tears away after a short wait, then returns.",
   "Catch the updraft for a high jump.", "A quick push along the arrows.",
-  "The run starts here.", "Visit all flags before landing here."
+  "The run starts here.", "Visit all flags before landing here.",
+  "A striped balloon. Racers can fly through it.", "A festival windsock. Rotate to face the wind.",
+  "An island in the sky. Its blades spin as you race."
 ];
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const part = (key,title,val,min,max) => '<div class="line"><label>'+title+'</label><div class="adjust">'+
@@ -20,7 +22,7 @@ const part = (key,title,val,min,max) => '<div class="line"><label>'+title+'</lab
 // Only the brush and camera live in JavaScript. Picking, validation, history,
 // platform changes and serialization use the same Rust document as play.
 export function createEditor(engine, canvas, api) {
-  let tool="select", drag=null, plane=0;
+  let tool="select", drag=null, plane=0, scenery=false;
   let brush={kind:0,x:0,h:0,z:0,w:4,d:4,ink:1,turn:0,ribbon:false};
   let rig;
   const frame=()=>camera(rig,canvas.clientWidth/canvas.clientHeight);
@@ -30,7 +32,10 @@ export function createEditor(engine, canvas, api) {
     const pads=api.pads();
     const xs=pads.flatMap(p=>[p.x-p.w/2,p.x+p.w/2]);
     const zs=pads.flatMap(p=>[p.z-p.d/2,p.z+p.d/2]);
-    const ys=pads.map(p=>p.h/2);
+    const ys=pads.flatMap(p=>{
+      const r=p.kind>=9?Math.max(p.w,p.d)*.84:0;
+      return [p.h/2-r,p.h/2+r];
+    });
     const mid=a=>(Math.min(...a)+Math.max(...a))/2;
     const span=a=>Math.max(...a)-Math.min(...a);
     const aspect=canvas.clientWidth/canvas.clientHeight;
@@ -44,13 +49,28 @@ export function createEditor(engine, canvas, api) {
     drag=null;
     tool="select";
     plane=0;
-    brush={...brush,h:0};
+    scenery=false;
+    brush={kind:0,x:0,h:0,z:0,w:4,d:4,ink:1,turn:0,ribbon:false};
     engine.select(-1);
     api.sync();
     fit();
     $("builder").classList.remove("properties");
     refresh();
   }
+  function trayDirection(){
+    const list=$("palette"), arrow=$("browse-kit");
+    const atEnd=list.scrollLeft+list.clientWidth+2>=list.scrollWidth;
+    arrow.classList.toggle("back",atEnd);
+    arrow.setAttribute("aria-label",atEnd?"First pieces":"More pieces");
+  }
+  function fitTray(){
+    const list=$("palette"), arrow=$("browse-kit");
+    arrow.hidden=true;
+    arrow.hidden=list.scrollWidth<=list.clientWidth;
+    trayDirection();
+  }
+  $("palette").addEventListener("scroll",trayDirection);
+  addEventListener("resize",()=>{if(enabled())fitTray();});
   function refresh(){
     const state=api.state();
     const selected=selection();
@@ -60,19 +80,24 @@ export function createEditor(engine, canvas, api) {
     document.querySelector('[data-act="undo"]').disabled=!state.undo;
     document.querySelector('[data-act="redo"]').disabled=!state.redo;
     $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("");
-    const scroll=$("tray").scrollLeft;
-    $("tray").innerHTML=kinds.slice(0,7).map((name,i)=>
+    const scroll=$("palette").scrollLeft;
+    const pieces=scenery?[9,10,11]:[0,1,2,3,4,5,6];
+    $("switch-kit").innerHTML=scenery?stamp(0)+"Platforms":stamp(9)+"Scenery";
+    $("palette").innerHTML=pieces.map(i=>
       '<button data-act="kit" data-v="'+i+'" class="'+(tool==="place"&&brush.kind===i?"selected":"")+'">'+
-      stamp(i)+name+'</button>').join("");
-    $("tray").scrollLeft=scroll;
+      stamp(i)+kinds[i]+'</button>').join("");
+    fitTray();
+    $("palette").scrollLeft=scroll;
+    trayDirection();
     const inspector=$("inspector");
     const previousScroll=inspector.scrollTop;
     if (!p) {
-      inspector.innerHTML='<h3>Course</h3><p>'+state.length+' platforms · '+state.flags+' flags<br>'+
-        state.ribbons+' ribbons</p><label>Scenery<select id="theme">'+
+      const props=api.pads().filter(p=>p.kind>=9).length;
+      inspector.innerHTML='<h3>Course</h3><p>'+(state.length-props)+' platforms · '+props+' props<br>'+
+        state.flags+' flags · '+state.ribbons+' ribbons</p><label>Sky theme<select id="theme">'+
         themes.map((v,i)=>'<option value="'+i+'" '+(state.theme===i?"selected":"")+'>'+v+'</option>').join("")+
         '</select></label><p>'+(state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
-          "Select a platform to move it or change its size and paint.")+'</p>'+
+          "Select a piece to move it or change its size and paint.")+'</p>'+
         button("help","Editor guide","outline","help");
     } else {
       const index=(p.kind===3 && p.order)?" "+p.order:"";
@@ -83,19 +108,20 @@ export function createEditor(engine, canvas, api) {
         '<div class="actions">'+
         '<button data-act="earlier" '+(p.order===1?"disabled":"")+'>Earlier</button>'+
         '<button data-act="later" '+(p.order===state.flags?"disabled":"")+'>Later</button></div>':"";
-      const extra=tool==="place"||p.kind>=7?"":
+      const extra=tool==="place"||p.kind===7||p.kind===8?"":
         button("duplicate","Duplicate","icon-only bare")+button("delete","Delete","icon-only bare danger");
       inspector.innerHTML='<div class="row-title">'+stamp(p.kind)+'<div><small>'+
         (tool==="place"?"Placing":"Selected")+'</small><h3>'+kinds[p.kind]+index+'</h3></div></div><p>'+
         about[p.kind]+'</p>'+order+part("w","Width",p.w,2,14)+part("d","Depth",p.d,2,14)+part("h","Height",p.h,-12,48)+
-        '<div class="swatches">'+paint+'</div><label class="line">Ribbon<input id="ribbon" type="checkbox" '+
-        (p.ribbon?"checked":"")+'></label><div class="actions">'+button("rotate","Rotate","icon-only bare")+extra+'</div>';
+        '<div class="swatches">'+paint+'</div>'+
+        (p.kind>=9?'':'<label class="line">Ribbon<input id="ribbon" type="checkbox" '+
+        (p.ribbon?"checked":"")+'></label>')+'<div class="actions">'+button("rotate","Rotate","icon-only bare")+extra+'</div>';
     }
     inspector.scrollTop=previousScroll;
     $("hint").textContent=({
       place:"Tap the grid to add a "+kinds[brush.kind].toLowerCase(),
-      select:selected?"Drag to move · arrows to nudge":"Pick a platform below or select one in the yard",
-      orbit:"Drag to orbit the camera",pan:"Drag to move the view",erase:"Tap a platform to remove it"
+      select:selected?(document.body.classList.contains("touch")?"Drag to move · sliders to edit":"Drag to move · arrows to nudge"):scenery?"Place scenery beside the course":"Choose a piece or select one in the yard",
+      orbit:"Drag to orbit the camera",pan:"Drag to move the view",erase:"Tap a piece to remove it"
     })[tool];
     canvas.style.cursor=tool==="orbit"||tool==="pan"?"grab":tool==="select"?"default":"crosshair";
   }
@@ -125,9 +151,25 @@ export function createEditor(engine, canvas, api) {
   function action(id,value){
     const p=tool==="place"?brush:selection();
     if(id==="tool")setTool(value);
-    else if(id==="kit"){
+    else if(id==="browse"){
+      const list=$("palette");
+      list.scrollLeft=$("browse-kit").classList.contains("back")?0:list.scrollLeft+list.clientWidth*.84;
+      trayDirection();
+    }else if(id==="shelf"){
+      scenery=!scenery;
+      if(scenery!==(brush.kind>=9)){
+        const kind=scenery?9:0;
+        brush={...brush,kind,ink:kitColors[kind],turn:0,w:4,d:4,ribbon:false};
+      }
+      setTool("select");
+      $("palette").scrollLeft=0;
+      $("builder").classList.remove("properties");
+    }else if(id==="kit"){
       const kind=Number(value);
-      brush={...brush,kind,ink:kitColors[kind],turn:0,ribbon:false};
+      const sizes={9:[4,4],10:[6,3],11:[6,5]};
+      const [w,d]=sizes[kind]??(brush.kind>=9?[4,4]:[brush.w,brush.d]);
+      scenery=kind>=9;
+      brush={...brush,kind,w,d,ink:kitColors[kind],turn:0,ribbon:false};
       setTool("place");
       $("builder").classList.remove("properties");
     }else if(id==="props")$("builder").classList.toggle("properties");
@@ -258,6 +300,7 @@ export function createEditor(engine, canvas, api) {
     else if(code==="KeyD"&&shift)action("duplicate");
     else if(code==="Escape")setTool("select");
     else if(/^Digit[1-7]$/.test(code))action("kit",String(Number(code.slice(-1))-1));
+    else if(/^Digit[890]$/.test(code))action("kit",({Digit8:9,Digit9:10,Digit0:11})[code]);
     else if(code.startsWith("Arrow")&&selection()&&tool==="select"){
       const p=selection();
       patch({x:p.x+Number(code==="ArrowRight")-Number(code==="ArrowLeft"),

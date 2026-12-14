@@ -34,6 +34,7 @@ Springs launch the courier and updrafts provide a longer lift. Boost arrows add 
 | --- | --- |
 | Select or place | V or G |
 | Choose a platform | 1 through 7 |
+| Choose a balloon, koi or windmill | 8, 9 or 0 |
 | Pan | WASD, Shift and drag, or the pan tool |
 | Orbit | Right drag or the orbit tool |
 | Zoom and frame the yard | Wheel and F |
@@ -43,6 +44,8 @@ Springs launch the courier and updrafts provide a longer lift. Boost arrows add 
 | Undo or redo | Ctrl or ⌘ with Z or Shift + Z |
 | Remove a selection | Delete or Backspace |
 | Try the course | Space or Test |
+
+**Scenery** switches the tray to animated decorations. Paint and turn a striped balloon, a koi windsock or a windmill island. Select **Platforms** to return. Decorations are picked in three dimensions and can be resized, duplicated, moved and restored like other pieces. The courier flies through them. Keep them beside the path to leave clear sight lines. Each yard can hold up to 180 pieces in total.
 
 Every yard has a start and a finish. The editor preserves both endpoints. It checks collisions, including shuttle travel, and can flag gaps that look too wide. Test the full route to check timing. Flag order can be changed in the inspector. Test flights leave personal bests unchanged.
 
@@ -59,6 +62,7 @@ make check
 make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/play.py --record
 .venv/bin/python tests/scenarios.py --record
+.venv/bin/python tests/scenery.py --record
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes all four trails, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
@@ -66,6 +70,8 @@ Native tests run the actual 120 Hz simulation. A directional controller finishes
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
 
 The second walkthrough covers resizing and rotating a platform from three angles, duplicating two pieces and branching edit history, falling before and after a flag, skipping a required flag, improving a recorded time, and opening an exported course on a new touch profile. Select a group with `--case editor`, `--case checkpoint`, `--case records` or `--case library`. The default output is `../../checkpoints/openplay-scenarios/`.
+
+The scenery walkthrough tests the three decorations, editing, undo, redo, branching, test flight, saving and an identical export after reload on both screen sizes. It writes to `../../checkpoints/openplay-scenery/` by default.
 
 ### Frame timing
 

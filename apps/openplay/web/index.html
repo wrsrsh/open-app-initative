@@ -76,15 +76,19 @@
       </nav>
     </header>
     <div id="tools" class="toolbar sheet"></div>
-    <aside id="inspector" class="sheet" aria-label="Platform properties"></aside>
-    <button id="show-props" class="square" data-act="props" data-icon="sliders" aria-label="Platform properties"></button>
+    <aside id="inspector" class="sheet" aria-label="Piece properties"></aside>
+    <button id="show-props" class="square" data-act="props" data-icon="sliders" aria-label="Piece properties"></button>
     <div id="zooms" class="toolbar sheet">
       <button data-act="zoom-in" data-icon="plus" aria-label="Zoom in"></button>
-      <button data-act="fit" data-icon="focus" aria-label="Frame all platforms"></button>
+      <button data-act="fit" data-icon="focus" aria-label="Frame the course"></button>
       <button data-act="zoom-out" data-icon="minus" aria-label="Zoom out"></button>
     </div>
     <div id="hint"></div>
-    <footer id="tray" class="sheet" aria-label="Platform kit"></footer>
+    <footer id="tray" class="sheet" aria-label="Construction kit">
+      <button id="switch-kit" data-act="shelf"></button>
+      <div id="palette"></div>
+      <button id="browse-kit" data-act="browse" data-icon="arrow" aria-label="More pieces" hidden></button>
+    </footer>
   </section>
 
   <dialog id="dialog">

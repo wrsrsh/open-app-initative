@@ -97,7 +97,7 @@ export function modal(page,context){
       button("upload","Import a .kite file","outline","upload");
   }else if(page==="library"){
     body=worlds.length?'<div class="stack">'+worlds.map(world=>'<div class="line row"><div><b>'+esc(world.name)+
-      '</b><small>'+esc(world.length)+' platforms</small></div>'+
+      '</b><small>'+esc(world.length)+' pieces</small></div>'+
       button("pick","Open","bare icon-only","play",world.id)+button("edit-world","Edit","bare icon-only","brush",world.id)+
       button("remove","Delete","bare icon-only danger","delete",world.id)+'</div>').join("")+'</div>':
       '<p>Your saved courses will appear here. Build a new one or start with a copy of a course in the gallery.</p>';
@@ -118,8 +118,9 @@ export function modal(page,context){
     body='<form id="rename-form">'+text(name)+'<button class="primary" type="submit">'+icon("check")+'Save name</button></form>';
   }else if(page==="help"){
     body=state.mode===2?
-      '<p>Pick a platform from the bottom tray, then tap the grid to place copies. Use the pointer tool to choose or drag a platform.</p>'+
+      '<p>Pick a platform from the bottom tray, then tap the grid to place copies. Use the pointer tool to choose or drag a piece.</p>'+
       '<p>Open Properties for size, height, paint, rotation and optional ribbons. Shuttle paths need room on both sides.</p>'+
+      '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
       '<p>Pan with Shift and drag or WASD. Orbit with right drag. Scroll to zoom. F frames the course. Q and E adjust height. Ctrl or ⌘ with Z undoes an edit.</p>':
       '<p>Reach the flags in order, then land under the checkerboard finish. Golden kite ribbons are optional.</p>'+

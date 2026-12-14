@@ -132,7 +132,12 @@ impl Run {
     pub fn new(course: &Course) -> Self {
         let id = course.start();
         let flyer = Flyer::at(course.pads[id], id, 0.);
-        let lowest = course.pads.iter().map(|p| p.top()).fold(f32::MAX, f32::min);
+        let lowest = course
+            .pads
+            .iter()
+            .filter(|p| !p.kind.scenic())
+            .map(|p| p.top())
+            .fold(f32::MAX, f32::min);
         Self {
             flyer,
             seconds: 0.,
@@ -284,7 +289,8 @@ impl Run {
             let mut best = None;
             let mut top = f32::NEG_INFINITY;
             for (i, &p) in course.pads.iter().enumerate() {
-                if p.top() > from.1 + 0.0001
+                if p.kind.scenic()
+                    || p.top() > from.1 + 0.0001
                     || p.top() < self.flyer.feet.1
                     || p.top() <= top
                     || self.missing(i)
