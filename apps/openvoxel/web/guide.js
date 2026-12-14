@@ -7,10 +7,11 @@ const $ = id => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const quest = $("quest");
 let point, objective, resource, ready, label;
-let lastCard = "";
+let lastCard = "", pin = false, reached = false;
 
 export function stopGuidance() {
   point = null;
+  pin = reached = false;
   $("guidance").hidden = $("take").hidden = $("approach").hidden = true;
   $("interact").hidden = false;
 }
@@ -34,10 +35,20 @@ export function track(engine, state, action, toast) {
   drawGuide(state);
 }
 
+export function followPin(state, place) {
+  point = [place.x+.5,place.y+1.6,place.z+.5];
+  label = place.name;
+  resource = 0;
+  objective = state.objective;
+  pin = true;
+  reached = false;
+  drawGuide({...state, atTrailEnd:false});
+}
+
 export function steer(input) {
   if (!point) return;
   const [, forward, right,, look, tilt] = input;
-  if (look || tilt || right || forward < 0) return stopGuidance();
+  if (look || tilt || right || forward < 0 || (reached && !forward)) return stopGuidance();
   input[3] |= 16 | (reduced.matches ? 32 : 0);
 }
 
@@ -45,28 +56,35 @@ export function drawGuide(state) {
   const arrived = state.near >= 0 && !(state.signals & (1 << state.near)) &&
     (!point || (state.atTrailEnd && state.target === 18));
   if (point && (state.objective !== objective || state.event === 1 || state.event === 2 ||
-      state.event === 6 || (objective === 4 && arrived))) {
+      state.event === 6 || (pin ? state.flying : objective === 4 && arrived))) {
     stopGuidance();
   }
   updateCard(state, arrived);
   if (!point) return;
   const delta = point.map((v,i) => v-state.eye[i]);
   const distance = Math.ceil(Math.hypot(...delta));
+  reached = pin && state.atTrailEnd;
   ready = state.atTrailEnd && !!resource && state.target === resource && (state.grounded || state.swimming);
   $("guidance").hidden = false;
   $("interact").hidden = true;
   $("take").hidden = !ready;
   $("approach").hidden = ready;
-  const caption = ready ? label : label + " · " + distance + " blocks";
+  const caption = reached ? "Arrived · " + label : ready ? label : label + " · " + distance + " blocks";
   if ($("destination").textContent !== caption) $("destination").textContent = caption;
-  const keys = ready ? "Hold Q to gather" : "Hold W to walk";
+  const hold = reached ? "Release" : "Hold to walk";
+  if ($("walk-caption").textContent !== hold) $("walk-caption").textContent = hold;
+  const keys = reached ? "Release W" : ready ? "Hold Q to gather" : "Hold W to walk";
   if ($("guide-key").textContent !== keys) $("guide-key").textContent = keys;
 }
 
 function updateCard(state, arrived) {
-  const key = [state.objective,state.items[10],state.items[6],state.signals,arrived,!!point].join();
+  const key = [state.objective,state.items[10],state.items[6],state.signals,arrived,!!point,pin].join();
   if (key === lastCard) return;
   lastCard = key;
+  if (pin) {
+    quest.innerHTML = icon("pin")+'Following<strong><kbd>G</kbd>Stop</strong>';
+    return;
+  }
   const button = point ? "Stop" : "Find";
   const marks = state.sites.map((_,i) => state.signals & (1 << i) ? "◆" : "◇").join("");
   const [illustration, title, hint] = [

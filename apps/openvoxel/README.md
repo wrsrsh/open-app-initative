@@ -29,6 +29,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Set a lens inside a tower | E |
 | Return to camp | R |
 | Toggle flight in free build | F |
+| Map pins | J |
 | Forecast and shelter | T |
 | Hide or restore the HUD | P |
 | Pause | Escape |
@@ -50,6 +51,14 @@ Choose **Build** or press Enter. Before leaving, choose **Undo** or Backspace fo
 
 A lantern arch, including either house entrance, appears on your map as a **Haven**. Select it to travel. Keep the space under its lantern clear. Removing part of the arch takes it off the map. You can rebuild it by hand with a plank between two shale blocks, two fir logs on each side, a lantern between two skyglass blocks and three clay tiles on top.
 
+## Map pins
+
+Click or tap a place on the travel map to preview a walking route. The arrow keys move the selection one block while the map has focus. Give the place a name of up to 24 characters and choose **Save & track**. The compass shows your tracked pin in teal. The pin card gives its distance in blocks. Each world can hold eight places.
+
+Press J or tap your pin card to pick a saved place. **Here** marks the floor beneath you, useful in a cabin or a tunnel. Selecting a new point on the map picks its surface. A pin remembers its original elevation even after you build over it.
+
+**Follow trail** turns toward a route on foot or through water. Hold W or the on-screen walk button to move and release it when you arrive. Look around or steer to leave the trail. Your marker stays on the compass. If a cliff or edit blocks the route, the map keeps the pin so you can approach another way or build steps. Land before following a trail in free build.
+
 ## Weather and shelter
 
 Press T or choose **Forecast** from the map or pause menu. Clouds gather ahead of a daily shower. The time depends on your valley seed and day. Rain falls below the snowline and snow dusts the high ground. Every third day, starting on Day 2, the snow reaches the lake. The forecast shows conditions at your current elevation. Weather never consumes supplies or changes the blocks in a build.
@@ -62,7 +71,7 @@ Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use th
 
 ## Storage and scope
 
-The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time and tower progress. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
+The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time, tower progress and named pins. Worlds with pins use version 3 of the file format. Worlds without pins still write version 2. The game also reads older version 1 backups. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
 
 This is a single-player world of 144 × 144 columns, 56 blocks high. Water fills connected spaces under a fixed lake level. It has no current simulation. Other players cannot see a build without their own copy of the save. The Fast scenery setting omits shadow maps and mirrored geometry, which helps on software renderers and low-power devices.
 
@@ -82,6 +91,8 @@ make playtest PYTHON=.venv/bin/python
 # Compare weather and lantern shelters on keyboard and touch
 .venv/bin/python tests/weather.py --record
 .venv/bin/python tests/weather_view.py
+# Preview a lake route and return to a named camp
+.venv/bin/python tests/pins.py --record
 # Take full-resolution PNGs at three aspect ratios
 .venv/bin/python tests/camera.py --record
 # Compare terrain, lighting, diving, focus loss and backups
@@ -93,6 +104,8 @@ make playtest PYTHON=.venv/bin/python
 `make check` runs formatting, Clippy and native tests. They exercise land generation, surface meshing, resource access, connected water, collision, flight, placement, crafting, travel and save validation. The Playwright walkthrough starts a loopback-only server on a temporary port and uses a controlled browser clock. It drives the shipped UI, runs WebGL with Chromium’s software renderer, checks inventory and save results and writes frames and hashes under `../../checkpoints/openvoxel-browser/`. Pass `--out DIRECTORY` to choose another destination. The recordings show the browser walkthrough and include pauses between the clock steps.
 
 `tests/weather.py` checks the forecast before and after building a shelter. It wakes in rain and snow, reloads the world and rests until night. `tests/weather_view.py` toggles the precipitation draw in an identical camera frame, checks that an opaque roof blocks it and renders the weather audio through a browser offline audio context to measure shelter attenuation and underwater silence.
+
+`tests/pins.py` names and renames map pins, selects their markers, interrupts a walk, swims to a pin, reloads to return to camp, cancels a deletion, removes a pin and imports an earlier backup. It uses the keyboard and actual touch events on an emulated phone.
 
 The scenarios script compares two surveys of the same seed against a different seed, views one camera position across the day, dives to place and recover a lantern below water, and tests focus loss while moving. It also places two blocks on opposite shores, reloads, rejects a damaged backup and imports the original. Use `--cases survey light shore focus storage` to select one or more groups. A blank child document serves as a focus target if the headless browser keeps all tabs active.
 

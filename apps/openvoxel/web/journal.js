@@ -1,3 +1,4 @@
+import { drawPins, pinPage } from "./atlas.js";
 import { colors, names, sites, recipes } from "./engine.js";
 import { cube, icon } from "./icons.js";
 import { forecast, outlook } from "./forecast.js";
@@ -60,7 +61,7 @@ function map(state, havens) {
     return '<button class="ghost" data-action="travel" data-value="' + (i+1) + '" ' +
       (lit ? "" : "disabled") + '>' + icon(lit ? "check" : "tower") + (i+1) + ' · ' + site + '</button>';
   });
-  return '<div class="columns terrain"><canvas id="map" width="432" height="432" aria-label="Valley survey, north up"></canvas>' +
+  return '<div class="columns terrain"><canvas id="map" width="432" height="432" tabindex="0" aria-label="Valley survey, north up. Pick a spot to add a pin."></canvas>' +
     '<div class="paths"><button class="ghost" data-action="travel" data-value="0">' + icon("home") +
     'Camp</button>' + markers.join("") + '</div></div><p>' +
     (state.signals === 7 ? 'Look north from the jetty after dusk to see the aurora.' :
@@ -68,11 +69,12 @@ function map(state, havens) {
     '<div class="spread"><small>Seed ' + state.seed + ' · ' + Math.floor(state.eye[0]) + ' east · ' +
     Math.floor(state.eye[2]) + ' south</small><button class="ghost" data-action="rest">' +
     icon("sun") + 'Rest 6 hours</button></div>' +
-    '<button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) +
-    'Forecast & shelter</button>' + villages;
+    '<div class="columns"><button class="ghost" data-action="pins">' + icon("pin") +
+    'Map pins</button><button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) +
+    'Forecast</button></div>' + villages;
 }
 
-export function paintMap(state, survey, mapCanvas, havens) {
+export function paintMap(state, survey, mapCanvas, havens, chart) {
   const ctx = mapCanvas.getContext("2d");
   const pixel = 3;
   for (let i = 0; i < 144 * 144; i++) {
@@ -108,6 +110,7 @@ export function paintMap(state, survey, mapCanvas, havens) {
     ctx.fillStyle = "#79fbca";
     ctx.fillRect(x-7,y-7,14,14);
   }
+  drawPins(ctx,chart);
   ctx.translate(state.eye[0]*pixel,state.eye[2]*pixel);
   ctx.rotate(state.yaw);
   ctx.fillStyle = "#ffcf61"; ctx.strokeStyle = "#2b261b"; ctx.lineWidth = 3;
@@ -124,13 +127,14 @@ function guide(touch) {
     ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
-    ["Forecast","T"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
+    ["Map pins","J"],["Forecast","T"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
     '<li>Gather <strong>amber</strong> from the gold-flecked rocks by the jetty and <strong>sand</strong> at the water’s edge.</li>' +
     '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
     '<li>Open Plans in the journal to build a lantern arch. Keep the doorway clear and your map will show it as a travel stop.</li>' +
+    '<li>Pick a place on the map to save a pin. Follow the bright trail by holding forward, or use its compass marker.</li>' +
     '<li>Stand under a lantern arch to rest until dawn, dusk or the next shower. Open Forecast from the map to see the weather.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
@@ -184,23 +188,24 @@ function newWorld(slot) {
     '<button class="ghost" data-action="import" type="button">' + icon("upload") + 'Load a .dusk file</button></form>';
 }
 
-export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times }) {
+export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times, chart }) {
   const book = document.getElementById("book");
   const nav = ["bag","craft","plans","map","guide"];
   const isJournal = playing && nav.includes(page);
   const labels = {
-    weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
+    pins: "Map pins", weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
     worlds: "Your worlds", new: slots[slot] ? "Replace world" : "New world"
   };
   document.getElementById("heading").textContent = isJournal ? "Field journal" : labels[page];
   book.classList.toggle("outlook",page==="weather");
-  book.classList.toggle("narrow", !isJournal && page !== "guide");
+  book.classList.toggle("atlas",page==="pins");
+  book.classList.toggle("narrow", !isJournal && page !== "guide" && page !== "pins");
   document.getElementById("tabs").innerHTML = isJournal ? nav.map(tab =>
     '<button data-action="' + tab + '" class="' + (page === tab ? "active" : "") +
     '" aria-pressed="' + (page === tab) + '">' + icon(tab) + labels[tab] + '</button>').join("") : "";
   const views = {
     bag: () => bag(state,belt), craft: () => craft(state), plans: () => planCards(catalogue,state),
-    map: () => map(state,havens), weather: () => forecast(state,times),
+    pins: () => pinPage(chart,escape), map: () => map(state,havens), weather: () => forecast(state,times),
     guide: () => guide(options.touchEnabled), pause: () => pause(name,state,saved),
     settings: () => settings(options), worlds: () => worlds(slots), new: () => newWorld(slots[slot])
   };

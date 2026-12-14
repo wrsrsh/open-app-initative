@@ -18,6 +18,12 @@ export const recipes = [
   [8, 4, [[6, 2], [10, 1]]], [11, 6, [[2, 2], [3, 1]]]
 ];
 
+// Index a standing cell with the same (z, x, y) layout as the Rust terrain.
+export function pinPoint(site) {
+  const column = Math.floor(site/56);
+  return {site, x:column%144, y:site%56, z:Math.floor(column/144)};
+}
+
 export async function createEngine() {
   const reply = await fetch("./duskvale.wasm");
   if (!reply.ok) throw new Error("Duskvale needs its compiled world engine.");
@@ -37,6 +43,38 @@ export async function createEngine() {
         const i = id*5;
         return {id, day:a[i], hour:a[i+1], rain:a[i+2], clouds:a[i+3], snowline:a[i+4]};
       });
+    },
+    pinSite: wasm.pin_site,
+    pinRoute(site, walk=false) {
+      const ptr = wasm.pin_route(site,Number(walk));
+      if (!ptr) return null;
+      const cells = new Float32Array(wasm.memory.buffer,ptr);
+      return Array.from(cells.subarray(1,1+cells[0]),pinPoint);
+    },
+    pins() {
+      const length=wasm.pins();
+      const data=bytes(wasm.buffer(0),length);
+      const decoder=new TextDecoder();
+      let i=2;
+      const entries=Array.from({length:data[0]},(_,index)=>{
+        const x=data[i++], y=data[i++], z=data[i++], size=data[i++];
+        const name=decoder.decode(data.subarray(i,i+size));
+        i+=size;
+        return {name,x,y,z,index,site:(z*144+x)*56+y};
+      });
+      return {entries, tracked:entries[data[1]-1]};
+    },
+    editPin(action, id, name="") {
+      const op=["add","rename","track","hide","remove"].indexOf(action);
+      if (op<0) return false;
+      if (op<2) {
+        const text=new TextEncoder().encode(name.trim());
+        if (!text.length || text.length>96) return false;
+        const ptr=wasm.buffer(text.length);
+        if (!ptr) return false;
+        bytes(ptr,text.length).set(text);
+      }
+      return !!wasm.edit_pin(op,id);
     },
     tick: wasm.tick,
     catalogue() {

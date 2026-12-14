@@ -22,6 +22,27 @@ const signals = sites.map(site => {
   return marker;
 });
 
+const direction = document.createElement("span");
+direction.className = "bearing";
+direction.innerHTML = icon("pin");
+compass.append(direction);
+
+function pointTo(pin,state) {
+  $("tracker").hidden = direction.hidden = !pin;
+  if (!pin) return;
+  const dx=pin.x+.5-state.eye[0], dz=pin.z+.5-state.eye[2], dy=pin.y+1.6-state.eye[1];
+  const distance = Math.hypot(dx,dy,dz);
+  const angle = Math.atan2(dx,-dz)-state.yaw;
+  const signed = Math.atan2(Math.sin(angle),Math.cos(angle));
+  const offset = Math.max(-36,Math.min(36,signed/Math.PI*145));
+  direction.style.left = offset.toFixed(2)+"%";
+  direction.hidden = distance<.9;
+  setText("pin-title",pin.name);
+  $("tracker").title = pin.name+" · "+Math.ceil(distance)+" blocks · Map pins (J)";
+  const arrow = Math.abs(offset)<36 ? "" : signed>0 ? "› " : "‹ ";
+  setText("pin-distance",distance<.9 ? "Here" : arrow+Math.ceil(distance));
+}
+
 function dial(node, angle) {
   const offset = Math.atan2(Math.sin(angle),Math.cos(angle)) / Math.PI * 145;
   node.hidden = Math.abs(offset) > 54;
@@ -55,6 +76,7 @@ export function updateHud(state, name, belt) {
     if (node.textContent !== mark) node.textContent = mark;
     dial(node, Math.atan2(x-state.eye[0],state.eye[2]-z)-state.yaw);
   });
+  pointTo(state.tracked,state);
   const beltState = [state.selected,state.revision,state.creative,...belt,...state.items].join(",");
   if (lastBelt !== beltState) {
     $("belt").innerHTML = beltHTML(state,belt);

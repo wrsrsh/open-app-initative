@@ -41,6 +41,9 @@
         <span><b id="location"></b><small id="clock"></small></span>
       </button>
       <button id="quest" data-action="track" title="Current objective (G)"></button>
+      <button id="tracker" data-action="pins" title="Map pins (J)" hidden>
+        <i data-icon="pin"></i><b id="pin-title"></b><span id="pin-distance"></span>
+      </button>
     </div>
     <div id="compass"><div id="dial"></div><div id="needle"></div></div>
     <div class="titlebar">
@@ -58,7 +61,7 @@
     <div id="guidance" hidden>
       <strong id="destination"></strong>
       <small id="guide-key"></small>
-      <button class="gold" id="approach" data-hold="approach" hidden><i data-icon="up"></i>Hold to walk</button>
+      <button class="gold" id="approach" data-hold="approach" hidden><i data-icon="up"></i><span id="walk-caption">Hold to walk</span></button>
       <button class="gold" id="take" data-hold="take" hidden><i data-icon="hand"></i>Hold to gather</button>
     </div>
     <div id="tools">

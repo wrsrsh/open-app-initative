@@ -276,7 +276,7 @@ h3 { font-size: 1.03rem; font-weight: 700 }
 .notes li::marker { color: var(--gold) }
 .keylist { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 8px 20px }
 .keylist div { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: .88rem; border-bottom: 1px solid var(--line); padding: 6px 0 }
-#map { display: block; width: 100%; aspect-ratio: 1; border: 1px solid #f7e0ae8c; border-radius: 8px; image-rendering: pixelated }
+#map { display: block; width: 100%; aspect-ratio: 1; border: 1px solid #f7e0ae8c; border-radius: 0; image-rendering: pixelated }
 .paths { display: grid; gap: 6px; align-content: center }
 .paths button { justify-content: flex-start; text-align: left }
 label { display: grid; gap: 7px; font-weight: 600; font-size: .92rem }
@@ -618,5 +618,76 @@ form { display: grid; gap: 15px }
   #book.outlook .sheet { padding: 8px 12px }
   #book.outlook #page > small { display: none }
   .watch { padding-block: 3px }
+}
+#tracker {
+  gap: 6px;
+  max-width: min(245px,43vw);
+  color: #adffed;
+  font-size: .79rem;
+  padding: 8px 11px;
+}
+#tracker b { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+#tracker span { white-space: nowrap; font-variant-numeric: tabular-nums }
+#tracker i, #tracker .icon { width: 17px; height: 17px }
+#dial .bearing {
+  top: 35px;
+  height: 22px;
+  width: 22px;
+  border-radius: 50%;
+  background: #0c3333;
+  color: #adffed;
+  display: grid;
+  place-items: center;
+}
+#dial .bearing .icon { height: 16px; width: 16px }
+#destination { overflow-wrap: anywhere; max-width: 40vw }
+#map { cursor: crosshair; touch-action: manipulation }
+#map:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+.pin-board { align-items: start }
+.pin-board > div { min-width: 0 }
+.pin-tools { display: grid; gap: 12px }
+.pin-tools h3 { overflow-wrap: anywhere }
+.pin-tools .spread button { flex-shrink: 0; padding: 7px 11px }
+.pin-tools .icon { width: 18px; height: 18px }
+.pin-tools .columns { gap: 7px }
+#pin-form { display: grid; gap: 10px }
+#pin-form input { width: 100%; min-width: 0 }
+.pin-list { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 7px }
+.pin-list button { text-align: left; justify-content: flex-start; padding: 9px 10px }
+.pin-list b { overflow-wrap: anywhere }
+.pin-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--pine);
+}
+.pin-number.tracked { background: #92ffed }
+#book .pin-list [aria-pressed="true"] { border-color: var(--gold) }
+@media (max-width: 600px) {
+  .pin-board, .pin-list { grid-template-columns: 1fr }
+  .pin-tools { gap: 8px }
+  .pin-board #map { width: min(260px, 62vw) }
+  .touch #tracker { min-height: 38px; padding: 7px 9px; gap: 5px }
+}
+@media (max-height: 730px) {
+  #book.atlas .sheet { padding: 10px 12px }
+  #book.atlas header { margin-bottom: 8px }
+  #book.atlas .pin-board { gap: 8px }
+  .pin-tools { gap: 6px }
+  .pin-tools button { min-height: 38px; padding: 8px }
+}
+@media (max-height: 730px) and (max-width: 549px) {
+  .pin-board #map { width: min(250px, 34dvh, 65vw) }
+  .pin-board .map-side { text-align: center }
+}
+@media (max-height: 540px) and (min-width: 550px) {
+  .pin-board { grid-template-columns: 1fr 1.25fr }
+  .pin-tools { gap: 6px }
+  .pin-tools button { padding: 8px 7px }
+  .pin-board #map { width: min(100%,57dvh) }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important } }

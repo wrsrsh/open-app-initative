@@ -1,4 +1,5 @@
 import { createEngine } from "./engine.js";
+import { inspectSite, pickSite } from "./atlas.js";
 import { renderView } from "./view.js";
 import { fieldCamera } from "./camera.js";
 import { createPlanner, patterns } from "./plans.js";
@@ -8,7 +9,7 @@ import { preferences, worlds, write, pack, unpack, download, soundscape } from "
 import { journal, paintMap } from "./journal.js";
 import { updateHud, tell, toast } from "./hud.js";
 import { bindControls } from "./controls.js";
-import { drawGuide, steer, stopGuidance, track } from "./guide.js";
+import { drawGuide, followPin, steer, stopGuidance, track } from "./guide.js";
 
 const $ = name => document.getElementById(name);
 const canvas = $("valley"), book = $("book");
@@ -18,6 +19,7 @@ const slots = worlds();
 const sounds = soundscape();
 const measure = new URL(location.href).searchParams.has("metrics");
 let engine, render, controls, state, belt, studio, catalogue, planner;
+let pins = {entries:[]}, chart;
 let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
 let lastSave = 0, lastFrame = 0, lastPaint = 0, flash = 0, time = 0, cameraY = 0, running = true;
 let repaint = true;
@@ -52,6 +54,7 @@ function persist() {
 
 function sync() {
   state = engine.state();
+  state.tracked = pins.tracked;
   belt = state.belt;
   tell(state,sounds);
   if (state.event === 4 || state.event === 5) flash = .35;
@@ -76,7 +79,7 @@ function resize({ density, limit }) {
   }
 }
 
-function show(next) {
+function show(next, site, mode) {
   sounds.hush();
   $("toast").classList.remove("shown");
   const previous = page;
@@ -88,11 +91,13 @@ function show(next) {
     persist();
   }
   const oldY = book.scrollTop;
-  const havens = next === "map" ? engine.havens() : [];
+  const mapped = next === "map" || next === "pins";
+  const havens = mapped ? engine.havens() : [];
+  chart = mapped ? inspectSite(engine,state,pins,site,mode,next==="pins") : null;
   const times = next === "weather" ? engine.forecast() : [];
-  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times});
-  if (next === "map") paintMap(state,engine.survey(),$("map"),havens);
-  book.scrollTop = previous === next ? oldY : 0;
+  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times,chart});
+  if (mapped) paintMap(state,engine.survey(),$("map"),havens,chart);
+  book.scrollTop = previous === next && next !== "pins" ? oldY : 0;
 }
 
 function dismiss() {
@@ -132,7 +137,9 @@ function title() {
 function enter(index, worldName) {
   slot = index;
   name = worldName;
+  pins = engine.pins();
   state = engine.state();
+  state.tracked = pins.tracked;
   belt = state.belt;
   playing = true;
   cameraY = state.eye[1];
@@ -169,13 +176,45 @@ function choose(type) {
   if (page === "bag") show("bag");
 }
 
+function editPin(op,name) {
+  if (page !== "pins" || !chart || (op!=="add" && !chart.saved)) return;
+  const id = op==="add" ? chart.site : chart.saved.index;
+  if (!engine.editPin(op,id,name)) {
+    return toast("Use a name of 1–24 characters for a new spot.");
+  }
+  pins = engine.pins();
+  show("pins",op==="remove" ? undefined : chart.site);
+}
+
+function walkToPin() {
+  if (page !== "pins" || !chart?.saved) return;
+  if (!engine.pinRoute(chart.site,true)) return toast("No walking route to this pin.");
+  if (!chart.active) {
+    engine.editPin("track",chart.saved.index);
+    pins = engine.pins();
+  }
+  dismiss();
+  sync();
+  persist();
+  followPin(state,pins.tracked);
+}
+
 function action(id, value = 0) {
-  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather"].includes(id)) {
+  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather","pins"].includes(id)) {
     if (id === page && id !== "pause") return closePage();
     return show(id);
   }
   switch (id) {
     case "close": closePage(); break;
+    case "pin-here": return show("pins",engine.pinSite(-1,-1));
+    case "pin-select": return show("pins",pins.entries[value]?.site);
+    case "pin-rename": return show("pins",chart.site,"rename");
+    case "pin-remove": return show("pins",chart.site,"remove");
+    case "pin-cancel": return show("pins",chart.site);
+    case "pin-delete": return editPin("remove");
+    case "pin-track": return editPin("track");
+    case "pin-hide": return editPin("hide");
+    case "pin-walk": return walkToPin();
     case "title": title(); break;
     case "enter": {
       const recent = latest();
@@ -282,8 +321,8 @@ function connect() {
   let lastTap;
   document.addEventListener("pointerup", event => {
     if (event.pointerType !== "touch") return;
-    const button = event.target.closest("#quest, #studio button, #planner button");
-    if (!button || button.disabled || (button.id === "quest" && !active())) return;
+    const button = event.target.closest("#hud button[data-action], #studio button, #planner button");
+    if (!button || button.disabled || (button.closest("#hud") && !active())) return;
     if (!button.contains(document.elementFromPoint(event.clientX,event.clientY))) return;
     lastTap = event;
     button.click();
@@ -302,7 +341,21 @@ function connect() {
     if (button && !button.disabled) action(button.dataset.action,Number(button.dataset.value || 0));
   });
   book.addEventListener("cancel", e => { e.preventDefault(); closePage(); });
-  book.addEventListener("click", e => { if (e.target === book) closePage(); });
+  book.addEventListener("click", e => {
+    if (e.target === book) return closePage();
+    if (chart && e.target.id==="map") show("pins",pickSite(engine,e.target,e,chart));
+  });
+  book.addEventListener("keydown", e => {
+    if (!chart || e.target.id!=="map") return;
+    const [dx,dz] = {ArrowLeft:[-1,0], ArrowRight:[1,0], ArrowUp:[0,-1], ArrowDown:[0,1]}[e.key] || [];
+    if (dx===undefined) return;
+    e.preventDefault();
+    const x=chart.point?.x ?? Math.floor(state.eye[0]);
+    const z=chart.point?.z ?? Math.floor(state.eye[2]);
+    const cell=n=>Math.max(0,Math.min(143,n));
+    show("pins",engine.pinSite(cell(x+dx),cell(z+dz)));
+    $("map").focus({preventScroll:true});
+  });
   book.addEventListener("change", e => {
     const id = e.target.id;
     if (!(id in options)) return;
@@ -313,6 +366,9 @@ function connect() {
   });
   book.addEventListener("submit", e => {
     e.preventDefault();
+    if (e.target.id === "pin-form") {
+      return editPin(chart.saved?"rename":"add",String(new FormData(e.target).get("place")));
+    }
     if (e.target.id !== "create") return;
     const form = new FormData(e.target);
     const title = String(form.get("name")).trim();
@@ -407,6 +463,7 @@ function frame(now) {
             changed:[...state.changed], cellAfterEdit:state.cellAfterEdit,
             target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
             swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
+            tracked:state.tracked?.site ?? -1, atTrailEnd:state.atTrailEnd,
             rain:state.rain, clouds:state.clouds, snowline:state.snowline, shelter:state.shelter,
             flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined
           };
