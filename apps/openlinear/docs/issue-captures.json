@@ -35,7 +35,13 @@
     "linear-096-status-guide",
     "linear-097-dark-active-issues",
     "linear-102-starter-moved-to-backlog",
-    "linear-103-starter-follow-backlog"
+    "linear-103-starter-follow-backlog",
+    "linear-106-sample-pull-request",
+    "linear-107-sample-merge",
+    "linear-108-sample-revert",
+    "linear-109-local-teammate-picker",
+    "linear-110-local-teammate",
+    "linear-111-disabled-local-updates"
   ],
   "Capture an issue with its core properties": [
     "linear-030-draft",
