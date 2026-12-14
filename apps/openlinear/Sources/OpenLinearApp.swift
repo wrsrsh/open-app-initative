@@ -120,7 +120,7 @@ final class LinearDesk: ObservableObject {
 
     func newIssue(team: String? = nil, project: UUID? = nil, parent: UUID? = nil,
                   status: Workflow = .todo, assign: Bool = false) {
-        if let draft = workspace.issueDraft, team == nil, project == nil, parent == nil, status == .todo {
+        if status == .todo, let draft = workspace.draft(team: team, project: project, parent: parent) {
             modal = .create(draft)
             return
         }

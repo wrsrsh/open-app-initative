@@ -123,6 +123,19 @@ struct JumpPanel: View {
     var body: some View {
         NavigationStack {
             List {
+                let drafts = desk.workspace.issueDrafts
+                if !drafts.isEmpty {
+                    NavigationLink {
+                        IssueDraftShelf()
+                    } label: {
+                        HStack(spacing: 13) {
+                            Image(systemName: "square.and.pencil").frame(width: 23)
+                            Text("Drafts")
+                            Spacer()
+                            Text("\(drafts.count)").foregroundStyle(.secondary).monospacedDigit()
+                        }
+                    }.accessibilityIdentifier("jump.drafts")
+                }
                 ForEach(desk.workspace.navigation) { tab in
                     Button { desk.select(tab) } label: {
                         HStack(spacing: 13) {
@@ -168,12 +181,30 @@ struct CustomizePanel: View {
             List {
                 Section {
                     ForEach(desk.workspace.navigation) { tab in
-                        Label(tab.rawValue, systemImage: tab.icon).foregroundStyle(.primary)
+                        HStack(spacing: 13) {
+                            Image(systemName: tab.icon).frame(width: 22)
+                            Text(tab.rawValue)
+                            Spacer()
+                            if desk.workspace.navigation.first != tab {
+                                Button {
+                                    withAnimation {
+                                        _ = desk.change { $0.placeTab(tab, at: 0) }
+                                    }
+                                } label: {
+                                    Image(systemName: "arrow.up.to.line")
+                                        .font(.subheadline).frame(width: 32, height: 31)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.borderless)
+                                .accessibilityLabel("Move \(tab.rawValue) to the first tab")
+                                .accessibilityIdentifier("customize.first." + tab.rawValue)
+                            }
+                        }.foregroundStyle(.primary)
                     }
                     .onMove { source, target in
                         desk.change { $0.navigation.move(fromOffsets: source, toOffset: target) }
                     }
-                } footer: { Text("The first three items appear in the tab bar.") }
+                } footer: { Text("The first three items appear in the tab bar. Drag to reorder, or tap an arrow to make that item first.") }
                 if !desk.workspace.savedViews.isEmpty {
                     Section("Saved views") {
                         ForEach(desk.workspace.savedViews) { item in
@@ -207,6 +238,11 @@ struct CustomizePanel: View {
             .environment(\.editMode, .constant(.active))
             .navigationTitle("Customize").navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Reset") { desk.change { $0.navigation = LinearTab.allCases } }
+                        .disabled(desk.workspace.navigation == LinearTab.allCases)
+                        .accessibilityIdentifier("customize.reset")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.accessibilityIdentifier("customize.done")
                 }

@@ -73,7 +73,7 @@ struct IssueProperties: View {
     @ViewBuilder private var placement: some View {
         Menu {
             Button("No project") { item.project = nil; item.milestone = nil }
-            ForEach(book.activeProjects) { project in
+            ForEach(book.activeProjects.filter { $0.team == item.team }) { project in
                 Button(project.title, systemImage: project.icon) {
                     if item.project != project.id { item.project = project.id; item.milestone = nil }
                 }
@@ -180,6 +180,7 @@ struct IssueComposer: View {
     @State private var photo: PhotosPickerItem?
     @State private var loading = false
     @State private var close = false
+    @State private var submitting = false
     @State private var imageError = false
     @FocusState private var editing: Focus?
     private enum Focus { case title, body }
@@ -234,7 +235,14 @@ struct IssueComposer: View {
                 ToolbarItem(placement: .principal) {
                     Menu {
                         ForEach(book.teams) { team in
-                            Button(team.name, systemImage: team.icon) { draft.team = team.id }
+                            Button(team.name, systemImage: team.icon) {
+                                guard draft.team != team.id else { return }
+                                draft.team = team.id
+                                if book.project(draft.project)?.team != team.id {
+                                    draft.project = nil
+                                    draft.milestone = nil
+                                }
+                            }.accessibilityIdentifier("issue.team." + team.id)
                         }
                     } label: {
                         CapsuleTag {
@@ -245,14 +253,16 @@ struct IssueComposer: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button {
+                        guard !submitting else { return }
+                        submitting = true
                         let isNew = !existing
                         if desk.save(draft) {
                             dismiss()
                             if isNew { desk.show(.issue(draft.id)) }
-                        }
+                        } else { submitting = false }
                     } label: { Image(systemName: existing ? "checkmark" : "arrow.up") }
                     .accessibilityLabel(existing ? "Save" : "Create issue").accessibilityIdentifier("issue.submit")
-                    .disabled(!valid || loading)
+                    .disabled(!valid || loading || submitting)
                 }
             }
         }
@@ -260,10 +270,14 @@ struct IssueComposer: View {
         .onAppear { if !existing { editing = .title } }
         .confirmationDialog("Close editor?", isPresented: $close, titleVisibility: .visible) {
             if !existing {
-                Button("Save draft") { if desk.change({ $0.issueDraft = draft }) { dismiss() } }
+                Button("Save draft") {
+                    var accepted = false
+                    if desk.change({ accepted = $0.storeDraft(draft) }) && accepted { dismiss() }
+                }
             }
             Button("Discard changes", role: .destructive) {
-                if book.issueDraft?.id == draft.id { desk.change { $0.issueDraft = nil } }
+                if book.issueDrafts.contains(where: { $0.id == draft.id }) &&
+                    !desk.change({ $0.discardDraft(draft.id) }) { return }
                 dismiss()
             }
         }
