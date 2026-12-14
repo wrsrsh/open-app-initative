@@ -22,12 +22,10 @@ private struct GlobeFrame {
 
     init(size: CGSize, trips: [Trip], stations: [Airport] = [], rotation: CGSize, zoom: CGFloat) {
         self.size = size
+        let single = trips.count == 1 ? trips.first.map { GlobeRouteFit(arc: $0.arc, size: size) } : nil
         let reference: WorldPoint
-        if trips.count == 1, let arc = trips.first?.arc {
-            let halfway = arc.point(0.5)
-            // Place short and medium routes on the near shoulder of the globe.
-            let offset = min(43, max(0, 78 - 90 * arc.angle / .pi))
-            reference = WorldPoint(halfway.lat - (halfway.lat < 0 ? -offset : offset), halfway.lon)
+        if let single {
+            reference = single.reference
         } else if !trips.isEmpty {
             let sum = trips.reduce(SIMD3<Double>.zero) { $0 + $1.arc.point(0.5).vector }
             reference = WorldPoint(vector: sum)
@@ -38,21 +36,8 @@ private struct GlobeFrame {
         let rotated = WorldPoint(reference.lat + rotation.height, reference.lon - rotation.width)
         camera = GlobeProjection(center: rotated)
         let width = max(1, size.width), height = max(1, size.height)
-        var scale = min(width * 0.47, height * 0.48)
-        var origin = CGPoint(x: width * 0.5, y: height * 0.56)
-        if trips.count == 1, let t = trips.first {
-            let basis = GlobeProjection(center: reference)
-            let samples = (0...24).map { basis.project(t.arc.point(Double($0) / 24).vector) }
-            let x = max(0.25, samples.map { abs($0.x) }.max() ?? 1)
-            let lo = samples.map(\.y).min() ?? 0
-            let hi = samples.map(\.y).max() ?? 0
-            let fitX = max(70, width * 0.5 - 56) / x
-            let fitY = max(72, height - 145) / max(0.20, hi - lo)
-            scale = min(width * 0.73, height * 0.86, fitX, fitY)
-            origin.x = width * 0.5 - 21
-            origin.y = height * 0.51 - (lo + hi) * scale / 2
-        }
-        center = origin
+        let scale = single?.radius ?? min(width * 0.47, height * 0.48)
+        center = single?.center ?? CGPoint(x: width * 0.5, y: height * 0.56)
         radius = max(1, scale * zoom)
     }
 
@@ -128,24 +113,34 @@ private struct GlobeFrame {
         ])
         context.fill(land, with: .linearGradient(terrain, startPoint: north, endPoint: south))
         context.stroke(land, with: .color(.mint.opacity(0.25)), lineWidth: 0.65)
-        for feather in [-0.10, -0.05, 0.0, 0.05, 0.10] {
+        let sun = camera.project(sunlight.direction)
+        let daylight = max(0, min(1, 0.5 + sun.z))
+        let glow = Gradient(colors: [
+            .cyan.opacity(0.15 * daylight), .blue.opacity(0.04 * daylight), .clear
+        ])
+        context.fill(globe, with: .radialGradient(glow, center: point(sun), startRadius: 0, endRadius: r * 1.45))
+        for step in -5...5 {
+            let feather = Double(step) * 0.026
             var shade = Path()
             let night = sunlight.night(in: camera, feather: feather)
             if let first = night.first {
                 shade.move(to: point(first))
                 for p in night.dropFirst() { shade.addLine(to: point(p)) }
                 shade.closeSubpath()
-                context.fill(shade, with: .color(Color(red: 0.01, green: 0.01, blue: 0.055).opacity(0.20)))
+                context.fill(shade, with: .color(Color(red: 0.01, green: 0.01, blue: 0.055).opacity(0.12)))
             }
         }
-        var lights = Path()
+        var lights = Path(), halos = Path()
         for v in WorldOutline.stations {
             let place = camera.project(v)
             guard place.z > 0, sunlight.isDark(at: v) else { continue }
             let p = point(place)
-            lights.addEllipse(in: CGRect(x: p.x, y: p.y, width: 1.3, height: 1.3))
+            guard p.x >= -2, p.x <= size.width + 2, p.y >= -2, p.y <= size.height + 2 else { continue }
+            halos.addEllipse(in: CGRect(x: p.x - 1.75, y: p.y - 1.75, width: 3.5, height: 3.5))
+            lights.addEllipse(in: CGRect(x: p.x - 0.65, y: p.y - 0.65, width: 1.3, height: 1.3))
         }
-        context.fill(lights, with: .color(Color(red: 1, green: 0.79, blue: 0.40).opacity(0.66)))
+        context.fill(halos, with: .color(.orange.opacity(0.15)))
+        context.fill(lights, with: .color(Color(red: 1, green: 0.85, blue: 0.56).opacity(0.83)))
         let rim = Gradient(colors: [.clear, .blue.opacity(0.03), .blue.opacity(0.08), .white.opacity(0.28)])
         context.fill(globe, with: .radialGradient(rim, center: center, startRadius: r * 0.86, endRadius: r))
         context.stroke(globe, with: .color(.white.opacity(0.48)), lineWidth: 1.3)
@@ -258,16 +253,18 @@ struct FlightGlobe: View {
         let visits = count.map { ", \($0) visits" } ?? ""
         let summary = weather[a.code] ?? (stations.isEmpty ? "" : "★ " + a.code)
         let tag = trips.count == 1 || !summary.isEmpty
-        let left = p.x < frame.size.width * 0.5 - 21
-        let shift = stations.isEmpty ? min(frame.size.width - 75, max(74, p.x + (left ? 30 : -30))) - p.x : 0
+        let peer = trips.count == 1 ? trips.first.flatMap { trip in
+            frame.visible(WorldPoint(a.code == trip.origin ? trip.to : trip.from))
+        } : nil
+        let caption = GlobeRouteFit.caption(for: p, other: peer, in: frame.size)
         let crowdedBelow = stations.contains { neighbor in
             guard neighbor != a, let other = frame.visible(WorldPoint(neighbor)) else { return false }
             return abs(other.x - p.x) < 60 && other.y > p.y && other.y < p.y + 45
         }
-        let offset = CGPoint(x: shift, y: p.y < frame.size.height - 65 && !crowdedBelow ? 27 : -27)
+        let stationOffset: CGFloat = p.y < frame.size.height - 65 && !crowdedBelow ? 27 : -27
         if !stations.isEmpty {
             let pinX = min(frame.size.width - 87, max(38, p.x))
-            let pinY = min(frame.size.height - 30, max(22, p.y + offset.y))
+            let pinY = min(frame.size.height - 30, max(22, p.y + stationOffset))
             Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
                 .frame(width: side, height: side).onTapGesture { airportTapped(a) }.position(p)
                 .accessibilityHidden(true)
@@ -301,7 +298,7 @@ struct FlightGlobe: View {
                             .padding(.vertical, 5).padding(.horizontal, 8)
                             .background(Color(red: 0.04, green: 0.39, blue: 0.88), in: Capsule())
                             .shadow(color: .black.opacity(0.30), radius: 4, y: 2)
-                            .frame(width: 144).offset(x: offset.x, y: offset.y)
+                            .frame(width: 144).offset(x: caption.x - p.x, y: caption.y - p.y)
                         }
                     }
             }

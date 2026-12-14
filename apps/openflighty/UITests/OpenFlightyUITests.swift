@@ -667,6 +667,10 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertTrue(departure.waitForExistence(timeout: 6))
         XCTAssertTrue(arrival.waitForExistence(timeout: 6))
         XCTAssertTrue(departure.isHittable && arrival.isHittable)
+        let camera = element("map.camera")
+        XCTAssertTrue(camera.waitForExistence(timeout: 5))
+        XCTAssertGreaterThanOrEqual(departure.frame.midX, 22)
+        XCTAssertLessThan(arrival.frame.midX + 22, camera.frame.minX)
         let start = departure.frame
         shot("flighty-123-pacific-globe")
         let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.34, dy: 0.24))
