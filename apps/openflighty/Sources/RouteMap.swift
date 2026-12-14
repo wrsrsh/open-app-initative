@@ -66,6 +66,7 @@ struct RouteMap: UIViewRepresentable {
         map.delegate=context.coordinator
         map.adjustRegion = { [weak delegate = context.coordinator] view in
             delegate?.frameRoutes(view)
+            delegate?.placeCaptions(view)
         }
         map.showsCompass=false
         map.showsScale=false
@@ -120,16 +121,18 @@ struct RouteMap: UIViewRepresentable {
             map.addAnnotations(airports.map {RoutePin($0,weather:weather[$0.code])})
         }
         delegate.frameRoutes(map)
+        delegate.placeCaptions(map)
     }
     final class Delegate:NSObject,MKMapViewDelegate {
         var parent:RouteMap
         var centerKey="", frameKey=""
         var style:AtlasStyle?
+        private var placingCaptions = false
         init(_ map:RouteMap) { parent=map }
         @MainActor func frameRoutes(_ map: MKMapView) {
             let size = map.bounds.size
             guard size.width > 120 && size.height > 100 else { return }
-            let key = "\(parent.visibleKey)-\(parent.style.rawValue)-\(Int(size.width))-\(Int(size.height))-\(Int(parent.bottom))"
+            let key = "\(parent.visibleKey)-\(parent.style.rawValue)-\(Int(size.width))-\(Int(size.height))-\(Int(parent.bottom))" + "-\(parent.weather.keys.sorted())"
             guard key != centerKey else { return }
             centerKey = key
             if let focus = parent.focus {
@@ -161,10 +164,43 @@ struct RouteMap: UIViewRepresentable {
             let height = max(140_000,endY-startY)
             let rect = MKMapRect(x:start+(world-gap-width)/2,y:(startY+endY-height)/2,width:width,height:height)
             let overlap = max(0, min(parent.bottom, size.height-154))
-            let tagBottom: CGFloat = parent.trips.count == 1 ? 52 : 32
-            let padding = UIEdgeInsets(top:min(68,size.height*0.25),left:31,bottom:overlap+tagBottom,right:76)
+            let hasText = parent.trips.count == 1 || !parent.weather.isEmpty || !parent.stations.isEmpty
+            let tagBottom: CGFloat = hasText ? 60 : 32
+            let left: CGFloat = parent.weather.isEmpty ? 31 : min(size.width * 0.20, 88)
+            let padding = UIEdgeInsets(top: min(68, size.height * 0.25), left: left,
+                                       bottom: overlap + min(tagBottom, size.height * 0.31), right: 76)
             map.setVisibleMapRect(rect,edgePadding:padding,animated:false)
         }
+        @MainActor func placeCaptions(_ map: MKMapView) {
+            guard !placingCaptions, map.bounds.width > 120, map.bounds.height > 100 else { return }
+            if parent.trips.count != 1 && parent.stations.isEmpty && parent.weather.isEmpty { return }
+            placingCaptions = true
+            defer { placingCaptions = false }
+            var labels = [(AirportMapCallout, FlightMapCaption)]()
+            var aircraft = [CGPoint]()
+            for case let pin as RoutePin in map.annotations {
+                let p = map.convert(pin.coordinate, toPointTo: map)
+                guard p.x.isFinite && p.y.isFinite else { continue }
+                if pin.flight != nil {
+                    aircraft.append(p)
+                } else if let view = map.view(for: pin) as? AirportMapCallout {
+                    labels.append((view, view.request(at: p)))
+                }
+            }
+            let positions = FlightMapCaption.frames(labels.map { $0.1 }, in: map.bounds.size, aircraft: aircraft)
+            for (view, request) in labels {
+                view.apply(positions[request.code], anchor: request.point)
+            }
+        }
+
+        func mapViewDidChangeVisibleRegion(_ mapView: MKMapView) {
+            placeCaptions(mapView)
+        }
+
+        func mapView(_ mapView: MKMapView, didAdd views: [MKAnnotationView]) {
+            placeCaptions(mapView)
+        }
+
         func mapView(_ map:MKMapView,rendererFor overlay:MKOverlay) -> MKOverlayRenderer {
             guard let line=overlay as? MKPolyline else { return MKOverlayRenderer(overlay:overlay) }
             let renderer=MKPolylineRenderer(polyline:line)
@@ -183,6 +219,14 @@ struct RouteMap: UIViewRepresentable {
         }
         func mapView(_ mapView:MKMapView,viewFor annotation:MKAnnotation) -> MKAnnotationView? {
             guard let pin=annotation as? RoutePin else {return nil}
+            if let airport = pin.airport {
+                let saved = parent.stations.contains(airport)
+                if saved || pin.weather != nil || (parent.trips.count == 1 && parent.density == nil) {
+                    let label = AirportMapCallout(annotation: pin, reuseIdentifier: nil)
+                    label.configure(airport: airport, weather: pin.weather, saved: saved)
+                    return label
+                }
+            }
             let view=MKAnnotationView(annotation:pin,reuseIdentifier:nil)
             view.accessibilityLabel = pin.title
             view.isAccessibilityElement = true
@@ -217,74 +261,6 @@ struct RouteMap: UIViewRepresentable {
                 view.layer.shadowOpacity = 0.30
                 view.layer.shadowRadius = 4
                 view.layer.shadowOffset = .init(width: 0, height: 2)
-            } else if let weather=pin.weather {
-                let tag=UILabel()
-                tag.font = .systemFont(ofSize:12,weight:.bold)
-                tag.backgroundColor=UIColor.secondarySystemGroupedBackground
-                tag.layer.cornerRadius=11
-                tag.layer.masksToBounds=true
-                tag.textAlignment = .center
-                tag.text=weather
-                tag.sizeToFit()
-                view.frame=CGRect(x:0,y:0,width:tag.bounds.width+16,height:27)
-                tag.frame=view.bounds
-                view.addSubview(tag)
-                view.displayPriority = .required
-            } else if let airport = pin.airport, parent.stations.contains(airport) {
-                view.frame = CGRect(x: 0, y: 0, width: 58, height: 44)
-                let tag = UILabel(frame: CGRect(x: 1, y: 9, width: 56, height: 26))
-                tag.font = .systemFont(ofSize: 12, weight: .bold)
-                tag.textColor = .white
-                tag.backgroundColor = .systemBlue
-                tag.textAlignment = .center
-                tag.layer.cornerRadius = 13
-                tag.clipsToBounds = true
-                tag.text = "★ " + airport.code
-                tag.isUserInteractionEnabled = false
-                view.addSubview(tag)
-                view.layer.shadowOpacity = 0.25
-                view.layer.shadowRadius = 3
-                view.layer.shadowOffset = CGSize(width: 0, height: 1)
-                view.displayPriority = .defaultHigh
-                view.accessibilityValue = "Saved airport"
-            } else if let airport = pin.airport, parent.trips.count == 1,
-                      let trip = parent.trips.first, parent.density == nil {
-                let other = trip.origin == airport.code ? trip.to : trip.from
-                let difference = WorldPoint(0, other.lon - airport.lon).lon
-                let text = UILabel()
-                text.text = airport.city + "  " + airport.code
-                text.textColor = .white
-                text.backgroundColor = .systemBlue
-                text.font = .systemFont(ofSize: 12, weight: .semibold)
-                text.textAlignment = .center
-                text.minimumScaleFactor = 0.75
-                text.adjustsFontSizeToFitWidth = true
-                text.layer.cornerRadius = 11.5
-                text.clipsToBounds = true
-                text.isUserInteractionEnabled = false
-                text.sizeToFit()
-                let width = max(54, min(134, text.bounds.width + 16))
-                // Keep the annotation anchored at the airport even when the
-                // city tag shifts inward at the edges of a fitted route.
-                let x = difference >= 0 ? 21 : width - 21
-                let above = abs(difference) < 3 && other.lat < airport.lat
-                let y: CGFloat = above ? 38 : 20
-                view.frame = CGRect(x: 0, y: 0, width: width, height: 58)
-                view.centerOffset = CGPoint(x: width / 2 - x, y: 29 - y)
-                text.frame = CGRect(x: 0, y: above ? 0 : 35, width: width, height: 23)
-                let dot = UIView(frame: CGRect(x: x - 6.5, y: y - 6.5, width: 13, height: 13))
-                dot.backgroundColor = .systemBlue
-                dot.layer.cornerRadius = 6.5
-                dot.layer.borderWidth = 2
-                dot.layer.borderColor = UIColor.white.cgColor
-                dot.isUserInteractionEnabled = false
-                view.layer.shadowColor = UIColor.black.cgColor
-                view.layer.shadowOpacity = 0.22
-                view.layer.shadowRadius = 3
-                view.layer.shadowOffset = CGSize(width: 0, height: 1)
-                view.addSubview(text)
-                view.addSubview(dot)
-                view.displayPriority = .required
             } else {
                 view.frame=CGRect(x:0,y:0,width:44,height:44)
                 let count = pin.airport.flatMap { parent.density?.visits[$0.code] }
