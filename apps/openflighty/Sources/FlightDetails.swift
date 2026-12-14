@@ -34,7 +34,7 @@ struct FlightDetails:View {
     @State private var planning=false
     @State private var surfaces = false
     @State private var transfer: Trip?
-    @State private var sharing: FlightBrief?
+    @Binding var sharing: FlightBrief?
     @State private var revealBooking = false
     @Environment(\.scenePhase) private var scenePhase
     @State private var report=false
@@ -100,7 +100,7 @@ struct FlightDetails:View {
             }
             if !phase.actionsAboveClocks { toolbar }
         }
-        .sheet(item:$sharing){FlightShare(brief:$0)}
+        .onChange(of: sharing?.id) { _, _ in revealBooking = false }
         .sheet(isPresented:$calendar){CalendarExport(trip:t)}
         .sheet(isPresented:$surfaces){FlightSurfacePanel(surfaces: library.surfaces, id: t.id)}
         .sheet(isPresented:$planning) {
@@ -127,6 +127,7 @@ struct FlightDetails:View {
                     .foregroundStyle(.white).background(Color.flightBlue, in: Capsule())
             }
             .accessibilityIdentifier("flight.share")
+            .accessibilityHint("Preview a snapshot of the route and times. Booking details stay private.")
             .fixedSize()
             if phase == .scheduled {
                 Button { open(.move(t)) } label: {

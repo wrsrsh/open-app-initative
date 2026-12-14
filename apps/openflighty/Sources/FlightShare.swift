@@ -1,5 +1,44 @@
 import SwiftUI
 
+/// First-use explanation for the departure map. Opening the card shows
+/// exactly the same local preview as the flight's Share button.
+struct DepartureShareTip: View {
+    let preview: () -> Void
+    let dismiss: () -> Void
+    private let ink = Color(red: 0.0, green: 0.40, blue: 0.81)
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 0) {
+            Button(action: preview) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Share your flight").font(.subheadline.bold())
+                    Text("Preview a snapshot of your route and times. Booking details stay private.")
+                        .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.leading)
+                .padding(.leading, 15).padding(.vertical, 12)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("share.tip")
+            Button(action: dismiss) {
+                Image(systemName: "xmark").font(.caption.weight(.medium))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Dismiss sharing tip")
+            .accessibilityIdentifier("share.tip.dismiss")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(.white)
+        .background(ink, in: RoundedRectangle(cornerRadius: 16))
+        .background(alignment: .bottomLeading) {
+            RoundedRectangle(cornerRadius: 2).fill(ink).frame(width: 17, height: 17)
+                .rotationEffect(.degrees(45)).offset(x: 39, y: 6)
+        }
+        .shadow(color: .black.opacity(0.10), radius: 9, y: 4)
+    }
+}
+
 struct FlightShare: View {
     @Environment(\.dismiss) private var dismiss
     let brief: FlightBrief

@@ -75,6 +75,7 @@ struct FlightHome: View {
     @State private var cancelSample=false
     @State private var keyVisible = false
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
+    @Environment(\.dynamicTypeSize) private var textSize
     private var selected:Trip? { selectedID.flatMap(library.trip) }
     private var names: [String] { library.roster.names }
     private var visible:[Trip] {
@@ -187,7 +188,7 @@ struct FlightHome: View {
                     .accessibilityAction(named:"Expand") { snap=0.92 }
                     .accessibilityAction(named:"Collapse") { snap=0.18 }
                     if let selected {
-                        FlightDetails(t:selected,open:{sheet=$0},select:present,remove:{deleting=$0})
+                        FlightDetails(t:selected,open:{sheet=$0},select:present,remove:{deleting=$0}, sharing: $sharing)
                             .id(selected.id)
                     } else {
                         board
@@ -220,6 +221,19 @@ struct FlightHome: View {
                         .accessibilityAction(named: "Restore") { movePanel(to: restingStop) }
                         .accessibilityAction(named: "Expand") { movePanel(to: 0.92) }
                 }
+                if let selected, exposed >= 265, snap > 0.3, !textSize.isAccessibilitySize,
+                   FlightBrief.offersTip(for: selected, at: library.now, focus: base.focus,
+                                         dismissed: library.preferences.dismissedShareTip == true) {
+                    DepartureShareTip {
+                        sharing = FlightBrief(visible: [selected], title: selected.flight)
+                    } dismiss: {
+                        library.preferences.dismissedShareTip = true
+                    }
+                    .frame(maxWidth: 455)
+                    .padding(.leading, 20)
+                    .padding(.trailing, exposed < 350 ? 72 : 20)
+                    .padding(.bottom, height + 32)
+                }
             }
         }
         .ignoresSafeArea()
@@ -238,6 +252,11 @@ struct FlightHome: View {
         }
         .onChange(of: names) { _, _ in
             if let friend { self.friend = library.roster.selected(friend) }
+        }
+        .onChange(of: sharing?.id) { _, id in
+            if id != nil && selectedID != nil && library.preferences.dismissedShareTip != true {
+                library.preferences.dismissedShareTip = true
+            }
         }
         .sheet(item:$sharing) { FlightShare(brief: $0) }
         .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas.hasDarkWater) }
