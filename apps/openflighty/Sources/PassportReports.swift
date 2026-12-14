@@ -20,7 +20,8 @@ struct PassportPeriodStrip: View {
                                 scroll.scrollTo(label, anchor: .center)
                             }
                         } label: {
-                            Text(label).font(.footnote.bold()).monospacedDigit()
+                            let title = label == PassportArchive.all ? (dark ? "ALL-TIME" : "All-Time") : label
+                            Text(title).font(.footnote.weight(selected ? .semibold : .medium)).monospacedDigit()
                                 .padding(.horizontal, 11).frame(minHeight: 40)
                                 .foregroundStyle(ink.opacity(selected ? 1 : 0.63))
                                 .background(ink.opacity(selected ? 0.115 : 0), in: .rect(cornerRadius: 12))
@@ -103,21 +104,35 @@ struct PassportReports: View {
         }
     }
 
-    private func heading(_ caption: String, text: String, sample: Bool) -> some View {
-        HStack(alignment: .firstTextBaseline) {
-            Text(caption).font(.headline).minimumScaleFactor(0.72)
-            Spacer(minLength: 3)
-            let note = sample ? "\nIncludes sample flights." : ""
-            ShareLink(item: "Flighty Passport · \(period)\n\(text)\(note)") {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.body.weight(.medium)).frame(width: 36, height: 36)
-            }.accessibilityLabel("Share \(caption)")
+    private func share(_ caption: String, id: String, text: String, sample: Bool) -> some View {
+        let note = sample ? "\nIncludes sample flights." : ""
+        return ShareLink(item: "Flighty Passport · \(period)\n\(text)\(note)") {
+            Image(systemName: "square.and.arrow.up").font(.body.weight(.medium))
+                .frame(width: 44, height: 44).contentShape(Rectangle())
+        }
+        .accessibilityLabel("Share \(caption)")
+        .accessibilityIdentifier("reports.share." + id)
+    }
+
+    private func heading(_ caption: String, text: String, sample: Bool, cover: Bool = false) -> some View {
+        HStack(alignment: .top, spacing: 4) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(caption).font(cover ? .headline.weight(.medium) : .headline)
+                    .tracking(cover ? 0.45 : 0).minimumScaleFactor(0.72)
+                if cover {
+                    Label("PASSPORT · PASS · PASAPORTE", systemImage: "person.text.rectangle")
+                        .font(.caption2.weight(.medium)).opacity(0.79).accessibilityHidden(true)
+                }
+            }
+            Spacer(minLength: 1)
+            share(caption, id: cover ? "flights" : "aircraft", text: text, sample: sample)
+                .padding(.trailing, -8).padding(.top, -8)
         }
     }
 
     private func field(_ name: String, _ value: String, small: Bool = false) -> some View {
         VStack(alignment: .leading, spacing: 1) {
-            Text(name).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.72))
+            Text(name).font(.caption.weight(.medium)).foregroundStyle(.white.opacity(0.8))
             Text(value).font(small ? .title2.bold() : .largeTitle.bold()).monospacedDigit()
                 .lineLimit(1).minimumScaleFactor(0.52)
         }
@@ -132,7 +147,7 @@ struct PassportReports: View {
                 Spacer()
                 Image(systemName: "chevron.right").font(.subheadline.bold()).opacity(0.7)
             }
-            .padding(.horizontal, 12).frame(minHeight: 42)
+            .padding(.horizontal, 12).frame(minHeight: 44)
             .background(.white.opacity(0.16), in: .rect(cornerRadius: 11))
         }.accessibilityIdentifier("reports." + id)
     }
@@ -144,10 +159,10 @@ struct PassportReports: View {
         let title = period == PassportArchive.all ? "ALL-TIME" : period
         return VStack(alignment: .leading, spacing: 11) {
             heading(title + " FLIGHTY PASSPORT",
-                    text: "\(count) flights · \(distance) · \(duration(stats.minutes))", sample: sample)
+                    text: "\(count) flights · \(distance) · \(duration(stats.minutes))", sample: sample, cover: true)
             let summaryColumns: [GridItem] = typeSize.isAccessibilitySize
                 ? [GridItem(.flexible(), alignment: .leading)]
-                : [GridItem(.flexible(minimum: 88, maximum: 120), spacing: 12, alignment: .leading),
+                : [GridItem(.flexible(minimum: 88, maximum: 104), spacing: 12, alignment: .leading),
                    GridItem(.flexible(minimum: 110), alignment: .leading)]
             LazyVGrid(columns: summaryColumns, alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
@@ -181,22 +196,38 @@ struct PassportReports: View {
         let late = duration(report.lateMinutes)
         let early = duration(report.earlyMinutes)
         let sample = report.trips.contains(where: { $0.source == .example })
-        return VStack(alignment: .leading, spacing: 8) {
-            heading("Arrival delays", text: "\(late) lost to late arrivals · \(early) gained on early arrivals", sample: sample)
-            Text(late).font(.system(size: 49, weight: .bold, design: .rounded)).monospacedDigit()
-            Text("lost to late arrivals").font(.headline)
+        let loss = report.arrivalLoss
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top, spacing: 4) {
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(loss.amount)
+                        .font(.system(size: 60, weight: .bold)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.48)
+                    Text(loss.description).font(.headline)
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Arrival delays")
+                .accessibilityValue("\(late) lost, \(early) gained")
+                .accessibilityIdentifier("reports.arrival-loss")
+                Spacer(minLength: 2)
+                share("Arrival delays", id: "delays",
+                      text: "\(late) lost to late arrivals · \(early) gained on early arrivals", sample: sample)
+                    .padding(.trailing, -8).padding(.top, -6)
+            }
             if report.late.isEmpty {
-                Text("No late arrivals recorded").font(.subheadline).opacity(0.78)
+                Text("No late arrivals recorded").font(.subheadline).opacity(0.85)
             } else {
                 let average = Int((Double(report.lateMinutes) / Double(report.late.count)).rounded())
-                Text("Delayed flights averaged \(duration(average)) late").font(.subheadline).opacity(0.78)
+                Text("Delayed flights averaged \(duration(average)) late").font(.subheadline).opacity(0.85)
             }
             link("All Delay Stats", id: "delays") { destination = .delays }
+                .padding(.top, 5)
         }
         .padding(15).foregroundStyle(.white)
-        .background(LinearGradient(colors: [Color(red: 0.33, green: 0.01, blue: 0.04),
-                                            Color(red: 0.56, green: 0.12, blue: 0.09)],
-                                   startPoint: .topTrailing, endPoint: .bottomLeading), in: .rect(cornerRadius: 18))
+        .background(LinearGradient(colors: [Color(red: 0.63, green: 0.05, blue: 0.07),
+                                            Color(red: 0.32, green: 0.01, blue: 0.04),
+                                            Color(red: 0.51, green: 0.15, blue: 0.10)],
+                                   startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 16))
     }
 
     private func aircraftCard(_ report: PassportMetrics) -> some View {
@@ -206,6 +237,7 @@ struct PassportReports: View {
             if let first {
                 heading("Most flown aircraft", text: "\(first.id) · \(first.flights) flights", sample: sample)
                 Text(first.id).font(.largeTitle).lineLimit(1).minimumScaleFactor(0.62)
+                    .accessibilityIdentifier("reports.aircraft-name")
                 Text("\(first.flights) flights · \(duration(first.minutes))")
                     .font(.subheadline).opacity(0.78)
                 AirframeIllustration(type: first.id).shadow(color: .black.opacity(0.14), radius: 5, y: 5)
