@@ -103,10 +103,11 @@ struct LibraryPane: View {
     @State private var importing = false
     @State private var input = ""
     @State private var query = ""
-    @State private var createFolder = false
+    @State private var deleteCandidate: Manuscript?
+    @State private var removeCandidate: WriterFolder?
     @State private var rename: Manuscript?
     @State private var moving: Manuscript?
-    @State private var folderToRename: WriterFolder?
+    @State private var folderEditor: WriterFolder?
     @State private var confirmEmpty = false
 
     private var book: WriterLibrary { store.library }
@@ -129,6 +130,14 @@ struct LibraryPane: View {
         }
     }
 
+    private var matchingFolders: [WriterFolder] {
+        book.folders.filter { folder in
+            let matches = query.isEmpty || folder.name.localizedCaseInsensitiveContains(query)
+            if case .folder(let id) = location { return matches && folder.parent == id }
+            return location == .library && !query.isEmpty && matches
+        }.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     private var documents: [Manuscript] {
         var values = book.files.filter { ($0.deleted != nil) == (location == .trash) && $0.matches(query) }
         switch location {
@@ -146,15 +155,19 @@ struct LibraryPane: View {
             if location == .library && query.isEmpty {
                 library
             } else {
-                if case .folder = location {
-                    ForEach(book.folders.filter { $0.parent == parent && (query.isEmpty || $0.name.localizedCaseInsensitiveContains(query)) }) { folder in
-                        folderRow(folder)
-                    }
-                }
+                ForEach(matchingFolders) { folder in folderRow(folder) }
                 ForEach(documents) { item in fileRow(item) }
-                if documents.isEmpty && !book.folders.contains(where: { $0.parent == parent && location == .folder(parent) }) {
-                    ContentUnavailableView(query.isEmpty ? "No Documents" : "No Results", systemImage: "doc.text")
-                        .listRowSeparator(.hidden)
+                if documents.isEmpty && matchingFolders.isEmpty {
+                    ContentUnavailableView {
+                        Label(query.isEmpty ? "No Documents" : "No Results", systemImage: "doc.text")
+                    } description: {
+                        Text(query.isEmpty ? "Create a document to start writing." : "Try another title or phrase.")
+                    } actions: {
+                        if !query.isEmpty {
+                            Button("Clear Search") { query = "" }
+                                .accessibilityIdentifier("writer.clearSearch")
+                        }
+                    }.listRowSeparator(.hidden)
                 }
             }
         }
@@ -172,7 +185,8 @@ struct LibraryPane: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
                     if location != .trash {
-                        Button("New Folder", systemImage: "folder.badge.plus") { input = ""; createFolder = true }
+                        Button("New Folder", systemImage: "folder.badge.plus") { folderEditor = WriterFolder(name: "", parent: parent) }
+                            .accessibilityIdentifier("writer.newFolder")
                         Button("Import Text", systemImage: "square.and.arrow.down") { importing = true }
                         Picker("Sort By", selection: store.setting(\.sort)) {
                             ForEach(WriterSort.allCases, id: \.self) { order in Text(order.rawValue).tag(order) }
@@ -196,42 +210,49 @@ struct LibraryPane: View {
             }
         }
         .sheet(isPresented: $settings) { WriterSettings() }
-        .sheet(item: $moving) { file in
-            NavigationStack {
-                List {
-                    Button("On My iPhone") { move(file, to: nil) }
-                    ForEach(book.folders) { folder in
-                        Button(folder.name, systemImage: "folder") { move(file, to: folder.id) }
-                    }
-                }.navigationTitle("Move To").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("Cancel") { moving = nil } }
-            }.presentationDetents([.medium, .large])
+        .sheet(item: $moving) { file in WriterFileMover(file: file) }
+        .sheet(item: $folderEditor) { folder in
+            WriterFolderEditor(folder: folder, creating: book.folder(folder.id) == nil)
         }
-        .alert("New Folder", isPresented: $createFolder) {
-            TextField("Name", text: $input)
-            Button("Create") {
-                let value = WriterFolder(name: input, parent: parent)
-                if store.edit({ $0.folders.append(value) }) { store.path.append(.folder(value.id)) }
-            }.disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
-            Button("Cancel", role: .cancel) {}
-        }
-        .alert("Rename", isPresented: Binding(get: { rename != nil || folderToRename != nil },
-                                               set: { if !$0 { rename = nil; folderToRename = nil } })) {
+        .alert("Rename", isPresented: Binding(
+            get: { rename != nil }, set: { if !$0 { rename = nil } }
+        ), presenting: rename) { file in
             TextField("Name", text: $input)
             Button("Save") {
-                if var item = rename {
-                    item.name = input
-                    store.edit { $0.put(item) }
-                } else if let folderToRename {
-                    store.edit { book in
-                        if let i = book.folders.firstIndex(where: { $0.id == folderToRename.id }) { book.folders[i].name = input }
-                    }
-                }
-            }.disabled(input.trimmingCharacters(in: .whitespaces).isEmpty)
+                var changed = file
+                changed.name = input
+                store.edit { $0.put(changed) }
+            }.disabled(input.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
+        } message: { file in
+            let finalName = book.uniqueName(input, in: file.parent, except: file.id)
+            Text("Save as “\(finalName)”")
         }
-        .confirmationDialog("Remove all deleted documents permanently?", isPresented: $confirmEmpty) {
-            Button("Delete Permanently", role: .destructive) { store.edit { $0.files.removeAll { $0.deleted != nil } } }
+        .alert("Move to Recently Deleted?", isPresented: Binding(
+            get: { deleteCandidate != nil }, set: { if !$0 { deleteCandidate = nil } }
+        ), presenting: deleteCandidate) { file in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive) { trash(file) }
+        } message: { file in
+            Text("You can recover “\(file.name)” from Recently Deleted.")
+        }
+        .alert("Remove Folder?", isPresented: Binding(
+            get: { removeCandidate != nil }, set: { if !$0 { removeCandidate = nil } }
+        ), presenting: removeCandidate) { folder in
+            Button("Cancel", role: .cancel) {}
+            Button("Remove Folder", role: .destructive) { store.edit { $0.dissolveFolder(folder.id) } }
+        } message: { folder in
+            Text("Documents and folders inside “\(folder.name)” will move up one level.")
+        }
+        .alert("Remove all deleted documents permanently?", isPresented: $confirmEmpty) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete Permanently", role: .destructive) {
+                store.edit { book in
+                    let ids = Set(book.files.filter { $0.deleted != nil }.map(\.id))
+                    book.recent.removeAll { ids.contains($0) }
+                    book.files.removeAll { ids.contains($0.id) }
+                }
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText, UTType(filenameExtension: "md") ?? .text]) { result in
             do {
@@ -297,13 +318,13 @@ struct LibraryPane: View {
     private func folderRow(_ folder: WriterFolder) -> some View {
         link(.folder(folder.id), folder.name, folder.pinned ? "pin" : "folder")
             .contextMenu {
-                Button("Rename") { input = folder.name; folderToRename = folder }
+                Button("Rename") { folderEditor = folder }
                 Button(folder.pinned ? "Unpin" : "Pin") {
                     store.edit { book in
                         if let i = book.folders.firstIndex(where: { $0.id == folder.id }) { book.folders[i].pinned.toggle() }
                     }
                 }
-                Button("Remove Folder, Keep Files", role: .destructive) { store.edit { $0.removeFolder(folder.id) } }
+                Button("Remove Folder, Keep Files", role: .destructive) { removeCandidate = folder }
             }
     }
 
@@ -336,13 +357,13 @@ struct LibraryPane: View {
                 Button("Move") { moving = file }
                 Button("Duplicate") { store.create(file.name, text: file.text, parent: file.parent) }
                 Button(file.starred ? "Remove Favorite" : "Favorite") { star(file) }
-                Button("Delete", role: .destructive) { trash(file) }
+                Button("Delete", role: .destructive) { deleteCandidate = file }
             }
         }
-        .swipeActions(edge: .trailing) {
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             if location == .trash { Button("Recover") { restore(file) }.tint(.green) }
             else {
-                Button("Delete", systemImage: "trash", role: .destructive) { trash(file) }
+                Button("Delete", systemImage: "trash", role: .destructive) { deleteCandidate = file }
                 Button("Move", systemImage: "folder") { moving = file }.tint(.blue)
             }
         }
@@ -359,10 +380,5 @@ struct LibraryPane: View {
     }
     private func restore(_ file: Manuscript) {
         var item = file; item.deleted = nil; store.edit { $0.put(item) }
-    }
-    private func move(_ file: Manuscript, to id: UUID?) {
-        var item = file; item.parent = id
-        store.edit { $0.put(item) }
-        moving = nil
     }
 }

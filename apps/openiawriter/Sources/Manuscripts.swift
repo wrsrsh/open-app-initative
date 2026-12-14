@@ -230,9 +230,9 @@ struct WriterLibrary: Codable, Equatable {
         let fileType = includesExtension ? ext : "md"
         var tail = ""
         var attempt = 1
-        while files.contains(where: {
-            $0.id != id && $0.parent == parent && $0.name.lowercased() == (stem + tail + "." + fileType).lowercased()
-        }) {
+        let reserved = Set(files.filter { $0.id != id && $0.parent == parent }.map { $0.name.lowercased() }
+            + folders.filter { $0.parent == parent }.map { $0.name.lowercased() })
+        while reserved.contains((stem + tail + "." + fileType).lowercased()) {
             attempt += 1
             tail = " \(attempt)"
         }
