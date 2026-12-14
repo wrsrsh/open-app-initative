@@ -16,7 +16,7 @@ struct ExpandedTodo: View {
                     TextField("To-Do", text: $draft.title, axis: .vertical)
                         .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
                     TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(4...)
-                        .font(.system(size: 16)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
+                        .font(.system(size: 17)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
                     ForEach($draft.checks) { $check in
                         Button { check.checked.toggle() } label: {
                             Label(check.text, systemImage: check.checked ? "checkmark.circle" : "circle")
@@ -25,7 +25,7 @@ struct ExpandedTodo: View {
                     }
                 }
             }
-            HStack(spacing: 19) {
+            HStack(spacing: 24) {
                 Button("Done", action: save).font(.subheadline).foregroundStyle(ThingsColor.blue)
                     .accessibilityIdentifier("expanded.done")
                 Spacer()
@@ -36,7 +36,7 @@ struct ExpandedTodo: View {
                     .accessibilityIdentifier("expanded.details")
                 Button { panel(.schedule([draft.id], true)) } label: { Image(systemName: "flag") }
                     .accessibilityLabel("Deadline")
-            }.foregroundStyle(.secondary)
+            }.foregroundStyle(.secondary).padding(.top, 19)
         }
         .buttonStyle(.plain)
         .padding(.vertical, 19).padding(.horizontal, 17)

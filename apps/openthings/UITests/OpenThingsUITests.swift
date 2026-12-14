@@ -53,7 +53,6 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "list.Anytime")
         tap(app, "task.Tap this to-do")
         visible(app.buttons["expanded.move"])
-        capture("008-expanded-task")
         tap(app, "expanded.done")
         tap(app, "check.Tap this to-do")
         home(app)
@@ -64,18 +63,31 @@ final class OpenThingsUITests: XCTestCase {
     }
 
     func testMoveAndDarkMode() {
-        let app = library("--practice", "--dark")
+        let app = library("--practice")
+        tap(app, "list.Project 101")
+        tap(app, "things.options")
+        tap(app, "project.when")
+        tap(app, "project.tomorrow")
+        visible(app.buttons["project.start"])
+        home(app)
         tap(app, "list.Today")
-        tap(app, "task.Meeting with John")
+        let movie = "Buy movie tickets for Saturday night"
+        tap(app, "task." + movie)
         tap(app, "expanded.move")
-        visible(app.buttons["move.cancel"])
+        XCTAssertTrue(visible(app.buttons["list.No Project"]).isSelected)
+        visible(app.buttons["move.later.main"])
         capture("010-move")
         tap(app, "list.Meet Things for iPhone")
-        visible(app.buttons["things.plus"])
+        XCTAssertTrue(app.buttons["move.cancel"].waitForNonExistence(timeout: 5))
         home(app)
+        tap(app, "things.settings")
+        visible(app.descendants(matching: .any)["things.appearance"].firstMatch).tap()
+        tap(app, "Dark")
+        if app.buttons["Done"].waitForExistence(timeout: 2) { tap(app, "Done") }
+        visible(app.buttons["home.later.main"])
         capture("011-dark-home")
         tap(app, "list.Meet Things for iPhone")
-        visible(app.buttons["task.Meeting with John"])
+        visible(app.buttons["task." + movie])
     }
 
     func testQuickEntryAndPersistence() {
@@ -204,6 +216,8 @@ final class OpenThingsUITests: XCTestCase {
         let app = library("--practice")
         tap(app, "list.Anytime")
         tap(app, "task.Tap this to-do")
+        visible(app.buttons["expanded.move"])
+        capture("008-expanded-task")
         tap(app, "expanded.details")
         tap(app, "editor.checklist")
         let item = visible(app.textFields["editor.item"])

@@ -26,16 +26,17 @@ struct ProjectDisc: View {
     var color = Color.secondary
 
     var body: some View {
-        let tasks = planner.book.todos.filter { $0.project == id && $0.deleted == nil }
-        let completed = tasks.filter { $0.completed != nil }.count
-        let fraction = CGFloat(completed) / CGFloat(max(tasks.count, 1))
+        let progress = planner.book.progress(in: id)
+        let fraction = CGFloat(progress.fraction)
         ZStack {
             Circle().stroke(color, lineWidth: size / 13)
             Circle().trim(from: 0, to: fraction).stroke(color, lineWidth: size * 0.20)
                 .padding(size * 0.20).rotationEffect(.degrees(-90))
         }
         .frame(width: size, height: size)
-        .accessibilityLabel("\(completed) of \(tasks.count) completed")
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(progress.summary)
+        .accessibilityIdentifier("project.progress." + planner.book.title(.project(id)))
     }
 }
 
@@ -311,7 +312,7 @@ private struct PlannerSettings: View {
                 Section {
                     Picker("Appearance", selection: $planner.appearance) {
                         ForEach(Appearance.allCases) { value in Text(value.rawValue).tag(value) }
-                    }
+                    }.pickerStyle(.menu).accessibilityIdentifier("things.appearance")
                     Toggle("Calendar Events", isOn: Binding(
                         get: { planner.calendarEnabled }, set: { show in Task { await planner.showCalendar(show) } }
                     )).accessibilityIdentifier("things.calendar")

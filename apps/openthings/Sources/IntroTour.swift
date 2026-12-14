@@ -8,16 +8,18 @@ extension TaskBook {
         let money = Area(title: "Money matters", collapsed: true)
         let meeting = Project(title: "Project 101")
         let weekend = Project(title: "Plan a weekend trip", start: .someday)
-        var book = TaskBook(areas: [family, work, money], projects: [meeting, weekend])
+        var book = TaskBook(areas: [family, work, money], projects: [weekend])
+        book.addTutorial()
+        book.projects.insert(meeting, at: 0)
         book.save(Todo(title: "Feed the cat", checks: [.init(text: "Fill the water bowl")], tags: ["Home"],
                        inbox: false, start: now, evening: true, deadline: now))
         book.save(Todo(title: "Meeting with John", checks: [.init(text: "Review the agenda")], tags: ["Projects"],
                        project: meeting.id, inbox: false, start: now, rule: .weekly))
-        book.addTutorial()
         book.save(Todo(title: "Arrange a pickup"))
         for title in ["Confirm the dinner reservation", "Water the plants", "Review the budget",
                       "Prepare for Friday’s call", "Buy movie tickets for Saturday night"] {
-            book.save(Todo(title: title, area: family.id, inbox: false, start: now,
+            let area = title.hasPrefix("Buy movie tickets") ? nil : family.id
+            book.save(Todo(title: title, area: area, inbox: false, start: now,
                            deadline: title.contains("budget") ? now : nil))
         }
         return book
@@ -139,6 +141,7 @@ struct IntroTour: View {
                         Capsule().fill(.white).frame(width: 14, height: 3).offset(y: 17)
                     }
                     Text("Things").fontWeight(.heavy).tracking(-0.6)
+                        .foregroundStyle(Color(uiColor: .label).opacity(0.80))
                 }.font(.system(size: 41)).frame(maxWidth: .infinity)
                     .padding(.top, 13).padding(.bottom, 19)
             } else {
@@ -152,6 +155,10 @@ struct IntroTour: View {
                     .foregroundStyle(.white).frame(maxWidth: .infinity, minHeight: 42)
                     .background(ThingsColor.blue, in: RoundedRectangle(cornerRadius: 6))
             }
+            .overlay {
+                RoundedRectangle(cornerRadius: 8).stroke(ThingsColor.blue, lineWidth: 1.7)
+                    .padding(-5).allowsHitTesting(false)
+            }
             .accessibilityIdentifier("tour.next.\(step)")
             .padding(.top, 8)
             if step == 4 && existing == nil {
@@ -161,7 +168,7 @@ struct IntroTour: View {
                 }.accessibilityIdentifier("tour.skip")
             }
         }.foregroundStyle(.primary).tint(.white)
-            .padding(.horizontal, 25).padding(.top, 25).padding(.bottom, 19)
+            .padding(.horizontal, 25).padding(.top, 27).padding(.bottom, 22)
             .frame(maxWidth: typeSize >= .xxLarge ? .infinity : 290)
             .background {
                 ZStack {

@@ -50,7 +50,7 @@ struct TaskPage: View {
 
     var body: some View {
         List {
-            header.taskRowInsets()
+            header.opacity(expanded == nil ? 1 : 0.52).taskRowInsets()
             contents
             Color.clear.frame(height: 95).taskRowInsets()
         }
@@ -127,11 +127,34 @@ struct TaskPage: View {
         }
     }
 
+    private func repeatDescription(_ item: Todo) -> String {
+        if item.rule == .weekly, let day = item.start {
+            return "Repeat every week on " + day.formatted(.dateTime.weekday(.wide))
+        }
+        return "Repeat " + item.rule.rawValue.lowercased()
+    }
+
+    private func nextDates(_ item: Todo) -> String {
+        let start = item.start ?? planner.today
+        var previous = max(start, planner.today)
+        var dates: [String] = []
+        for _ in 0..<3 {
+            guard let next = item.rule.next(after: item.repeatOrigin ?? start, relativeTo: previous) else { break }
+            dates.append(next.formatted(.dateTime.month(.abbreviated).day()))
+            previous = next
+        }
+        return dates.isEmpty ? "" : "– " + dates.joined(separator: ", ") + ", …"
+    }
+
     private var header: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 if let project {
-                    ProjectDisc(id: project.id, size: 23, color: ThingsColor.blue)
+                    if tasks.count == 1, let single = tasks.first, single.rule != .never {
+                        Image(systemName: "repeat.circle.fill").font(.system(size: 25)).foregroundStyle(ThingsColor.blue)
+                    } else {
+                        ProjectDisc(id: project.id, size: 23, color: ThingsColor.blue)
+                    }
                 } else {
                     ListIcon(list: list, size: 25)
                 }
@@ -166,11 +189,9 @@ struct TaskPage: View {
                 }
                 HStack {
                     Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
-                    Text("Repeat " + recurring.rule.rawValue.lowercased())
-                    if let next = recurring.rule.next(after: recurring.repeatOrigin ?? recurring.start ?? planner.today,
-                                                      relativeTo: max(recurring.start ?? planner.today, planner.today)) {
-                        Text(next, format: .dateTime.weekday(.wide).day().month(.abbreviated)).foregroundStyle(.secondary)
-                    }
+                    let frequency = repeatDescription(recurring)
+                    let dates = Text(nextDates(recurring)).foregroundColor(.secondary)
+                    Text("\(frequency) \(dates)")
                 }.font(.subheadline)
                 Divider()
                 if let project, project.notes.isEmpty {
@@ -315,10 +336,19 @@ struct TaskPage: View {
             HStack(spacing: 7) {
                 if let icon { Image(systemName: icon).foregroundStyle(.indigo.opacity(0.66)) }
                 if let destination { ListIcon(list: destination, size: 17) }
-                Text(title).font(.headline)
+                if let destination {
+                    Button { planner.path.append(destination) } label: {
+                        HStack(spacing: 5) {
+                            Text(title).font(.headline)
+                            Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
+                        }
+                    }.buttonStyle(.plain).accessibilityIdentifier("section." + title)
+                } else { Text(title).font(.headline) }
             }
             Divider()
-        }.padding(.top, 34).padding(.bottom, 8).taskRowInsets()
+        }
+        .opacity(expanded == nil ? 1 : 0.55)
+        .padding(.top, destination == nil ? 34 : 46).padding(.bottom, 8).taskRowInsets()
     }
 
     private func headingTitle(_ heading: Heading, project: Project) -> some View {
@@ -419,7 +449,7 @@ struct TaskPage: View {
 
     @ViewBuilder private var controls: some View {
         if let expanded {
-            HStack(spacing: 20) {
+            HStack(spacing: 29) {
                 Button("Move", systemImage: "arrow.right") {
                     closeExpanded()
                     sheet = .move([expanded.id])
@@ -432,11 +462,11 @@ struct TaskPage: View {
                 } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
             }
             .font(.subheadline.weight(.medium)).foregroundStyle(.white)
-            .padding(.horizontal, 18).frame(minHeight: 47)
+            .padding(.horizontal, 21).frame(minHeight: 47)
             .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 10))
             .padding(.bottom, 9)
         } else if !selected.isEmpty {
-            HStack(spacing: 16) {
+            HStack(spacing: 23) {
                 if archived {
                     Button("Restore", systemImage: "arrow.uturn.backward") {
                         let ids = selected

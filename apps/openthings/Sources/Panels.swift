@@ -241,7 +241,8 @@ struct MovePanel: View {
         .background(Color(red: 0.155, green: 0.167, blue: 0.20), in: RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.21), radius: 11, y: 3)
         .padding(.horizontal, 16)
-        .padding(.vertical, height == .compact || typing ? 12 : 60)
+        .padding(.top, height == .compact || typing ? 12 : 60)
+        .padding(.bottom, height == .compact || typing ? 12 : 94)
         .presentationBackground(.clear).presentationDragIndicator(.hidden)
         .environment(\.colorScheme, .dark)
     }
@@ -289,10 +290,15 @@ struct MovePanel: View {
                 if heading != nil || loose {
                     Image(systemName: loose ? "xmark" : "text.alignleft").foregroundStyle(.secondary)
                         .frame(width: 23)
+                } else if case .area = list {
+                    Image(systemName: "shippingbox").font(.body.weight(.medium))
+                        .foregroundStyle(Color(red: 0.62, green: 0.86, blue: 0.77)).frame(width: 23)
+                } else if list == .smart(.inbox) {
+                    Image(systemName: "tray.fill").foregroundStyle(.white.opacity(0.77)).frame(width: 23)
                 } else {
                     ListIcon(list: list, size: 19).saturation(0.4)
                 }
-                Text(title).font(.body.weight(.medium)).lineLimit(2)
+                Text(title).font(.body.weight(isArea(list) ? .semibold : .regular)).lineLimit(2)
                 Spacer()
                 if current {
                     Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(ThingsColor.blue)
@@ -303,6 +309,11 @@ struct MovePanel: View {
         .accessibilityValue(current ? "Current destination" : "")
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityIdentifier((heading == nil ? "list." : "move.heading.") + title)
+    }
+
+    private func isArea(_ list: TaskList) -> Bool {
+        if case .area = list { return true }
+        return false
     }
 
     private var hasMatches: Bool {
