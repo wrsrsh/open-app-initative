@@ -10,6 +10,7 @@ struct GrovePose: Sendable {
     var reduced = false
     var clock = 0.0
     var enabled = 15
+    var prologue = false
 }
 
 struct GroveSpot {
@@ -19,11 +20,11 @@ struct GroveSpot {
 
     static func location(_ singer: Singer) -> GroveSpot {
         switch singer {
-        case .sola: Self(x:210,y:257,radius:95)
-        case .mallow: Self(x:126,y:440,radius:67)
-        case .sprig: Self(x:282,y:431,radius:64)
-        case .rill: Self(x:235,y:620,radius:95)
-        case .pip: Self(x:115,y:738,radius:54)
+        case .sola: Self(x:211,y:256,radius:106)
+        case .mallow: Self(x:123,y:443,radius:73)
+        case .sprig: Self(x:283,y:435,radius:72)
+        case .rill: Self(x:239,y:626,radius:109)
+        case .pip: Self(x:108,y:757,radius:62)
         }
     }
 }
@@ -45,7 +46,9 @@ final class MoonGrove {
     private var origin = CGPoint.zero
     private var scale = 1.0
     private var alpha = 1.0
-    private var phase: Double { pose.reduced ? 0 : pose.clock }
+    private var phase: Double { pose.reduced || pose.prologue ? 0 : pose.clock }
+    private var tiltCos = 1.0
+    private var tiltSin = 0.0
     private var seed: UInt64 = 728
 
     init(_ pose: GrovePose, draw: @escaping Draw) {
@@ -59,7 +62,8 @@ final class MoonGrove {
     }
 
     private func point(_ x: Double,_ y: Double) -> CGPoint {
-        CGPoint(x:origin.x+x*scale,y:origin.y+y*scale)
+        CGPoint(x:origin.x+(x*tiltCos-y*tiltSin)*scale,
+                y:origin.y+(x*tiltSin+y*tiltCos)*scale)
     }
 
     private func path(_ pts: [CGPoint], _ color: Int, _ opacity: Double = 1, width: Double = 0) {
@@ -109,7 +113,9 @@ final class MoonGrove {
         let stem = q(0,0), tip = q(1,0.14)
         let upper = curve(stem,q(0.21,-1.4),q(0.66,-0.93),tip,count:10)
         let lower = curve(tip,q(0.54,1.19),q(0.26,0.96),stem,count:10)
-        path(upper,light)
+        let lowerLight = q(0.59,-0.34)
+        draw(upper,GrovePaint(color:light,opacity:alpha,edge:dark,center:lowerLight,
+                              radius:max(1,length*scale*0.81)))
         path(lower,dark)
         if detail {
             path(curve(stem,q(0.31,0.18),q(0.63,0.11),tip,count:10),0xFBEE9E,0.16,width:1.2)
@@ -132,8 +138,8 @@ final class MoonGrove {
 
     private func background() {
         path([point(-500,-300),point(914,-300),point(914,1196),point(-500,1196)],0x050308)
-        oval(0x411D1A,207,451,343,506,alpha:0.9,edge:0x06030A)
-        oval(0x932C15,201,182,190,212,alpha:0.48,glow:true)
+        oval(0x2D1719,207,451,311,532,alpha:0.92,edge:0x030307)
+        oval(0xFF4610,201,169,190,160,alpha:0.37,glow:true)
         oval(0x3E3061,171,467,212,212,alpha:0.32,glow:true)
         oval(0x973516,242,657,222,222,alpha:0.28,glow:true)
         for i in 0..<96 {
@@ -160,37 +166,61 @@ final class MoonGrove {
         seed = 141
         for i in 0..<13 {
             let x = Double(i)*49-86
-            let length = random(89,179)
+            let length = random(108,182)+(pose.prologue ? 30 : 0)
             let angle = .pi/2+(210-x)*0.001+random(-0.37,0.37)
-            leaf(x,-22,length,random(34,63),angle,0x162515,0x0A130D,detail:i%3 == 1)
-            leaf(x,915,length*0.81,random(42,62),-angle,0x101E15,0x070E0A)
+            leaf(x,-22,length,random(34,63),angle,0x34401A,0x0F180D,detail:i%3 == 1)
+            leaf(x,915,length*0.72,random(42,62),-angle,0x25310F,0x070C06)
         }
         for side in [-1.0,1.0] {
             let x = side < 0 ? -12.0 : 427.0
             for i in 0..<13 {
                 let y = Double(i)*74+random(-13,42)
                 let angle = (side < 0 ? 0 : .pi)+random(-0.8,0.8)
-                let length = random(42,97)
-                leaf(x,y,length,random(28,53),angle,0x152516,0x08140F,detail:true)
+                let inward = pose.prologue ? 34.0 : 0
+                let length = random(47,106)+inward
+                let sway = pose.reduced || pose.prologue ? 0 : sin(phase*0.75+Double(i)*1.4)*0.051
+                leaf(x,y,length,random(31,61),angle+sway,0x25350F,0x070D09,detail:i%3 == 0)
             }
         }
-        for y in [0.0,898.0] {
-            oval(0x000000,203,y,500,500,alpha:0.72,glow:true)
+        for x in [-163.0,577.0] {
+            for y in [162.0,448.0,734.0] {
+                oval(0x000000,x,y,312,312,alpha:0.97,glow:true)
+            }
+        }
+        for y in [-33.0,932.0] {
+            oval(0x000000,203,y,363,363,alpha:0.89,glow:true)
+        }
+        if pose.prologue {
+            oval(0x000000,208,486,277,277,alpha:0.69,glow:true)
+            oval(0xFF5E0D,196,123,124,57,alpha:0.40,glow:true)
         }
     }
 
     private func singer(_ singer: Singer) {
         let placement = GroveSpot.location(singer)
         let i = singer.rawValue
-        let energy = singer == .pip ? pose.beat : pose.energy[i]
+        let energy = max(0,min(1,singer == .pip ? pose.beat : pose.energy[i]))
         let enabled = singer == .pip || (pose.enabled & singer.mask) != 0
-        let lifting = pose.reduced ? 0 : 3*sin(phase*1.47+Double(i)*2.3)-energy*6
-        origin = CGPoint(x:placement.x,y:placement.y+lifting)
+        let animated = !pose.reduced && !pose.prologue
+        let breath = sin(phase*(1.42+Double(i)*0.07)+Double(i)*2.3)
+        let pitch = singer == .pip ? 0.0 : max(-1,min(1,log2(max(1,pose.pitch[i])/245)))
+        let lifting = animated ? breath*(2+energy*3)-energy*(5+pitch*3) : 0
+        let sway = animated ? cos(phase*1.1+Double(i)*2.6)*(1.1+energy*2.8) : 0
+        origin = CGPoint(x:placement.x+sway,y:placement.y+lifting)
         scale = placement.radius/100
-        alpha = enabled ? 1 : 0.34
-        if !pose.reduced { scale *= 1+energy*0.042 }
+        alpha = enabled ? 1 : 0.26
+        if animated {
+            let angle = sin(phase*1.65+Double(i)*2.1)*(0.013+energy*0.034)
+            tiltSin = sin(angle)
+            tiltCos = cos(angle)
+            scale *= 1+energy*(0.034+breath*0.009)
+        }
         let c = [0xFF9E41,0xBF38FC,0xD9EF29,0xF27A28,0xFF682B][i]
-        oval(c,0,0,154,154,alpha:0.15+energy*0.39,glow:true)
+        oval(c,0,0,158,158,alpha:0.11+energy*0.45,glow:true)
+        if energy > 0.055 && pose.reduced {
+            let arc = curve(point(-76,65),point(-53,116),point(49,116),point(76,65))
+            path(arc,c,0.9,width:4)
+        }
         switch singer {
         case .sola: sola(energy)
         case .mallow: mallow(energy)
@@ -199,16 +229,20 @@ final class MoonGrove {
         case .pip: drum(energy)
         }
         alpha = 1; scale = 1; origin = .zero
+        tiltCos = 1; tiltSin = 0
     }
 
     private func sola(_ level: Double) {
         for side in [-1.0,1] {
-            oval(0xBF5D37,side*75,47,22,48,angle:side*(-0.44),edge:0x642731)
+            let reach = pose.reduced ? 0 : level * (12+sin(phase*1.5+side)*8)
+            oval(0xBF5D37,side*(75+reach*0.48),47-reach,22,48,
+                 angle:side*(-0.44-reach*0.018),edge:0x642731)
             oval(0xDE713C,side*28,85,20,15,edge:0x832B29)
         }
         oval(0xF0A968,0,2,90,96,edge:0x802F2F)
         oval(0xFFDE94,-11,-5,70,73,edge:0xCA6A43)
-        oval(0xFFBD5B,0,-24,124,124,alpha:0.15+level*0.50,glow:true)
+        oval(0xFFD27B,-7,-2,95,95,alpha:0.18+level*0.64,glow:true)
+        oval(0xFF4510,0,-85,151,151,alpha:0.43+level*0.29,glow:true)
         for i in -3...3 {
             let t = Double(i)/3
             let h = 36+38*(1-abs(t))
@@ -218,6 +252,7 @@ final class MoonGrove {
             let t = Double(i)/2
             oval(0xFFD26C,t*52,-79+abs(t)*14,34,48,angle:t*0.78,edge:0xF74D1A)
         }
+        oval(0xFF5211,1,-78,107,55,alpha:0.31,glow:true)
         line(0xFFA340,7,[(-79,-47),(-22,-78),(38,-76),(84,-43)])
         line(0xFFE58F,2,[(-76,-49),(-28,-77),(34,-79),(81,-45)])
         for side in [-1.0,1] {
@@ -230,15 +265,15 @@ final class MoonGrove {
 
     private func mallow(_ level: Double) {
         for side in [-1.0,1.0] {
-            let flutter = pose.reduced ? 0 : level*0.12*sin(phase*6)
+            let flutter = pose.reduced ? 0 : level*0.14*sin(phase*5.1+side*0.44)
             oval(0x199FAE,side*52,-74,35,88,angle:side*(0.37+flutter),edge:0x22266C)
             oval(0x81FCF2,side*51,-88,15,56,angle:side*(0.37+flutter),edge:0x156D98)
-            oval(0x40BBD3,side*65,22,39,65,angle:-side*0.86,edge:0x492478)
+            oval(0x40BBD3,side*65,22-flutter*80,39,65,angle:-side*(0.86+flutter),edge:0x492478)
             oval(0xF6ACDA,side*30,84,21,15,edge:0x751BAE)
         }
-        oval(0x6383E8,0,-1,79,100,edge:0x351357)
+        oval(0x366AC2,0,-1,79,100,edge:0x221B5F)
         oval(0xF282FE,1,23,66,72,edge:0x8323C9)
-        oval(0xFA68FF,6,41,94,94,alpha:0.18+level*0.69,glow:true)
+        oval(0xFA68FF,6,49,94,94,alpha:0.18+level*0.75,glow:true)
         for i in -2...2 {
             let x = Double(i)*17
             oval(0xF3D8FF,x,-36+abs(x)*0.13,4,8,angle:Double(i)*0.32,alpha:0.87)
@@ -257,7 +292,7 @@ final class MoonGrove {
         }
         oval(0xBDDC33,0,6,79,88,edge:0x4D681F)
         oval(0xFFF36B,0,14,63,64,edge:0xA7A820)
-        oval(0xEFFB36,0,2,134,134,alpha:0.16+level*0.58,glow:true)
+        oval(0xF1FF29,0,23,122,122,alpha:0.10+level*0.67,glow:true)
         line(0x96BD26,7,[(0,-38),(-5,-85),(34,-98),(17,-138)])
         oval(0xFFF78F,17,-138,11,14,edge:0xF59525)
         oval(0xF9FD6D,17,-138,52,52,alpha:0.74,glow:true)
@@ -283,7 +318,7 @@ final class MoonGrove {
             }
         }
         oval(0xC28657,0,10,74,71,edge:0x73422D)
-        oval(0xFFA744,4,49,114,114,alpha:0.09+level*0.56,glow:true)
+        oval(0xFFAA57,12,41,105,105,alpha:0.10+level*0.64,glow:true)
         face(.rill,level,dx:1,dy:4,ink:0x33191A,cheek:0xFF812F)
     }
 
@@ -316,7 +351,7 @@ final class MoonGrove {
         let blink = !pose.reduced && sin(phase*2.09+Double(i)*1.4) > 0.985
         let pitch = pose.pitch[i] > 0 ? max(-1,min(1,log2(pose.pitch[i]/275))) : 0
         let openness = level*(pose.reduced ? 0.85 : 0.80+0.2*sin(phase*8.6+Double(i)))
-        let eyeY = dy-16-level*4
+        let eyeY = dy-16-level*(4+pitch*1.8)
         for s in [-1.0,1] {
             let x = dx+25*s
             oval(cheek,dx+s*40,dy+6,13,8,alpha:0.92)
@@ -333,14 +368,16 @@ final class MoonGrove {
         if level < 0.045 {
             line(ink,3.5,[(dx-13,dy+15),(dx-6,dy+21),(dx+7,dy+21),(dx+13,dy+15)])
         } else {
-            let w = 14+pose.vowel*8+openness*9-pitch*3
-            let h = 4+openness*(24+pitch*7)
+            let width = singer == .rill ? 1.24 : (singer == .mallow ? 0.89 : 1)
+            let w = (14+pose.vowel*8+openness*9-pitch*3)*width
+            let h = 4+openness*(28+pitch*7)
             let y = dy+16+h*0.37
             oval(0xFF9235,dx,y,w*2.4,w*2.4,alpha:0.70*level,glow:true)
             oval(ink,dx,y,w+2,h+2)
             oval(0x170B14,dx,y,w,h,edge:0x681917)
-            oval(0xFFC340,dx,y+h*0.56,w*0.74,h*0.33,edge:0xEF4C18)
-            oval(0xFFFAB4,dx,y+h*0.72,w*0.48,h*0.17,alpha:0.87)
+            oval(0xFFAC26,dx,y+h*0.56,w*0.78,h*0.35,edge:0xED3E15)
+            oval(0xFFFBC4,dx,y+h*0.74,w*0.51,h*0.18,alpha:0.96)
+            oval(0xFFBE4F,dx,y+h*0.88,w*1.05,h*0.64,alpha:0.26*level,glow:true)
             if h > 11 {
                 for s in [-1.0,1] {
                     oval(0xFFF4CF,dx+s*5,y-h*0.77,5,h*0.17)

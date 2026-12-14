@@ -2,10 +2,17 @@ import Foundation
 
 extension MoonGrove {
     static func check(_ directory: String?) throws {
-        for sample in 0...2 {
-            let active = sample == 0 ? 0.0 : 0.86
+        for singer in Singer.allCases {
+            let spot = GroveSpot.location(singer)
+            for other in Singer.allCases where other != singer {
+                let next = GroveSpot.location(other)
+                precondition(abs(spot.x-next.x) > next.radius || abs(spot.y-next.y) > next.radius)
+            }
+        }
+        for sample in 0...3 {
+            let active = sample == 0 || sample == 3 ? 0.0 : 0.86
             let pose = GrovePose(energy:SIMD4<Double>(repeating:active),pitch:SIMD4<Double>(220,164,330,110),
-                                 vowel:0.65,beat:active,reduced:sample == 2,clock:0.91,enabled:15)
+                                 vowel:0.65,beat:active,reduced:sample == 2,clock:0.91,enabled:15,prologue:sample == 3)
             var svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"414\" height=\"896\">"
             var count = 0
             let scene = MoonGrove(pose) { points,paint in
@@ -30,6 +37,16 @@ extension MoonGrove {
             }
             scene.render()
             precondition(count > 350)
+            if sample == 2 || sample == 3 {
+                func geometry(_ pose: GrovePose) -> [CGPoint] {
+                    var vertices: [CGPoint] = []
+                    MoonGrove(pose) { points,_ in vertices.append(contentsOf:points) }.render()
+                    return vertices
+                }
+                var later = pose
+                later.clock += 8.1
+                precondition(geometry(pose) == geometry(later))
+            }
             if let directory {
                 try (svg+"</svg>").write(toFile:"\(directory)/grove-\(sample).svg",atomically:true,encoding:.utf8)
             }
