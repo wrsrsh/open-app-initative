@@ -75,7 +75,8 @@
     "duolingo-068-next",
     "duolingo-069-exit",
     "duolingo-070-resume",
-    "duolingo-071-continued"
+    "duolingo-071-continued",
+    "duolingo-115-original-selection"
   ],
   "Grade picture choices and word-order tasks": [
     "duolingo-101-illustrations",
@@ -84,6 +85,8 @@
     "duolingo-106-reorder",
     "duolingo-107-moved-word",
     "duolingo-108-sentence-notes",
+    "duolingo-126-large-text",
+    "duolingo-127-readable-correction",
     "duolingo-072-pictures",
     "duolingo-073-change",
     "duolingo-074-correction",
@@ -96,6 +99,7 @@
   "Practice listening and typed responses": [
     "duolingo-104-letters",
     "duolingo-105-restored-spelling",
+    "duolingo-128-text-alternative",
     "duolingo-076-listen",
     "duolingo-077-transcript",
     "duolingo-078-write",
@@ -111,7 +115,18 @@
     "duolingo-087-repaired",
     "duolingo-088-cleared",
     "duolingo-089-replay",
-    "duolingo-100-assessed"
+    "duolingo-100-assessed",
+    "duolingo-114-early-result",
+    "duolingo-116-due-today",
+    "duolingo-117-intervals",
+    "duolingo-118-due-group",
+    "duolingo-119-recall-miss",
+    "duolingo-120-checked-restored",
+    "duolingo-121-recall-retry",
+    "duolingo-122-recall-result",
+    "duolingo-123-next-review",
+    "duolingo-124-word-history",
+    "duolingo-125-one-card-due"
   ],
   "Change course and exercise additional practice modes": [
     "duolingo-064-games",
@@ -122,6 +137,11 @@
     "duolingo-094-activity-complete",
     "duolingo-095-square",
     "duolingo-096-tone",
-    "duolingo-097-note"
+    "duolingo-097-note",
+    "duolingo-109-bookmark",
+    "duolingo-110-wordbook",
+    "duolingo-111-search-cafe",
+    "duolingo-112-remove-bookmark",
+    "duolingo-113-saved-reopened"
   ]
 }
