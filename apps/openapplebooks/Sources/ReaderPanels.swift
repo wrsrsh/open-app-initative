@@ -1,10 +1,22 @@
 import SwiftUI
 
+private extension ReaderMode {
+    var appearanceIcon: String {
+        switch self {
+        case .light: "sun.max.fill"
+        case .dark: "moon.fill"
+        case .system: "circle.lefthalf.filled"
+        case .surroundings: "sun.min"
+        }
+    }
+}
+
 struct ThemePanel: View {
     @Environment(Bookshelf.self) private var shelf
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var system
     let text: String
+    let updating: Bool
     @State private var customize = false
     var body: some View {
         @Bindable var shelf = shelf
@@ -25,6 +37,7 @@ struct ThemePanel: View {
                     Button("A") { shelf.data.preferences.points += 1 }.font(.title2.bold())
                         .disabled(preferences.points >= 36).frame(maxWidth: .infinity).accessibilityLabel("Increase Text Size")
                         .accessibilityIdentifier("theme.larger")
+                        .accessibilityValue(String(format: "%.1f pt", preferences.points))
                 }
                 .frame(height: 47).background(.quaternary, in: Capsule())
                 HStack(spacing: 0) {
@@ -36,13 +49,17 @@ struct ThemePanel: View {
                         }
                     } label: { Image(systemName: preferences.turn.icon).frame(width: 55, height: 47) }
                         .accessibilityLabel("Page Turn").accessibilityIdentifier("theme.turn")
+                        .accessibilityValue(preferences.turn.rawValue)
                     Divider().frame(height: 25)
                     Menu {
                         Picker("Appearance", selection: $shelf.data.preferences.mode) {
-                            ForEach(ReaderMode.allCases, id: \.self) { mode in Text(mode.rawValue).tag(mode) }
+                            ForEach(ReaderMode.allCases, id: \.self) { mode in
+                                Label(mode.rawValue, systemImage: mode.appearanceIcon).tag(mode)
+                            }
                         }
                     } label: { Image(systemName: "circle.lefthalf.filled").frame(width: 55, height: 47) }
                         .accessibilityLabel("Appearance").accessibilityIdentifier("theme.mode")
+                        .accessibilityValue(preferences.mode.rawValue)
                 }.background(.quaternary, in: Capsule())
             }
             HStack {
@@ -54,20 +71,30 @@ struct ThemePanel: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 11), count: 3), spacing: 14) {
                 ForEach(ReaderTheme.allCases) { theme in
                     let active = theme == preferences.theme
+                    let style = active ? preferences : shelf.data.themeSettings?[theme.rawValue]
+                    let modified = style?.modified == true
                     Button {
                         shelf.chooseTheme(theme)
                     } label: {
                         VStack(spacing: 3) {
-                            Text("Aa").font(.system(size: 27, weight: theme == .bold ? .heavy : .medium,
-                                                   design: [.bold, .focus].contains(theme) ? .default : .serif))
+                            if let style {
+                                Text("Aa").font(Font(style.uiFont.withSize(27)))
+                            } else {
+                                Text("Aa").font(.system(size: 27, weight: theme == .bold ? .heavy : .medium,
+                                                       design: [.bold, .focus].contains(theme) ? .default : .serif))
+                            }
                             Text(theme.rawValue).font(.system(size: 13, weight: .medium))
                         }
                         .frame(maxWidth: .infinity).frame(height: 88)
                         .foregroundStyle(theme == .quiet || system == .dark ? Color.white : .black)
                         .background(system == .dark ? Color(rgb: theme == .paper ? 0x28262A : theme == .calm ? 0x292113 : 0x09090A) : theme.paper, in: .rect(cornerRadius: 18))
                         .overlay { if active { RoundedRectangle(cornerRadius: 18).stroke(.primary, lineWidth: 3) } }
+                        .overlay(alignment: .topTrailing) {
+                            if modified { Circle().fill(.secondary).frame(width: 6, height: 6).padding(11) }
+                        }
                     }
                     .buttonStyle(.plain).accessibilityLabel(theme.rawValue)
+                    .accessibilityValue(Text(modified ? "Customized" : "Default"))
                     .accessibilityAddTraits(active ? [.isSelected] : [])
                     .accessibilityIdentifier("theme.\(theme.rawValue)")
                 }
@@ -76,10 +103,39 @@ struct ThemePanel: View {
                 Label("Customise", systemImage: "gearshape").font(.headline).frame(maxWidth: .infinity, minHeight: 46)
                     .background(.quaternary, in: Capsule())
             }.accessibilityIdentifier("theme.customize")
+                .accessibilityValue(Text(updating ? "Updating" : "Ready"))
         }
         .padding(.horizontal, 18).padding(.vertical, 14)
         .presentationBackground(.regularMaterial)
         .sheet(isPresented: $customize) { CustomizeTheme(settings: $shelf.data.preferences, text: text) }
+    }
+}
+
+private struct TypographyPreview: UIViewRepresentable {
+    let settings: ReaderPreferences
+    let text: String
+
+    func makeUIView(context: Context) -> UITextView {
+        let view = UITextView(usingTextLayoutManager: false)
+        view.isEditable = false
+        view.isSelectable = false
+        view.backgroundColor = .clear
+        view.textContainerInset = .zero
+        view.textContainer.lineFragmentPadding = 0
+        view.showsVerticalScrollIndicator = true
+        view.accessibilityIdentifier = "theme.preview"
+        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+        return view
+    }
+
+    func updateUIView(_ view: UITextView, context: Context) {
+        let next = settings.typeset(text, ink: .label)
+        guard !next.isEqual(to: view.attributedText) else { return }
+        let offset = view.contentOffset.y
+        view.attributedText = next
+        view.layoutIfNeeded()
+        let y = min(offset, max(0, view.contentSize.height - view.bounds.height))
+        view.setContentOffset(CGPoint(x: 0, y: y), animated: false)
     }
 }
 
@@ -88,6 +144,7 @@ private struct CustomizeTheme: View {
     @Binding var settings: ReaderPreferences
     @State private var draft: ReaderPreferences
     @State private var resetting = false
+    @State private var showingFaces = false
     let text: String
 
     init(settings: Binding<ReaderPreferences>, text: String) {
@@ -99,32 +156,31 @@ private struct CustomizeTheme: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
-                VStack(alignment: .leading, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
                     Text("Aa").font(Font(draft.uiFont.withSize(30)))
-                    Text(String(text.prefix(320))).font(Font(draft.uiFont))
-                        .lineSpacing(draft.advanced ? (draft.lineHeight - 1) * draft.points : 0)
-                        .tracking(draft.advanced ? draft.kerning * draft.points / 100 : 0)
-                        .lineLimit(5).frame(maxWidth: .infinity, alignment: .leading)
-                }.padding(.horizontal, draft.sideInset).padding(.vertical, 16)
+                    TypographyPreview(settings: draft, text: text)
+                        .frame(height: 112)
+                        .accessibilityIdentifier("theme.preview")
+                }.padding(.horizontal, draft.sideInset).padding(.vertical, 18)
                 Form {
                     Section("Text") {
-                        Picker("Font", selection: $draft.face) {
-                            ForEach(ReaderPreferences.fonts, id: \.self) { font in Text(font).tag(font) }
-                        }
-                        Toggle("Bold Text", isOn: $draft.bold).accessibilityIdentifier("theme.bold")
+                        fontChoices
+                        Toggle(isOn: $draft.bold) { Label("Bold Text", systemImage: "bold") }
+                            .accessibilityIdentifier("theme.bold")
                     }
                     Section("Accessibility & Layout Options") {
                         Toggle("Customise", isOn: $draft.advanced).accessibilityIdentifier("theme.advanced")
                         if draft.advanced {
-                            adjustment("Line Spacing", $draft.lineHeight, range: 0.9...1.8, scale: 0.05, suffix: "")
-                            adjustment("Character Spacing", $draft.kerning, range: -2...12, scale: 1)
-                            adjustment("Word Spacing", $draft.words, range: -5...25, scale: 1)
-                            adjustment("Margins", $draft.margin, range: -15...35, scale: 1, suffix: " pt")
+                            adjustment("Line Spacing", "line", "arrow.up.and.down", $draft.lineHeight, range: 0.9...1.8, scale: 0.01, suffix: "")
+                            adjustment("Character Spacing", "character", "character.textbox", $draft.kerning, range: -2...12, scale: 1)
+                            adjustment("Word Spacing", "word", "text.alignleft", $draft.words, range: -5...25, scale: 1)
+                            adjustment("Margins", "margins", "rectangle.inset.filled", $draft.margin, range: -15...35, scale: 1, suffix: " pt")
                             Toggle("Justify Text", isOn: $draft.justify).accessibilityIdentifier("theme.justify")
                         }
                     }
                     Button("Reset Theme", role: .destructive) { resetting = true }.frame(maxWidth: .infinity)
                         .accessibilityIdentifier("theme.reset")
+                        .disabled(!draft.modified && draft.points == ReaderPreferences().points)
                 }
             }
             .navigationTitle("Customise Theme").navigationBarTitleDisplayMode(.inline)
@@ -139,6 +195,7 @@ private struct CustomizeTheme: View {
                 Button("Reset", role: .destructive) {
                     var reset = ReaderPreferences()
                     reset.theme = draft.theme
+                    if reset.theme == .paper { reset.face = "Iowan Old Style" }
                     reset.turn = draft.turn
                     reset.mode = draft.mode
                     reset.bothMargins = draft.bothMargins
@@ -150,14 +207,57 @@ private struct CustomizeTheme: View {
         }
     }
 
-    private func adjustment(_ label: String, _ binding: Binding<Double>, range: ClosedRange<Double>,
+    @ViewBuilder private var fontChoices: some View {
+        Button {
+            withAnimation(.snappy(duration: 0.18)) { showingFaces.toggle() }
+        } label: {
+            HStack {
+                Label("Font", systemImage: "textformat")
+                Spacer()
+                Text(draft.face).foregroundStyle(.secondary)
+                Image(systemName: showingFaces ? "chevron.up" : "chevron.right")
+                    .font(.caption.bold()).foregroundStyle(.tertiary)
+            }.contentShape(Rectangle())
+        }
+        .foregroundStyle(.primary).accessibilityLabel("Font").accessibilityValue(draft.face)
+        .accessibilityIdentifier("theme.font")
+
+        if showingFaces {
+            ForEach(ReaderPreferences.fonts, id: \.self) { font in
+                Button { draft.face = font } label: {
+                    HStack {
+                        Text(font).font(sampleFont(font))
+                        Spacer()
+                        if font == draft.face { Image(systemName: "checkmark").font(.headline) }
+                    }.contentShape(Rectangle())
+                }
+                .foregroundStyle(.primary)
+                .accessibilityLabel(font)
+                .accessibilityAddTraits(font == draft.face ? .isSelected : [])
+                .accessibilityIdentifier("theme.font.\(font)")
+            }
+        }
+    }
+
+    private func sampleFont(_ name: String) -> Font {
+        var option = draft
+        option.face = name
+        option.bold = false
+        return Font(option.uiFont.withSize(17))
+    }
+
+    private func adjustment(_ label: String, _ id: String, _ icon: String,
+                            _ binding: Binding<Double>, range: ClosedRange<Double>,
                             scale: Double, suffix: String = "%") -> some View {
         VStack(alignment: .leading) {
             Text(label.uppercased()).font(.caption).foregroundStyle(.secondary)
             HStack {
+                Image(systemName: icon).frame(width: 24).accessibilityHidden(true)
                 Slider(value: binding, in: range, step: scale).accessibilityLabel(label)
+                    .accessibilityIdentifier("theme.\(id)")
                 Text(String(format: scale < 1 ? "%.2f" : "%.0f", binding.wrappedValue) + suffix)
                     .font(.caption).monospacedDigit().frame(width: 43)
+                    .accessibilityIdentifier("theme.\(id).value")
             }
         }
     }

@@ -74,6 +74,7 @@ struct ReaderView: View {
     @State private var themeHint = false
     @State private var peeking = false
     @State private var jumping = false
+    @State private var railPreview: Int?
 
     private enum Panel: Int, Identifiable {
         case contents, notes, search, settings
@@ -109,7 +110,8 @@ struct ReaderView: View {
                     ContentUnavailableView("Couldn’t Open Book", systemImage: "book.closed", description: Text(issue))
                 } else if let page, !jacket {
                     pageStack(size: bodySize)
-                        .padding(.top, 47).padding(.bottom, 45)
+                        .padding(.top, turn == .scroll ? 0 : 47)
+                        .padding(.bottom, turn == .scroll ? 0 : 45)
                         .id(generation)
                     if guide { readingGuide(height: bodySize.height) }
                     controls(page: page, width: frame.size.width)
@@ -131,13 +133,7 @@ struct ReaderView: View {
                     }
                     if showMenu {
                         Color.black.opacity(0.001).contentShape(Rectangle()).onTapGesture { toggleMenu() }
-                        ReaderMenu(progress: Int(Double(page.start) / Double(max(1, pages.total)) * 100),
-                                   bookmarked: bookmark != nil,
-                                   entries: reading.bookmarks.count + reading.annotations.count,
-                                   lock: orientationLocked, guide: guide,
-                                   credit: book.credit, contents: { present(.contents) },
-                                   notes: { present(.notes) }, search: { present(.search) }, themes: { present(.settings) },
-                                   lockPage: toggleLock, lineGuide: toggleGuide, bookmark: toggleBookmark)
+                        readingMenu(page: page)
                             .environment(\.colorScheme, dark ? .dark : .light)
                             .padding(.trailing, 16).padding(.bottom, 62)
                             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -200,7 +196,7 @@ struct ReaderView: View {
                     selected = match
                 }
             case .settings:
-                ThemePanel(text: page?.text ?? "")
+                ThemePanel(text: page?.text ?? "", updating: busy)
                     .environment(\.colorScheme, dark ? .dark : .light)
                     .presentationDetents([.height(475), .large])
             }
@@ -258,6 +254,42 @@ struct ReaderView: View {
         .environment(\.colorScheme, dark ? .dark : .light)
     }
 
+    private func readingMenu(page: PrintedPage) -> some View {
+        HStack(alignment: .top, spacing: 11) {
+            if let target = railPreview, pages.pages.indices.contains(target) {
+                Button {
+                    commitRail(target)
+                } label: {
+                    VStack(spacing: 1) {
+                        Text(pages.chapterNames[pages.pages[target].chapter]).font(.headline).lineLimit(1)
+                        Text("Page \(target + 1)").font(.subheadline)
+                    }
+                    .frame(width: 260, height: 62).background(.thickMaterial, in: Capsule())
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("reader.railPreview")
+                .accessibilityHint("Jump to this page")
+            } else {
+                ReaderMenu(progress: Int(Double(page.start) / Double(max(1, pages.total)) * 100),
+                           bookmarked: bookmark != nil,
+                           entries: reading.bookmarks.count + reading.annotations.count,
+                           lock: orientationLocked, guide: guide,
+                           credit: book.credit, contents: { present(.contents) },
+                           notes: { present(.notes) }, search: { present(.search) }, themes: { present(.settings) },
+                           lockPage: toggleLock, lineGuide: toggleGuide, bookmark: toggleBookmark)
+            }
+            if turn == .scroll {
+                ChapterRail(count: pages.pages.count, current: index, preview: $railPreview, jump: commitRail)
+            }
+        }
+    }
+
+    private func commitRail(_ target: Int) {
+        railPreview = nil
+        showMenu = false
+        go(target, keepPrevious: true)
+    }
+
     @ViewBuilder private func pageStack(size: CGSize) -> some View {
         if turn == .scroll {
             ScrollView {
@@ -269,6 +301,9 @@ struct ReaderView: View {
                     }
                 }.scrollTargetLayout()
             }
+            .contentMargins(.top, 47, for: .scrollContent)
+            .contentMargins(.bottom, 45, for: .scrollContent)
+            .scrollIndicators(.hidden)
             .scrollPosition(id: $scrollingID, anchor: .top)
             .onChange(of: scrollingID) { _, id in if let id, index != id { index = id; save() } }
         } else if turn == .fade {
@@ -300,7 +335,7 @@ struct ReaderView: View {
         VStack(spacing: 0) {
             if let heading = current.heading {
                 VStack(spacing: 13) {
-                    Text(heading).font(.system(size: 27, weight: .bold, design: .serif))
+                    Text(heading).font(.system(size: min(38, max(24, settings.points * 1.64)), weight: .bold, design: .serif))
                         .multilineTextAlignment(.center).minimumScaleFactor(0.6).lineLimit(2)
                     HStack(spacing: 2) {
                         Rectangle().frame(width: 28, height: 0.6)
@@ -338,6 +373,9 @@ struct ReaderView: View {
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.72)
                     .padding(.horizontal, 68).accessibilityHint("Switch between title and chapter progress")
                     .accessibilityIdentifier("reader.title")
+                    .background {
+                        if turn == .scroll { Capsule().fill(.regularMaterial).padding(.horizontal, 54).padding(.vertical, -5) }
+                    }
                 HStack {
                     if let previous {
                         Button { go(previous, keepPrevious: true) } label: {
@@ -377,6 +415,9 @@ struct ReaderView: View {
             ZStack {
                 Text(showControls && !themeHint ? "\(index + 1) of \(pages.pages.count)" : "\(index + 1)")
                     .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
+                    .background {
+                        if turn == .scroll { Capsule().fill(.regularMaterial).padding(.horizontal, -16).padding(.vertical, -5) }
+                    }
                     .frame(maxWidth: .infinity).frame(height: 42)
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 5)
@@ -524,6 +565,7 @@ struct ReaderView: View {
             seekPreview = nil
             peeking = false
             jumping = false
+            railPreview = nil
             index = next
             scrollingID = next
             pages = result
@@ -559,6 +601,7 @@ struct ReaderView: View {
         shelf.update(book, position: page.start, fraction: Double(page.start) / Double(max(pages.total, 1)))
     }
     private func toggleMenu() {
+        railPreview = nil
         jumping = false
         seekPreview = nil
         if themeHint { shelf.data.dismissedReadingHint = true; themeHint = false }

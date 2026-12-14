@@ -55,8 +55,12 @@ struct ReaderPreferences: Codable, Equatable, Hashable, Sendable {
     var sideInset: CGFloat { 54 + (advanced ? margin : 0) + (theme == .focus ? 6 : 0) }
     var serif: Bool { ![.bold, .focus].contains(theme) }
     var uiFont: UIFont {
-        let name = face == "Original" ? (serif ? "Georgia" : "Avenir Next") : face
-        let base = UIFont(name: name, size: points) ?? UIFont.systemFont(ofSize: points)
+        let name = face == "Original" ? (serif ? "Times New Roman" : "Avenir Next") : face
+        let aliases = ["Iowan Old Style": "IowanOldStyle-Roman", "Avenir Next": "AvenirNext-Regular",
+                       "Times New Roman": "TimesNewRomanPSMT", "Charter": "Charter-Roman",
+                       "Palatino": "Palatino-Roman", "Athelas": "Athelas-Regular"]
+        let base = UIFont(name: aliases[name] ?? name, size: points)
+            ?? UIFont(name: name, size: points) ?? UIFont.systemFont(ofSize: points)
         if bold || theme == .bold, let face = base.fontDescriptor.withSymbolicTraits(.traitBold) {
             return UIFont(descriptor: face, size: points)
         }
@@ -69,6 +73,32 @@ struct ReaderPreferences: Codable, Equatable, Hashable, Sendable {
         case .dark: return true
         case .system, .surroundings: return system == .dark || theme == .quiet
         }
+    }
+
+    var modified: Bool {
+        let originalFace = theme == .paper ? "Iowan Old Style" : "Original"
+        return face != originalFace || bold || advanced || justify || margin != 0 ||
+               kerning != 0 || words != 0 || lineHeight != 1
+    }
+
+    /// Use the same tracking, word spacing and paragraph alignment for both
+    /// Core Text pagination and the editing and reading text views.
+    func typeset(_ source: String, ink: UIColor? = nil) -> NSMutableAttributedString {
+        let output = NSMutableAttributedString(string: source, attributes: bodyAttributes())
+        if let ink { output.addAttribute(.foregroundColor, value: ink, range: NSRange(location: 0, length: output.length)) }
+        if advanced, words != 0 {
+            let text = source as NSString
+            let value = points * (kerning + words) / 100
+            var range = NSRange(location: 0, length: text.length)
+            while range.length > 0 {
+                let space = text.range(of: " ", range: range)
+                guard space.location != NSNotFound else { break }
+                output.addAttribute(.kern, value: value, range: space)
+                let start = NSMaxRange(space)
+                range = NSRange(location: start, length: text.length - start)
+            }
+        }
+        return output
     }
 
     func bodyAttributes() -> [NSAttributedString.Key: Any] {
@@ -130,18 +160,7 @@ struct Pagination: Sendable {
             result.chapterNames.append(name)
             result.chapterPage.append(result.pages.count)
             let text = chapter.text as NSString
-            let bookText = NSMutableAttributedString(string: chapter.text, attributes: settings.bodyAttributes())
-            if settings.advanced, settings.words != 0 {
-                let value = settings.points * (settings.kerning + settings.words) / 100
-                var range = NSRange(location: 0, length: text.length)
-                while range.length > 0 {
-                    let space = text.range(of: " ", range: range)
-                    if space.location == NSNotFound { break }
-                    bookText.addAttribute(.kern, value: value, range: space)
-                    let start = NSMaxRange(space)
-                    range = NSRange(location: start, length: text.length - start)
-                }
-            }
+            let bookText = settings.typeset(chapter.text)
             let framesetter = CTFramesetterCreateWithAttributedString(bookText)
             var cursor = 0
             while cursor < text.length && global + cursor < preview {
@@ -203,16 +222,8 @@ struct PageSurface: UIViewRepresentable {
         if previous.page.start == page.start && previous.page.text == page.text &&
             previous.settings == settings && previous.annotations == annotations && previous.dark == dark &&
             previous.selection == selection && !view.text.isEmpty { return }
-        let content = NSMutableAttributedString(string: page.text, attributes: settings.bodyAttributes())
+        let content = settings.typeset(page.text, ink: dark ? .white : .black)
         let full = NSRange(location: 0, length: content.length)
-        content.addAttribute(.foregroundColor, value: dark ? UIColor.white : UIColor.black, range: full)
-        if settings.advanced, settings.words != 0 {
-            let text = page.text as NSString
-            for pos in 0..<full.length where text.character(at: pos) == 32 {
-                content.addAttribute(.kern, value: (settings.words + settings.kerning) * settings.points / 100,
-                                     range: NSRange(location: pos, length: 1))
-            }
-        }
         if page.isContinuation, let attr = content.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle,
            let first = attr.mutableCopy() as? NSMutableParagraphStyle {
             first.firstLineHeadIndent = 0
