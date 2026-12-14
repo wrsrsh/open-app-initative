@@ -34,7 +34,7 @@ final class MuseLibrary {
     var wantsFile = false
     var lastCenter: CGPoint?
     var composing = false
-    var draft = ""
+    var thought = QuickDraft()
     var workspace: MuseWorkspace { history.workspace }
     var boardID: UUID { path.last ?? workspace.root }
     var board: MuseBoard { workspace.boards[boardID] ?? MuseBoard(id:boardID) }
@@ -210,13 +210,24 @@ final class MuseLibrary {
             }
             sheet = nil
         } else {
-            let url = URL(string:value)
-            let web = ["http","https"].contains(url?.scheme?.lowercased() ?? "") && url?.host != nil && !value.contains(" ")
-            let title = web ? url?.host ?? String(value.prefix(51)) : String(value.prefix(51))
-            add(MuseCard(web ? .link : .text,title,text:value,tone:tone))
+            var card = MuseCard(thought: value)
+            card.tone = tone
+            if page == .outbox { card.capturedAt = Date() }
+            add(card)
         }
         composing = false
-        draft = ""
+    }
+
+    func sendThought() {
+        guard canSave else {
+            notice = "Saving is unavailable. Your draft is still open."
+            return
+        }
+        do {
+            try archive.send(thought, history: &history)
+            thought = QuickDraft()
+            composing = false
+        } catch { notice = error.localizedDescription }
     }
 
     func accept(_ delivery: MuseDelivery) {

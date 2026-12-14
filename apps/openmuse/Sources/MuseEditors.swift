@@ -406,6 +406,11 @@ struct CardReader: View {
                             .simultaneousGesture(MagnifyGesture().onEnded { value in zoom = min(6,max(1,zoom*value.magnification)) })
                         }
                     }
+                    if card.kind == .image, !card.text.isEmpty {
+                        Text(card.text).font(.callout).lineLimit(4).textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal)
+                            .accessibilityIdentifier("reader-caption")
+                    }
                     if let failure { Text(failure).font(.footnote).foregroundStyle(.red) }
                     if let file = sharedFile { ShareLink(item:file).padding(.bottom,10) }
                 }

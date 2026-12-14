@@ -73,7 +73,6 @@ struct MuseHome: View {
 
 private struct MuseOutbox: View {
     @Bindable var library: MuseLibrary
-    @FocusState private var focused: Bool
     private var dark: Bool { library.workspace.dark }
 
     var body: some View {
@@ -90,12 +89,13 @@ private struct MuseOutbox: View {
                     }.accessibilityLabel("Settings").accessibilityIdentifier("muse-settings")
                 }.font(.title3.weight(.medium))
             }.padding(.horizontal,8)
+            let locations = CardLocations(library.workspace, preferred: library.boardID)
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(spacing:16) {
                         ForEach(library.workspace.outbox,id:\.self) { id in
                             if let item = library.workspace.cards[id] {
-                                row(item).id(id)
+                                row(item, location: locations[id].first).id(id)
                             }
                         }
                     }.frame(maxWidth:510).padding(.leading,19).padding(.trailing,9).padding(.vertical,9)
@@ -108,14 +108,14 @@ private struct MuseOutbox: View {
                     if let latest = ids.last { withAnimation { proxy.scrollTo(latest,anchor:.bottom) } }
                 }
             }
-            if library.composing { composer }
+            if library.composing { ThoughtComposer(library: library) }
             else { captureBar }
         }
         .frame(maxWidth:.infinity,maxHeight:.infinity)
         .background(Color.museCanvas(dark).ignoresSafeArea())
     }
 
-    private func row(_ item: MuseCard) -> some View {
+    private func row(_ item: MuseCard, location: CardLocation?) -> some View {
         HStack(alignment:.center,spacing:11) {
             VStack(alignment:.leading,spacing:7) {
                 if [.fieldPaper,.pdf,.file].contains(item.kind) {
@@ -146,6 +146,35 @@ private struct MuseOutbox: View {
                         library.edit { $0.outbox.removeAll { $0 == item.id }; $0.discardUnreferenced() }
                     }
                 }
+                if let captured = item.capturedAt {
+                    if item.kind == .image, !item.text.isEmpty {
+                        Text(item.text).font(.subheadline).lineLimit(3)
+                            .accessibilityIdentifier("outbox-caption-" + item.title)
+                    }
+                    HStack(spacing: 7) {
+                        Text(verbatim: captured.formatted(date: .abbreviated, time: .shortened))
+                            .foregroundStyle(.secondary).fixedSize(horizontal: true, vertical: false)
+                            .accessibilityIdentifier("outbox-time-" + item.title)
+                        Spacer(minLength: 0)
+                        if let location {
+                            Button { library.reveal(location, card: item.id, open: false) } label: {
+                                HStack(spacing: 4) {
+                                    Text(library.workspace.cards[location.board]?.title ?? location.path)
+                                        .lineLimit(1).truncationMode(.middle)
+                                    Image(systemName: "arrow.up.right")
+                                }
+                                .frame(minHeight: 30)
+                            }
+                            .accessibilityLabel(location.path)
+                            .accessibilityIdentifier("outbox-locate-" + item.title)
+                        } else if library.workspace.inbox.contains(item.id) {
+                            Label("Inbox", systemImage: "tray")
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("outbox-inbox-" + item.title)
+                        }
+                    }
+                    .font(.caption)
+                }
             }
             Image(systemName:"checkmark").font(.system(size:17,weight:.medium))
                 .foregroundStyle(Color.museAccent(dark))
@@ -172,26 +201,6 @@ private struct MuseOutbox: View {
         }.padding(.horizontal,15).padding(.vertical,9)
     }
 
-    private var composer: some View {
-        VStack(spacing:10) {
-            HStack(alignment:.top) {
-                TextField("A thought to keep",text:$library.draft,axis:.vertical)
-                    .lineLimit(3...7).font(.body).focused($focused)
-                    .accessibilityIdentifier("outbox-draft")
-                Button { library.composing = false } label: {
-                    Image(systemName:"xmark.circle.fill").foregroundStyle(.secondary).font(.title3)
-                }.accessibilityLabel("Close composer")
-            }
-            Button { library.submitText(library.draft) } label: {
-                Text("Send to OpenMuse").bold().frame(maxWidth:.infinity).frame(height:50)
-                    .overlay(RoundedRectangle(cornerRadius:4).stroke(Color.museAccent(dark),lineWidth:1.8))
-            }
-            .disabled(library.draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
-            .accessibilityIdentifier("outbox-send")
-        }
-        .padding(18).background((dark ? Color(white:0.16) : .white).ignoresSafeArea(edges:.bottom))
-        .onAppear { focused = true }
-    }
 }
 
 struct MuseCardFace: View {
