@@ -138,6 +138,55 @@ struct CropTransform: Sendable {
                             width: w, height: h)
         return trim?.imageRect(region) ?? region
     }
+
+    /// Keep the pixel under the gesture center stationary until the viewport
+    /// reaches the edge. Each update is computed from the start of the pinch.
+    func magnified(by factor: Double, around anchor: CGPoint, source: CGSize) -> Self {
+        guard source.width > 0, source.height > 0, factor.isFinite, factor > 0,
+              anchor.x.isFinite, anchor.y.isFinite else { return self }
+        let view = window(in: canvas(for: source))
+        let start = max(1, zoom)
+        let target = min(5, max(1, start * factor))
+        guard target != start else { return self }
+        let cut = trim ?? CropBox()
+        func anchored(_ pan: Double, _ focus: Double, _ ratio: Double) -> Double {
+            let old = ratio / start
+            let new = ratio / target
+            guard new < 1 - 1e-12 else { return 0 }
+            let startEdge = (1 + pan) / 2 * (1 - old)
+            let edge = startEdge + focus * (old - new)
+            return min(1, max(-1, 2 * edge / (1 - new) - 1))
+        }
+        var result = self
+        result.zoom = target
+        result.x = anchored(x, cut.x + min(1, max(0, anchor.x)) * cut.width,
+                            view.size.width / view.permitted.width)
+        result.y = anchored(y, cut.y + min(1, max(0, anchor.y)) * cut.height,
+                            view.size.height / view.permitted.height)
+        return result
+    }
+
+    /// A crop can move within its trimmed edges and within the larger zoom
+    /// window. Carry leftover drag into the second window so neither axis gets
+    /// stuck when a trim spans the full height or width of the preview.
+    func panned(by delta: CGSize, source: CGSize) -> Self {
+        guard source.width > 0, source.height > 0, delta.width.isFinite, delta.height.isFinite,
+              delta != .zero else { return self }
+        let view = window(in: canvas(for: source))
+        let cut = trim ?? CropBox()
+        let moved = cut.moved(delta)
+        func shifted(_ pan: Double, _ rest: Double, _ ratio: Double) -> Double {
+            let span = ratio / max(1, zoom)
+            guard span < 1 - 1e-12 else { return 0 }
+            guard abs(rest) > 1e-12 else { return pan }
+            return min(1, max(-1, pan + 2 * rest * span / (1 - span)))
+        }
+        var result = self
+        if trim != nil { result.trim = moved }
+        result.x = shifted(x, cut.x - delta.width * cut.width - moved.x, view.size.width / view.permitted.width)
+        result.y = shifted(y, cut.y - delta.height * cut.height - moved.y, view.size.height / view.permitted.height)
+        return result
+    }
 }
 
 enum HorizonAngle {

@@ -336,11 +336,26 @@ struct EditScreen: View {
 
     private var cropScale: some Gesture {
         MagnifyGesture().onChanged { value in
+            guard let source else { return }
             begin()
-            current.zoom = min(5, max(1, (dragStarted?.zoom ?? 1) * value.magnification))
-            if current.zoom == 1 { current.x = 0; current.y = 0 }
+            guard let start = dragStarted else { return }
+            let anchor = CGPoint(x: value.startAnchor.x, y: value.startAnchor.y)
+            let next = start.cropTransform.magnified(by: value.magnification, around: anchor, source: source.size)
+            applyViewport(next)
         }.onEnded { _ in end() }
     }
+
+    private func applyViewport(_ next: CropTransform) {
+        current.zoom = next.zoom
+        current.x = next.x
+        current.y = next.y
+        current.cropBox = next.trim
+    }
+
+    private var cropZoom: String {
+        "\(Int((current.zoom * 100).rounded()))%"
+    }
+
     private var cropHandles: some View {
         GeometryReader { geo in
             let frame = (pendingCrop ?? settled?.box ?? CropBox()).previewRect(geo.size)
@@ -373,19 +388,16 @@ struct EditScreen: View {
                 pendingCrop = frame
                 return
             }
-            if let start = dragStarted {
-                if let box = start.cropBox {
-                    current.cropBox = box.moved(CGSize(width: drag.translation.width / max(1, size.width),
-                                                      height: drag.translation.height / max(1, size.height)))
-                    return
+            if let start = dragStarted, let source {
+                let delta = CGSize(width: drag.translation.width / max(1, size.width),
+                                   height: drag.translation.height / max(1, size.height))
+                var transform = start.cropTransform
+                if transform.ratio == nil && transform.trim == nil && transform.zoom == 1 {
+                    // A full, untrimmed image needs room to move without
+                    // exposing an empty strip opposite the dragged edge.
+                    transform.zoom = min(4, 1 + 2 * max(abs(delta.width), abs(delta.height)))
                 }
-                let dx = drag.translation.width / 130
-                let dy = drag.translation.height / 130
-                current.x = min(1, max(-1, start.x - dx))
-                current.y = min(1, max(-1, start.y - dy))
-                if start.cropRatio == nil && start.zoom == 1 {
-                    current.zoom = min(4, 1 + max(abs(dx), abs(dy)) / 1.8)
-                }
+                applyViewport(transform.panned(by: delta, source: source.size))
             }
         }.onEnded { _ in
             if let pendingCrop, pendingCrop != CropBox() {
@@ -408,6 +420,7 @@ struct EditScreen: View {
             if tool == .crop && !showRatios {
                 Text(levelNote ?? readout).textCase(.uppercase).font(.footnote.weight(.medium))
                     .foregroundStyle(.secondary).frame(height: 22)
+                    .accessibilityValue(Text(verbatim: cropZoom + " zoom"))
                     .accessibilityIdentifier("crop.readout")
             }
             Spacer(minLength: 0)
@@ -454,7 +467,9 @@ struct EditScreen: View {
 
     private var readout: String {
         switch tool {
-        case .crop: return showRatios ? current.ratio.label : crop.rawValue
+        case .crop:
+            if showRatios { return current.ratio.label }
+            return current.zoom > 1 ? crop.rawValue + " · " + cropZoom : crop.rawValue
         case .adjust: return dial.rawValue
         case .filters: return current.look.rawValue
         }

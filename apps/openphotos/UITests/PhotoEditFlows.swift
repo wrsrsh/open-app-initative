@@ -62,7 +62,18 @@ extension OpenPhotosUITests {
         snap(29,"reframed")
         drag(require("edit.preview"),CGVector(dx:0.96,dy:0.5),CGVector(dx:0.80,dy:0.5))
         waitForCrop()
+        // Inspect the magnified crop, then undo the pinch before framing
+        // the full face. The simulator can overshoot short pinch gestures.
+        XCTAssertEqual(require("crop.readout").value as? String, "100% zoom")
         require("edit.preview").pinch(withScale:1.21,velocity:1.2)
+        let magnified = require("crop.readout").value as? String
+        XCTAssertNotNil(magnified)
+        XCTAssertNotEqual(magnified, "100% zoom")
+        tap("edit.more")
+        tap("Undo")
+        waitForCrop()
+        XCTAssertEqual(require("crop.readout").value as? String, "100% zoom")
+        drag(require("edit.preview"),CGVector(dx:0.5,dy:0.5),CGVector(dx:0.34,dy:0.5))
         drag(require("edit.ruler"),CGVector(dx:0.5,dy:0.5),CGVector(dx:0.59,dy:0.5))
         XCTAssertNotEqual(require("crop.Straighten").value as? String, "0")
         snap(30,"straightened")
