@@ -123,6 +123,9 @@ class Scenarios(Walkthrough):
 
     def shore(self):
         keys = self.page.keyboard
+        self.button("settings")
+        self.page.locator("#quality").select_option("2")
+        self.button("close")
         self.button("enter")
         self.press_for("ArrowRight", 38)
         self.capture("01-jetty")
@@ -136,7 +139,9 @@ class Scenarios(Walkthrough):
         keys.up("w")
         keys.up("Shift")
         self.until(lambda s: s["underwater"] and s["grounded"])
-        self.hold("ArrowDown", 2)
+        # Back away from the sand step so the whole lantern is visible.
+        self.hold("s", 4)
+        self.press_for("ArrowDown", 48)
         floor = self.capture("03-lakebed")
         assert floor["target"] in range(1,16) and floor["swimming"], floor
         self.key("6")
@@ -153,7 +158,7 @@ class Scenarios(Walkthrough):
         keys.down("Space")
         keys.down("Shift")
         keys.down("w")
-        self.hold("ArrowUp", 2)
+        self.press_for("ArrowUp", 48)
         self.until(lambda s: not s["underwater"] and s["position"][1] > 13)
         self.capture("06-resurfaced")
         self.until(lambda s: s["grounded"] and not s["swimming"] and s["position"][1] > 13)

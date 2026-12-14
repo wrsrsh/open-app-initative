@@ -25,6 +25,9 @@ float hash(vec2 p) {
   q += dot(q,q.yzx + 19.19);
   return fract((q.x + q.y)*q.z);
 }
+vec3 waterFog() {
+  return mix(vec3(.023,.088,.157),vec3(.055,.35,.40),daylight);
+}
 vec3 horizon(vec3 ray) {
   float rim = max(0.,dot(ray,daySun));
   vec3 value = mix(skyLow,skyHigh, smoothstep(-.1,.68,ray.y));
@@ -77,7 +80,7 @@ void main() {
     clouds += vec3(.22,.065,.02)*dusk + glow*pow(align,25.)*.13;
     rgb = mix(rgb,clouds,edge*smoothstep(.018,.22,ray.y)*.82);
   }
-  if (submerged) rgb = mix(vec3(.05,.3,.37),rgb,.19);
+  if (submerged) rgb = mix(waterFog(),rgb,.19);
   color=vec4(rgb,1.);
 }
 `;
@@ -96,7 +99,7 @@ out vec3 lighting;
 out vec3 normal;
 flat out vec3 cell;
 flat out int material;
-flat out float variant;
+flat out float variant, wet;
 const vec3 X=vec3(1,0,0),Y=vec3(0,1,0),Z=vec3(0,0,1);
 const vec3 U[6]=vec3[](-Z,Z,X,X,X,-X);
 const vec3 V[6]=vec3[](Y,Y,-Z,Z,Y,Y);
@@ -105,6 +108,7 @@ void main() {
   cell = cellSide.xyz;
   material = int(data.x);
   variant = data.y/255.;
+  wet = data.w;
   int face = int(cellSide.w);
   int corner = gl_VertexID & 3;
   uv = vec2(corner&1,corner>>1);
@@ -155,7 +159,7 @@ in vec3 position,lighting,normal;
 in vec2 uv;
 flat in vec3 cell;
 flat in int material;
-flat in float variant;
+flat in float variant, wet;
 uniform sampler2DShadow depthMap;
 uniform sampler2D mirror;
 uniform vec2 viewport;
@@ -217,12 +221,19 @@ vec3 paint(int m){
     else rgb=mix(vec3(.84,.27,.10),vec3(1.,.67,.10),variant);
   }
   if(m==7||m==11){
-    vec2 tiles=uv*vec2(1.,4.);
-    if(m==11)tiles.x=uv.x*2.+mod(floor(tiles.y),2.)*.5;
+    vec2 scale=vec2(m==11?2.:1.,4.);
+    vec2 tiles=uv*scale;
+    if(m==11)tiles.x+=mod(floor(tiles.y),2.)*.5;
     float grain=hash(vec2(floor(tiles.y),variant));
     shade+=grain*.10-.045;
-    if(fract(tiles.y)<.065||fract(tiles.x)<.012) rgb*=.69;
-    if(fract(tiles.y)>.91) rgb+=.065;
+    // Estimate fractional coverage of joints narrower than one pixel.
+    vec2 foot=clamp(fwidth(uv)*scale,.001,1.);
+    vec2 width=vec2(.012,.065);
+    vec2 dist=abs(fract(tiles+.5-width*.5)-.5);
+    vec2 joint=clamp((width+foot)*.5-dist,vec2(0.),min(width,foot))/foot;
+    rgb*=1.-.31*max(joint.x,joint.y);
+    float edge=abs(fract(tiles.y-.455)-.5);
+    rgb+=.065*clamp((.09+foot.y)*.5-edge,0.,min(.09,foot.y))/foot.y;
   }
   if(m==3||m==14||m==15||m==17||m==2){
     shade+=hash(floor(tex/vec2(4.,2.)))*.105-.055;
@@ -295,8 +306,20 @@ void main(){
     alpha=.74+grazing*.23;
   }else
 #endif
-  if(position.y<waterline){
-    rgb=mix(rgb,vec3(.025,.29,.39)*(.4+daylight*.6),smoothstep(0.,4.,waterline-position.y)*.83);
+  if(wet>.5){
+    // Only flooded faces filter sunlight. A lamp viewed from a step away
+    // still glows, even if the surface is several blocks overhead.
+    float depth=max(0.,waterline-position.y);
+    float path=submerged?min(distanceToEye,depth):depth;
+    float warm=clamp(lighting.r-lighting.b,0.,1.);
+    float tint=smoothstep(.35,5.5,path)*(m==9||m==19 ? .09 : .67-warm*.21);
+    rgb=mix(rgb,waterFog(),tint);
+    if(daylight>.05&&visible>0.&&depth>.05){
+      vec2 q=position.xz+position.y*vec2(.31,.44)+vec2(time*.25,-time*.2);
+      float bands=sin(q.x*2.4+cos(q.y*3.+time*.4))+sin(q.y*3.2+sin(q.x*1.9-time*.7));
+      float caustic=1.-smoothstep(.01,.23,abs(bands));
+      rgb+=vec3(.13,.23,.16)*caustic*daylight*visible*ndotl*(1.-tint);
+    }
   }
   if(!reflected && m<20 && all(equal(cell,focus))){
     float stroke=max(.009,fwidth(edge)*1.4);
@@ -305,7 +328,12 @@ void main(){
   }
   float haze=1.-exp(-pow(distanceToEye*.0093,2.));
   rgb=mix(rgb,horizon(ray),haze*.91);
-  if (submerged) rgb=mix(rgb*vec3(.55,.92,1.),vec3(.055,.35,.40),smoothstep(.0,19.,distanceToEye));
+  if (submerged) {
+    float falloff=smoothstep(.25,6.,distanceToEye);
+    if(m==9||m==19) falloff*=.19;
+    vec3 filterColor=mix(vec3(1.),vec3(.47,.92,1.),falloff);
+    rgb=mix(rgb*filterColor,waterFog(),smoothstep(.4,17.,distanceToEye));
+  }
   color=vec4(rgb,alpha);
 }
 `;

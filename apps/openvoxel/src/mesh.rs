@@ -79,7 +79,14 @@ impl Mesh {
                         });
                         let face = Face {
                             cell_side: [x as u8, y as u8, z as u8, direction as u8],
-                            material_shade: [mat, variant as u8, shadow, 0],
+                            // Preserve the distinction between a dry cellar and a
+                            // flooded one at the same elevation, at no extra stride.
+                            material_shade: [
+                                mat,
+                                variant as u8,
+                                shadow,
+                                u8::from(neighbor == WATER),
+                            ],
                             ambient: ao,
                         };
                         if mat == GLASS {
@@ -125,6 +132,37 @@ impl Mesh {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn wet_faces_track_a_flood_and_a_seal_across_chunk_edges() {
+        let mut w = World::new(42);
+        let mut mesh = Mesh::default();
+        let lamp = Cell(15, 7, 15);
+        let id = chunk(lamp);
+        for x in 15..=17 {
+            for z in 14..=16 {
+                for y in 6..=SEA {
+                    let opening = x == 16 && z == 15 && y >= 7;
+                    w.edit(Cell(x, y, z), if opening { AIR } else { SHALE });
+                }
+            }
+        }
+        w.edit(lamp, LANTERN);
+        for (cover, expected) in [(AIR, 1), (GLASS, 0), (AIR, 1)] {
+            w.edit(Cell(16, SEA, 15), cover);
+            w.dirty.fill(false);
+            w.flood();
+            assert!(w.dirty[id]);
+            mesh.build(&w, id);
+            let face = mesh
+                .solid
+                .iter()
+                .find(|f| f.cell_side == [15, 7, 15, 0])
+                .unwrap();
+            assert_eq!(face.material_shade[0], LANTERN);
+            assert_eq!(face.material_shade[3], expected);
+        }
+    }
+
     #[test]
     fn culls_hidden_faces_and_marks_ao_on_neighbors() {
         let mut world = World::new(1);
