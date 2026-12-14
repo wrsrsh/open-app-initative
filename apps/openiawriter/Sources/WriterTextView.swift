@@ -70,7 +70,8 @@ final class WriterSelection: ObservableObject {
         guard let view, view.markedTextRange == nil,
               let coordinator = view.delegate as? WriterTextView.Coordinator else { return }
         let mode = coordinator.parent.options.focus
-        if mode == .off && !view.isFirstResponder {
+        let options = coordinator.parent.options
+        if mode == .off && !view.isFirstResponder && !options.syntax && !options.style && !options.authors {
             coordinator.updateMargins(view)
             return
         }
@@ -124,8 +125,7 @@ struct WriterTextView: UIViewRepresentable {
     }
 
     func updateUIView(_ view: UITextView, context: Context) {
-        let previous = context.coordinator.parent
-        let changed = previous.options != options || context.coordinator.renderedSources != file.sources
+        let changed = context.coordinator.renderedOptions != options || context.coordinator.renderedSources != file.sources
         context.coordinator.parent = self
         guard view.markedTextRange == nil else { return }
         if view.text != file.text {
@@ -143,6 +143,8 @@ struct WriterTextView: UIViewRepresentable {
         var parent: WriterTextView
         var painting = false
         var renderedSources: [Attribution] = []
+        private(set) var renderedOptions: WriterOptions?
+        private var refresh: Task<Void, Never>?
         private var inspection: (source: String, options: WriterOptions, result: WriterInspection)?
         init(parent: WriterTextView) { self.parent = parent }
 
@@ -196,6 +198,31 @@ struct WriterTextView: UIViewRepresentable {
             if parent.options.focus != .off { paint(textView) }
         }
 
+        private func inspect(_ source: String, options: WriterOptions, in view: UITextView) -> WriterInspection {
+            if let inspection, inspection.source == source, inspection.options == options { return inspection.result }
+            refresh?.cancel()
+            let result = WriterInspection(source: source, options: options)
+            inspection = (source, options, result)
+            // Local taggers can return no tags while their assets are loading.
+            // Never cache that first empty pass indefinitely. A tag outside the
+            // selected categories is already a valid result and needs no retry.
+            if options.syntax && !options.parts.isEmpty && !result.receivedTags &&
+                source.rangeOfCharacter(from: .letters) != nil {
+                refresh = Task { @MainActor [weak self, weak view] in
+                    for pause in [300, 900] {
+                        try? await Task.sleep(for: .milliseconds(pause))
+                        guard !Task.isCancelled, let self, let view, self.parent.selection.view === view,
+                              self.parent.options == options, view.markedTextRange == nil, view.text == source else { return }
+                        let updated = WriterInspection(source: source, options: options)
+                        self.inspection = (source, options, updated)
+                        self.paint(view)
+                        if updated.receivedTags { return }
+                    }
+                }
+            }
+            return result
+        }
+
         func paint(_ view: UITextView) {
             guard !painting else { return }
             painting = true
@@ -203,6 +230,7 @@ struct WriterTextView: UIViewRepresentable {
             let options = parent.options
             let sources = parent.file.sources
             renderedSources = sources
+            renderedOptions = options
             let storage = view.textStorage
             let source = storage.string
             let full = NSRange(location: 0, length: storage.length)
@@ -231,11 +259,11 @@ struct WriterTextView: UIViewRepresentable {
                 storage.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: span)
             }
             if options.syntax || options.style {
-                if inspection?.source != source || inspection?.options != options {
-                    inspection = (source, options, WriterInspection(source: source, options: options))
-                }
-                inspection?.result.decorate(storage)
-            } else { inspection = nil }
+                inspect(source, options: options, in: view).decorate(storage)
+            } else {
+                refresh?.cancel()
+                inspection = nil
+            }
             if options.authors {
                 for mark in sources where NSMaxRange(mark.range) <= storage.length {
                     let color = mark.author == .ai ? UIColor.systemPurple : UIColor.secondaryLabel
@@ -273,6 +301,11 @@ struct WriterTextView: UIViewRepresentable {
                 }
             }
             storage.endEditing()
+            let report = inspection?.result
+            view.accessibilityLabel = options.editorLabel(syntaxAvailable: report?.lexical == true,
+                                                            words: report?.words.count ?? 0,
+                                                            warnings: report?.flags.count ?? 0,
+                                                            attributions: sources.count)
             view.typingAttributes = attrs
             updateMargins(view)
         }

@@ -142,6 +142,11 @@ final class OpenIAWriterUITests: XCTestCase {
         XCTAssertFalse(app.buttons["exports.import"].exists)
     }
 
+    private func highlightedEditor(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let matches = NSPredicate(format: "identifier == %@ AND label CONTAINS %@", "writer.editor", "syntax highlight")
+        return visible(app.textViews.matching(matches).firstMatch, file: file, line: line)
+    }
+
     func testFocusStyleAndSources() {
         let app = launch()
         workingDraft(app)
@@ -155,11 +160,19 @@ final class OpenIAWriterUITests: XCTestCase {
         tap(app, "focus.Off")
         turnOn("writer.syntax", in: app)
         tap(app, "writer.panelDone")
+        let rich = highlightedEditor(app)
+        let source = rich.value as? String
+        XCTAssertTrue(source?.contains("morning train") == true)
+        XCTAssertFalse(rich.label.contains("style suggestion"))
         capture("013-syntax")
         tap(app, "writer.focus")
         turnOn("writer.style", in: app)
         turnOn("writer.authors", in: app)
         tap(app, "writer.panelDone")
+        let annotated = highlightedEditor(app)
+        XCTAssertTrue(annotated.label.contains("style suggestion"))
+        XCTAssertTrue(annotated.label.contains("1 marked passage"))
+        XCTAssertEqual(annotated.value as? String, source)
         capture("014-style-authorship")
         tap(app, "writer.export")
         visible(app.buttons["Markdown"])
@@ -387,12 +400,14 @@ final class OpenIAWriterUITests: XCTestCase {
         style.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
         XCTAssertEqual(style.value as? String, "0")
         tap(app, "writer.panelDone")
-        XCTAssertEqual(visible(editor).value as? String, original)
+        XCTAssertEqual(highlightedEditor(app).value as? String, original)
+        XCTAssertFalse(editor.label.contains("style suggestion"))
         capture("053-style-hidden")
         app.terminate()
         app.launch()
         workingDraft(app)
-        XCTAssertEqual(visible(editor).value as? String, original)
+        XCTAssertEqual(highlightedEditor(app).value as? String, original)
+        XCTAssertFalse(editor.label.contains("style suggestion"))
         capture("054-plain-text-preserved")
     }
 

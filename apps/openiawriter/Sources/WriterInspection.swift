@@ -25,6 +25,7 @@ struct WriterInspection {
     let language: String
     let lexical: Bool
     let words: [Token]
+    let receivedTags: Bool
     let flags: [WritingScan.Mark]
 
     var languageName: String {
@@ -48,15 +49,23 @@ struct WriterInspection {
                                               .adverb: .adverb, .conjunction: .conjunction]
             let active = options.parts
             var matches = [Token]()
+            var tagged = false
             tagger.enumerateTags(in: text, unit: .word, scheme: .lexicalClass,
                                  options: [.omitWhitespace, .omitPunctuation]) { tag, token in
-                if let tag, let part = types[tag], active.contains(part) {
-                    matches.append(Token(part: part, range: NSRange(token, in: plain)))
+                if let tag, let part = types[tag] {
+                    tagged = true
+                    if active.contains(part) {
+                        matches.append(Token(part: part, range: NSRange(token, in: plain)))
+                    }
                 }
                 return true
             }
             words = matches
-        } else { words = [] }
+            receivedTags = tagged
+        } else {
+            words = []
+            receivedTags = false
+        }
         flags = options.style ? WritingScan.inspect(source, options: options, language: code) : []
     }
 
