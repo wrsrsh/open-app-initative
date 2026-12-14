@@ -22,7 +22,7 @@ struct WriterRun: Equatable {
         #"\\([\\*_~\x60\[\]])|\x60([^\x60]*)\x60|!?\[([^\]\n]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)(?:\s+"[^"]*")?\)|\*\*(.+?)\*\*|(?<!\w)__(.+?)__(?!\w)|~~(.+?)~~|\*([^*\n]+)\*|(?<!\w)_([^_\n]+)_(?!\w)"#
     )
 
-    private static func link(_ input: String) -> URL? {
+    static func link(_ input: String) -> URL? {
         guard let url = URL(string: input), let scheme = url.scheme?.lowercased(),
               url.user == nil, url.password == nil else { return nil }
         switch scheme {
@@ -110,6 +110,120 @@ struct HeadingNumbers {
         levels[index] += 1
         for i in (index + 1)..<levels.count { levels[i] = 0 }
         return levels[...index].filter { $0 > 0 }.map(String.init).joined(separator: ".")
+    }
+}
+
+/// One reversible change to the UTF-16 text shown by UITextView.
+struct WriterTextEdit: Equatable {
+    let range: NSRange
+    let original: String
+    let replacement: String
+    let before: NSRange
+    let after: NSRange
+
+    var inverse: WriterTextEdit {
+        WriterTextEdit(range: NSRange(location: range.location, length: replacement.utf16.count),
+                       original: replacement, replacement: original, before: after, after: before)
+    }
+
+    func applying(to text: String) -> String? {
+        guard let span = Range(range, in: text), text[span] == original else { return nil }
+        let result = (text as NSString).replacingCharacters(in: range, with: replacement)
+        guard Range(after, in: result) != nil else { return nil }
+        return result
+    }
+
+    static func wrap(_ source: String, selection: NSRange, start: String, end: String) -> Self? {
+        guard let selected = Range(selection, in: source), !start.isEmpty && !end.isEmpty else { return nil }
+        let suffix = source[selected.upperBound...]
+        let prefix = source[..<selected.lowerBound]
+        let text = String(source[selected])
+        let front = start.utf16.count
+        let back = end.utf16.count
+        if prefix.hasSuffix(start) && suffix.hasPrefix(end) {
+            let range = NSRange(location: selection.location - front, length: selection.length + front + back)
+            return Self(range: range, original: start + text + end, replacement: text, before: selection,
+                        after: NSRange(location: range.location, length: selection.length))
+        }
+        if text.hasPrefix(start), text.hasSuffix(end), text.utf16.count >= front + back {
+            let content = String(text.dropFirst(start.count).dropLast(end.count))
+            return Self(range: selection, original: text, replacement: content, before: selection,
+                        after: NSRange(location: selection.location, length: content.utf16.count))
+        }
+        return Self(range: selection, original: text, replacement: start + text + end, before: selection,
+                    after: NSRange(location: selection.location + front, length: selection.length))
+    }
+
+    static func prefix(_ source: String, selection: NSRange, marker: String) -> Self? {
+        guard Range(selection, in: source) != nil, !marker.isEmpty else { return nil }
+        let text = source as NSString
+        let target = text.lineRange(for: selection)
+        let original = text.substring(with: target)
+        let lineText = original as NSString
+        var positions: [(offset: Int, marked: Bool)] = []
+        var cursor = 0
+        repeat {
+            let slice = lineText.lineRange(for: NSRange(location: cursor, length: 0))
+            let line = lineText.substring(with: slice)
+            let indentation = line.prefix { $0 == " " || $0 == "\t" }
+            let tail = line.dropFirst(indentation.count)
+            if selection.length == 0 || tail.contains(where: { !$0.isWhitespace }) {
+                positions.append((cursor + indentation.utf16.count, tail.hasPrefix(marker)))
+            }
+            cursor = NSMaxRange(slice)
+        } while cursor < lineText.length
+        guard !positions.isEmpty else { return nil }
+        let removing = positions.allSatisfy(\.marked)
+        let size = marker.utf16.count
+        let output = NSMutableString(string: original)
+        var lower = selection.location - target.location
+        var upper = lower + selection.length
+        for (offset, marked) in positions.reversed() where removing || !marked {
+            if removing {
+                output.deleteCharacters(in: NSRange(location: offset, length: size))
+                if lower > offset { lower = max(offset, lower - size) }
+                if upper > offset { upper = max(offset, upper - size) }
+            } else {
+                output.insert(marker, at: offset)
+                if lower >= offset { lower += size }
+                if upper >= offset { upper += size }
+            }
+        }
+        let revised = NSRange(location: target.location + lower, length: upper - lower)
+        return Self(range: target, original: original, replacement: output as String, before: selection, after: revised)
+    }
+
+    static func link(_ source: String, selection: NSRange, label: String, address: String) -> Self? {
+        guard let span = Range(selection, in: source),
+              let url = WriterRun.link(address.trimmingCharacters(in: .whitespacesAndNewlines)) else { return nil }
+        let original = String(source[span])
+        let title = label.trimmingCharacters(in: .whitespacesAndNewlines)
+        let name = title.isEmpty ? original : title
+        guard !name.contains(where: { $0.isNewline || $0 == "[" || $0 == "]" }) else { return nil }
+        let destination = url.absoluteString.replacingOccurrences(of: "(", with: "%28")
+            .replacingOccurrences(of: ")", with: "%29")
+        let replacement = "[\(name)](\(destination))"
+        let caret = name.isEmpty ? 1 : replacement.utf16.count
+        return Self(range: selection, original: original, replacement: replacement, before: selection,
+                    after: NSRange(location: selection.location + caret, length: 0))
+    }
+}
+
+struct WriterPassage {
+    let paragraph: NSRange
+    let cursor: Int
+
+    init(_ source: String, selection: NSRange) {
+        let text = source as NSString
+        let position = min(max(0, selection.location), text.length)
+        let safe = position == text.length ? position : text.rangeOfComposedCharacterSequence(at: position).location
+        let range = text.paragraphRange(for: NSRange(location: safe, length: 0))
+        var end = NSMaxRange(range)
+        while end > range.location && [10,13,8232,8233].contains(text.character(at: end - 1)) { end -= 1 }
+        paragraph = NSRange(location: range.location, length: end - range.location)
+        if safe >= end && end > range.location {
+            cursor = text.rangeOfComposedCharacterSequence(at: end - 1).location
+        } else { cursor = safe }
     }
 }
 
