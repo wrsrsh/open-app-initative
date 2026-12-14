@@ -5,6 +5,7 @@ struct FilesLocation: View {
     @EnvironmentObject private var store: WriterStore
     @Environment(\.scenePhase) private var phase
     @State private var rows: [WriterExchange.Item] = []
+    @State private var publications: [WriterExchange.Item] = []
     @State private var selected: WriterExchange.Copy?
     @State private var choosing = false
 
@@ -39,6 +40,28 @@ struct FilesLocation: View {
                         .contextMenu {
                             ShareLink(item: item.url) { Label("Share File", systemImage: "square.and.arrow.up") }
                         }
+                }
+            }
+            if !publications.isEmpty {
+                Section("PDF Copies") {
+                    ForEach(publications) { item in
+                        NavigationLink {
+                            WriterPrintPreview(url: item.url)
+                        } label: {
+                            HStack(spacing: 13) {
+                                Image(systemName: "doc.richtext").font(.title2).foregroundStyle(Color.accentColor)
+                                VStack(alignment: .leading, spacing: 4) {
+                                    Text(item.name).font(.body.weight(.medium)).lineLimit(1).truncationMode(.middle)
+                                    Text(ByteCountFormatter.string(fromByteCount: Int64(item.size), countStyle: .file))
+                                        .font(.caption).foregroundStyle(.secondary)
+                                }
+                            }.padding(.vertical, 5)
+                        }
+                        .accessibilityIdentifier("exports.pdf." + item.name)
+                        .contextMenu {
+                            ShareLink(item: item.url) { Label("Share PDF", systemImage: "square.and.arrow.up") }
+                        }
+                    }
                 }
             }
         }
@@ -84,7 +107,10 @@ struct FilesLocation: View {
     }
 
     private func refresh() {
-        do { rows = try store.exchange?.items() ?? [] }
+        do {
+            rows = try store.exchange?.items() ?? []
+            publications = try store.exchange?.printCopies() ?? []
+        }
         catch { store.error = error.localizedDescription }
     }
 

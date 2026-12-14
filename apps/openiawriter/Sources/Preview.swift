@@ -1,6 +1,5 @@
 import SwiftUI
 import UniformTypeIdentifiers
-import CoreText
 
 struct WriterPreview: View {
     @EnvironmentObject private var store: WriterStore
@@ -119,7 +118,7 @@ struct StatisticsPane: View {
     let file: Manuscript
 
     var body: some View {
-        let stats = WriterStats(file.text)
+        let stats = WriterStats(file.text, rendered: true)
         Form {
             Section {
                 LabeledContent("Words", value: "\(stats.words)")
@@ -241,7 +240,7 @@ struct WriterSettings: View {
     }
 }
 
-private struct ExportFile: FileDocument {
+struct ExportFile: FileDocument {
     static var readableContentTypes: [UTType] { [.plainText, .html, .pdf, .data] }
     var data: Data
     init(_ data: Data) { self.data = data }
@@ -284,7 +283,11 @@ struct ExportPane: View {
                 Button("HTML", systemImage: "chevron.left.forwardslash.chevron.right") {
                     prepare(Data(Markdown.html(file).utf8), type: .html, ext: "html")
                 }
-                Button("PDF", systemImage: "doc.richtext") { prepare(renderPDF(), type: .pdf, ext: "pdf") }
+                NavigationLink {
+                    WriterPrintPreview(file: file)
+                } label: {
+                    Label("PDF", systemImage: "doc.richtext")
+                }.accessibilityIdentifier("exports.pdf")
             }
             Section {
                 ShareLink(item: file.text) { Label("Share Text", systemImage: "square.and.arrow.up") }
@@ -321,45 +324,4 @@ struct ExportPane: View {
         ready = true
     }
 
-    private func renderPDF() -> Data {
-        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
-        let frame = page.insetBy(dx: 60, dy: 62)
-        let output = NSMutableAttributedString(string: "")
-        for block in Markdown.blocks(file.text) {
-            let pointSize: CGFloat
-            var value = block.kind == .code ? block.value : Markdown.displayingLinks(block.value)
-            var fontName = "Georgia"
-            switch block.kind {
-            case .title(let level): pointSize = level == 1 ? 25 : 18; fontName = "Georgia-Bold"
-            case .code: pointSize = 11; fontName = "Courier"
-            case .task(let checked): pointSize = 13; value = (checked ? "☑  " : "☐  ") + value
-            case .quote: pointSize = 13; fontName = "Georgia-Italic"
-            case .bullet: pointSize = 13; value = "•  " + value
-            case .ordered(let marker): pointSize = 13; value = marker + value
-            default: pointSize = 13
-            }
-            let font = UIFont(name: fontName, size: pointSize) ?? UIFont.systemFont(ofSize: pointSize)
-            let visible = (try? AttributedString(markdown: value, options: .init(interpretedSyntax: .inlineOnly)))
-            let text = visible.map { String($0.characters) } ?? value
-            output.append(NSAttributedString(string: text + "\n\n", attributes: [.font: font, .foregroundColor: UIColor.black]))
-        }
-        let typesetter = CTFramesetterCreateWithAttributedString(output)
-        return UIGraphicsPDFRenderer(bounds: page).pdfData { context in
-            var start = 0
-            repeat {
-                context.beginPage()
-                let graphics = context.cgContext
-                graphics.saveGState()
-                graphics.translateBy(x: 0, y: page.height)
-                graphics.scaleBy(x: 1, y: -1)
-                let layout = CTFramesetterCreateFrame(typesetter, CFRange(location: start, length: 0),
-                                                      CGPath(rect: frame, transform: nil), nil)
-                CTFrameDraw(layout, graphics)
-                graphics.restoreGState()
-                let count = CTFrameGetVisibleStringRange(layout).length
-                if count == 0 { break }
-                start += count
-            } while start < output.length
-        }
-    }
 }

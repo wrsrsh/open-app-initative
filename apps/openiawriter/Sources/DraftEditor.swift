@@ -28,7 +28,7 @@ struct DraftEditor: View {
     @State private var selectedRange = NSRange(location: 0, length: 0)
     private var options: WriterOptions { store.library.options }
     private var built: Manuscript { store.library.assemble(draft).document }
-    private var stats: WriterStats { WriterStats(preview ? built.text : draft.text) }
+    private var stats: WriterStats { WriterStats(preview ? built.text : draft.text, rendered: preview) }
 
     var body: some View {
         VStack(spacing: 0) {
