@@ -255,6 +255,7 @@ struct ArtifactPanel: View {
     @State private var draft = ""
     @State private var editing = false
     @FocusState private var editorFocused: Bool
+    @State private var cursor: TextSelection?
     @State private var exporting = false
     @State private var version = 0
     @State private var concise = false
@@ -274,9 +275,7 @@ struct ArtifactPanel: View {
                             .accessibilityIdentifier("artifact.status")
                     }
                     if editing {
-                        TextEditor(text: $draft).font(.system(size: 16, design: .monospaced)).autocorrectionDisabled()
-                            .textInputAutocapitalization(.never).padding(.horizontal, 12).accessibilityIdentifier("artifact.editor")
-                            .focused($editorFocused).onAppear { editorFocused = true }
+                        editor
                     } else {
                         actions(item)
                         ScrollView {
@@ -302,6 +301,7 @@ struct ArtifactPanel: View {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(editing ? "Cancel" : "Close") {
                             if editing {
+                                cursor = nil
                                 draft = item.revisions.indices.contains(version) ? item.revisions[version] : item.content
                                 editorFocused = false
                                 editing = false
@@ -310,6 +310,7 @@ struct ArtifactPanel: View {
                     }
                     ToolbarItem(placement: .confirmationAction) {
                         Button(editing ? "Save" : "Edit") {
+                            cursor = nil
                             if editing {
                                 editorFocused = false
                                 save(draft)
@@ -331,6 +332,56 @@ struct ArtifactPanel: View {
                     }
                 }
             }
+        }
+    }
+
+    private func moveCursor(toEnd: Bool) {
+        cursor = TextSelection(insertionPoint: toEnd ? draft.endIndex : draft.startIndex)
+        editorFocused = true
+    }
+
+    private var editor: some View {
+        VStack(spacing: 0) {
+            TextEditor(text: $draft, selection: $cursor)
+                .font(.system(size: 16, design: .monospaced))
+                .autocorrectionDisabled()
+                .textInputAutocapitalization(.never)
+                .focused($editorFocused)
+                .accessibilityLabel("Artifact text")
+                .accessibilityIdentifier("artifact.editor")
+                .padding(.horizontal, 12)
+                .task {
+                    await Task.yield()
+                    if !Task.isCancelled && editing { moveCursor(toEnd: true) }
+                }
+            Divider()
+            HStack(spacing: 4) {
+                Button { moveCursor(toEnd: false) } label: {
+                    Image(systemName: "arrow.up.to.line").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Go to beginning").accessibilityIdentifier("artifact.start")
+                Button { moveCursor(toEnd: true) } label: {
+                    Image(systemName: "arrow.down.to.line").frame(width: 44, height: 44)
+                }
+                .accessibilityLabel("Go to end").accessibilityIdentifier("artifact.end")
+                Spacer()
+                Text("\(draft.count) characters").font(.footnote.monospacedDigit()).foregroundStyle(Clay.quiet)
+                Spacer()
+                if editorFocused {
+                    Button { editorFocused = false } label: {
+                        Image(systemName: "keyboard.chevron.compact.down").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Hide keyboard").accessibilityIdentifier("artifact.hideKeyboard")
+                } else {
+                    Button { editorFocused = true } label: {
+                        Image(systemName: "keyboard").frame(width: 44, height: 44)
+                    }
+                    .accessibilityLabel("Show keyboard").accessibilityIdentifier("artifact.showKeyboard")
+                }
+            }
+            .font(.system(size: 17, weight: .medium))
+            .padding(.horizontal, 12)
+            .background(Clay.paper)
         }
     }
 
