@@ -1,0 +1,164 @@
+import XCTest
+
+final class OpenProcreateUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func launch(fresh: Bool = true) {
+        app.launchArguments = ["-checkpoints","-AppleLanguages","(en)","-AppleLocale","en_US"]
+        if fresh { app.launchArguments.append("-fresh") }
+        app.launch()
+        XCTAssertTrue(element("gallery-add").waitForExistence(timeout:25))
+    }
+
+    private func element(_ name: String) -> XCUIElement { app.descendants(matching:.any)[name].firstMatch }
+
+    @discardableResult
+    private func tap(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let item = element(name)
+        XCTAssertTrue(item.waitForExistence(timeout:8),"Missing \(name)",file:file,line:line)
+        item.tap()
+        return item
+    }
+
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval:0.48)
+        let attachment = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        attachment.name = "procreate-\(name)--at-\(Int64(Date().timeIntervalSince1970 * 1000))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    private func verifyCanvas(_ value: String, file: StaticString = #filePath, line: UInt = #line) {
+        let canvas = element("paint-canvas")
+        XCTAssertTrue(canvas.waitForExistence(timeout:10),file:file,line:line)
+        let predicate = NSPredicate(format:"value CONTAINS %@",value)
+        let expectation = XCTNSPredicateExpectation(predicate:predicate,object:canvas)
+        XCTAssertEqual(XCTWaiter.wait(for:[expectation],timeout:6),.completed,
+                       "Canvas state was \(canvas.value ?? "missing")",file:file,line:line)
+    }
+
+    private func stroke(_ start: CGVector, _ end: CGVector) {
+        let canvas = element("paint-canvas")
+        let a = canvas.coordinate(withNormalizedOffset:start)
+        let b = canvas.coordinate(withNormalizedOffset:end)
+        a.press(forDuration:0.08,thenDragTo:b)
+    }
+
+    func testGalleryPaintAndLayers() {
+        launch()
+        XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout:10))
+        shot("001-gallery")
+        tap("art-Golden hour")
+        verifyCanvas("3 layers, 0 strokes")
+        shot("002-artwork")
+        tap("desk-colors")
+        tap("swatch-FF4B3E")
+        shot("003-disc")
+        tap("color-Palettes")
+        shot("004-palettes")
+        tap("color-done")
+        tap("desk-brush")
+        tap("brush-group-Painting")
+        shot("005-library")
+        tap("brush-Dry gouache")
+        tap("desk-layers")
+        tap("layer-add")
+        XCTAssertTrue(element("layer-Layer 4").waitForExistence(timeout:6))
+        shot("006-layer")
+        tap("desk-layers")
+        stroke(CGVector(dx:0.25,dy:0.48),CGVector(dx:0.68,dy:0.53))
+        verifyCanvas("4 layers, 1 strokes")
+        shot("007-paint")
+        tap("desk-layers")
+        tap("visibility-Layer 4")
+        tap("options-Layer 4")
+        shot("008-options")
+        tap("visibility-Layer 4")
+        tap("desk-layers")
+        tap("desk-adjustments")
+        tap("adjust-Vibrance")
+        shot("009-adjustment")
+        tap("tone-apply")
+        verifyCanvas("4 layers, 0 strokes")
+        tap("rail-undo")
+        verifyCanvas("4 layers, 1 strokes")
+        tap("desk-gallery")
+        app.terminate()
+        launch(fresh:false)
+        tap("art-Golden hour")
+        verifyCanvas("4 layers, 1 strokes")
+        shot("010-relaunch")
+    }
+
+    func testCanvasUndoExportAndPersistence() {
+        launch()
+        tap("gallery-add")
+        XCTAssertTrue(element("preset-Square").waitForExistence(timeout:7))
+        shot("011-templates")
+        tap("preset-Square")
+        verifyCanvas("1 layers, 0 strokes")
+        shot("012-blank")
+        stroke(CGVector(dx:0.27,dy:0.42),CGVector(dx:0.71,dy:0.58))
+        verifyCanvas("1 layers, 1 strokes")
+        tap("desk-eraser")
+        stroke(CGVector(dx:0.48,dy:0.4),CGVector(dx:0.48,dy:0.6))
+        verifyCanvas("2 strokes, eraser")
+        shot("013-erase")
+        tap("rail-undo")
+        verifyCanvas("1 layers, 1 strokes")
+        tap("rail-redo")
+        verifyCanvas("1 layers, 2 strokes")
+        tap("desk-actions")
+        tap("actions-Share")
+        shot("014-share")
+        tap("action-Share artwork")
+        XCTAssertTrue(element("export-files").waitForExistence(timeout:8))
+        shot("015-preview")
+        tap("PDF")
+        XCTAssertTrue(element("export-files").label.contains("PDF"))
+        tap("export-done")
+        tap("desk-gallery")
+        XCTAssertTrue(element("art-Untitled Artwork").waitForExistence(timeout:7))
+        tap("gallery-select")
+        tap("art-Untitled Artwork")
+        tap("gallery-duplicate")
+        XCTAssertTrue(element("art-Untitled Artwork copy").waitForExistence(timeout:7))
+        shot("016-duplicate")
+        app.terminate()
+        launch(fresh:false)
+        tap("art-Untitled Artwork copy")
+        verifyCanvas("1 layers, 2 strokes")
+        shot("017-persisted-copy")
+    }
+
+    func testSelectionAndColorDrop() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Portrait")
+        verifyCanvas("0 strokes")
+        tap("desk-colors")
+        tap("swatch-008375")
+        tap("color-drop")
+        verifyCanvas("drop")
+        element("paint-canvas").coordinate(withNormalizedOffset:CGVector(dx:0.51,dy:0.5)).tap()
+        verifyCanvas("brush")
+        shot("018-fill")
+        tap("desk-selection")
+        stroke(CGVector(dx:0.29,dy:0.41),CGVector(dx:0.65,dy:0.55))
+        shot("019-selection")
+        tap("Copy")
+        verifyCanvas("2 layers")
+        tap("desk-transform")
+        stroke(CGVector(dx:0.38,dy:0.42),CGVector(dx:0.57,dy:0.49))
+        shot("020-transform")
+        tap("Apply")
+        tap("desk-layers")
+        XCTAssertTrue(element("layer-From selection").waitForExistence(timeout:5))
+        shot("021-copied-selection")
+    }
+}
