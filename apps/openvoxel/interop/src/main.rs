@@ -3,6 +3,7 @@
 use serde_json::{Value, json};
 use std::{env, io, net::SocketAddr, process::ExitCode, time::Duration};
 use voxel_link::{
+    legacy,
     session::{Until, join},
     transport::{DEFAULT_TIMEOUT, Endpoint, status},
     versions::{PROTOCOLS, by_number, by_version},
@@ -10,6 +11,8 @@ use voxel_link::{
 
 const USAGE: &str = "\
 voxel-link versions [--json]
+voxel-link legacy-status HOST:PORT --protocol NUMBER|RELEASE [--timeout-ms N] [--json]
+voxel-link legacy-login HOST:PORT --protocol 28|29|RELEASE [--name PROFILE] [--timeout-ms N] [--json]
 voxel-link status HOST:PORT [--protocol auto|NUMBER|RELEASE] [--timeout-ms N] [--json]
 voxel-link join HOST:PORT [--name PROFILE] [--protocol auto|NUMBER|RELEASE]
                 [--until join|keepalive|disconnect] [--timeout-ms N] [--json]
@@ -17,7 +20,9 @@ voxel-link join HOST:PORT [--name PROFILE] [--protocol auto|NUMBER|RELEASE]
 Use a numeric loopback address, e.g. 127.0.0.1:25565 or [::1]:25565.
 The default join detects the protocol by status, waits for a play entry and
 answers a keepalive. Authentication, transfers and game rendering are out
-of scope for this isolated test client.";
+of scope for this isolated test client. The legacy commands have a separate
+number space. Legacy login stops at the login response or the first immediate
+keepalive. It never claims Play entry.";
 
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
@@ -36,11 +41,20 @@ fn run(args: &[String]) -> io::Result<Value> {
             .iter()
             .map(|p| json!({"protocol":p.number, "releases":p.releases}))
             .collect();
-        return Ok(json!({"ok":true, "kind":"versions", "versions": rows}));
+        let earlier: Vec<Value> = legacy::PROTOCOLS
+            .iter()
+            .map(|p| {
+                json!({
+                "protocol":p.number,"releases":p.releases,"offline_login":matches!(p.number,28|29)
+                })
+            })
+            .collect();
+        return Ok(json!({"ok":true, "kind":"versions", "versions": rows, "legacy":earlier}));
     }
+    let old = matches!(operation, "legacy-login" | "legacy-status");
     let joining = match operation {
-        "status" => false,
-        "join" => true,
+        "status" | "legacy-status" => false,
+        "join" | "legacy-login" => true,
         _ => return Err(invalid("unknown operation")),
     };
     let addr: SocketAddr = args
@@ -66,6 +80,12 @@ fn run(args: &[String]) -> io::Result<Value> {
             .ok_or_else(|| invalid("missing option value"))?
             .as_str();
         match option.as_str() {
+            "--protocol" if old => {
+                let version = legacy::by_version(value)
+                    .or_else(|| value.parse::<i32>().ok().and_then(legacy::by_number))
+                    .ok_or_else(|| invalid("expected a mapped legacy protocol or release"))?;
+                protocol = Some(version.number);
+            }
             "--protocol" if value == "auto" => {}
             "--protocol" => {
                 protocol = Some(if let Some(p) = by_version(value) {
@@ -79,7 +99,7 @@ fn run(args: &[String]) -> io::Result<Value> {
                 });
             }
             "--name" if joining => name = value,
-            "--until" if joining => {
+            "--until" if joining && !old => {
                 until = match value {
                     "join" => Until::Join,
                     "keepalive" => Until::KeepAlive,
@@ -95,6 +115,24 @@ fn run(args: &[String]) -> io::Result<Value> {
         }
     }
     let mut endpoint = Endpoint::local(addr, timeout)?;
+    if old {
+        let number =
+            protocol.ok_or_else(|| invalid("choose a legacy release or protocol explicitly"))?;
+        if joining {
+            let result = legacy::login(addr, number, name, timeout)?;
+            return Ok(
+                json!({"ok":true,"kind":"legacy-login","protocol":number,"login":true,
+                "entity":result.entity_id,"keepalives":u32::from(result.keep_alive.is_some()),
+                "login_us":result.elapsed.as_micros() as u64}),
+            );
+        }
+        let result = legacy::status(addr, number, timeout)?;
+        return Ok(
+            json!({"ok":true,"kind":"legacy-status","requested_protocol":number,
+            "protocol":result.protocol,"version":result.version,"players":result.online,"capacity":result.capacity,
+            "status_us":result.elapsed.as_micros() as u64}),
+        );
+    }
     if !joining {
         let info = status(endpoint, protocol.unwrap_or(-1))?;
         return Ok(
@@ -138,6 +176,15 @@ fn main() -> ExitCode {
             } else if argv[0] == "versions" {
                 for p in PROTOCOLS {
                     println!("{:4}  {}", p.number, p.releases.join(", "));
+                }
+                println!("\nLegacy status (separate numbers, * supports offline login)");
+                for p in legacy::PROTOCOLS {
+                    let marker = if matches!(p.number, 28 | 29) {
+                        "*"
+                    } else {
+                        " "
+                    };
+                    println!("{:4}{marker} {}", p.number, p.releases.join(", "));
                 }
             } else {
                 println!("{doc:#}");
