@@ -88,6 +88,7 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenThings
+        TARGETED_DEVICE_FAMILY: "1,2"
   OpenIAWriter:
     templates: [iPhone]
     settings:
@@ -112,6 +113,7 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenIAWriter
+        TARGETED_DEVICE_FAMILY: "1,2"
   OpenProcreate:
     templates: [iPhone]
     settings:
@@ -136,6 +138,7 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenProcreate
+        TARGETED_DEVICE_FAMILY: "1,2"
   OpenRoam:
     templates: [iPhone]
     settings:
@@ -158,6 +161,7 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenRoam
+        TARGETED_DEVICE_FAMILY: "1,2"
   OpenMuse:
     templates: [iPhone]
     settings:
@@ -191,6 +195,7 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenMuse
+        TARGETED_DEVICE_FAMILY: "1,2"
   OpenMuseShare:
     type: app-extension
     platform: iOS
