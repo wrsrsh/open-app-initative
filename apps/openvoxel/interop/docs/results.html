@@ -217,7 +217,7 @@ section{margin:24px 0}
 <div class="split" style="margin-top:22px">
 <article class="paper"><h3>Streaming output</h3>
 <strong class="stat" id="delta"></strong><span>shorter median exchange</span>
-<p class="small" id="paired"></p><p class="small">Protocol 47 sent position and keepalive pairs. Both builds wrote to a memory file. Every trace was checked, with timing fields normalized.</p>
+<p class="small" id="paired"></p><p class="small">Protocol 47 sent position and keepalive pairs. Both builds wrote to a memory file. This comparison uses the older client from before output buffering. Every trace was checked, with timing fields normalized.</p>
 </article>
 <article class="paper"><h3>Process cost</h3>
 <strong class="stat" id="peak"></strong>highest resident memory
@@ -237,27 +237,27 @@ section{margin:24px 0}
 </details>
 </section>
 </main>
-<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 7551311</span><a href="#coverage">Back to releases ↑</a></footer>
+<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 62c3d66</span><a href="#coverage">Back to releases ↑</a></footer>
 </div>
 <script type="application/json" id="evidence">{
   "schema": 1,
-  "client": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
+  "client": "8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68",
   "checks": 1255,
   "sources": {
     "versions": "57b6709c817cc9914694bbb9381f30b733d4ced8facb5ca6fd85b2059cd8c490",
-    "peer": "6fbe632b5d6ba8e2446ef5abc694dbcefb7dd01125913d854b308e6da235f1dd",
-    "supplement": "f8516bac351a7dae0a5b147a232847eb8e72ad80f64695423f2a187e16f92211",
-    "stress": "c576371c7840a3f3bda3abedbb2271ac5c36f19f80590570d95fd6a63566d547",
-    "aliases-final": "938352fa8356694a1763dc640dd9c7354138df2195be7e86c55a38963b6a0422",
-    "early": "4941137bd9406459099056e29a82f6cbbf812921c7581f7380403e2aa794b857",
-    "audit": "b8a97830b81de9904d47511ad15e44635722f4ecf73c2e8c545ef6763f9e328f",
-    "timing": "b8b426efc6d1bb4127a9c53ab25b6b2fb840d2c1fe0c430d63f9b9852fdf2b8b",
-    "greeting": "54cbcbf695eb58c085a226794c1b440f9338ffabbb547ecc4b155389ab74e284",
-    "greetingAudit": "7a794f33008a405f0032f7f99a029ea0f33925910daabd60885d39072db0844a",
-    "goAudit": "575d681963fcd236782cbf48f5e4f41d206f5fabab6bcba7eedcc820810506a1",
-    "go": "b166467050250310ef5353166475e7d09ead1b65da12c7fed15f656e13121b60",
-    "reproduction-1024": "34ae0037a49200d2ab4e3e4a6279d4f662efddc59daf28e59a0fb5d8ae13f958",
-    "reproduction-2048": "2449be32c7282d10a7bb604113d564a3c843e8149605ea1e9326fc2829da04b5"
+    "peer": "5e386d7dc6d676d96cec928fd7cec47d81816c77a07da276948a3722edebad47",
+    "supplement": "200172ff9f7392e22549457879253a34697fddee4f082d4b9ef6765363724fc5",
+    "stress": "0b94ffd1901ba0e852e6799541511e6d80746b0d089d28e005eda800412f2e6a",
+    "aliases-final": "d635e6a3bd2126321877f05afa22661bd2fe194adbbd3687603029742a0617ef",
+    "early": "b974abfaccca4f97162758caee4f25c6e0f82407f17b72a06790e40e7b2d383b",
+    "audit": "1cda917024224ae742ae3999a6461cf4b95c89855603b4bbc395818f7c1bed7e",
+    "timing": "ad927b446ae2d2a27e6179e1f5b75b082ec634e01bcb3fe9f1114697307d6c63",
+    "greeting": "89201cd2d30925a2c3ed5eb3b6ecc8522c4455231c61cd7c7814f9c4f51b856d",
+    "greetingAudit": "2238f1b3c8f3e47e9a299413718a78ffc83d0c38a8ed9ca45de19918b383b16a",
+    "goAudit": "5a719e25777a55bc0480d91f13dc8218c2ab4fb076241ca478ad7d12eb16f6e7",
+    "go": "907786ad3d48c49afd10672f78a6455cb1024e12694e92f124f5e575ab8a9d57",
+    "reproduction-1024": "e113ce1a8cfd5f57c8387f4c37812383a4ab84b0873e14cafb03cb5a56aabc01",
+    "reproduction-2048": "462183ea65a0241ed556ac4d6f6b99bd257dc09e4bbcc7d98b00a19f6e91d52b"
   },
   "rows": [
     {
@@ -1102,122 +1102,122 @@ section{margin:24px 0}
     }
   ],
   "timing": {
-    "peak": 3148,
-    "startup": 3707,
+    "peak": 3152,
+    "startup": 3885,
     "groups": [
       {
         "id": 5,
         "join": [
-          419,
-          594,
-          838
+          420,
+          558,
+          640
         ],
         "keepalive": [
-          483,
-          740,
-          881
+          470,
+          676,
+          943
         ],
         "soak": [
-          358052,
-          362007,
-          362780
+          361026,
+          365352,
+          368234
         ],
         "status": [
-          70,
-          124,
-          248
+          68,
+          150,
+          226
         ]
       },
       {
         "id": 47,
         "join": [
-          631,
-          1274,
-          1859
+          555,
+          778,
+          838
         ],
         "keepalive": [
-          807,
-          1144,
-          5141
+          730,
+          1038,
+          1172
         ],
         "soak": [
-          362442,
-          366027,
-          375574
+          364623,
+          368970,
+          369937
         ],
         "status": [
-          67,
-          300,
-          377
+          75,
+          150,
+          318
         ]
       },
       {
         "id": 764,
         "join": [
-          782,
-          1269,
-          3083
+          827,
+          1099,
+          2134
         ],
         "keepalive": [
-          864,
-          1926,
-          2838
+          763,
+          1039,
+          1224
         ],
         "soak": [
-          360190,
-          365064,
-          383958
+          362960,
+          366990,
+          368683
         ],
         "status": [
-          73,
-          286,
-          349
+          67,
+          104,
+          210
         ]
       },
       {
         "id": 775,
         "join": [
-          873,
-          1296,
-          6739
+          882,
+          1370,
+          1879
         ],
         "keepalive": [
-          857,
-          1608,
-          1771
+          852,
+          1189,
+          1415
         ],
         "soak": [
-          361013,
-          364658,
-          388869
+          363657,
+          369118,
+          370186
         ],
         "status": [
-          71,
-          139,
-          206
+          78,
+          107,
+          298
         ]
       },
       {
         "id": 778,
         "join": [
-          820,
-          1220,
-          1678
+          812,
+          1171,
+          1225
         ],
         "keepalive": [
-          987,
-          1562,
-          3526
+          924,
+          1461,
+          3399
         ],
         "soak": [
-          362996,
-          366065,
-          382779
+          365451,
+          370054,
+          370335
         ],
         "status": [
-          67,
-          230,
-          292
+          69,
+          115,
+          346
         ]
       }
     ]
@@ -1241,26 +1241,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          15272.5,
-          11171.5,
-          27
+          22802.0,
+          16015.5,
+          28
         ],
         "cpu_us": [
-          16584.5,
-          12611.5,
-          27
+          24700.5,
+          17879.0,
+          28
         ]
       },
       "json": {
         "session_us": [
-          8687.0,
-          8727.0,
-          12
+          12574.5,
+          12473.0,
+          18
         ],
         "cpu_us": [
-          10289.5,
-          10217.5,
-          18
+          14748.0,
+          14534.5,
+          19
         ]
       }
     },
@@ -1270,26 +1270,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          30696.5,
-          22250.0,
-          22
+          44671.5,
+          31570.0,
+          24
         ],
         "cpu_us": [
-          32053.0,
-          23579.0,
-          22
+          46731.5,
+          33582.5,
+          24
         ]
       },
       "json": {
         "session_us": [
-          17391.5,
-          17433.0,
-          11
+          24371.0,
+          24101.0,
+          17
         ],
         "cpu_us": [
-          18794.0,
-          18708.0,
-          12
+          26411.0,
+          26028.0,
+          18
         ]
       }
     }
@@ -1448,7 +1448,7 @@ choices(el('operations'),operations,timing);
 timing('join');
 const paired=evidence.stream;
 const speed=x=>100*(1-x.stream.session_us[1]/x.stream.session_us[0]);
-el('delta').textContent=paired.map(x=>speed(x).toFixed(1)).join('–')+'%';
+el('delta').textContent=paired.map(speed).sort((a,b)=>a-b).map(x=>x.toFixed(1)).join('–')+'%';
 el('paired').textContent=paired.map(x=>{
   const [a,b,w]=x.stream.session_us;
   return x.rounds.toLocaleString('en-US')+' rounds took '+ms(b)+' ms, down from '+ms(a)+' ms. The optimized build was faster in '+w+' of '+x.pairs+' pairs.';
