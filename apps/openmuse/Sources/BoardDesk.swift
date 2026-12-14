@@ -22,7 +22,9 @@ struct BoardDesk: View {
 
     var body: some View {
         VStack(spacing:0) {
-            if !hideChrome { header }
+            // A zoomed card can extend several screens above the desk.
+            // Leave the toolbar above both its pixels and its touch targets.
+            if !hideChrome { header.zIndex(1) }
             GeometryReader { geo in
                 let size = geo.size
                 let viewport = window(size:size)
@@ -111,6 +113,9 @@ struct BoardDesk: View {
         }
         .frame(width:viewport.size.width,height:viewport.size.height)
         .clipped()
+        // SwiftUI clipping alone doesn't constrain descendant hit testing.
+        // Reject taps on the header before a clipped card can open its reader.
+        .contentShape(Rectangle())
         .coordinateSpace(name:"MuseDesk")
         .simultaneousGesture(
             MagnifyGesture().updating($pinch) { value, state, _ in
@@ -320,7 +325,11 @@ private struct BoardSpot: View {
             .buttonStyle(.plain)
             .accessibilityLabel(item.title).accessibilityIdentifier("card-"+item.title)
             .overlay {
-                if selected { RoundedRectangle(cornerRadius:4).stroke(Color.museAccent(library.workspace.dark),lineWidth:2) }
+                if selected {
+                    RoundedRectangle(cornerRadius: 4)
+                        .stroke(Color.museAccent(library.workspace.dark), lineWidth: 2)
+                        .allowsHitTesting(false)
+                }
             }
             .highPriorityGesture(move)
             .contextMenu { commands }
