@@ -35,11 +35,17 @@ struct WriterSourceDock: View {
                 Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
             }
             ForEach(Array(problems.prefix(2).enumerated()), id: \.offset) { idx, warning in
-                Label(warning, systemImage: "exclamationmark.triangle")
-                    .font(.footnote).lineLimit(1).foregroundStyle(.orange)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16).padding(.bottom, 4)
-                    .accessibilityIdentifier("source.warning.\(idx)")
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "exclamationmark.triangle")
+                        .foregroundStyle(.orange)
+                        .accessibilityHidden(true)
+                    Text(verbatim: warning)
+                        .lineLimit(2)
+                        .accessibilityIdentifier("source.warning.\(idx)")
+                }
+                .font(.footnote)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16).padding(.bottom, 4)
             }
             Divider()
             TextEditor(text: Binding(get: { edit.working.text }, set: { edit.update($0) }))

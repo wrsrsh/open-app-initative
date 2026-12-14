@@ -600,17 +600,18 @@ final class OpenIAWriterUITests: XCTestCase {
         path.tap()
         path.typeText("Absent.md")
         app.alerts.buttons["Add"].tap()
-        let missing = app.descendants(matching: .any)["source.warning.0"].firstMatch
-        XCTAssertTrue(visible(missing).label.contains("Absent.md"))
+        let missing = app.staticTexts["source.warning.0"]
+        XCTAssertEqual(visible(missing).label, "Missing content · Absent.md")
         capture("086-missing-chapter")
         tap(app, "source.insert")
         tap(app, "source.includeHost")
-        let cycle = app.descendants(matching: .any)["source.warning.1"].firstMatch
-        XCTAssertTrue(visible(cycle).label.contains("Circular content"))
+        let cycle = app.staticTexts["source.warning.1"]
+        XCTAssertTrue(visible(cycle).label.hasPrefix("Circular content · "))
+        XCTAssertEqual(missing.label, "Missing content · Absent.md")
         capture("087-mutual-cycle")
         tap(app, "source.undo")
         XCTAssertTrue(cycle.waitForNonExistence(timeout: 5))
-        visible(missing)
+        XCTAssertEqual(visible(missing).label, "Missing content · Absent.md")
         tap(app, "source.undo")
         XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
         visible(app.staticTexts["River Walk"])

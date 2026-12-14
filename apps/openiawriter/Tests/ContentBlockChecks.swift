@@ -58,7 +58,12 @@ struct ContentBlockChecks {
         precondition(withErrors.problems == ["Missing content · Absent.md", "Circular content · Atlas.md"])
         precondition(library.file(chapterID) == chapter && library.file(mainID) == root)
         edit.undo()
+        live.put(edit.working)
+        precondition(live.assemble(root).problems == ["Missing content · Absent.md"])
         edit.undo()
+        live.put(edit.working)
+        precondition(live.assemble(root).problems.isEmpty)
+        precondition(edit.working.text == "## Reef 🐚\nAtlas.md")
         var stale = chapter
         stale.updateText("Changed elsewhere")
         precondition(edit.saved(over: stale) == nil && edit.saved(over: root) == nil)
