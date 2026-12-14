@@ -93,8 +93,11 @@ final class MuseLibrary {
     func redo() { history.redo(); repairPath(); persist() }
 
     private func repairPath() {
+        let prior = boardID
         while let end = path.last, workspace.boards[end] == nil { path.removeLast() }
         if path.isEmpty { path = [workspace.root] }
+        if prior != boardID { fitRequest += 1 }
+        history.navigate(to: boardID)
         selected = nil
         anchor = nil
     }
@@ -116,6 +119,16 @@ final class MuseLibrary {
     func crumb(_ index: Int) {
         path = Array(path.prefix(index+1))
         resetView()
+    }
+
+    func remember(_ position: BoardPosition) {
+        lastCenter = position.center
+        if history.remember(position, on: boardID) { persist() }
+    }
+
+    func fitBoard() {
+        if history.remember(nil, on: boardID) { persist() }
+        fitRequest += 1
     }
 
     private func resetView() {

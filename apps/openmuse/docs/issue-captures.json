@@ -10,12 +10,21 @@
   "Handle an audio thought and its transcript": [
     "muse-017-before-permission"
   ],
+  "Move and resize cards under zoom": [
+    "muse-025-zoomed-board",
+    "muse-026-moved-card",
+    "muse-027-resized-card",
+    "muse-028-board-position",
+    "muse-030-fit-board"
+  ],
   "Navigate nested boards and return to the same location": [
     "muse-009-home",
     "muse-010-nested",
     "muse-011-note",
     "muse-014-parent",
-    "muse-015-relaunch"
+    "muse-015-relaunch",
+    "muse-028-board-position",
+    "muse-029-restored-position"
   ],
   "Sketch directly around related material": [
     "muse-012-ink"

@@ -131,6 +131,70 @@ final class OpenMuseUITests: XCTestCase {
                        "\(identifier) should be enabled", file: file, line: line)
     }
 
+    func testZoomMoveResizeAndRestoreView() {
+        launch()
+        tap("muse-boards")
+        tap("card-Beaks & seeds")
+        let note = element("card-Field hypothesis")
+        XCTAssertTrue(note.waitForExistence(timeout: 7))
+        let base = note.frame
+        tap("board-options")
+        tap("Zoom In")
+        let enlarged = note.frame
+        XCTAssertGreaterThan(enlarged.width, base.width * 1.15)
+        shot("025-zoomed-board")
+
+        let first = note.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.36))
+        let target = note.coordinate(withNormalizedOffset: CGVector(dx: 0.30, dy: 1.06))
+        first.press(forDuration: 0.1, thenDragTo: target)
+        let grip = element("resize-Field hypothesis")
+        XCTAssertTrue(grip.waitForExistence(timeout: 6))
+        let moved = note.frame
+        XCTAssertLessThan(moved.midX, enlarged.midX - 14)
+        XCTAssertGreaterThan(moved.midY, enlarged.midY + 18)
+        shot("026-moved-card")
+
+        let corner = grip.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let lower = grip.coordinate(withNormalizedOffset: CGVector(dx: -0.35, dy: 1.4))
+        corner.press(forDuration: 0.1, thenDragTo: lower)
+        let resized = note.frame
+        XCTAssertLessThan(resized.width, moved.width - 12)
+        XCTAssertGreaterThan(resized.height, moved.height + 12)
+        shot("027-resized-card")
+        tap("board-Undo")
+        XCTAssertEqual(note.frame.width, moved.width, accuracy: 2)
+        tap("board-Redo")
+        XCTAssertEqual(note.frame.width, resized.width, accuracy: 2)
+
+        let empty = app.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.19))
+        let pan = app.coordinate(withNormalizedOffset: CGVector(dx: 0.63, dy: 0.24))
+        empty.press(forDuration: 0.08, thenDragTo: pan)
+        let savedFrame = note.frame
+        XCTAssertLessThan(savedFrame.midX, resized.midX - 15)
+        XCTAssertGreaterThan(savedFrame.midY, resized.midY + 15)
+        shot("028-board-position")
+
+        func restored() {
+            XCTAssertTrue(note.waitForExistence(timeout: 8))
+            XCTAssertEqual(note.frame.midX, savedFrame.midX, accuracy: 3)
+            XCTAssertEqual(note.frame.midY, savedFrame.midY, accuracy: 3)
+            XCTAssertEqual(note.frame.width, savedFrame.width, accuracy: 3)
+            XCTAssertEqual(note.frame.height, savedFrame.height, accuracy: 3)
+        }
+        tap("board-Back")
+        tap("card-Beaks & seeds")
+        restored()
+        app.terminate()
+        launch(fresh: false)
+        tap("muse-boards")
+        restored()
+        shot("029-restored-position")
+        tap("board-options")
+        tap("Fit board")
+        XCTAssertLessThan(note.frame.width, savedFrame.width * 0.92)
+        shot("030-fit-board")
+    }
+
     func testDuplicateBoardAndKeepOriginal() {
         launch()
         tap("muse-boards")

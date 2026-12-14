@@ -1,21 +1,8 @@
 import SwiftUI
 
-private struct BoardWindow {
-    let size: CGSize
-    var center: CGPoint
-    var scale: CGFloat
-
-    static func fit(_ box: CGRect, in size: CGSize) -> BoardWindow {
-        let factor = min((size.width-42)/max(1,box.width),(size.height-105)/max(1,box.height))
-        return BoardWindow(size:size,center:CGPoint(x:box.midX,y:box.midY+18),scale:max(0.09,min(1.35,factor)))
-    }
-
-    func project(_ point: CGPoint) -> CGPoint {
-        CGPoint(x:(point.x-center.x)*scale+size.width/2,y:(point.y-center.y)*scale+size.height/2)
-    }
-    func world(_ point: CGPoint) -> CGPoint {
-        CGPoint(x:center.x+(point.x-size.width/2)/scale,y:center.y+(point.y-size.height/2)/scale)
-    }
+private struct BoardPinch {
+    let factor: CGFloat
+    let anchor: CGPoint
 }
 
 private extension CGRect {
@@ -24,9 +11,8 @@ private extension CGRect {
 
 struct BoardDesk: View {
     @Bindable var library: MuseLibrary
-    @State private var center: CGPoint?
-    @State private var zoom: CGFloat?
-    @GestureState private var pinching: CGFloat = 1
+    @State private var stable: BoardPosition?
+    @GestureState private var pinch: BoardPinch?
     @GestureState private var panning: CGSize = .zero
     @State private var stroke: BoardInk?
     @State private var erased: Set<UUID> = []
@@ -39,7 +25,6 @@ struct BoardDesk: View {
             if !hideChrome { header }
             GeometryReader { geo in
                 let size = geo.size
-                let box = library.board.bounds
                 let viewport = window(size:size)
                 ZStack {
                     content(viewport)
@@ -54,17 +39,17 @@ struct BoardDesk: View {
                     }
                 }
                 .background(Color.museCanvas(dark))
-                .onAppear { fit(box,in:size) }
-                .onChange(of:size) { _,next in fit(box,in:next) }
-                .onChange(of:library.fitRequest) { _,_ in fit(library.board.bounds,in:size) }
+                .onAppear { restore(size) }
+                .onChange(of:size) { _,next in restore(next) }
+                .onChange(of:library.fitRequest) { _,_ in restore(size) }
                 .onChange(of:library.focus) { _,id in
                     guard let spot = library.board.placements.first(where:{ $0.id == id }) else { return }
                     let frame = spot.frame
+                    let scale = min(1.2, (size.width - 64) / max(1, frame.width),
+                                    (size.height - 148) / max(1, frame.height))
                     withAnimation(.snappy) {
-                        center = frame.centerPoint
-                        zoom = min(1.2,(size.width-64)/max(1,frame.width),(size.height-148)/max(1,frame.height))
+                        commit(BoardPosition(center: frame.centerPoint, scale: max(0.08, scale)))
                     }
-                    library.lastCenter = center
                 }
             }
         }
@@ -72,21 +57,35 @@ struct BoardDesk: View {
         .statusBarHidden(hideChrome)
     }
 
-    private func window(size: CGSize) -> BoardWindow {
-        let fallback = BoardWindow.fit(library.board.bounds,in:size)
-        let k = min(4,max(0.08,(zoom ?? fallback.scale)*pinching))
-        let c = center ?? fallback.center
-        return BoardWindow(size:size,center:CGPoint(x:c.x-panning.width/k,y:c.y-panning.height/k),scale:k)
+    private func baseWindow(_ size: CGSize) -> BoardCamera {
+        BoardCamera.restore(stable ?? library.board.position, bounds: library.board.bounds, size: size)
     }
 
-    private func fit(_ box: CGRect, in size: CGSize) {
-        let view = BoardWindow.fit(box,in:size)
-        center = view.center
-        zoom = view.scale
-        library.lastCenter = center
+    private func window(size: CGSize) -> BoardCamera {
+        var camera = baseWindow(size)
+        if let pinch { camera = camera.zoomed(pinch.factor, at: pinch.anchor) }
+        return camera.panned(panning)
     }
 
-    private func content(_ viewport: BoardWindow) -> some View {
+    private func restore(_ size: CGSize) {
+        let camera = BoardCamera.restore(library.board.position, bounds: library.board.bounds, size: size)
+        stable = camera.saved
+        library.lastCenter = camera.center
+    }
+
+    private func commit(_ position: BoardPosition) {
+        guard position.valid else { return }
+        stable = position
+        library.remember(position)
+    }
+
+    private func zoomBy(_ factor: CGFloat) {
+        guard var view = stable else { return }
+        view.scale = min(4, max(min(0.08, view.scale), view.scale * factor))
+        withAnimation(.snappy) { commit(view) }
+    }
+
+    private func content(_ viewport: BoardCamera) -> some View {
         let board = library.board
         return ZStack(alignment:.topLeading) {
             Color.clear.contentShape(Rectangle())
@@ -113,26 +112,30 @@ struct BoardDesk: View {
         .clipped()
         .coordinateSpace(name:"MuseDesk")
         .simultaneousGesture(
-            MagnifyGesture().updating($pinching) { value,state,_ in state = value.magnification }
-                .onEnded { value in
-                    if value.magnification < 0.53 && library.path.count > 1 { library.back() }
-                    else { zoom = min(4,max(0.08,(zoom ?? 1)*value.magnification)) }
+            MagnifyGesture().updating($pinch) { value, state, _ in
+                state = BoardPinch(factor: value.magnification,
+                                   anchor: CGPoint(x: value.startAnchor.x, y: value.startAnchor.y))
+            }.onEnded { value in
+                if value.magnification < 0.53 && library.path.count > 1 { library.back() }
+                else {
+                    let anchor = CGPoint(x: value.startAnchor.x, y: value.startAnchor.y)
+                    let camera = baseWindow(viewport.size).zoomed(value.magnification, at: anchor)
+                    commit(camera.saved)
                 }
+            }
         )
     }
 
-    private func pan(_ viewport: BoardWindow) -> some Gesture {
-        DragGesture(minimumDistance:7).updating($panning) { value,state,_ in
-            state = value.translation
+    private func pan(_ viewport: BoardCamera) -> some Gesture {
+        DragGesture(minimumDistance: 7).updating($panning) { value, state, _ in
+            if pinch == nil { state = value.translation }
         }.onEnded { drag in
-            let c = center ?? viewport.center
-            let k = zoom ?? viewport.scale
-            center = CGPoint(x:c.x-drag.translation.width/k,y:c.y-drag.translation.height/k)
-            library.lastCenter = center
+            guard pinch == nil else { return }
+            commit(baseWindow(viewport.size).panned(drag.translation).saved)
         }
     }
 
-    private func annotate(_ viewport: BoardWindow) -> some Gesture {
+    private func annotate(_ viewport: BoardCamera) -> some Gesture {
         DragGesture(minimumDistance:0).onChanged { value in
             let point = viewport.world(value.location)
             if library.tool == .erase {
@@ -153,9 +156,9 @@ struct BoardDesk: View {
         }
     }
 
-    private func grid(_ viewport: BoardWindow) -> some View {
+    private func grid(_ viewport: BoardCamera) -> some View {
         Canvas { context,size in
-            let space = max(12,24*viewport.scale)
+            let space = viewport.gridStep * viewport.scale
             let origin = viewport.project(.zero)
             var path = Path()
             for x in stride(from:origin.x.truncatingRemainder(dividingBy:space),to:size.width,by:space) {
@@ -220,7 +223,11 @@ struct BoardDesk: View {
             control("arrow.uturn.backward","Undo") { library.undo() }.disabled(!library.history.canUndo)
             control("arrow.uturn.forward","Redo") { library.redo() }.disabled(!library.history.canRedo)
             Menu {
-                Button("Fit board",systemImage:"arrow.up.left.and.arrow.down.right") { library.fitRequest += 1 }
+                Button("Fit board",systemImage:"arrow.up.left.and.arrow.down.right") { library.fitBoard() }
+                Button("Zoom In",systemImage:"plus.magnifyingglass") { zoomBy(1.25) }
+                    .disabled((stable?.scale ?? 0) >= 4)
+                Button("Zoom Out",systemImage:"minus.magnifyingglass") { zoomBy(0.8) }
+                    .disabled((stable?.scale ?? 1) <= 0.08)
                 Button("Duplicate board",systemImage:"plus.square.on.square") { library.copyCurrentBoard() }
                 Button("Export",systemImage:"square.and.arrow.up") { library.sheet = .export }
                 Button("Rename board",systemImage:"pencil") { library.sheet = .title(library.boardID) }
@@ -283,7 +290,7 @@ private struct BoardSpot: View {
     let library: MuseLibrary
     let spot: Placement
     let item: MuseCard
-    let viewport: BoardWindow
+    let viewport: BoardCamera
     @GestureState private var drag: CGSize = .zero
     @GestureState private var resize: CGSize = .zero
     @State private var confirmDelete = false
@@ -291,9 +298,11 @@ private struct BoardSpot: View {
 
     var body: some View {
         let k = viewport.scale
-        let origin = viewport.project(spot.frame.origin)
-        let width = max(92,spot.frame.width+resize.width/k)
-        let height = max(52,spot.frame.height+resize.height/k)
+        let moved = viewport.moved(spot.frame, by: drag, snap: library.workspace.snap,
+                                   grid: library.workspace.drawGrid)
+        let frame = viewport.resized(moved, by: resize)
+        let origin = viewport.project(frame.origin)
+        let width = frame.width, height = frame.height
         let visualW = width*k, visualH = height*k
         return ZStack(alignment:.topLeading) {
             Button { library.openCard(item.id,spot:spot.id) } label: {
@@ -311,7 +320,7 @@ private struct BoardSpot: View {
             .overlay {
                 if selected { RoundedRectangle(cornerRadius:4).stroke(Color.museAccent(library.workspace.dark),lineWidth:2) }
             }
-            .simultaneousGesture(move)
+            .highPriorityGesture(move)
             .contextMenu { commands }
             HStack(spacing:1) {
                 if [.board,.pdf,.file,.fieldPaper].contains(item.kind) {
@@ -329,13 +338,16 @@ private struct BoardSpot: View {
                 Image(systemName:"arrow.down.right").font(.caption.weight(.bold))
                     .foregroundStyle(.white).frame(width:26,height:26)
                     .background(Color.museAccent(library.workspace.dark),in:Circle())
-                    .offset(x:visualW-14,y:visualH-14)
+                    .frame(width: 42, height: 42).contentShape(Rectangle())
                     .gesture(handle)
+                    .accessibilityElement()
                     .accessibilityLabel("Resize card")
+                    .accessibilityIdentifier("resize-" + item.title)
+                    .offset(x: visualW - 22, y: visualH - 22)
             }
         }
         .frame(width:visualW,height:visualH,alignment:.topLeading)
-        .position(x:origin.x+visualW/2+drag.width,y:origin.y+visualH/2+drag.height)
+        .position(x:origin.x+visualW/2,y:origin.y+visualH/2)
         .confirmationDialog("Remove this card?",isPresented:$confirmDelete) {
             Button("Remove",role:.destructive) { library.remove(spot.id) }
             Button("Cancel",role:.cancel) {}
@@ -355,11 +367,8 @@ private struct BoardSpot: View {
         DragGesture(minimumDistance:8,coordinateSpace:.named("MuseDesk"))
             .updating($drag) { value,state,_ in state = value.translation }
             .onEnded { value in
-                var frame = spot.frame.offsetBy(dx:value.translation.width/viewport.scale,dy:value.translation.height/viewport.scale)
-                if library.workspace.snap {
-                    frame.origin.x = (frame.origin.x/8).rounded()*8
-                    frame.origin.y = (frame.origin.y/8).rounded()*8
-                }
+                let frame = viewport.moved(spot.frame, by: value.translation, snap: library.workspace.snap,
+                                           grid: library.workspace.drawGrid)
                 library.editBoard { $0.adjust(spot.id,frame:frame) }
                 library.selected = spot.id
             }
@@ -369,11 +378,7 @@ private struct BoardSpot: View {
         DragGesture(minimumDistance:2,coordinateSpace:.named("MuseDesk"))
             .updating($resize) { value,state,_ in state = value.translation }
             .onEnded { value in
-                var frame = spot.frame
-                frame.size.width += value.translation.width/viewport.scale
-                frame.size.height += value.translation.height/viewport.scale
-                frame.size.width = max(92,frame.size.width)
-                frame.size.height = max(52,frame.size.height)
+                let frame = viewport.resized(spot.frame, by: value.translation)
                 library.editBoard { $0.adjust(spot.id,frame:frame) }
             }
     }
@@ -381,7 +386,7 @@ private struct BoardSpot: View {
 
 private struct BoardPaths: View {
     var board: MuseBoard
-    var view: BoardWindow
+    var view: BoardCamera
     var showInk: Bool
     var current: BoardInk?
     var erased: Set<UUID> = []
@@ -426,7 +431,7 @@ struct BoardSnapshot: View {
         GeometryReader { geo in
             let bounds = board.bounds.insetBy(dx:-21,dy:-12)
             let k = min(geo.size.width/bounds.width,geo.size.height/bounds.height)
-            let window = BoardWindow(size:geo.size,center:bounds.centerPoint,scale:k)
+            let window = BoardCamera(size:geo.size,center:bounds.centerPoint,scale:k)
             ZStack(alignment:.topLeading) {
                 BoardPaths(board:board,view:window,showInk:false)
                 ForEach(board.placements) { spot in
