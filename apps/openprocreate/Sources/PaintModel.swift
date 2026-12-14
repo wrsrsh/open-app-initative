@@ -127,6 +127,7 @@ struct SwatchBook: Codable, Equatable {
     var activeTip: PaintTool?
     var setups: [String:BrushSetup]?
     var responses: [String: BrushDynamics]?
+    var savedBrushes: [BrushPreset]?
 
     mutating func keepColor(_ pigment: Pigment) {
         let code = pigment.hex
@@ -412,26 +413,27 @@ struct StudioArchive {
             works.append(art)
         }
         let presets = manifest.templates ?? []
-        guard presets.allSatisfy(\.valid),Set(presets.map(\.id)).count == presets.count else {
+        guard manifest.swatches.validBrushes, presets.allSatisfy(\.valid),
+              Set(presets.map(\.id)).count == presets.count else {
             throw CocoaError(.fileReadCorruptFile)
         }
         return StudioShelf(works: works, swatches: manifest.swatches, templates: presets)
     }
 
     func save(_ shelf: StudioShelf, changed: Set<UUID>? = nil) throws {
+        guard shelf.swatches.validBrushes, shelf.templates.allSatisfy(\.valid),
+              Set(shelf.templates.map(\.id)).count == shelf.templates.count,
+              shelf.works.allSatisfy(\.valid) else { throw CocoaError(.fileWriteUnknown) }
         let files = FileManager.default
         try files.createDirectory(at: directory, withIntermediateDirectories: true)
         let encoder = PropertyListEncoder()
         encoder.outputFormat = .binary
         for art in shelf.works {
-            guard art.valid else { throw CocoaError(.fileWriteUnknown) }
             let path = url(art.id)
             if changed?.contains(art.id) != false || !files.fileExists(atPath: path.path) {
                 try encoder.encode(art).write(to: path, options: .atomic)
             }
         }
-        guard shelf.templates.allSatisfy(\.valid),
-              Set(shelf.templates.map(\.id)).count == shelf.templates.count else { throw CocoaError(.fileWriteUnknown) }
         let manifest = Index(order: shelf.works.map(\.id), swatches: shelf.swatches, templates: shelf.templates)
         try encoder.encode(manifest).write(to: index, options: .atomic)
         let active = Set(manifest.order)

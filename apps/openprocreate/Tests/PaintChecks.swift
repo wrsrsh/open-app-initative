@@ -5,6 +5,7 @@ struct PaintChecks {
     static func main() throws {
         try TipChecks.run()
         try BrushChecks.run()
+        try PresetChecks.run()
         ViewportChecks.run()
         ShapeChecks.run()
         FloodChecks.run()
