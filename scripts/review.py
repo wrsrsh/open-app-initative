@@ -236,6 +236,45 @@ def records(root=ROOT):
     return apps
 
 
+def append_history(apps, root=ROOT):
+    """Include only public test metadata from the same runs as the recording picker."""
+    if __package__:
+        from . import case_coverage
+    else:
+        import case_coverage
+    published = {app["slug"]: {r["id"] for r in app["runs"]} for app in apps if "games" not in app}
+    audit = case_coverage.compact(case_coverage.audit(root, allowed_runs=published))
+    if audit["schema"] != 1 or set(audit["apps"]) != set(published):
+        raise ValueError("Test-history projects differ from published recordings")
+    for app in apps:
+        if "games" in app:
+            continue
+        slug = app["slug"]
+        app["tests"] = public_tests(audit["apps"][slug]["methods"], published[slug])
+    return audit["totals"]
+
+
+def public_tests(methods, runs):
+    columns = ("test", "state", "lastRun", "expected", "verified", "seconds")
+    states = {"failed", "partial", "changed", "unseen", "skipped", "unknown",
+              "review", "source", "matched", "assertions-only"}
+    result = []
+    seen = set()
+    for row in methods:
+        name, state, run, expected, verified, seconds = (row[k] for k in columns)
+        if not isinstance(name, str) or not re.fullmatch(r"test[A-Za-z0-9_]+", name) or name in seen:
+            raise ValueError("Invalid or repeated test in the public review")
+        if state not in states or (run is not None and run not in runs):
+            raise ValueError("Unpublished attempt or unknown test result")
+        if type(expected) is not int or type(verified) is not int or not 0 <= verified <= expected:
+            raise ValueError("Invalid test label count")
+        if seconds is not None and (type(seconds) not in (float, int) or not math.isfinite(seconds) or seconds < 0):
+            raise ValueError("Invalid test duration")
+        seen.add(name)
+        result.append({key: row[key] for key in columns})
+    return result
+
+
 def render(data, template):
     if template.count("<!--DATA-->") != 1:
         raise ValueError("Expected one embedded data block")
@@ -247,6 +286,8 @@ def render(data, template):
 
 if __name__ == "__main__":
     apps = records()
+    history = append_history(apps)
+    print(history["matched"], "of", history["tests"], "tests with historical passes")
     page = render(apps, (ROOT / "scripts/review.html").read_text(encoding="utf-8"))
     (ROOT / "docs/review.html").write_text(page, encoding="utf-8")
     runs = [run for app in apps for run in app["runs"]]

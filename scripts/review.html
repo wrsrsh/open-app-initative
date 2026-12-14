@@ -21,6 +21,20 @@ aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}bod
 #coverageList:not(:empty){padding-bottom:14px}
 #coverageList button{white-space:normal;text-align:left;max-width:100%;font:inherit;font-size:13px;border:1px solid #d4e1ee;border-radius:8px;padding:8px 10px;background:#f4f8fc;color:#244878;cursor:pointer}
 #coverageList button:hover,#coverageList button:focus-visible{border-color:#2762ae;background:#e6f0ff}
+#historySummary .runline{min-height:37px}
+#historySummary p{line-height:1.55;color:#36445e;font-size:14px;margin:14px 0 18px}
+#historySummary[hidden],#runs[hidden],#metrics[hidden],#note[hidden]{display:none}
+.verdict{display:inline-block;font-size:12px;font-weight:650;padding:4px 8px;border-radius:7px;line-height:1.35}
+.verdict.verified{background:#e2f5ee;color:#146248}
+.verdict.failure{background:#fee9e7;color:#982b27}
+.verdict.pending{background:#fff0d8;color:#784109}
+#views{flex-wrap:wrap;row-gap:3px}
+#rows td:first-child small{overflow-wrap:anywhere}
+@media(max-width:650px){
+  tr:has(.verdict) td:nth-child(5){grid-column:span 1}
+  tr:has(.verdict) td:nth-child(6){grid-column:span 2}
+  .verdict{padding:3px 6px;font-size:11px}
+}
 </style>
 <header><strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="#a8b8ff" d="M0 6Q0 0 6 0H12V12H0ZM14 0H20Q26 0 26 6V12H14ZM0 14H12V26H6Q0 26 0 20Z"/><circle cx="20" cy="20" r="6" fill="#53ddbb"/></svg> Open Apps &nbsp; / &nbsp; Recording review</strong><span id="inventory"></span></header>
 <noscript>This offline interactive report uses JavaScript. You can also read the build tables in verification.md.</noscript>
@@ -35,6 +49,11 @@ aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}bod
 </details>
 <div class="runline" id="runs"><label for="run">Recording</label><select id="run"></select><span id="kind" class="muted"></span></div>
 <div class="metrics" id="metrics"></div><p id="note"></p>
+<div id="historySummary" hidden>
+<div class="runline"><b>Test history</b><span id="historyScope" class="muted"></span></div>
+<div class="metrics" id="historyMetrics"></div>
+<p>Each test shows its latest recorded attempt, which may come from an older build. Open a recording to inspect its screenshots.</p>
+</div>
 <nav id="views" aria-label="Review type"></nav>
 <div class="tools"><input id="query" type="search" aria-label="Filter records" placeholder="Find a screen, flow, test or issue"><select id="filter" aria-label="Filter by coverage"></select><select id="sort" aria-label="Sort rows"></select></div>
 <p id="count" role="status" class="muted"></p><div class="table" tabindex="0" aria-label="Review records"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
@@ -42,6 +61,7 @@ aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}bod
 <footer><details><summary>Reading the comparisons</summary>
 <p>Choose a recording to inspect one build. A retest covers only the selected cases. The default is the latest full recording. The project summary may also refer to later corrections. Open the review issue and locate the matching run ID to download its walkthrough, review bundle and rankings. Linear requires access to Hug.</p>
 <p>Each score combines luminance structure and RGB agreement for a matched reference. Higher values mean stronger visual agreement. An ordered flow requires the expected screens in sequence within one test. The motion table compares the frame samples and the changes between them. Static intervals can have no change score.</p>
+<p>The Tests view uses the latest recorded attempt for each current test, including targeted retests. Recorded passes include tests that rely on assertions only. A test with expected screenshots needs matching labels and verified files. An earlier pass does not verify the current source revision. Use the recording selector in Screens to check an individual run.</p>
 <p>Changes compares each scored screen to its last recorded match in this project. The capture name, source identifier and reference file checksum must all agree. Each point is the difference between two visual scores. A higher score alone cannot confirm a behavioral fix.</p>
 <p>Unpaired states, missing references and original game recordings carry no similarity score. Time is measured from the start of the video. A dash can indicate an unreliable video timestamp. The screen, test and ticket names remain searchable. Screenshots and recordings are kept in the review bundles.</p></details></footer>
 </section></main>
@@ -136,6 +156,58 @@ function updateCoverage(){
   if(data.excluded.length)gaps.push('Different reference set · '+data.excluded.join(', '))
   $('coverageGaps').textContent=gaps.join(' / ')||'Every listed reference has a recording.'
 }
+const testStatus={
+  failed:'Failed',partial:'Partial evidence',changed:'Labels changed',unseen:'No run',
+  skipped:'Skipped',unknown:'Unconfirmed',review:'Check timing',source:'Check source',
+  matched:'Passed', 'assertions-only':'Assertions only'
+}
+const confirmed=t=>t.state==='matched'||t.state==='assertions-only'
+function testTitle(name){
+  return name.replace(/^test[0-9]*/,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2')
+             .replace(/([A-Z])([A-Z][a-z])/g,'$1 $2').replaceAll('_',' ').trim()||name
+}
+function testRow(test,index){
+  const {test:name,state,lastRun:id,seconds,expected,verified}=test
+  const prior=app.runs.find(r=>r.id===id)
+  const label=testStatus[state], title=testTitle(name), ok=confirmed(test)
+  const tickets=[...new Set((prior?.screens||[]).filter(r=>r[6]===name).flatMap(r=>r[5]))]
+  return {i:index,ok,state,s:seconds,text:[name,title,label,id,...tickets.map(n=>'HUG-'+n)],cells:()=>{
+    const opener=node('span','—','muted')
+    if(prior){
+      const link=node('a',id)
+      link.href='#'+app.slug+'/'+id+'/Screens'
+      link.title='Open '+id+' in Screens'
+      link.onclick=event=>{
+        if(event.metaKey||event.ctrlKey||event.altKey||event.shiftKey)return
+        event.preventDefault()
+        selectRun(id)
+        if(prior.screens.some(r=>r[6]===name)){
+          $('query').value=name
+          table()
+        }
+        $('views').querySelector('[aria-pressed=true]').focus({preventScroll:true})
+        $('views').scrollIntoView({block:'start'})
+      }
+      opener.replaceChildren(link)
+    }
+    return [twoLines(title,name),node('span',label,'verdict '+(ok?'verified':state==='failed'?'failure':'pending')),
+            node('span',expected?verified+' / '+expected:'—','num'),opener,
+            node('span',seconds==null?'—':time(seconds),'num'),links(tickets)]
+  }}
+}
+function describeTests(){
+  const tests=app.tests
+  const passes=tests.filter(confirmed).length, assertions=tests.filter(t=>t.state==='assertions-only').length
+  const missing=tests.filter(t=>t.state==='unseen').length
+  const failed=tests.filter(t=>t.state==='failed').length
+  const other=tests.length-passes-failed-missing
+  $('historyMetrics').replaceChildren(
+    metric('Recorded passes',passes+' / '+tests.length,assertions+' from assertions only','pass'),
+    metric('Failed',String(failed),'Latest recorded attempt',failed?'attention':''),
+    metric('No run',String(missing),'No matching test in logs'),
+    metric('Check evidence',String(other),'Partial or changed results',other?'attention':''))
+  $('historyScope').textContent=app.name+'  /  '+(app.runs.length===1?'One recording':'All '+app.runs.length+' recordings')
+}
 function selectApp(slug,preferred){
   app=apps.find(a=>a.slug===slug)||apps[0]
   document.title=app.name+' · Open Apps'
@@ -170,6 +242,7 @@ function selectRun(id){
     $('note').textContent='Find the reviewed ZIP on the review issue. Extract it and open index.html or either game in a WebGL 2 browser. The ZIP includes instructions and a checksum file.'
     tabs=[['Builds',app.games.length]]
   }
+  if(app.tests?.length)tabs.push(['Tests',app.tests.length])
   tabs.push(['Tickets',app.tickets.length])
   $('views').replaceChildren()
   for(const [key,count] of tabs){
@@ -184,6 +257,12 @@ function selectRun(id){
 }
 function show(key){
   mode=key
+  const history=mode==='Tests'
+  $('runs').hidden=history||!app.runs.length
+  $('metrics').hidden=history
+  $('note').hidden=history
+  $('historySummary').hidden=!history
+  $('query').placeholder=history?'Find a test, recording or ticket':'Find a screen, flow, test or issue'
   page=0
   $('query').value=''
   const tag=app.slug+(run?'/'+run.id:'')+'/'+key
@@ -222,6 +301,15 @@ function show(key){
     headings=['Journey','Ordered score','In order','Reference','Tickets']
     filters=[['ok','Complete'],['other','Incomplete']]
     sorts=[['index','Reference order'],...numeric]
+  }else if(key==='Tests'){
+    describeTests()
+    const priority=Object.keys(testStatus)
+    records=[...app.tests].sort((a,b)=>priority.indexOf(a.state)-priority.indexOf(b.state)
+                                      ||a.test.localeCompare(b.test)).map(testRow)
+    headings=['Test','Latest evidence','Labels','Recording','Duration','Tickets']
+    filters=[['other','Needs attention'],['ok','Recorded passes'],
+      ...priority.filter(k=>app.tests.some(t=>t.state===k)).map(k=>['state-'+k,testStatus[k]])]
+    sorts=[['index','Needs attention first'],['source','Test name'],['high','Longest duration first'],['low','Shortest duration first']]
   }else if(key==='Tickets'){
     records=app.tickets.map(([id,title],i)=>{
       const hits=run?run.screens.filter(r=>r[5].includes(id)):[]
@@ -254,7 +342,8 @@ function show(key){
 }
 function table(){
   const needle=$('query').value.trim().toLowerCase(),f=$('filter').value,sort=$('sort').value
-  let found=records.filter(r=>(f==='all'||(f==='ok')===r.ok)&&r.text.join(' ').toLowerCase().includes(needle))
+  const include=r=>f==='all'||(f.startsWith('state-')?r.state===f.slice(6):(f==='ok')===r.ok)
+  let found=records.filter(r=>include(r)&&r.text.join(' ').toLowerCase().includes(needle))
   if(sort==='low'||sort==='high'){
     found.sort((a,b)=>Number(a.s==null)-Number(b.s==null)||(a.s-b.s)*(sort==='low'?1:-1)||a.i-b.i)
   }else if(sort==='earliest'){

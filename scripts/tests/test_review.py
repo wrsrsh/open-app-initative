@@ -9,6 +9,28 @@ import review
 
 
 class ReviewTests(unittest.TestCase):
+    def test_only_safe_method_columns_are_published(self):
+        entry = dict(test="testFoo_1", state="matched", expected=1, verified=1,
+                     seconds=17.52, lastRun="sample-01", private="local artifact")
+        result = review.public_tests([entry], {"sample-01"})
+        self.assertNotIn("private", result[0])
+        self.assertEqual(result[0]["lastRun"], "sample-01")
+        self.assertNotIn("local artifact", review.render(result, "<!--DATA-->"))
+
+    def test_unseen_test_needs_no_attempt(self):
+        row = dict(test="testFirst", state="unseen", lastRun=None, expected=3, verified=0, seconds=None)
+        self.assertEqual(review.public_tests([row], set()), [row])
+
+    def test_no_unknown_runs_states_or_unsafe_test_names(self):
+        row = dict(test="testOpening", state="failed", lastRun="sample-01",
+                   expected=2, verified=1, seconds=8)
+        for change in (dict(lastRun="other-02"), dict(test="test/../file"), dict(expected=0),
+                       dict(state="passed"), dict(seconds=float("nan")), dict(verified=-1)):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                review.public_tests([dict(row, **change)], {"sample-01"})
+        with self.assertRaises(ValueError):
+            review.public_tests([row, row], {"sample-01"})
+
     def test_document_escapes_embedded_strings(self):
         payload = [["</script><script>alert('a&b')</script>"], ["<img>"]]
         doc = review.render(payload, "<!--DATA-->")
