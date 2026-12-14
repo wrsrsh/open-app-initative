@@ -35,6 +35,7 @@ struct BookDetail: View {
     @State private var terms = false
     @State private var compactTitle = false
     @State private var acquiring = false
+    @State private var builder = EditionBuilder()
     private var removed: Bool { shelf.owns(book) && shelf.state(book).copyRemoved == true }
     private var audio: Bool { book.kind == .audio }
     private var saved: Bool { shelf.data.want.contains(book.id) }
@@ -114,9 +115,36 @@ struct BookDetail: View {
             if !items.contains(book) { dismiss() }
         }
         .sheet(isPresented: $information) { EditionInformation(book: book) }
-        .sheet(isPresented: $acquiring) { AcquireEdition(book: book, restoring: removed) }
+        .sheet(isPresented: $acquiring, onDismiss: { builder.beginIfConfirmed() }) {
+            AcquireEdition(book: book, restoring: removed, confirm: builder.confirm)
+        }
+        .task(id: builder.request) { await builder.prepare(book, in: shelf) }
         .sheet(isPresented: $publisher) { PublisherSheet(book: book) }
         .sheet(isPresented: $terms) { CatalogTerms() }
+    }
+
+    @ViewBuilder private var acquisition: some View {
+        if builder.building {
+            ReadingCopyProgress(tracker: builder.tracker, stop: builder.stop)
+        } else if builder.request != nil {
+            ProgressView().tint(.black).frame(maxWidth: .infinity, minHeight: 50)
+                .background(.white, in: Capsule())
+                .accessibilityLabel("Checking edition")
+                .accessibilityIdentifier("acquire.checking")
+        } else {
+            Button {
+                if removed || (!shelf.owns(book) && book.kind == .ebook && book.imported == nil) { acquiring = true }
+                else if shelf.owns(book) { shelf.open(book) }
+                else { shelf.acquire(book) }
+            } label: {
+                HStack(spacing: 7) {
+                    if removed { Image(systemName: "arrow.down.circle").accessibilityHidden(true) }
+                    Text(removed ? "Restore" : shelf.owns(book) ? book.button : "Get")
+                }.foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 50)
+            }
+            .background(.white, in: Capsule())
+            .accessibilityIdentifier("books.get")
+        }
     }
 
     private var hero: some View {
@@ -158,7 +186,7 @@ struct BookDetail: View {
                 if let narrator = book.narrator { Text("Narrated by \(narrator)").font(.footnote).opacity(0.9) }
                 Text(book.availabilityText).font(.footnote).opacity(0.88)
                 HStack(spacing: 8) {
-                    if !shelf.owns(book) {
+                    if !shelf.owns(book) && !builder.building {
                         Button { shelf.open(book, sample: true) } label: {
                             HStack(spacing: 4) {
                                 Image(systemName: audio ? "headphones" : "doc.plaintext.fill").font(.subheadline)
@@ -168,18 +196,7 @@ struct BookDetail: View {
                         .background(.white.opacity(0.18), in: Capsule())
                         .accessibilityIdentifier("books.sample")
                     }
-                    Button {
-                        if removed || (!shelf.owns(book) && book.kind == .ebook && book.imported == nil) { acquiring = true }
-                        else if shelf.owns(book) { shelf.open(book) }
-                        else { shelf.acquire(book) }
-                    } label: {
-                        HStack(spacing: 7) {
-                            if removed { Image(systemName: "arrow.down.circle").accessibilityHidden(true) }
-                            Text(removed ? "Restore" : shelf.owns(book) ? book.button : "Get")
-                        }.foregroundStyle(.black).frame(maxWidth: .infinity, minHeight: 50)
-                    }
-                    .background(.white, in: Capsule())
-                    .accessibilityIdentifier("books.get")
+                    acquisition
                 }.font(.headline).padding(.top, 9).shadow(color: .black.opacity(0.09), radius: 5, y: 3)
             }
             .padding(16).background(.white.opacity(0.14), in: .rect(cornerRadius: 20))

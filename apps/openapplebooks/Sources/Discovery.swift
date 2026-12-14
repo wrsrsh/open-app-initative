@@ -301,7 +301,7 @@ struct SeriesPage: View {
                 return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
             }.map(\.id)
         }.value
-        if ProcessInfo.processInfo.arguments.contains("-SlowBookNetwork") {
+        if Bookshelf.isStudying && ProcessInfo.processInfo.arguments.contains("-SlowBookNetwork") {
             try? await Task.sleep(for: .seconds(2))
         }
         guard !Task.isCancelled else { return }
