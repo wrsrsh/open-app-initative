@@ -69,7 +69,7 @@ private struct SetupFlow: View {
     @State private var step = Step.choice
     @State private var localName = ""
     @State private var personal = "Alex"
-    @State private var alias = ""
+    @State private var practice = SetupPractice()
     @State private var region = "United States"
     @State private var theme = "Light"
     @State private var member = ""
@@ -165,50 +165,122 @@ private struct SetupFlow: View {
         naming = false
         editingPrefix = false
         openCommands = false
-        if step == .workspace { step = .choice }
+        if step == .workspace {
+            practice.cancel()
+            step = .choice
+        }
         else if let previous = Step(rawValue: step.rawValue - 1) { step = previous }
     }
 
     private var topInset: CGFloat {
         switch step {
         case .issues: 0
-        case .workspace: naming || editingPrefix ? 0 : 18
+        case .choice, .demo: 104
+        case .workspace: naming || editingPrefix ? 0 : 27
         case .tour: 117
-        case .theme, .commands: 92
-        case .finish: 0
+        case .theme, .commands: 81
+        case .finish: 16
         default: 68
         }
     }
 
+    private var practiceMark: some View {
+        Circle().fill(.primary).frame(width: 41, height: 41)
+            .overlay {
+                Canvas { context, size in
+                    for n in 1...3 {
+                        let offset = size.width * CGFloat(n) * 0.14
+                        var path = Path()
+                        path.move(to: CGPoint(x: 0, y: offset))
+                        path.addLine(to: CGPoint(x: size.width, y: size.height + offset))
+                        context.stroke(path, with: .color(Color(uiColor: .systemBackground)), lineWidth: 2.7)
+                    }
+                }.clipShape(Circle())
+            }
+            .accessibilityHidden(true)
+            .padding(.bottom, 15)
+    }
+
     private var choices: some View {
-        VStack(spacing: 15) {
-            LinearMark(size: 60).padding(.bottom, 9)
-            Text("Choose a workspace").font(.title2.weight(.medium))
-            Text("Explore fictional issues or start a private workspace. No account is needed.")
-                .foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.bottom, 8)
+        VStack(spacing: 14) {
+            practiceMark
+            Text("OpenLinear practice").font(.title3.weight(.medium))
+            Text("Use fictional examples or create a private workspace on this iPhone.")
+                .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             primary("Try the demo", id: "intro.demo") { desk.begin(.example()) }
-            secondary("Create a new workspace", id: "intro.workspace") { step = .workspace }
-            secondary("Practice a demo code", id: "intro.practice") { step = .demo }
+            secondary("Continue with sample email", id: "intro.practice") {
+                practice.cancel()
+                step = .demo
+            }
+            secondary("Create a new workspace", id: "intro.workspace") {
+                practice.cancel()
+                step = .workspace
+            }
+            secondary("How local setup works", id: "intro.localHelp") { setupInfo = true }
         }
+        .frame(maxWidth: 288)
     }
 
     private var demo: some View {
-        VStack(spacing: 15) {
-            LinearMark(size: 50)
-            Text("Demo code").font(.title2)
-            Text("Type DEMO to open the example workspace. This exercise runs locally. Do not enter a personal code.")
-                .multilineTextAlignment(.center).foregroundStyle(.secondary)
-            TextField("DEMO", text: $alias)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                .multilineTextAlignment(.center).font(.system(size: 20, design: .monospaced))
-                .textFieldStyle(.roundedBorder).accessibilityIdentifier("intro.demoCode")
-                .onChange(of: alias) { _, text in
-                    if text.count > 4 { alias = String(text.prefix(4)) }
+        VStack(spacing: 16) {
+            practiceMark
+            if practice.stage == .address {
+                Text("Choose a sample email").font(.title3.weight(.medium))
+                Text("Only fictional addresses are available. No email will be sent.")
+                    .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                sampleSelector(code: false)
+                secondary("Continue with sample email", id: "intro.emailNext") { practice.advance() }
+                    .disabled(practice.profile == nil)
+            } else if let profile = practice.profile {
+                Text("Check the example code").font(.title3.weight(.medium))
+                VStack(spacing: 4) {
+                    Text("Use \(profile.code) for this local exercise.")
+                    Text(profile.address).fontWeight(.medium)
+                }.font(.subheadline).multilineTextAlignment(.center)
+                sampleSelector(code: true)
+                if practice.mismatch {
+                    Text("That example code belongs to a different profile. Try \(profile.code).")
+                        .font(.footnote).foregroundStyle(.red).multilineTextAlignment(.center)
+                        .accessibilityIdentifier("intro.mismatch")
                 }
-            primary("Open demo", id: "intro.openDemo") { desk.begin(.example()) }
-                .disabled(alias.uppercased() != "DEMO")
-            Button("Back") { alias = ""; step = .choice }.accessibilityIdentifier("intro.back")
+                primary("Continue with sample code", id: "intro.openDemo") {
+                    practice.advance()
+                    if practice.stage == .complete {
+                        personal = profile.rawValue
+                        step = .workspace
+                    }
+                }
+                .disabled(practice.selection == nil)
+                .opacity(practice.selection == nil ? 0.72 : 1)
+            }
+            Button("Back to options") { practice.cancel(); step = .choice }
+                .font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                .buttonStyle(.plain).accessibilityIdentifier("intro.back")
         }
+        .frame(maxWidth: 288)
+    }
+
+    private func sampleSelector(code: Bool) -> some View {
+        let selected = code ? practice.selection?.code : practice.profile?.address
+        let placeholder = code ? "Select code" : "Select an example address"
+        return Menu {
+            ForEach(SetupPractice.Identity.allCases) { identity in
+                Button(code ? identity.code : identity.address) { practice.choose(identity) }
+            }
+        } label: {
+            HStack {
+                Text(selected ?? placeholder)
+                    .font(code ? .system(size: 19, design: .monospaced) : .subheadline)
+                    .foregroundStyle(selected == nil ? Color.secondary : Color.primary)
+                    .frame(maxWidth: .infinity, alignment: code ? .center : .leading)
+                Image(systemName: "chevron.down").font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 12).frame(minHeight: 49)
+            .overlay { RoundedRectangle(cornerRadius: 6).stroke(LinearColor.separator) }
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(selected ?? placeholder)
+        .accessibilityIdentifier(code ? "intro.demoCode" : "intro.address")
     }
 
     private var workspace: some View {
@@ -220,13 +292,13 @@ private struct SetupFlow: View {
                     Spacer()
                     VStack(alignment: .leading, spacing: 4) {
                         Text("Local profile").foregroundStyle(.secondary)
-                        Text(profile).fontWeight(.medium).lineLimit(1)
+                        Text(practice.profile?.address ?? profile).fontWeight(.medium).lineLimit(1)
                     }
                 }.font(.subheadline).frame(minHeight: 43)
             }
             intro("Create a new workspace", "Keep your issues, projects and cycles together in a private workspace on this iPhone.")
-                .padding(.bottom, 7)
-            VStack(alignment: .leading, spacing: 13) {
+                .padding(.vertical, 10)
+            VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 7) {
                     Text("Workspace Name").font(.subheadline.weight(.medium))
                     TextField("Workspace name", text: $localName)
@@ -246,8 +318,12 @@ private struct SetupFlow: View {
                     }
                     Spacer(minLength: 0)
                     Menu {
-                        Button("United States") { region = "United States" }
-                        Button("European Union") { region = "European Union" }
+                        ForEach(["United States", "European Union"], id: \.self) { location in
+                            Button { region = location } label: {
+                                if region == location { Label(location, systemImage: "checkmark") }
+                                else { Text(location) }
+                            }
+                        }
                     } label: {
                         HStack(spacing: 6) {
                             Text(region)
@@ -260,6 +336,12 @@ private struct SetupFlow: View {
                     }
                     .accessibilityIdentifier("intro.region")
                 }.font(.subheadline)
+                if region != "United States" {
+                    Text("Dates use day, month, year. Changing the region only affects formatting. Your workspace stays on this iPhone.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("intro.regionInfo")
+                }
             }
             .padding(18).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 9))
             .overlay { RoundedRectangle(cornerRadius: 9).stroke(LinearColor.separator) }
@@ -429,12 +511,12 @@ private struct SetupFlow: View {
     }
 
     private func setupRow(_ title: String, _ detail: String, icon: String, key: String) -> some View {
-        VStack(alignment: .leading, spacing: 9) {
+        VStack(alignment: .leading, spacing: 14) {
             Label(title, systemImage: icon).font(.system(size: 16, weight: .medium)).lineLimit(2)
-            Text(detail).font(.body).foregroundStyle(.primary.opacity(0.75)).lineSpacing(2)
+            Text(detail).font(.body).foregroundStyle(.primary.opacity(0.80)).lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(.horizontal, 20).padding(.vertical, 17)
+        .padding(.horizontal, 20).padding(.vertical, 22)
         .accessibilityElement(children: .combine).accessibilityIdentifier("intro.summary." + key)
     }
 

@@ -2,7 +2,12 @@
   "Inspect the mobile welcome and enter an example workspace": [
     "linear-002-welcome",
     "linear-003-local-options",
+    "linear-004-choose-sample-address",
+    "linear-005-selected-sample-address",
     "linear-006-local-practice",
+    "linear-007-matched-example-code",
+    "linear-104-mismatched-sample-code",
+    "linear-105-cancel-practice",
     "linear-029-inbox-dark"
   ],
   "Create a workspace and choose its appearance": [
