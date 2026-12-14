@@ -123,8 +123,10 @@ final class OpenPinterestUITests: XCTestCase {
         shot("013-pick-topics")
         for topic in ["Photography","Design","Art","Astronomy","Animals"] { tap("topic-"+topic) }
         check("topic-count","5 selected")
+        XCTAssertTrue(element("topic-Animals").isSelected)
         tap("topic-Animals")
         check("topic-count","4 selected")
+        XCTAssertFalse(element("topic-Animals").isSelected)
         XCTAssertFalse(element("topics-next").isEnabled)
         shot("024-topic-removed")
         tap("topic-Animals")
@@ -558,6 +560,29 @@ final class OpenPinterestUITests: XCTestCase {
         check("board-count","6 pins")
         wait("board-pin-pin-l47")
         shot("076-product-reopened")
+    }
+
+    func testLandscapeGuestEntryWithLargerText() {
+        launch(feed: false, args: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"])
+        wait("signup", timeout: 20)
+        XCUIDevice.shared.orientation = .landscapeLeft
+        let guest = wait("guest")
+        let turned = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in self.app.frame.width > self.app.frame.height },
+            object: app
+        )
+        XCTAssertEqual(XCTWaiter.wait(for: [turned], timeout: 8), .completed)
+        if !guest.isHittable { app.swipeUp() }
+        XCTAssertTrue(guest.isHittable)
+        XCTAssertGreaterThanOrEqual(guest.frame.height, 44)
+        guest.tap()
+        wait("tab-Home", timeout: 20)
+        XCTAssertFalse(element("setup-field").exists)
+        XCUIDevice.shared.orientation = .portrait
+        app.terminate()
+        launch(fresh: false, feed: false)
+        wait("tab-Home")
+        XCTAssertFalse(element("signup").exists)
     }
 
     func test8LargeTextAndMissingImage() {
