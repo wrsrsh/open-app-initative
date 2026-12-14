@@ -13,12 +13,22 @@
   ],
   "Expose the expanded task and destination chooser": [
     "things-008-expanded-task",
-    "things-010-move"
+    "things-010-move",
+    "things-034-tutorial-destination",
+    "things-035-moved-to-project",
+    "things-036-new-destination",
+    "things-037-inbox-and-later-projects",
+    "things-038-checklist-and-tag"
   ],
   "Place work on Today, This Evening and Upcoming": [
     "things-016-when",
     "things-017-today",
-    "things-019-upcoming"
+    "things-019-upcoming",
+    "things-039-when-project",
+    "things-040-later-projects",
+    "things-041-revealed-projects",
+    "things-042-upcoming-project",
+    "things-043-reactivated-project"
   ],
   "Finish a heading and inspect progress in a project": [
     "things-020-project",

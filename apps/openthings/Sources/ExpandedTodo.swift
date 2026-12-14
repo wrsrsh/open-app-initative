@@ -11,7 +11,7 @@ struct ExpandedTodo: View {
         VStack(spacing: 15) {
             HStack(alignment: .top, spacing: 9) {
                 Button(action: complete) { Image(systemName: "square").foregroundStyle(.tertiary) }
-                    .accessibilityLabel("Complete \(draft.title)").padding(.top, 4)
+                    .accessibilityLabel("Complete \(draft.title)").accessibilityIdentifier("expanded.complete").padding(.top, 4)
                 VStack(alignment: .leading, spacing: 11) {
                     TextField("To-Do", text: $draft.title, axis: .vertical)
                         .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
@@ -21,7 +21,7 @@ struct ExpandedTodo: View {
                         Button { check.checked.toggle() } label: {
                             Label(check.text, systemImage: check.checked ? "checkmark.circle" : "circle")
                                 .strikethrough(check.checked)
-                        }
+                        }.accessibilityIdentifier("expanded.check." + check.text)
                     }
                 }
             }
