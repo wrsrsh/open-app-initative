@@ -140,7 +140,7 @@ footer{bottom:max(env(safe-area-inset-bottom),var(--space))}
 #race button,#builder button,#builder .sheet,#touch>*{pointer-events:auto}
 #lap{display:flex;align-items:center;padding:12px 17px;border-radius:16px;gap:15px;font-size:1.02rem;font-weight:850}
 #time{font-variant-numeric:tabular-nums;font-size:1.3rem;letter-spacing:-.05em;border-right:2px solid var(--line);padding-right:14px}
-#route,#onboard,#lesson,#air,#tide,#hint,#toast{
+#route,#onboard,#lesson,#edge-cue,#air,#tide,#hint,#toast{
   position:absolute;left:50%;transform:translateX(-50%);
   width:max-content;max-width:90vw;display:flex;align-items:center;justify-content:center;gap:10px;
 }
@@ -168,6 +168,35 @@ footer{bottom:max(env(safe-area-inset-bottom),var(--space))}
   box-shadow:0 0 0 6px var(--gold),0 0 0 9px #8a581d36,0 5px 10px #1c3d6d4a;
 }
 #onboard span{display:flex;gap:5px;align-items:center}
+#edge-cue{
+  bottom:clamp(25px,5vh,70px);max-width:min(94vw,475px);padding:12px 16px;
+  border-radius:18px;line-height:1.28;gap:13px;
+}
+#edge-title{display:block;font-size:1.02rem;letter-spacing:-.015em;font-weight:900}
+#edge-step{font-size:.88rem;color:#3b5271;text-wrap:pretty;margin-top:3px}
+#edge-arrow{
+  display:grid;place-items:center;width:42px;height:42px;flex:none;
+  background:var(--gold);border:2px solid var(--ink);border-radius:50%;
+}
+#edge-arrow .icon{width:25px;height:25px}
+#try-stops{font-size:.87rem;min-height:46px;padding:8px 12px;max-width:136px;flex:none}
+#race:has(#edge-cue:not([hidden]) #edge-arrow:not([hidden])) #jump{
+  box-shadow:0 0 0 6px var(--gold),0 0 0 9px #8a581d36,0 5px 10px #1c3d6d4a;
+}
+.touch #edge-cue{bottom:max(152px,calc(env(safe-area-inset-bottom) + 136px))}
+#edge-cue:not([hidden]) ~ #tide{bottom:calc(clamp(25px,5vh,70px) + 82px)}
+.touch #edge-cue:not([hidden]) ~ #tide{bottom:max(242px,calc(env(safe-area-inset-bottom) + 226px))}
+@media(max-width:480px),(max-height:440px){
+  #edge-cue{padding:10px 12px;gap:9px}
+  #edge-title{font-size:.93rem}
+  #edge-step{font-size:.82rem}
+  #try-stops{width:96px;font-size:.84rem}
+  #edge-arrow{width:36px;height:36px}
+}
+@media(max-height:440px) and (orientation:landscape){
+  .touch #edge-cue{bottom:14px;max-width:calc(100vw - 242px)}
+  .touch #edge-cue:not([hidden]) ~ #tide{bottom:105px}
+}
 kbd{font:inherit;font-weight:850;font-size:.84em;background:var(--mist);border:1px solid #b5c4d7;border-bottom-width:3px;padding:3px 7px;border-radius:6px}
 #air,#tide{bottom:12vh;padding:6px 13px}
 #tide{min-height:39px}
@@ -849,4 +878,7 @@ body:has(#dialog.flight-lab[open]) #builder{visibility:hidden}
   #channels b{width:24px;height:24px;font-size:.84rem}
   #pilot-tag:not([hidden])~#channels{top:calc(100% + 37px)}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){
+  *{transition:none!important}
+  #flash{display:none}
+}

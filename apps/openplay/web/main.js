@@ -7,7 +7,7 @@ import { createEditor } from "./editor.js";
 import { flightLab } from "./lab.js";
 import { controls } from "./input.js";
 import { createAudio } from "./sound.js";
-import { cover, decorate, modal, raceHud, toast } from "./gallery.js";
+import { cover, decorate, modal, raceHud, returnNotice, toast } from "./gallery.js";
 import * as store from "./storage.js";
 
 const $=id=>document.getElementById(id);
@@ -315,6 +315,12 @@ function action(id,v){
     case "face":
       if(active()&&state.mode===1&&!state.complete)input.face(state);
       break;
+    case "try-stops":
+      if(!active() || state.mode!==1 || learning || lab || state.complete || !state.recovery || options.edgeStops)return;
+      options.edgeStops=true;
+      if(!store.write("preferences",options))toast("Edge stops on for this visit.");
+      else if(state.recovery!==1)toast("Edge stops on");
+      return;
     case "reset":
       dismiss();
       engine.recover();
@@ -322,7 +328,7 @@ function action(id,v){
       followY=state.feet[1];
       input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
       sound.cue(11);
-      return toast(lab?"Back at takeoff":"Back at checkpoint");
+      return toast(returnNotice(state,lab));
   }
 }
 
@@ -447,8 +453,9 @@ function simulate(dt){
   const controls=input.read(dt);
   // Only the practice clock slows. Turning and menus stay responsive.
   if(lab?.slow&&!state.complete)controls[0]*=.5;
-  engine.advance(...controls);
+  engine.advance(...controls,Number(options.edgeStops));
   state=engine.state();
+  state.steering=!!(controls[1]||controls[2]);
   if(job)job=engine.repairStatus();
   if(state.event)sound.cue(state.event,state.lastBell);
   if(state.event===11)input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
@@ -495,6 +502,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
+          edgeYaw:state.edgeYaw,recovery:state.recovery,edgeStops:options.edgeStops,
           bells:state.bells,bridges:state.bridges,active:state.active,lastBell:state.lastBell,
           lift:state.lift,lab:lab?{...lab.pair,...lab.report}:null,
           meet:meet?{pilot:meet.pilot,leader:meet.leader,round:meet.round}:null,

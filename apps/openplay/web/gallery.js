@@ -55,7 +55,7 @@ export function cover(name,state,index,best,log){
 }
 
 const messages=["","","","Paper is tearing!","Speed boost","Ride the updraft","Spring jump",
-  "Ribbon collected","Find the earlier flag","Reach all the flags first","Checkpoint reached","Back at checkpoint","","Wind hoop · wings refilled!"];
+  "Ribbon collected","Find the earlier flag","Reach all the flags first","Checkpoint reached","","","Wind hoop · wings refilled!"];
 let timer=0;
 export function toast(text){
   const dialog=$("dialog");
@@ -69,6 +69,48 @@ export function toast(text){
   $("toast").textContent=text;
   $("toast").classList.add("visible");
   timer=setTimeout(()=>$("toast").classList.remove("visible"),1750);
+}
+
+export function returnNotice(state,lab){
+  if(lab)return "Back at takeoff";
+  return state.passed ? "Back at flag "+state.passed : "Back at the start";
+}
+
+// Leave the cue up until the pilot moves. Announce only changes so the
+// screen reader never has to keep up with the simulation clock.
+function edgeCue(state,options,pad,yaw,available){
+  const card=$("edge-cue"), arrow=$("edge-arrow"), enable=$("try-stops");
+  const held=options.edgeStops&&state.edgeYaw!==null;
+  card.hidden=!available||state.complete||(!held&&!state.recovery);
+  if(card.hidden)return;
+  const jump=pad?"A":options.touch?"↑":"Space";
+  const release=pad?"Release the stick":options.touch?"Lift your thumb":"Release movement keys";
+  const show=(id,text)=>{
+    if($(id).textContent!==text)$(id).textContent=text;
+  };
+  arrow.hidden=!held;
+  enable.hidden=held||options.edgeStops;
+  if(!enable.hidden)show("try-stops",(pad?"L3 · ":options.touch?"":"B · ")+"Try edge stops");
+  let title,detail;
+  if(held){
+    arrow.style.transform="rotate("+(state.edgeYaw-yaw-Math.PI*.5)+"rad)";
+    title=state.steering?release:"Tap "+jump+" to hop";
+    detail=state.steering?"Then tap "+jump+" to hop.":"Steer for a longer jump.";
+  }else if(state.recovery===1){
+    title=options.edgeStops?"Edge stops on":"Jump before the edge";
+    detail=options.edgeStops?"Move to a ledge, then let go.":"Keep moving as you tap "+jump+".";
+  }else if(state.recovery===2){
+    title="Open your wings";
+    detail=options.tapGlide?"Tap "+jump+" once. A second tap folds your wings.":"Hold "+jump+" as you fall to glide.";
+  }else if(state.recovery===3){
+    title="Aim for the landing";
+    detail="Steer in the air. "+(options.tapGlide?"Tap "+jump+" again":"Release "+jump)+" to drop.";
+  }else{
+    title="Keep moving";
+    detail="Leave paper quickly. Steer after a boost or spring.";
+  }
+  show("edge-title",title);
+  show("edge-step",detail);
 }
 
 function coach(state,touch,learning,pad,tapGlide){
@@ -109,14 +151,16 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
     $("race").classList.toggle("in-lab",!!lab);
     $("onboard").classList.remove("jump-cue");
     $("flags").hidden=$("ribbons").hidden=!!lab;
-    const reset=lab?"Return to takeoff":"Return to checkpoint";
     const face=lab?"Face the target":"Turn toward the next flag or finish";
     const back=$("back-edit");
     const text=lab?"Lab":"Editor";
     if(back.lastChild.nodeValue!==text)back.lastChild.nodeValue=text;
     back.title=lab?"Back to Flight Lab":"Back to editor";
     $("route").title=face+" (F)";
-    const restart=$("race").querySelector('[data-act="reset"]');
+  }
+  const restart=$("race").querySelector('[data-act="reset"]');
+  const reset=lab?"Return to takeoff":state.passed?"Return to flag "+state.passed:"Return to start";
+  if(restart.getAttribute("aria-label")!==reset){
     restart.setAttribute("aria-label",reset);
     restart.title=reset+" (R)";
   }
@@ -128,8 +172,9 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
   const prompt=$("onboard");
   const pad=document.body.hasAttribute("data-pad");
   coach(state,options.touch,learning,pad,options.tapGlide);
+  edgeCue(state,options,pad,angle,!learning&&!lab);
   const ready=lab&&!lab.report.lift&&!state.complete&&state.ground===lab.pair.from;
-  prompt.hidden=learning||(!ready&&state.seconds>.01);
+  prompt.hidden=learning||!$("edge-cue").hidden||(!ready&&state.seconds>.01);
   if(!prompt.hidden&&lab){
     const jump=ready&&lab.atRing(state);
     prompt.classList.toggle("jump-cue",jump);
@@ -141,6 +186,8 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
       advice(job.id))+" "+cue;
   }else if(!prompt.hidden&&state.bridges){
     prompt.textContent=warning(state)||"Land on a bell to open bridges with its number.";
+  }else if(!prompt.hidden&&options.edgeStops){
+    prompt.textContent="Edge stops on. Walk to a ledge, let go, then tap "+(pad?"A":options.touch?"↑":"Space")+" to hop.";
   }else if(!prompt.hidden&&options.tapGlide){
     prompt.textContent=(wind?"Jump at the edge. ":"")+"Tap "+(pad?"A":options.touch?"↑":"Space")+" to jump and glide. Tap again to fold.";
   }else if(!prompt.hidden&&pad){
@@ -171,7 +218,8 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
   if(state.event===14){
     const label="Bell "+(state.lastBell+1);
     toast(label+(state.bridges&(1<<state.lastBell)?" · Bridge open":" · Ring!"));
-  }else if(messages[state.event])toast(lab&&state.event===11?"Back at takeoff":messages[state.event]);
+  }else if(state.event===11)toast(returnNotice(state,lab));
+  else if(messages[state.event])toast(messages[state.event]);
 }
 
 function wardrobe(log,current,tour){
@@ -254,13 +302,15 @@ export function modal(page,context){
     body=confirmReset(pendingJob,page==="broken-draft");
   }else if(page==="pause") {
     body='<div class="line"><h3>'+esc(name)+'</h3><span>'+clock(state.seconds)+'</span></div>'+dismiss+
-      '<div class="columns">'+button("reset","Checkpoint","outline","restart")+button("restart","Restart","outline","play")+
+      '<div class="columns">'+button("reset",state.passed?"Flag "+state.passed:"Return to start","outline","restart")+button("restart","Restart","outline","play")+
       button("help","How to fly","outline","help")+button("settings","Settings","outline","settings")+'</div>'+
       (meet?button("retire","Retire this turn","outline","group")+button("leave-meet","End match","bare","home"):
         test?button("back-edit","Return to editor","navy","brush"):button("home","Course gallery","bare","home"));
   }else if(page==="finish"&&learning){
     body='<div class="score"><small>Flight school</small><b>Wings earned!</b></div>'+
-      '<p>You reached the flag and glided to the arch. In a race, jump before the edge. The flags will save your place.</p>'+
+      '<p>You reached the flag and glided to the arch. In a race, flags save your place.</p>'+
+      (options.edgeStops?'<p>Edge stops are on. Let go at a ledge and tap Jump for a short hop.</p>':
+        '<p>Jump before the edge, or turn on <b>Stop at edges</b> in Settings for a one-handed hop.</p>')+
       prize+button("start-race","Race Sunfish Pier","primary","play")+
       button("restart","Practice again","outline","restart")+
       button("home","Course gallery","bare","home")+
@@ -278,6 +328,8 @@ export function modal(page,context){
     body=select("quality","Graphics",["Fast · no shadows","Balanced","Full","Auto · adapt to speed"],options.quality)+
       check("audio","Sound effects")+check("ghost",meet?"Show the leading replay":"Race your fastest replay")+
       check("touch","Touch controls")+check("tapGlide","Glide after a tap")+
+      check("edgeStops","Stop at edges")+
+      '<small>Walk to an edge, let go, then tap Jump to hop. Steer for longer jumps. Paper and boosts keep moving.</small>'+
       check("contrast","High contrast controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){
     body=wardrobe(log,options.outfit,Number(index>=4));
@@ -337,6 +389,7 @@ export function modal(page,context){
     if(state.mode!==2)body+='<h3>Standard controller</h3>'+
       '<p>Left stick moves, right stick looks. A jumps and glides. X faces the next flag. Y returns to a checkpoint. The shoulders zoom. Menu pauses.</p>'+
       '<p>Use the direction pad to choose a control. Press the bottom button (A) to open it and the right button (B) to go back. In the gallery, Y opens Flight school on Sunfish Pier and X remixes the course.</p>'+
+      '<h3>Stop at edges</h3><p>In Settings, turn on edge stops to wait at a ledge. Release the stick or movement keys, then tap Jump to hop in the direction of the arrow. Steer to go farther. Paper tears and boosts still launch. Flight school and Flight Lab keep their own rules.</p>'+
       '<h3>Glide after a tap</h3><p>Turn this on in Settings to glide from one tap of the jump button. Tap again to fold your wings. Landing, pausing and losing focus clear the glide.</p>';
     if(job&&state.mode===2)body='<h3>Repair Club</h3>'+
       '<p>Use only the pieces in your repair kit. Tap Hint or press Enter or A for a suggested spot. Adjust the preview, then place your part. Space or Y tests your course.</p>'+body;

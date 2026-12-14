@@ -54,6 +54,7 @@
   </main>
 
   <section id="race" class="layer" aria-label="Play">
+    <div id="flash" aria-hidden="true"></div>
     <header class="top">
       <div id="lap" class="sheet">
         <span id="pilot-tag" hidden></span>
@@ -71,6 +72,11 @@
       <i data-icon="arrow"></i><span></span>
     </button>
     <div id="onboard" class="sheet"></div>
+    <div id="edge-cue" class="sheet" hidden>
+      <i id="edge-arrow" data-icon="arrow" aria-hidden="true"></i>
+      <div role="status"><strong id="edge-title"></strong><p id="edge-step"></p></div>
+      <button id="try-stops" data-act="try-stops" aria-keyshortcuts="B" class="navy" hidden></button>
+    </div>
     <div id="lesson" class="sheet" role="status" hidden>
       <b id="lesson-number"></b>
       <div><strong id="lesson-title"></strong><p id="lesson-step"></p></div>
@@ -84,7 +90,6 @@
       <div id="joystick" role="application" aria-label="Movement"><b></b></div>
       <button id="jump" class="primary" data-icon="up" aria-label="Jump and glide"></button>
     </div>
-    <div id="flash"></div>
   </section>
 
   <section id="builder" class="layer" aria-label="Course editor">

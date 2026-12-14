@@ -18,6 +18,7 @@ export function preferences(){
     ghost:obj.ghost!==false,
     contrast:obj.contrast===true,
     tapGlide:obj.tapGlide===true,
+    edgeStops:obj.edgeStops===true,
     touch:typeof obj.touch==="boolean"?obj.touch:matchMedia("(pointer: coarse)").matches
   };
 }

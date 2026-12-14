@@ -61,6 +61,7 @@ export function controls(canvas,api,editor,options){
     if(pad.pressed(9))return api.action("pause");
     if(pad.pressed(2))return api.action("face");
     if(pad.pressed(3))return api.action("reset");
+    if(pad.pressed(10))return api.action("try-stops");
     const curve=n=>n*(.35+.65*Math.abs(n));
     yaw+=curve(pad.rx)*dt*2.6;
     pitch=clamp(pitch+curve(pad.ry)*dt*1.8,.05,1.24);
@@ -92,6 +93,7 @@ export function controls(canvas,api,editor,options){
     }else{
       if(e.code==="Escape"||e.code==="KeyP")api.action("pause");
       else if(e.code==="KeyF")api.action("face");
+      else if(e.code==="KeyB")api.action("try-stops");
       else if(e.code==="KeyR")api.action(e.shiftKey?"restart":"reset");
       else if(e.code==="KeyH")api.action("help");
     }

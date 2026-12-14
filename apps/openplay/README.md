@@ -24,7 +24,8 @@ In a regular race, jump just before the edge. Move with WASD or the arrow keys a
 | Action | Control |
 | --- | --- |
 | Look toward the next flag or finish | F or the direction button |
-| Return to the latest flag | R or the circular arrow |
+| Return to the latest flag or the start | R or the circular arrow |
+| Try edge stops after a fall | B or the on-screen button |
 | Restart the course | Shift + R |
 | Pause or resume | Escape |
 | Show the controls | H |
@@ -49,13 +50,18 @@ Use a controller that the browser maps to the standard layout. Press a button to
 | Turn and tilt | Right stick |
 | Jump and glide | A or right trigger |
 | Face the next flag or finish | X |
-| Return to checkpoint | Y |
+| Return to the latest flag or the start | Y |
+| Try edge stops after a fall | Click the left stick (L3) |
 | Zoom out or in | Left or right shoulder |
 | Pause or resume | Menu |
 
 Move both sticks to center and release buttons after changing screens, returning to the window or reconnecting. If you disconnect the active controller, the race pauses. The keyboard and touch controls remain available.
 
-In Settings, enable **Glide after a tap** to unfold your wings automatically after jumping. Tap jump again in the air to fold your wings. Landing, pausing or leaving the window clears the latch. **High contrast controls** adds dark outlines and stronger text colors. Both choices are saved in this browser. Press Tab to reach on-screen controls, then use Enter or Space.
+**Stop at edges** is an optional setting for races and editor playtests. You can also try it from the prompt after a fall. Move toward a gap. When the arrow appears, let go and tap Jump to hop in the direction you chose. Press a direction midair to take over, or keep moving through takeoff to fly farther. The clock keeps running while you wait. Paper can tear and boosts still launch you. Flight school and Flight Lab keep their own takeoff rules.
+
+For a one-handed start on Sunfish Pier, walk straight to the first edge, release movement and tap Jump. After landing, face the flag with F, X on the controller or the direction button. Repeat the walk and hop twice to reach the first flag. A fall returns you to the latest flag or to the start. The next tip stays visible until you move or jump.
+
+In Settings, enable **Glide after a tap** to unfold your wings automatically after jumping. Tap jump again in the air to fold your wings. Landing, pausing or leaving the window clears the latch. **High contrast controls** adds dark outlines and stronger text colors. These settings are saved in this browser. Press Tab to reach on-screen controls, then use Enter or Space.
 
 ## Pass and play
 
@@ -154,6 +160,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/hoops.py --record
 .venv/bin/python tests/inspector.py --record
 .venv/bin/python tests/school.py --record
+.venv/bin/python tests/edges.py --record
 .venv/bin/python tests/controller.py --record
 .venv/bin/python tests/grid.py --record
 .venv/bin/python tests/lab.py --record
@@ -168,6 +175,8 @@ make playtest PYTHON=.venv/bin/python
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
+
+`tests/edges.py` makes a portable HTML build and opens it with networking disabled. It uses one finger, one key or one simulated gamepad control at a time to reach the first flag. It checks the difference between returning to the start and to a flag, held input across a pause, the 320 × 568 and 568 × 320 layouts, jump and glide tips, and saved preferences after reload. Pass `--standalone PATH` to test an existing Kiteyard.html.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
 

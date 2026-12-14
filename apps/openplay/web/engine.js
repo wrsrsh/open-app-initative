@@ -82,7 +82,7 @@ export async function createEngine(){
     },
     state(){
       const ptr = w.snapshot();
-      const a = new Float32Array(w.memory.buffer,ptr,42).slice();
+      const a = new Float32Array(w.memory.buffer,ptr,45).slice();
       return {
         mode:a[0],revision:a[1],theme:a[2],length:a[3],flags:a[4],ribbons:a[5],
         selected:a[6],undo:a[7],redo:a[8],isolated:a[9],seconds:a[10],complete:!!a[11],
@@ -90,7 +90,8 @@ export async function createEngine(){
         facing:a[21],ground:a[22],wind:a[23],gliding:!!a[24],boost:a[25],flash:a[26],
         event:a[27],next:a[28],marker:a.slice(29,32),safe:a[32],celebration:a[33],outfit:a[34],ticks:a[35],
         lift:a[36]<0?null:{level:a[36],rising:!!a[37]},
-        bells:a[38],bridges:a[39],active:a[40],lastBell:a[41]
+        bells:a[38],bridges:a[39],active:a[40],lastBell:a[41],
+        edgeYaw:a[42]?a[43]:null,recovery:a[44]
       };
     },
     plan(length) {
