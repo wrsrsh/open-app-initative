@@ -108,38 +108,84 @@ impl World {
         }
     }
 
-    /// Fill connected spaces below the waterline. A lake drains out of a room
-    /// if the last opening to the water is sealed.
+    /// Flood open spaces connected to the waterline, draining sealed rooms.
+    /// One u16 represents all potential water levels in a vertical column.
+    /// We can recompute reachability without copying or clearing the world.
     pub fn flood(&mut self) {
-        let before = self.cells.clone();
+        const EDGE: usize = WIDTH as usize;
+        const DEPTH: usize = HEIGHT as usize;
+        const TOP: u16 = 1 << (SEA - 1);
+        const _: () = assert!(SEA > 1 && SEA <= 16 && SEA < HEIGHT);
+
+        #[derive(Clone, Copy, Default)]
+        struct Column {
+            open: u16,
+            before: u16,
+            wet: u16,
+        }
+        impl Column {
+            // Spread a new connection both up and down to the next solid.
+            // A single column may hold multiple disconnected passageways.
+            fn fill(&mut self, from: u16) -> bool {
+                let mut fresh = from & self.open & !self.wet;
+                if fresh == 0 {
+                    return false;
+                }
+                while fresh != 0 {
+                    self.wet |= fresh;
+                    fresh = ((fresh << 1) | (fresh >> 1)) & self.open & !self.wet;
+                }
+                true
+            }
+        }
+
+        let mut columns = vec![Column::default(); EDGE * EDGE];
         let mut queue = VecDeque::new();
-        for z in 0..WIDTH {
-            for x in 0..WIDTH {
-                for y in 1..SEA {
-                    let c = Cell(x, y, z);
-                    if self.get(c) == WATER {
-                        self.set(c, AIR);
-                    }
-                }
-                let p = Cell(x, SEA - 1, z);
-                if self.get(p) == AIR && self.get(p + Cell(0, 1, 0)) == AIR {
-                    self.set(p, WATER);
-                    queue.push_back(p);
-                }
+        for (i, blocks) in self.cells.as_chunks::<DEPTH>().0.iter().enumerate() {
+            let c = &mut columns[i];
+            // Level zero is the permanent foundation.
+            for (y, &b) in blocks[..SEA as usize].iter().enumerate().skip(1) {
+                c.open |= u16::from(matches!(b, AIR | WATER)) << y;
+                c.before |= u16::from(b == WATER) << y;
+            }
+            if blocks[SEA as usize] == AIR && c.fill(TOP) {
+                queue.push_back(i);
             }
         }
-        while let Some(p) = queue.pop_front() {
-            for d in NEIGHBORS {
-                let q = p + d;
-                if q.1 < SEA && inside(q) && self.get(q) == AIR {
-                    self.set(q, WATER);
-                    queue.push_back(q);
+
+        while let Some(i) = queue.pop_front() {
+            let from = columns[i].wet;
+            let mut spread = |j: usize| {
+                if columns[j].fill(from) {
+                    queue.push_back(j);
                 }
+            };
+            if !i.is_multiple_of(EDGE) {
+                spread(i - 1);
+            }
+            if i % EDGE < EDGE - 1 {
+                spread(i + 1);
+            }
+            if i >= EDGE {
+                spread(i - EDGE);
+            }
+            if i < EDGE * (EDGE - 1) {
+                spread(i + EDGE);
             }
         }
-        for (i, old) in before.into_iter().enumerate() {
-            if self.cells[i] != old {
-                self.mark(coords(i));
+
+        for (i, c) in columns.into_iter().enumerate() {
+            let mut changed = c.wet ^ c.before;
+            if changed == 0 {
+                continue;
+            }
+            let base = i * DEPTH;
+            // Chunks cover the full height, so one mark per column suffices.
+            self.mark(coords(base));
+            while changed != 0 {
+                let y = changed.trailing_zeros() as usize;
+                self.cells[base + y] = if c.wet & (1 << y) != 0 { WATER } else { AIR };
+                changed &= changed - 1;
             }
         }
     }

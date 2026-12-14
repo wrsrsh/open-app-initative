@@ -68,6 +68,8 @@ The scenarios script compares two surveys of the same seed against a different s
 
 The optional `?metrics` query dispatches a read-only `duskvale-frame` event with the most recent rendered player and inventory state. Browser tests can check a trip without changing that state.
 
+For an isolated measurement of lake updates, run `cargo test --release --locked --test flood -- --include-ignored --nocapture --test-threads=1`. This alternates placing and removing submerged lanterns on seed 7031, warms up 12 times and times 240 flood calculations. The median and p95 are native CPU microseconds and exclude terrain meshing and rendering. The same test file checks the water and dirty chunk results against a per-cell search.
+
 ### Repeatable frame measurements
 
 After `make build`, run `.venv/bin/python tests/bench.py`. It writes desktop and touch JSON to `../../checkpoints/openvoxel-bench/`, or to the directory given by `--out`. The run uses seed 7031, free build with flight off, High scenery, device scale 1 and 1200 × 750 and 390 × 844 drawing surfaces. Eight stationary warmup frames precede sixty uninterrupted frames of movement. A fixed 150 ms simulation step exercises sprinting, five lantern placements, five plank removals, a swim and rapid turns. The driver checks the ten distinct cell changes and the distance travelled. Each frame records position, edits, remeshing, terrain draw calls and triangles across all passes.
