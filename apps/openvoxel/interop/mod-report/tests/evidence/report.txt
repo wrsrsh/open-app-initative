@@ -1,0 +1,20 @@
+OpenVoxel native Rust tools | offline mod report v1
+These tools have no JVM, Fabric Loader or game class transformation runtime. JVM mods cannot run here unmodified. An inspection describes metadata only and never certifies code, safety or compatibility.
+1 inspected, 0 rejected, 1 unsupported, 0 undetermined
+
+"lantern.jar"  [inspected / unsupported]
+  - Fabric schema 1 declares a loader-managed mod. OpenVoxel does not initialize these mods. Dependency ranges are shown without resolution.
+  - The manifest is client-only. A dedicated server is outside its declared environment.
+  - Class filenames indicate possible JVM bytecode. The native runtime cannot execute it. Class bodies were not examined.
+  - Mixin declarations need JVM class transformation and matching target classes.
+  Members: 3 total, 1 .class, 0 nested JAR, 1 Mixin-named JSON
+  Fabric v1: demo_lantern "Evening Lantern", version "2.0-example", environment client
+    Provides demo_light
+    depends fabricloader: >=0.15
+    depends java: >=17
+    depends minecraft: 1.20.x OR 1.21.x
+    suggests sodium: *
+    Entrypoint "client" via "default": "sample.Lantern"
+    Mixin "lantern.mixins.json" for client (present)
+      0 common, 1 client, 0 server
+      Package "sample.observer"

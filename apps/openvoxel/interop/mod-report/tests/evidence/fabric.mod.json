@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "id": "demo_lantern",
+  "name": "Evening Lantern",
+  "version": "2.0-example",
+  "environment": "client",
+  "provides": [
+    "demo_light"
+  ],
+  "depends": {
+    "fabricloader": ">=0.15",
+    "java": ">=17",
+    "minecraft": [
+      "1.20.x",
+      "1.21.x"
+    ]
+  },
+  "suggests": {
+    "sodium": "*"
+  },
+  "entrypoints": {
+    "client": [
+      "sample.Lantern"
+    ]
+  },
+  "mixins": [
+    {
+      "config": "lantern.mixins.json",
+      "environment": "client"
+    }
+  ]
+}

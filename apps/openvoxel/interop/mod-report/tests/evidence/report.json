@@ -1,0 +1,91 @@
+{
+  "report_version": 1,
+  "target": "OpenVoxel native Rust tools",
+  "scope": "These tools have no JVM, Fabric Loader or game class transformation runtime. JVM mods cannot run here unmodified. An inspection describes metadata only and never certifies code, safety or compatibility.",
+  "summary": {
+    "requested": 1,
+    "inspected": 1,
+    "rejected": 0,
+    "unsupported": 1,
+    "undetermined": 0
+  },
+  "repeated_fabric_ids": [],
+  "archives": [
+    {
+      "path": "lantern.jar",
+      "status": "inspected",
+      "compatibility": "unsupported",
+      "reasons": [
+        "Fabric schema 1 declares a loader-managed mod. OpenVoxel does not initialize these mods. Dependency ranges are shown without resolution.",
+        "The manifest is client-only. A dedicated server is outside its declared environment.",
+        "Class filenames indicate possible JVM bytecode. The native runtime cannot execute it. Class bodies were not examined.",
+        "Mixin declarations need JVM class transformation and matching target classes."
+      ],
+      "evidence": {
+        "entries": 3,
+        "class_entries": 1,
+        "nested_jar_entries": 0,
+        "mixin_named_entries": 1,
+        "product_hints": {},
+        "jar_headers": {},
+        "fabric": {
+          "id": "demo_lantern",
+          "version": "2.0-example",
+          "name": "Evening Lantern",
+          "environment": [
+            "client"
+          ],
+          "provides": [
+            "demo_light"
+          ],
+          "language_adapters": {},
+          "dependencies": {
+            "depends": {
+              "fabricloader": [
+                ">=0.15"
+              ],
+              "java": [
+                ">=17"
+              ],
+              "minecraft": [
+                "1.20.x",
+                "1.21.x"
+              ]
+            },
+            "suggests": {
+              "sodium": [
+                "*"
+              ]
+            }
+          },
+          "entrypoints": [
+            {
+              "kind": "client",
+              "adapter": "default",
+              "value": "sample.Lantern"
+            }
+          ],
+          "mixins": [
+            {
+              "config": "lantern.mixins.json",
+              "environment": [
+                "client"
+              ],
+              "present": true,
+              "details": {
+                "package": "sample.observer",
+                "plugin": null,
+                "common": 0,
+                "client": 1,
+                "server": 0
+              }
+            }
+          ],
+          "nested_jars": [],
+          "access_widener": null,
+          "schema_version": 1
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "package": "sample.observer",
+  "client": [
+    "Tint"
+  ]
+}
