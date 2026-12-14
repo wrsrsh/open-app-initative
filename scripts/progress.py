@@ -16,6 +16,28 @@ def data(p):
     return Path(p).read_text(encoding="utf8")
 
 
+def recording_verified(folder: Path, details: dict, meta: dict, attachment: dict | None) -> bool:
+    """Match a Linear video to the original capture or its verified tablet export."""
+    if not attachment or not attachment.get("id"):
+        return False
+    expected = meta["video"]["sha256"]
+    actual = attachment.get("sha256")
+    if not (isinstance(expected, str) and re.fullmatch(r"[a-f0-9]{64}", expected)):
+        return False
+    if actual == expected:
+        return True
+    if expected != details.get("recording", {}).get("sha256"):
+        return False
+    # The upright film and every still must trace back to the scored sources.
+    # Import only for a rotated review. Plain journals need no media helpers.
+    from portfolio import sha, upright
+    presentations = upright(folder, details)
+    if not presentations:
+        return False
+    _, film = next(iter(presentations.values()))
+    return sha(film) == actual
+
+
 def report(slug: str, plan: dict, ledger: dict | None = None):
     title = PROJECTS[slug]["name"] + " · Builds and verification"
     ticket = plan["issue"]
@@ -46,7 +68,7 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
             raise ValueError("Unexpected run identity")
         if ledger is not None:
             attachment = ledger["attachments"].get(f"{ticket}/{details['scheme']} · {run} · Walkthrough")
-            if not attachment or not attachment.get("id") or attachment["sha256"] != meta["video"]["sha256"]:
+            if not recording_verified(folder, details, meta, attachment):
                 raise ValueError(f"Recording not verified in Linear for {run}")
         s = details["summary"]
         total = checks["passedTests"] + checks["failedTests"] + checks.get("skippedTests", 0)
