@@ -25,7 +25,7 @@ struct OpenLinearApp: App {
 }
 
 enum LinearRoute: Hashable {
-    case issue(UUID), project(UUID), issues(String, IssueScope), team(String), member(String)
+    case issue(UUID), project(UUID), issues(String, IssueScope), view(UUID), team(String), member(String)
     case initiative(String), document(UUID, UUID), archive, settings
 }
 
@@ -188,6 +188,9 @@ struct LinearShell: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if showNavigation { bar }
         }
+        .background {
+            CommandGesture { if desk.modal == nil { desk.modal = .search } }.allowsHitTesting(false)
+        }
         .sheet(item: $desk.modal) { value in
             sheet(value).environmentObject(desk)
         }
@@ -212,6 +215,10 @@ struct LinearShell: View {
         case .issue(let id): IssueDetail(id: id)
         case .project(let id): ProjectDetail(id: id)
         case .issues(let title, let scope): IssuesPane(title: title, scope: scope)
+        case .view(let id):
+            if let saved = book.savedViews.first(where: { $0.id == id }) {
+                IssuesPane(title: saved.title, scope: saved.scope, view: saved).id(saved.id)
+            } else { ContentUnavailableView("View unavailable", systemImage: "line.3.horizontal.decrease") }
         case .team(let key): TeamPage(key: key)
         case .member(let key): IssuesPane(title: book.member(key)?.name ?? "Member", scope: .person(key))
         case .initiative(let title): ProjectDirectory(initiative: title)

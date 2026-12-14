@@ -11,7 +11,11 @@ struct WorkspaceDirectory: View {
             case .favorites:
                 let projects = book.activeProjects.filter(\.favorite)
                 let issues = book.activeIssues.filter(\.favorite)
-                if projects.isEmpty && issues.isEmpty { ContentUnavailableView("No favorites", systemImage: "star") }
+                let views = book.savedViews.filter(\.pinned)
+                if projects.isEmpty && issues.isEmpty && views.isEmpty { ContentUnavailableView("No favorites", systemImage: "star") }
+                if !views.isEmpty {
+                    Section("Saved views") { ForEach(views) { item in SavedViewRow(view: item) } }
+                }
                 if !projects.isEmpty { Section("Projects") { ForEach(projects) { item in ProjectRow(item: item) } } }
                 if !issues.isEmpty { Section("Issues") { ForEach(issues) { item in IssueRow(item: item) } } }
             case .teams:
@@ -37,6 +41,9 @@ struct WorkspaceDirectory: View {
                     }
                 }
             case .views:
+                if !book.savedViews.isEmpty {
+                    Section("Saved views") { ForEach(book.savedViews) { item in SavedViewRow(view: item) } }
+                }
                 Section("Issues") {
                     issueLink("All issues", "circle.dashed", .all)
                     issueLink("Active", "circle.lefthalf.filled", .active)

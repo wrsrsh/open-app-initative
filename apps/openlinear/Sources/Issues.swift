@@ -82,6 +82,27 @@ struct IssuesPane: View {
     @State private var filters = false
     @State private var board = false
     @State private var grouped = true
+    @State private var saving: SavedIssueView?
+    private let selectedView: UUID?
+
+    init(title: String, scope: IssueScope, personal: Bool = false, view: SavedIssueView? = nil) {
+        self.title = title
+        self.scope = scope
+        self.personal = personal
+        selectedView = view?.id
+        _filter = State(initialValue: view?.filter ?? IssueFilter())
+        _board = State(initialValue: view?.board == true)
+        _grouped = State(initialValue: view?.grouped ?? true)
+    }
+
+    private func saveView() {
+        var item = desk.workspace.savedViews.first { $0.id == selectedView }
+            ?? SavedIssueView(scope: current, filter: filter)
+        item.filter = filter
+        item.board = board
+        item.grouped = grouped
+        saving = item
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -89,9 +110,15 @@ struct IssuesPane: View {
                 LinearTabs(labels: ["Assigned", "Created", "Subscribed", "Activity"], selected: $tab)
             }
             if filter != .init() {
-                Button("Clear filters", systemImage: "xmark.circle") { filter = .init() }
-                    .font(.subheadline).foregroundStyle(LinearColor.violet)
-                    .padding(.horizontal, 18).padding(.vertical, 4)
+                HStack {
+                    Button("Clear filters", systemImage: "xmark.circle") { filter = .init() }
+                        .accessibilityIdentifier("issues.clear")
+                    Spacer()
+                    Button(selectedView == nil ? "Save view" : "Edit view", systemImage: "bookmark") { saveView() }
+                        .accessibilityIdentifier("issues.saveView")
+                }
+                .font(.subheadline).foregroundStyle(LinearColor.violet)
+                .padding(.horizontal, 18).padding(.vertical, 8)
             }
             IssueCollection(scope: current, filter: filter, board: board, grouped: grouped)
         }
@@ -109,10 +136,12 @@ struct IssuesPane: View {
                         board.toggle()
                     }
                     Toggle("Group by status", isOn: $grouped)
+                    Button(selectedView == nil ? "Save view" : "Edit view", systemImage: "bookmark") { saveView() }
                 } label: { Image(systemName: "slider.horizontal.3") }.accessibilityIdentifier("issues.display")
             }
         }
         .sheet(isPresented: $filters) { IssueFilters(filter: $filter) }
+        .sheet(item: $saving) { view in SaveViewPanel(draft: view) }
     }
 
     private var current: IssueScope {
@@ -249,6 +278,20 @@ struct IssueFilters: View {
             Form {
                 TextField("Title, ID or text", text: $filter.query).accessibilityIdentifier("filter.query")
                 Toggle("Open issues only", isOn: $filter.openOnly)
+                Menu {
+                    Button("Any Project") { filter.project = nil; filter.milestone = nil }
+                    ForEach(desk.workspace.activeProjects) { project in
+                        Button(project.title, systemImage: project.icon) { filter.project = project.id; filter.milestone = nil }
+                    }
+                } label: {
+                    LabeledContent("Project", value: desk.workspace.project(filter.project)?.title ?? "Any Project")
+                }.accessibilityIdentifier("filter.project")
+                Menu {
+                    Button("Anyone") { filter.assignee = nil }
+                    ForEach(desk.workspace.members) { person in Button(person.name) { filter.assignee = person.id } }
+                } label: {
+                    LabeledContent("Assignee", value: desk.workspace.member(filter.assignee)?.name ?? "Anyone")
+                }.accessibilityIdentifier("filter.assignee")
                 Section("Status") {
                     ForEach(Workflow.allCases) { status in
                         Button {
@@ -278,17 +321,9 @@ struct IssueFilters: View {
                     }
                 }
                 Section("Properties") {
-                    Picker("Assignee", selection: $filter.assignee) {
-                        Text("Anyone").tag(nil as String?)
-                        ForEach(desk.workspace.members) { item in Text(item.name).tag(item.id as String?) }
-                    }
                     Picker("Team", selection: $filter.team) {
                         Text("Any Team").tag(nil as String?)
                         ForEach(desk.workspace.teams) { item in Text(item.name).tag(item.id as String?) }
-                    }
-                    Picker("Project", selection: $filter.project) {
-                        Text("Any Project").tag(nil as UUID?)
-                        ForEach(desk.workspace.activeProjects) { item in Text(item.title).tag(item.id as UUID?) }
                     }
                     Picker("Label", selection: $filter.label) {
                         Text("Any Label").tag(nil as String?)

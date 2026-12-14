@@ -32,10 +32,10 @@ struct LinearInbox: View {
                 if entries.isEmpty {
                     VStack(spacing: 15) {
                         Image(systemName: "tray")
-                            .font(.system(size: 82, weight: .ultraLight)).foregroundStyle(.tertiary)
+                            .font(.system(size: 90, weight: .thin)).foregroundStyle(.tertiary)
                         Text("No notifications").font(.system(size: 14)).foregroundStyle(.secondary)
                             .accessibilityIdentifier("inbox.empty")
-                    }.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }.frame(maxWidth: .infinity, maxHeight: .infinity).padding(.bottom, 63)
                 } else {
                     List {
                         ForEach(entries) { entry in row(entry) }
@@ -133,8 +133,9 @@ struct JumpPanel: View {
                         }.contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityIdentifier("jump." + tab.rawValue)
                 }
-                if !desk.workspace.pinned.isEmpty {
+                if !desk.workspace.pinned.isEmpty || desk.workspace.savedViews.contains(where: \.pinned) {
                     Section("Pinned") {
+                        ForEach(desk.workspace.savedViews.filter(\.pinned)) { item in SavedViewRow(view: item, menu: true) }
                         ForEach(desk.workspace.pinned, id: \.self) { id in
                             if let project = desk.workspace.project(id) { ProjectRow(item: project) }
                         }
@@ -171,6 +172,24 @@ struct CustomizePanel: View {
                         desk.change { $0.navigation.move(fromOffsets: source, toOffset: target) }
                     }
                 } footer: { Text("The first three items appear in the tab bar.") }
+                if !desk.workspace.savedViews.isEmpty {
+                    Section("Saved views") {
+                        ForEach(desk.workspace.savedViews) { item in
+                            Button {
+                                var copy = item
+                                copy.pinned.toggle()
+                                desk.change { $0.saveView(copy) }
+                            } label: {
+                                HStack {
+                                    Text(item.title).lineLimit(1).foregroundStyle(.primary)
+                                    Spacer()
+                                    Image(systemName: item.pinned ? "pin.fill" : "pin")
+                                        .foregroundStyle(item.pinned ? LinearColor.violet : Color.secondary)
+                                }
+                            }.buttonStyle(.plain).accessibilityIdentifier("customize.pin." + item.title)
+                        }
+                    }
+                }
                 if desk.workspace.pinned.isEmpty {
                     Text("No pinned projects").font(.footnote).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 55)
@@ -228,6 +247,10 @@ struct LinearSearch: View {
                         Button("Change theme", systemImage: "circle.lefthalf.filled") { desk.modal = .theme }
                     }
                 } else {
+                    let saved = book.savedViews.filter { $0.title.localizedCaseInsensitiveContains(query) }
+                    if !saved.isEmpty {
+                        Section("Views") { ForEach(saved) { item in SavedViewRow(view: item) } }
+                    }
                     let issues = book.activeIssues.filter { $0.matches(query) }
                     let projects = book.activeProjects.filter { item in
                         [item.title, item.summary, item.code, item.overview].contains { $0.localizedCaseInsensitiveContains(query) }
