@@ -11,7 +11,10 @@
     "linear-010-date-region",
     "linear-011-date-format",
     "linear-012-new-workspace-welcome",
-    "linear-013-appearance"
+    "linear-013-appearance",
+    "linear-093-local-setup-details",
+    "linear-094-dark-setup-preview",
+    "linear-095-preserved-region"
   ],
   "Learn commands and skip optional setup steps": [
     "linear-014-command-tour",
@@ -23,7 +26,9 @@
     "linear-019-ready",
     "linear-020-active-tip",
     "linear-021-active",
-    "linear-022-empty-inbox"
+    "linear-022-empty-inbox",
+    "linear-096-status-guide",
+    "linear-097-dark-active-issues"
   ],
   "Capture an issue with its core properties": [
     "linear-030-draft",
