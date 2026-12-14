@@ -52,6 +52,7 @@ pub struct Flyer {
     pub boost: f32,
     pub squish: f32,
     pub wings: f32,
+    pub bank: f32,
     boost_axis: V,
     coyote: f32,
     buffered: f32,
@@ -73,6 +74,7 @@ impl Flyer {
             boost: 0.,
             squish: 0.,
             wings: 0.,
+            bank: 0.,
             boost_axis: ZERO,
             coyote: 0.,
             buffered: 0.,
@@ -271,11 +273,14 @@ impl Run {
         f.velocity.0 = horizontal.0;
         f.velocity.2 = horizontal.2;
         let speed = horizontal.length();
+        let mut bank = 0.;
         if speed > 0.25 {
             let turn = horizontal.0.atan2(-horizontal.2) - f.facing;
+            bank = (turn.sin() * 2.4).clamp(-1., 1.);
             f.facing += turn.sin().atan2(turn.cos()) * 0.18;
             f.facing = f.facing.sin().atan2(f.facing.cos());
         }
+        f.bank = lerp(f.bank, bank, 0.10);
         if f.grounded.is_some() {
             f.stride = (f.stride + speed * DT * 2.45) % std::f32::consts::TAU;
         }

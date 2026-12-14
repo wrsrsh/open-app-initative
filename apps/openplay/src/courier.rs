@@ -9,6 +9,50 @@ pub const LIVERIES: [(Color, Color); 4] = [
     (0xffb320, 0x2a85db),
 ];
 
+// Each arm unfolds a four-panel kite. Match the frame and cloth to the
+// same local transform so the wing and its streamers stay attached in turns.
+fn sail(m: &mut Mesh, side: f32, reach: f32, clock: f32, coat: Color, trim: Color) {
+    let tip = V(side * 0.055, -0.49 - reach * 1.09, 0.06);
+    let tail = V(0., -0.54, 0.18 + reach * 0.86);
+    let root = V(0., -0.08, 0.22);
+    let edge = V(0., -0.48, -0.30);
+    let fold = V(side * 0.13, -0.41 - reach * 0.37, 0.12);
+    for (a, b, paint) in [
+        (root, edge, WHITE),
+        (edge, tip, trim),
+        (tip, tail, coat),
+        (tail, root, trim),
+    ] {
+        m.tri_n(a, b, fold, X * side, paint);
+        m.pole(a, b, 0.022, INK);
+    }
+    m.pole(root, fold, 0.018, WHITE);
+    m.pole(fold, tip, 0.016, WHITE);
+    if reach < 0.35 {
+        return;
+    }
+    let mut a = tip;
+    for i in 1..=6 {
+        let u = i as f32 / 6.;
+        let phase = clock * 10. + side - u * 6.;
+        let b = tip
+            + V(
+                side * (phase.sin() * 0.11 - 0.16),
+                0.27 + phase.cos() * 0.065,
+                1.14,
+            ) * (u * reach);
+        let ribbon = Y * (0.046 - u * 0.012);
+        m.quad(
+            a - ribbon,
+            b - ribbon,
+            b + ribbon,
+            a + ribbon,
+            if i == 5 { WHITE } else { trim },
+        );
+        a = b;
+    }
+}
+
 pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool, celebrate: bool) {
     let (coat, trim) = LIVERIES[outfit % LIVERIES.len()];
     let ground = flyer.grounded.is_some();
@@ -31,6 +75,17 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
         flyer.facing
     };
     let reach = if celebrate { 1. } else { flyer.wings };
+    let bank = if front {
+        0.
+    } else {
+        -flyer.bank * reach * 0.34
+    };
+    let greeting = (clock + 0.65) % 7.;
+    let wave = if front && !celebrate && greeting < 2. {
+        (greeting * PI * 0.5).sin().powi(2) * (1.92 + 0.26 * (clock * 12.).sin())
+    } else {
+        0.
+    };
     let squash = flyer.squish;
     let stretch = Transform::shift(flyer.feet + Y * bounce)
         .yaw(angle)
@@ -51,7 +106,7 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
         }
         let lean = Transform::shift(V(0., 0.62, 0.))
             .pitch(-speed * 0.12 - reach * 0.21)
-            .roll(stride * 0.066);
+            .roll(stride * 0.066 + bank);
         m.group(lean, |m| {
             // Layered canvas jacket and an envelope-shaped satchel on the back.
             m.ball(ZERO, V(0.36, 0.42, 0.32), coat, 18);
@@ -74,30 +129,19 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
             m.pole(V(0., 0.229, 0.), V(0., 0.356, 0.), 0.37, trim);
             for s in [-1., 1.] {
                 let tuck = 0.28 + stride * s * 0.11 + lift * 0.19;
-                let wing = lerp(tuck, 1.54, reach) + 0.05 * (clock * 5.).sin();
+                let wing = lerp(tuck, 1.54, reach)
+                    + 0.05 * (clock * 5.).sin()
+                    + if s < 0. { wave } else { 0. };
                 m.group(
                     Transform::shift(V(s * 0.275, 0.11, 0.))
+                        .pitch(0.41 * reach)
                         .roll(wing * s)
                         .pitch(0.24 + stride * s * 0.57),
                     |m| {
                         m.ball(V(0.035 * s, -0.17, 0.), V(0.145, 0.28, 0.155), coat, 10);
                         m.ball(V(0.04 * s, -0.371, 0.), V(0.13, 0.155, 0.14), WHITE, 10);
                         if reach > 0.02 {
-                            let tip = V(0., -0.43 - reach * 0.71, 0.06);
-                            let tail = V(0., -0.40, 0.05 + reach * 0.60);
-                            let root = V(0., -0.08, 0.34);
-                            let edge = V(0., -0.42, -0.30);
-                            let fold = V(s * 0.10, -0.58, 0.06);
-                            for (a, b, paint) in [
-                                (root, edge, WHITE),
-                                (edge, tip, trim),
-                                (tip, tail, coat),
-                                (tail, root, WHITE),
-                            ] {
-                                m.tri_n(a, b, fold, X * s, paint);
-                            }
-                            m.pole(edge, tip, 0.024, INK);
-                            m.pole(tip, tail, 0.021, INK);
+                            sail(m, s, reach, clock, coat, trim);
                         }
                     },
                 );
@@ -124,7 +168,7 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
             }
             m.group(
                 Transform::shift(V(0., 0.64, -0.026))
-                    .roll(-0.046 * float)
+                    .roll(-0.046 * float + wave * 0.038)
                     .yaw(if front { -0.23 } else { 0. }),
                 |m| {
                     // A round pilot shell, ivory rim and smoked glass visor.

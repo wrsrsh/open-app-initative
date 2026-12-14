@@ -150,6 +150,34 @@ fn pilot(course: &Course) -> Run {
 }
 
 #[test]
+fn courier_banks_into_a_glide_turn_and_unwinds_on_recovery() {
+    let course = empty();
+    let mut run = Run::new(&course);
+    let leap = Input {
+        forward: 1.,
+        jump: true,
+        ..Input::default()
+    };
+    walk(&mut run, &course, 42, leap);
+    assert!(run.flyer.gliding);
+    assert_eq!(run.flyer.bank, 0.);
+    walk(
+        &mut run,
+        &course,
+        12,
+        Input {
+            forward: 0.,
+            side: 1.,
+            ..leap
+        },
+    );
+    assert!(run.flyer.gliding && run.flyer.bank > 0.15);
+    run.recover(&course);
+    assert_eq!(run.flyer.bank, 0.);
+    assert_eq!(run.flyer.wings, 0.);
+}
+
+#[test]
 fn school_brakes_then_accepts_a_tap_and_a_held_glide() {
     let course = school();
     course.validate().unwrap();
