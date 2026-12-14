@@ -22,11 +22,25 @@
   "Format a selection and undo typing": [
     "iawriter-007-formatting",
     "iawriter-008-command-palette",
-    "iawriter-016-interactive-tasks"
+    "iawriter-016-interactive-tasks",
+    "iawriter-069-selected-phrase",
+    "iawriter-070-bold-selection",
+    "iawriter-071-undo-formatting",
+    "iawriter-072-link-editor",
+    "iawriter-073-inserted-link",
+    "iawriter-074-task-marker",
+    "iawriter-075-restored-caret"
   ],
   "Follow the active sentence and paragraph": [
     "iawriter-011-focus-controls",
-    "iawriter-012-sentence"
+    "iawriter-012-sentence",
+    "iawriter-076-sentence-end",
+    "iawriter-077-empty-paragraph",
+    "iawriter-078-quoted-sentence",
+    "iawriter-079-active-paragraph",
+    "iawriter-080-rotated-paragraph",
+    "iawriter-081-typewriter",
+    "iawriter-082-focus-disabled"
   ],
   "Inspect style and syntax highlights": [
     "iawriter-013-syntax",

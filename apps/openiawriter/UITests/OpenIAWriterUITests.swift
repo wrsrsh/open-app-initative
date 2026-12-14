@@ -466,6 +466,99 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("068-unchanged-source")
     }
 
+    private func editingAction(_ action: String, in app: XCUIApplication) {
+        tap(app, "writer.editingActions")
+        tap(app, "writer." + action)
+    }
+
+    func testAccessorySelectionUndoAndWebLink() {
+        let app = launch()
+        tap(app, "writer.new")
+        let editor = visible(app.textViews["writer.editor"])
+        editor.tap()
+        editor.typeText("River notes")
+        editingAction("selectParagraph", in: app)
+        capture("069-selected-phrase")
+        tap(app, "writer.bold")
+        XCTAssertEqual(editor.value as? String, "**River notes**")
+        capture("070-bold-selection")
+        editingAction("undo", in: app)
+        XCTAssertEqual(editor.value as? String, "River notes")
+        capture("071-undo-formatting")
+        editingAction("redo", in: app)
+        XCTAssertEqual(editor.value as? String, "**River notes**")
+        tap(app, "writer.heading")
+        XCTAssertEqual(editor.value as? String, "# **River notes**")
+        editingAction("endParagraph", in: app)
+        editor.typeText("\n\nReview the map")
+        editingAction("selectParagraph", in: app)
+        editingAction("webLink", in: app)
+        let address = visible(app.alerts.textFields.element(boundBy: 1))
+        XCTAssertFalse(app.alerts.buttons["Insert"].isEnabled)
+        address.tap()
+        address.typeText("https://example.org/map")
+        capture("072-link-editor")
+        app.alerts.buttons["Insert"].tap()
+        let linked = "# **River notes**\n\n[Review the map](https://example.org/map)"
+        XCTAssertEqual(visible(editor).value as? String, linked)
+        capture("073-inserted-link")
+        if !app.buttons["writer.editingActions"].waitForExistence(timeout: 2) {
+            editor.coordinate(withNormalizedOffset: CGVector(dx: 0.55, dy: 0.67)).tap()
+        }
+        editingAction("endParagraph", in: app)
+        editor.typeText("\n\nPack lunch")
+        editingAction("taskList", in: app)
+        XCTAssertEqual(editor.value as? String, linked + "\n\n- [ ] Pack lunch")
+        capture("074-task-marker")
+        editingAction("undo", in: app)
+        XCTAssertEqual(editor.value as? String, linked + "\n\nPack lunch")
+        editor.typeText(" before noon.")
+        XCTAssertEqual(editor.value as? String, linked + "\n\nPack lunch before noon.")
+        capture("075-restored-caret")
+    }
+
+    func testSentenceAndParagraphAcrossRotation() {
+        let app = launch()
+        tap(app, "writer.new")
+        let editor = visible(app.textViews["writer.editor"])
+        editor.tap()
+        let passage = "“Do you hear the bell?” Mara asked. Nobody answered.\n\nThe towpath curved around a row of workshops. The river grew wider until the bridge was a single, pencil-thin line in the distance."
+        editor.typeText(passage)
+        let source = editor.value as? String
+        tap(app, "writer.hideKeyboard")
+        tap(app, "writer.focus")
+        tap(app, "focus.Sentence")
+        tap(app, "writer.panelDone")
+        visible(editor)
+        capture("076-sentence-end")
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.7)).tap()
+        editingAction("previousParagraph", in: app)
+        capture("077-empty-paragraph")
+        editingAction("previousParagraph", in: app)
+        capture("078-quoted-sentence")
+        tap(app, "writer.hideKeyboard")
+        tap(app, "writer.focus")
+        tap(app, "focus.Paragraph")
+        tap(app, "writer.panelDone")
+        visible(editor)
+        capture("079-active-paragraph")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertEqual(visible(editor).value as? String, source)
+        capture("080-rotated-paragraph")
+        XCUIDevice.shared.orientation = .portrait
+        tap(app, "writer.focus")
+        tap(app, "focus.Typewriter")
+        tap(app, "writer.panelDone")
+        visible(editor)
+        capture("081-typewriter")
+        tap(app, "writer.focus")
+        tap(app, "focus.Off")
+        tap(app, "writer.panelDone")
+        XCTAssertEqual(visible(editor).value as? String, source)
+        capture("082-focus-disabled")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")
