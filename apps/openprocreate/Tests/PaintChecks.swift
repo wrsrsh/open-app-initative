@@ -8,6 +8,7 @@ struct PaintChecks {
         ShapeChecks.run()
         FloodChecks.run()
         TransformChecks.run()
+        try LayerChecks.run()
         try StudyPlate.check(previewDirectory: CommandLine.arguments.dropFirst().first)
         for rgb in [0x874dfc, 0xff5d31, 0x22eea7, 0x99cc88, 0, 0xffffff, 0x7788ff, 0x1234de] {
             let pigment = Pigment(rgb), hsv = pigment.hsv

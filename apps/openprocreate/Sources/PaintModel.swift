@@ -175,6 +175,20 @@ struct PaintLayer: Codable, Identifiable, Equatable {
     var isEmpty: Bool { study == nil && bitmap == nil && fill == nil && marks.isEmpty }
     var editable: Bool { visible && !locked }
 
+    // The source raster does not include visibility, compositing or names.
+    func samePixels(as other: PaintLayer) -> Bool {
+        study == other.study && plane == other.plane && bitmap == other.bitmap
+            && fill == other.fill && marks == other.marks
+    }
+
+    func accepts(_ proposal: PaintLayer) -> Bool {
+        guard locked else { return true }
+        var allowed = self
+        allowed.visible = proposal.visible
+        allowed.locked = proposal.locked
+        return allowed == proposal
+    }
+
     mutating func replace(with image: Data? = nil, fill: Pigment? = nil) {
         study = nil
         bitmap = image
@@ -232,6 +246,7 @@ struct Artwork: Codable, Identifiable, Equatable {
     mutating func duplicateLayer() {
         var copy = active
         copy.id = UUID()
+        copy.locked = false
         copy.name += " copy"
         insert(copy)
     }
@@ -244,15 +259,27 @@ struct Artwork: Codable, Identifiable, Equatable {
     }
 
     mutating func moveLayer(by delta: Int) {
-        let destination = index + delta
-        guard layers.indices.contains(destination) else { return }
-        let moved = layers.remove(at: index)
+        let (destination, overflow) = index.addingReportingOverflow(delta)
+        guard !overflow, layers.indices.contains(destination) else { return }
+        moveLayer(selected, onto: layers[destination].id)
+    }
+
+    @discardableResult
+    mutating func moveLayer(_ id: UUID, onto target: UUID) -> Bool {
+        guard id != target,
+              let start = layers.firstIndex(where: { $0.id == id }),
+              !layers[start].locked,
+              let destination = layers.firstIndex(where: { $0.id == target }) else { return false }
+        let moved = layers.remove(at: start)
         layers.insert(moved, at: destination)
+        selected = id
+        return true
     }
 
     var valid: Bool {
         (32...4096).contains(width) && (32...4096).contains(height) && (36...1200).contains(dpi)
             && (1...64).contains(layers.count) && Set(layers.map(\.id)).count == layers.count
+            && layers.allSatisfy { (0...1).contains($0.opacity) }
             && layers.contains { $0.id == selected }
     }
 }
@@ -275,6 +302,11 @@ struct EditingHistory {
         var next = artwork
         update(&next)
         guard next.valid, next != artwork else { return false }
+        // Keep edits atomic when a paste, merge or gesture overlaps a locked layer.
+        for prior in artwork.layers where prior.locked {
+            guard let proposed = next.layers.first(where: { $0.id == prior.id }),
+                  prior.accepts(proposed) else { return false }
+        }
         previous.append((action, artwork))
         if previous.count > 60 { previous.removeFirst() }
         future.removeAll()
