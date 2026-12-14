@@ -56,6 +56,9 @@ final class ChatDesk: ObservableObject {
     @Published var problem: String?
     @Published var notice: String?
     let sample: Bool
+    #if DEBUG
+    private let pacedSample: Bool
+    #endif
     private var disk: ChatDisk?
     private var progress: [UUID: Task<Void, Never>] = [:]
     private var scheduledWrite: Task<Void, Never>?
@@ -74,6 +77,9 @@ final class ChatDesk: ObservableObject {
             args.indices.contains(i + 1) ? UUID(uuidString: args[i + 1]) : nil
         }
         sample = id != nil
+        #if DEBUG
+        pacedSample = id != nil && args.contains("--paced-sample-stream")
+        #endif
         do {
             let storage = try ChatDisk.library(id)
             let existing = try storage.read()
@@ -265,6 +271,13 @@ final class ChatDesk: ObservableObject {
                 try await Task.sleep(for: .milliseconds(43))
                 prefix.append(contentsOf: characters[offset..<min(characters.count, offset + width)])
                 guard receive(request, text: prefix) else { return }
+                #if DEBUG
+                // A reproducible pause in a local sample stream gives XCTest a
+                // quiet accessibility tree while a real response is in flight.
+                if offset == 0 && pacedSample {
+                    try await Task.sleep(for: .seconds(6))
+                }
+                #endif
             }
             receive(request, text: prefix, state: .ready, artifact: result.artifact, references: result.references)
         } catch is CancellationError { return }

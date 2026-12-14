@@ -311,7 +311,7 @@ final class OpenClaudeUITests: XCTestCase {
     }
 
     func testStopRetryAndInterruptedRelaunch() {
-        let app = launch()
+        let app = launch("--paced-sample-stream")
         enter(app, "Make a plan for a weekly photography club")
         tap(app, "chat.send")
         let stop = visible(app.buttons["chat.stop"])
@@ -320,7 +320,7 @@ final class OpenClaudeUITests: XCTestCase {
         visible(app.buttons["answer.retry"])
         capture("019-stopped")
         tap(app, "answer.retry")
-        visible(app.buttons["answer.artifact"])
+        XCTAssertTrue(app.buttons["answer.artifact"].waitForExistence(timeout: 24))
         bottom(app)
         capture("020-retried")
         enter(app, "Make a plan for opening a community garden")
