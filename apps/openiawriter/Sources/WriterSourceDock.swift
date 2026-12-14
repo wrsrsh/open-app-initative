@@ -26,11 +26,17 @@ struct WriterSourceDock: View {
                 Spacer(minLength: 0)
                 Text(edit.working.name).font(.subheadline.weight(.medium)).lineLimit(1)
                 Spacer(minLength: 0)
-                Button("Apply", action: apply).bold().disabled(!edit.changed)
-                    .accessibilityIdentifier("source.apply")
+                Button {
+                    focused = false
+                    apply()
+                } label: {
+                    Text("Apply").bold().frame(minWidth: 52, minHeight: 44).contentShape(Rectangle())
+                }
+                .disabled(!edit.changed)
+                .accessibilityIdentifier("source.apply")
             }
             .font(.subheadline)
-            .padding(.horizontal, 16).frame(height: 42)
+            .padding(.horizontal, 16).frame(height: 44)
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red).padding(.horizontal)
             }

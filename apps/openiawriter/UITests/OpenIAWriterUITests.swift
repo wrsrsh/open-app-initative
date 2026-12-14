@@ -578,10 +578,14 @@ final class OpenIAWriterUITests: XCTestCase {
         let app = launch()
         let editor = app.textViews["writer.editor"]
 
+        let sources = app.buttons["writer.contentBlocks"]
+        let sourceEditor = app.textViews["source.editor"]
         func beginSource() {
-            tap(app, "writer.contentBlocks")
+            XCTAssertTrue(visible(sources).wait(for: \.isEnabled, toEqual: true, timeout: 5))
+            XCTAssertTrue(sources.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            sources.tap()
             tap(app, "writer.editContent.Field Notes.md")
-            visible(app.textViews["source.editor"])
+            visible(sourceEditor)
         }
 
         func heading(_ value: String) {
@@ -631,12 +635,21 @@ final class OpenIAWriterUITests: XCTestCase {
         XCTAssertTrue(missing.waitForNonExistence(timeout: 5))
         visible(app.staticTexts["River Walk"])
         capture("088-cycle-recovered")
-        tap(app, "source.apply")
+        let apply = visible(app.buttons["source.apply"])
+        XCTAssertTrue(apply.wait(for: \.isEnabled, toEqual: true, timeout: 5))
+        XCTAssertTrue(apply.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        apply.tap()
+        XCTAssertTrue(sourceEditor.waitForNonExistence(timeout: 5), sourceEditor.debugDescription)
         visible(app.buttons["writer.contentBlocks"])
+        visible(app.staticTexts["River Walk"])
         beginSource()
+        XCTAssertTrue((sourceEditor.value as? String)?.hasPrefix("# River Walk") == true)
+        XCTAssertFalse(app.buttons["source.apply"].isEnabled)
         heading("Discard this edit")
         tap(app, "source.cancel")
         visible(app.alerts.buttons["Discard"]).tap()
+        XCTAssertTrue(sourceEditor.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(visible(sources).wait(for: \.isEnabled, toEqual: true, timeout: 5))
         visible(app.staticTexts["River Walk"])
         XCTAssertFalse(app.staticTexts["Discard this edit"].exists)
         capture("089-kept-source-heading")

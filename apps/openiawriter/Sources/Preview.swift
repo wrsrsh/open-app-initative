@@ -26,24 +26,6 @@ struct WriterPreview: View {
         let compiled = assembly
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
-                if !compiled.includedIDs.isEmpty && sourceEdit == nil {
-                    Menu {
-                        ForEach(compiled.includedIDs, id: \.self) { id in
-                            if let source = store.library.file(id), source.deleted == nil {
-                                Button(store.library.contentPath(source), systemImage: "pencil") {
-                                    sourceEdit = WriterSourceEdit(source)
-                                }.accessibilityIdentifier("writer.editContent." + source.name)
-                            }
-                        }
-                    } label: {
-                        HStack(spacing: 7) {
-                            Image(systemName: "doc.on.doc")
-                            Text("Content Blocks")
-                            Text("\(compiled.includedIDs.count)").monospacedDigit()
-                            Image(systemName: "chevron.down").font(.caption2)
-                        }.font(.subheadline)
-                    }.accessibilityIdentifier("writer.contentBlocks")
-                }
                 ForEach(Markdown.blocks(compiled.document.text)) { block in
                     let origin = compiled.origins[block.range.location]
                     row(block, origin: origin)
@@ -66,10 +48,18 @@ struct WriterPreview: View {
             .frame(maxWidth: .infinity)
             .textSelection(.enabled)
         }.accessibilityIdentifier("writer.previewBody")
+        .safeAreaInset(edge: .top, spacing: 0) {
+            // Source actions belong to Preview, outside the lazy text rows.
+            // Keep the menu in place as the dock consumes and releases space.
+            if !compiled.includedIDs.isEmpty { sourceMenu(compiled.includedIDs) }
+        }
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let edit = Binding($sourceEdit) {
-                WriterSourceDock(edit: edit, host: file, library: store.library, problems: compiled.problems,
-                                 cancel: { sourceEdit = nil }, apply: apply)
+            if let edit = sourceEdit {
+                WriterSourceDock(edit: binding(for: edit), host: file, library: store.library,
+                                 problems: compiled.problems, cancel: {
+                    if sourceEdit?.sessionID == edit.sessionID { sourceEdit = nil }
+                }, apply: { apply(edit.sessionID) })
+                .id(edit.sessionID)
             }
         }
         .alert("Source Changed", isPresented: $conflict) {
@@ -79,8 +69,48 @@ struct WriterPreview: View {
         }
     }
 
-    private func apply() {
-        guard let sourceEdit else { return }
+    private func sourceMenu(_ ids: [UUID]) -> some View {
+        Menu {
+            ForEach(ids, id: \.self) { id in
+                if let source = store.library.file(id), source.deleted == nil {
+                    Button(store.library.contentPath(source), systemImage: "pencil") {
+                        sourceEdit = WriterSourceEdit(source)
+                    }
+                    .accessibilityIdentifier("writer.editContent." + source.name)
+                }
+            }
+        } label: {
+            HStack(spacing: 7) {
+                Image(systemName: "doc.on.doc")
+                Text("Content Blocks")
+                Text("\(ids.count)").monospacedDigit()
+                Image(systemName: "chevron.down").font(.caption2)
+                Spacer()
+            }
+            .font(.subheadline).frame(maxWidth: 625, minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .disabled(sourceEdit != nil)
+        .accessibilityLabel("Content Blocks")
+        .accessibilityIdentifier("writer.contentBlocks")
+        .padding(.horizontal, 23)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+        .overlay(alignment: .bottom) { Divider() }
+    }
+
+    private func binding(for snapshot: WriterSourceEdit) -> Binding<WriterSourceEdit> {
+        Binding(get: {
+            guard let current = sourceEdit, current.sessionID == snapshot.sessionID else { return snapshot }
+            return current
+        }, set: { replacement in
+            guard sourceEdit?.sessionID == snapshot.sessionID else { return }
+            sourceEdit = replacement
+        })
+    }
+
+    private func apply(_ session: UUID) {
+        guard let sourceEdit, sourceEdit.sessionID == session else { return }
         guard let current = store.library.file(sourceEdit.original.id),
               let changed = sourceEdit.saved(over: current) else {
             conflict = true

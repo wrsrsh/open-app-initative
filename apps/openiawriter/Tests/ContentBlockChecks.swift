@@ -75,6 +75,13 @@ struct ContentBlockChecks {
         let recovered = library.assemble(root)
         precondition(recovered.problems.isEmpty && recovered.document.text == "# Book\n## Reef 🐚\nLow water")
         precondition(library.file(mainID) == root)
+        precondition(recovered.includedIDs == [chapterID, secondID])
+        var reopened = WriterSourceEdit(library.file(chapterID)!)
+        precondition(reopened.sessionID != edit.sessionID && !reopened.changed)
+        precondition(reopened.working.text == "## Reef 🐚\nAtlas.md")
+        precondition(reopened.changeHeading("Discard this edit"))
+        precondition(reopened.changed && library.file(chapterID) == saved)
+        precondition(library.assemble(root).document == recovered.document)
         print("OpenIAWriter content sources, same-name paths, completion, live updates, cycle recovery and versions passed")
     }
 }

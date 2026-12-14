@@ -14,6 +14,9 @@ struct WriterAssembly {
 /// Editing a source from Preview is transactional. Until Apply, assembly uses
 /// a transient library copy and the saved manuscript remains untouched.
 struct WriterSourceEdit {
+    // Two successive edits can belong to the same file. A closing editor
+    // must not publish a stale text change into the next session.
+    let sessionID = UUID()
     let original: Manuscript
     private(set) var working: Manuscript
     private var previous: [Manuscript] = []
