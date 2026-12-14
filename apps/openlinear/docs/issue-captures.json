@@ -43,16 +43,30 @@
   "Add a comment, edit it and inspect issue history": [
     "linear-038-comment-draft",
     "linear-039-activity",
-    "linear-040-edited-comment"
+    "linear-040-edited-comment",
+    "linear-059-cancel-archive",
+    "linear-060-subissue"
   ],
   "Customize navigation and pin a view": [
-    "linear-024-customize"
+    "linear-024-customize",
+    "linear-051-combined-filters",
+    "linear-052-save-pinned-view",
+    "linear-053-pinned-menu",
+    "linear-054-reopened-view",
+    "linear-056-team-triage",
+    "linear-057-favorites"
   ],
   "Search, group and recover work after relaunch": [
     "linear-033-identifier-search",
     "linear-034-reopened-issue",
     "linear-035-assigned",
     "linear-036-filter",
-    "linear-037-filtered"
+    "linear-037-filtered",
+    "linear-051-combined-filters",
+    "linear-054-reopened-view",
+    "linear-055-board",
+    "linear-058-text-search",
+    "linear-061-archived-issue",
+    "linear-062-recovered-issue"
   ]
 }
