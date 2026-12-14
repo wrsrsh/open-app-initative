@@ -111,6 +111,10 @@ struct SwatchBook: Codable, Equatable {
     var rightHandedRail = false
     var pencilOnly = false
     var showGrid = false
+    // Optional entries keep earlier gallery archives readable.
+    var threshold: Int?
+    var activeTip: PaintTool?
+    var setups: [String:BrushSetup]?
 
     mutating func remember(_ pigment: Pigment) {
         color = pigment

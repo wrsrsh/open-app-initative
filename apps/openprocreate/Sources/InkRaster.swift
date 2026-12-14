@@ -28,28 +28,41 @@ struct InkRaster {
         var fill = [color.red,color.green,color.blue].map { UInt8(clamping: Int(($0 * 255).rounded())) }
         fill.append(255)
         guard fill != target else { return 0 }
-        // The replacement is a visited marker. Keep it outside the matching range.
+        // A similar replacement can still match the source. Reserve one bit per
+        // pixel only in that case so the chosen threshold remains meaningful.
         let diff = zip(target,fill).map { abs(Int($0.0)-Int($0.1)) }.max() ?? 1
-        let limit = max(0,min(tolerance, diff-1))
+        let limit = max(0,min(255,tolerance))
+        var visited = [UInt8](repeating:0,count:diff <= limit ? (width*height+7)/8 : 0)
+        func available(_ offset:Int) -> Bool {
+            if !visited.isEmpty {
+                let n = offset/4
+                if visited[n >> 3] & (1 << (n & 7)) != 0 { return false }
+            }
+            return matches(offset,target,tolerance:limit)
+        }
         var stack = [(x,y)]
         var painted = 0
         let rowSize = width*4
         while let (sx,sy) = stack.popLast() {
             var left = sx
             let row = sy*rowSize
-            while left > 0 && matches(row+(left-1)*4, target, tolerance: limit) { left -= 1 }
+            while left > 0 && available(row+(left-1)*4) { left -= 1 }
             var upSpan = false, downSpan = false
             var offset = row + left*4
-            while left < width && matches(offset, target, tolerance: limit) {
+            while left < width && available(offset) {
+                if !visited.isEmpty {
+                    let n = offset/4
+                    visited[n >> 3] |= 1 << (n & 7)
+                }
                 for channel in 0..<4 { bytes[offset+channel] = fill[channel] }
                 painted += 1
                 if sy > 0 {
-                    let up = matches(offset-rowSize,target,tolerance: limit)
+                    let up = available(offset-rowSize)
                     if up && !upSpan { stack.append((left,sy-1)) }
                     upSpan = up
                 }
                 if sy+1 < height {
-                    let down = matches(offset+rowSize,target,tolerance: limit)
+                    let down = available(offset+rowSize)
                     if down && !downSpan { stack.append((left,sy+1)) }
                     downSpan = down
                 }
