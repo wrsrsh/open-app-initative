@@ -2,6 +2,52 @@ import Foundation
 
 @main
 struct SetupPracticeChecks {
+    static func checkInboxSetup(_ book: LinearWorkspace) throws {
+        let defaults = SetupInboxPreferences()
+        precondition(!defaults.projects && defaults.assignments)
+        let choices: [(Bool, Bool, [SetupInboxPreferences.Example], String)] = [
+            (false, true, [.assignment], "show issue assignments"),
+            (false, false, [], "Settings"),
+            (true, false, [.project], "show project updates"),
+            (true, true, [.project, .assignment], "assignments and project updates")
+        ]
+
+        var selection = defaults
+        for (projects, assignments, examples, summary) in choices {
+            selection.projects = projects
+            selection.assignments = assignments
+            let preview = selection
+            selection.projects.toggle()
+            selection.assignments.toggle()
+            precondition(preview.examples == examples && preview.summary.contains(summary))
+            precondition(preview.id != selection.id)
+
+            var edited = book
+            edited.regionalDates = "European Union"
+            preview.apply(to: &edited)
+            let data = try JSONEncoder().encode(edited)
+            var saved = try JSONDecoder().decode(LinearWorkspace.self, from: data)
+            precondition(saved.regionalDates == "European Union" && saved.name == "Cedar")
+            precondition(saved.notifyProjects == projects && saved.notifyAssigned == assignments)
+            precondition(saved.inbox.isEmpty)
+
+            var task = saved.newIssue()
+            task.title = "Review outline"
+            task.assignee = saved.me
+            precondition(saved.save(task))
+            var project = LinearProject(title: "Release", team: saved.primaryTeam)
+            precondition(saved.save(project))
+            project = saved.project(project.id)!
+            project.updates.insert(ProjectUpdate(author: saved.me, health: .onTrack, text: "New milestone"), at: 0)
+            precondition(saved.save(project))
+
+            precondition(saved.inbox.count == examples.count)
+            precondition(saved.inbox.contains { $0.issue == task.id } == assignments)
+            precondition(saved.inbox.contains { $0.project == project.id } == projects)
+        }
+        print("All four Inbox preferences matched their preview, saved workspace and delivered entries")
+    }
+
     static func main() throws {
         for profile in SetupPractice.Identity.allCases {
             var practice = SetupPractice()
@@ -27,6 +73,7 @@ struct SetupPracticeChecks {
             precondition(practice == SetupPractice())
         }
         let book = LinearWorkspace.local(name: "Cedar", team: "Cedar", prefix: "CED", user: "Alex", theme: "Light")
+        try checkInboxSetup(book)
         var sample = book
         PracticeTeammate.add([.sam, .mira], to: &sample)
         PracticeTeammate.add([.sam], to: &sample)

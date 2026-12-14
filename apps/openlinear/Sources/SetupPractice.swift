@@ -43,6 +43,40 @@ struct SetupPractice: Equatable {
     mutating func cancel() { self = Self() }
 }
 
+/// The two choices start with setup defaults and are copied into the new
+/// workspace only when setup completes. A preview is a value snapshot.
+struct SetupInboxPreferences: Hashable, Identifiable {
+    enum Example: String, Hashable {
+        case project = "Project update · New milestone"
+        case assignment = "Assigned to you · Review outline"
+    }
+
+    var projects = false
+    var assignments = true
+    var id: Self { self }
+
+    var examples: [Example] {
+        var rows: [Example] = []
+        if projects { rows.append(.project) }
+        if assignments { rows.append(.assignment) }
+        return rows
+    }
+
+    var summary: String {
+        switch (assignments, projects) {
+        case (true, true): "Your Inbox will show assignments and project updates."
+        case (true, false): "Your Inbox will show issue assignments."
+        case (false, true): "Your Inbox will show project updates."
+        case (false, false): "You can turn on assignment and project updates in Settings."
+        }
+    }
+
+    func apply(to workspace: inout LinearWorkspace) {
+        workspace.notifyAssigned = assignments
+        workspace.notifyProjects = projects
+    }
+}
+
 enum PracticeTeammate: String, CaseIterable, Identifiable {
     case mira = "Mira Patel", sam = "Sam Reed", iman = "Iman Lin"
 
