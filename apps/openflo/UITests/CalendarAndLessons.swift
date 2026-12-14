@@ -34,20 +34,37 @@ extension OpenFloUITests {
         shot(145,"manual-categories","category-Mood")
         let a=visible("category-Mood")
         let previous=visible("category-Intimacy")
-        let x=app.frame.width-39
-        let from=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:previous.frame.midY))
-        let to=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:x,dy:a.frame.midY+8))
+        // The inset list handle is centered 48 pt from the screen edge.
+        // Move past the next center without reaching the third row.
+        let screen = app.frame
+        let x = screen.width - 48
+        let start = previous.frame.midY - screen.minY
+        let next = a.frame.midY - screen.minY
+        XCTAssertLessThan(start, next)
+        let origin = app.coordinate(withNormalizedOffset:.zero)
+        let from = origin.withOffset(CGVector(dx:x,dy:start))
+        let to = origin.withOffset(CGVector(dx:x,dy:next + (next-start)*0.25))
         proof("reorder-begin")
-        from.press(forDuration:0.7,thenDragTo:to,withVelocity:.slow,thenHoldForDuration:0.85)
+        from.press(forDuration:0.75,thenDragTo:to,withVelocity:.slow,thenHoldForDuration:1.1)
         shot(147,"reordered")
         XCTAssertLessThan(a.frame.midY,previous.frame.midY)
         let pregnancy=visible("category-Pregnancy test")
         let remove=app.coordinate(withNormalizedOffset:.zero).withOffset(CGVector(dx:41,dy:pregnancy.frame.midY))
         remove.tap()
         shot(148,"delete-option","Delete");tap("Delete")
+        XCTAssertTrue(pregnancy.waitForNonExistence(timeout:4))
         shot(149,"category-hidden");tap("category-done")
         shot(150,"reordered-entry","tag-Medium")
         tap("tag-Headache");shot(151,"headache");tap("entry-apply")
+
+        // Verify the stored list in a new editor, independent of the row animation.
+        app.terminate()
+        launch(reset:false,mid:true)
+        tap("calendar");tap("date-2024-03-03")
+        tap("calendar-entry");tap("edit-categories")
+        XCTAssertLessThan(visible("category-Mood").frame.midY,visible("category-Intimacy").frame.midY)
+        XCTAssertFalse(find("category-Pregnancy test").exists)
+        tap("category-done")
     }
 
     func testInsightsAndPlanning(){
