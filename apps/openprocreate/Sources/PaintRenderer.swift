@@ -31,14 +31,6 @@ extension InkPoint {
     var cg: CGPoint { CGPoint(x:x, y:y) }
 }
 
-struct ToneAdjustment: Equatable {
-    var hue = 0.0
-    var saturation = 1.0
-    var brightness = 0.0
-    var blur = 0.0
-    var contrast = 1.0
-}
-
 extension LayerPose {
     func transform(in bounds: CGRect) -> CGAffineTransform {
         CGAffineTransform(translationX:bounds.midX+translation.width, y:bounds.midY+translation.height)
@@ -281,8 +273,11 @@ enum PaintRenderer {
         }
     }
 
-    static func adjusted(_ source: UIImage, by tone: ToneAdjustment) -> UIImage {
-        guard tone != ToneAdjustment(), let cg = source.cgImage else { return source }
+    static func adjusted(_ source: UIImage, by tone: ToneAdjustment, selection: CGRect? = nil,
+                         canvas: CGSize? = nil) -> UIImage {
+        guard tone != ToneAdjustment(), let cg = source.cgImage,
+              let crop = AdjustmentCrop(selection, canvas: canvas ?? source.size,
+                                        pixels: CGSize(width: cg.width, height: cg.height)) else { return source }
         let original = CIImage(cgImage:cg)
         var output = original.applyingFilter("CIColorControls",parameters:[
             "inputBrightness":tone.brightness, "inputSaturation":tone.saturation, "inputContrast":tone.contrast
@@ -292,8 +287,18 @@ enum PaintRenderer {
             output = output.clampedToExtent()
                 .applyingFilter("CIGaussianBlur",parameters:["inputRadius":tone.blur*source.scale])
         }
-        guard let result = ciContext.createCGImage(output,from:original.extent) else { return source }
-        return UIImage(cgImage:result,scale:source.scale,orientation:.up)
+        // Restrict the output, not the input. Blur samples the neighboring
+        // image at the selection edge without touching pixels outside it.
+        guard let result = ciContext.createCGImage(output, from: crop.bottomLeft) else { return source }
+        let adjusted = UIImage(cgImage: result, scale: source.scale, orientation: .up)
+        if crop.fullLayer { return adjusted }
+        return image(source.size, scale: source.scale) { context in
+            source.draw(at: .zero)
+            let target = crop.target(scale: source.scale)
+            context.clip(to: target)
+            // Source-over would double the opacity of semitransparent marks.
+            adjusted.draw(in: target, blendMode: .copy, alpha: 1)
+        }
     }
 
     static func transformed(_ source: UIImage, pose: LayerPose, in bounds: CGRect, selection: CGRect?) -> UIImage {

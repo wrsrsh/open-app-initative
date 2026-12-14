@@ -8,6 +8,7 @@ struct PaintChecks {
         ShapeChecks.run()
         FloodChecks.run()
         TransformChecks.run()
+        ToneChecks.run()
         try LayerChecks.run()
         try TemplateChecks.run()
         try StudyPlate.check(previewDirectory: CommandLine.arguments.dropFirst().first)
