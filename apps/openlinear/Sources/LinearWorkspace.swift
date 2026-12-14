@@ -89,7 +89,33 @@ struct IssueEvent: Identifiable, Codable, Equatable {
     var comment = false
     var replyTo: UUID?
     var reactions: [String: Set<String>] = [:]
+    var edited: Date?
     var created = Date()
+}
+
+struct CommentDraft: Codable, Equatable {
+    var text = ""
+    var reply: UUID?
+}
+
+struct IssueRelation: Identifiable, Codable, Equatable {
+    enum Kind: String, CaseIterable, Identifiable, Codable {
+        case related = "Related", blocks = "Blocks", blocked = "Blocked by"
+        var id: Self { self }
+        var inverse: Self {
+            switch self { case .related: .related; case .blocks: .blocked; case .blocked: .blocks }
+        }
+    }
+
+    var id = UUID()
+    let issue, target: UUID
+    var kind: Kind
+
+    func other(_ current: UUID) -> UUID? { current == issue ? target : current == target ? issue : nil }
+    func label(from current: UUID) -> Kind { current == issue ? kind : kind.inverse }
+    var dependency: (UUID, UUID)? {
+        switch kind { case .blocks: (issue, target); case .blocked: (target, issue); case .related: nil }
+    }
 }
 
 struct LinearIssue: Identifiable, Codable, Equatable {
@@ -118,8 +144,15 @@ struct LinearIssue: Identifiable, Codable, Equatable {
     var attachments: [Data] = []
     var comments: [IssueEvent] { activity.filter(\.comment) }
 
+    func exactIdentifier(_ query: String) -> Bool {
+        guard !code.isEmpty && !query.isEmpty else { return false }
+        let plain = query.filter { !$0.isWhitespace && $0 != "-" }.uppercased()
+        return code.replacingOccurrences(of: "-", with: "").uppercased() == plain
+    }
+
     func matches(_ query: String) -> Bool {
-        if query.isEmpty { return true }
+        let query = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty || exactIdentifier(query) { return true }
         let parts = [title, details, code, team, status.rawValue, priority.rawValue] + labels + comments.map(\.text)
         return parts.contains { $0.localizedCaseInsensitiveContains(query) }
     }
@@ -206,6 +239,8 @@ struct LinearWorkspace: Codable, Equatable {
     var notifyProjects = true
     var cycle = 14
     var issueDraft: LinearIssue?
+    var commentDrafts: [UUID: CommentDraft]?
+    var relations: [IssueRelation]?
     var viewRecords: [SavedIssueView]?
     var savedViews: [SavedIssueView] { viewRecords ?? [] }
 
@@ -262,6 +297,8 @@ struct LinearWorkspace: Codable, Equatable {
             }
         }
         return values.sorted {
+            let first = $0.exactIdentifier(filter.query)
+            if first != $1.exactIdentifier(filter.query) { return first }
             if scope == .recent { return $0.modified > $1.modified }
             if scope == .created { return $0.created > $1.created }
             if $0.status.closed != $1.status.closed { return !$0.status.closed }
@@ -395,7 +432,9 @@ struct LinearWorkspace: Codable, Equatable {
         let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !clean.isEmpty, let i = issues.firstIndex(where: { $0.id == id && $0.deleted == nil }) else { return }
         let person = author ?? me
-        let message = IssueEvent(author: person, text: clean, comment: true, replyTo: reply, created: now)
+        let parent = issues[i].comments.contains { $0.id == reply } ? reply : nil
+        let message = IssueEvent(author: person, text: clean, comment: true, replyTo: parent, created: now)
+        if person == me { commentDrafts?[id] = nil }
         issues[i].activity.append(message)
         issues[i].modified = now
         if person != me && issues[i].subscribed {
@@ -434,6 +473,103 @@ struct LinearWorkspace: Codable, Equatable {
             workspace.save(issue)
         }
         return workspace
+    }
+}
+
+extension LinearWorkspace {
+    func savedComment(_ id: UUID) -> CommentDraft {
+        guard let issue = issue(id), var draft = commentDrafts?[id] else { return CommentDraft() }
+        if let parent = draft.reply, !issue.comments.contains(where: { $0.id == parent }) { draft.reply = nil }
+        return draft
+    }
+
+    mutating func draftComment(_ draft: CommentDraft, on id: UUID) {
+        guard let item = issue(id) else { return }
+        var draft = draft
+        if let reply = draft.reply, !item.comments.contains(where: { $0.id == reply }) { draft.reply = nil }
+        if draft.reply == nil && draft.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            commentDrafts?[id] = nil
+            return
+        }
+        if commentDrafts == nil { commentDrafts = [:] }
+        commentDrafts?[id] = draft
+    }
+
+    @discardableResult
+    mutating func changeComment(_ comment: UUID, on id: UUID, text: String?, now: Date = .now) -> Bool {
+        guard let index = issues.firstIndex(where: { $0.id == id && $0.deleted == nil }),
+              let position = issues[index].activity.firstIndex(where: { $0.id == comment }),
+              issues[index].activity[position].author == me, issues[index].activity[position].comment else { return false }
+        if let text {
+            let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !cleaned.isEmpty else { return false }
+            issues[index].activity[position].text = cleaned
+            issues[index].activity[position].edited = now
+        } else {
+            issues[index].activity.remove(at: position)
+            for i in issues[index].activity.indices where issues[index].activity[i].replyTo == comment {
+                issues[index].activity[i].replyTo = nil
+            }
+            if commentDrafts?[id]?.reply == comment { commentDrafts?[id]?.reply = nil }
+        }
+        issues[index].modified = now
+        return true
+    }
+
+    func connections(to id: UUID) -> [IssueRelation] {
+        guard let current = issue(id) else { return [] }
+        return (relations ?? []).filter { link in
+            guard let other = link.other(id) else { return false }
+            return issue(other)?.team == current.team
+        }
+    }
+
+    func relatedCandidates(for id: UUID, matching query: String) -> [LinearIssue] {
+        guard let origin = issue(id) else { return [] }
+        let excluded = Set(connections(to: id).compactMap { $0.other(id) })
+        return visible(.team(origin.team), filter: IssueFilter(query: query)).filter {
+            $0.id != id && !excluded.contains($0.id)
+        }
+    }
+
+    @discardableResult
+    mutating func connect(_ id: UUID, to target: UUID, kind: IssueRelation.Kind, now: Date = .now) -> Bool {
+        guard id != target, let origin = issue(id), let other = issue(target), origin.team == other.team,
+              !(relations ?? []).contains(where: { $0.other(id) == target }) else { return false }
+        let link = IssueRelation(issue: id, target: target, kind: kind)
+        if let (a,b) = link.dependency {
+            // A blocks B is valid only if B does not already block A,
+            // including through intermediate or temporarily archived issues.
+            var graph = [UUID: [UUID]]()
+            for (from,to) in (relations ?? []).compactMap(\.dependency) { graph[from, default: []].append(to) }
+            var stack = [b]
+            var visited = Set<UUID>()
+            while let next = stack.popLast() {
+                guard next != a else { return false }
+                if visited.insert(next).inserted { stack += graph[next] ?? [] }
+            }
+        }
+        if relations == nil { relations = [] }
+        relations?.append(link)
+        logRelation(link, added: true, at: now)
+        return true
+    }
+
+    mutating func unlink(_ id: UUID, now: Date = .now) {
+        guard let link = relations?.first(where: { $0.id == id }) else { return }
+        relations?.removeAll { $0.id == id }
+        logRelation(link, added: false, at: now)
+    }
+
+    private mutating func logRelation(_ link: IssueRelation, added: Bool, at date: Date) {
+        for current in [link.issue, link.target] {
+            guard let index = issues.firstIndex(where: { $0.id == current }),
+                  let other = issue(link.other(current)) else { continue }
+            let label = link.label(from: current).rawValue.lowercased()
+            let action = added ? "linked \(other.code) (\(label))" : "removed the link to \(other.code)"
+            issues[index].activity.append(.init(author: me, text: action, created: date))
+            issues[index].modified = date
+        }
     }
 }
 
