@@ -47,5 +47,12 @@
     "packager": "8731296",
     "duskvale": "1c2e3ce",
     "kiteyard": "df373a3"
+  },
+  "checkpoints/rust-games-09/Duskvale-and-Kiteyard.zip": {
+    "bytes": 423634,
+    "sha256": "df1224179ef657feaa65f318112d4ba89dbdfabf8b3cb17b88d3899bc917d27b",
+    "packager": "8731296",
+    "duskvale": "9483f58",
+    "kiteyard": "2ed294e"
   }
 }
