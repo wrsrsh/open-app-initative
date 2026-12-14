@@ -82,7 +82,7 @@ export function modal(page,context){
       button("restart","Race again","outline","restart")+button("home","Course gallery","bare","home")+
       (result?.saved===false?"<small>Your record could not be saved in this browser.</small>":"");
   }else if(page==="settings"){
-    body=select("quality","Graphics",["Fast · no shadows","Balanced","Full"],options.quality)+
+    body=select("quality","Graphics",["Fast · no shadows","Balanced","Full","Auto · adapt to speed"],options.quality)+
       check("audio","Sound effects")+check("ghost","Race your fastest replay")+
       check("touch","Touch controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){

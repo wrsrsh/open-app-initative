@@ -1,5 +1,6 @@
 import { createEngine, errors } from "./engine.js";
 import { renderView } from "./view.js";
+import { frameBudget } from "./quality.js";
 import { createEditor } from "./editor.js";
 import { controls } from "./input.js";
 import { createAudio } from "./sound.js";
@@ -10,6 +11,7 @@ const $=id=>document.getElementById(id);
 const canvas=$("sky"),dialog=$("dialog");
 const options=store.preferences(), worlds=store.library();
 const sound=createAudio();
+const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed;
@@ -248,9 +250,8 @@ function bind(){
   });
 }
 
-function resize(){
-  const cap=[840,1280,1920][options.quality];
-  const dpr=Math.min(devicePixelRatio,[.8,1,1.55][options.quality],cap/Math.max(innerWidth,innerHeight));
+function resize({density,limit}){
+  const dpr=Math.min(devicePixelRatio,density,limit/Math.max(innerWidth,innerHeight));
   const w=Math.max(1,Math.round(innerWidth*dpr)),h=Math.max(1,Math.round(innerHeight*dpr));
   if(canvas.width!==w||canvas.height!==h){
     canvas.width=w;canvas.height=h;
@@ -298,7 +299,9 @@ function frame(now){
   try{
     const dt=Math.min(.2,Math.max(0,(now-lastFrame)/1000));
     lastFrame=now;
-    resize();
+    const choice=state.mode===0?Math.min(options.quality,2):options.quality;
+    const graphics=budget(now,choice,active()&&!document.hidden);
+    resize(graphics);
     if(active()){
       simulate(dt);
       const animating=state.mode===1||state.mode===2||(!reduced.matches&&now-lastPaint>33);
@@ -308,9 +311,10 @@ function frame(now){
       if(active())elapsed+=Math.min(.20,Math.max(0,now-lastPaint)/1000);
       lastPaint=now;
       const camera=rig(dt);
-      const view=render(state,elapsed,{...camera,quality:options.quality});
+      const view=render(state,elapsed,{...camera,quality:graphics.quality});
       if(measure){
-        const detail={...engine.counters(),timestamp:now,seconds:state.seconds,mode:state.mode,
+        const detail={...engine.counters(),timestamp:now,quality:graphics.quality,
+          surface:[canvas.width,canvas.height],seconds:state.seconds,mode:state.mode,
           position:[...state.feet],speed:[...state.velocity],count:state.length,
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,

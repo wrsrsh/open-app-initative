@@ -26,6 +26,8 @@ Choose Sunfish Pier for a first flight. Move with WASD or the arrow keys and jum
 
 Springs launch the courier and updrafts provide a longer lift. Boost arrows add speed in their facing direction. Paper tears away after a short delay. A shuttle carries its rider. Ribbons are optional. The clock starts with the first movement or jump. Picking a different course or changing its design starts a separate record.
 
+New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
+
 ## Build
 
 **Build a world** offers a blank yard, a seeded trail or a copy of the selected course. **Remix** opens an editable copy. Pick a platform in the tray and tap the grid to add it. A single deck in the middle of a blank yard is a good first crossing. Choose Select to drag an existing platform. The inspector changes width, depth, height, paint, rotation and ribbon placement. On small screens use the sliders button to open it.
@@ -78,6 +80,8 @@ The scenery walkthrough tests the three decorations, editing, undo, redo, branch
 After `make build`, run `.venv/bin/python tests/bench.py`. It writes one JSON report per viewport to `../../checkpoints/openplay-bench/`, or the directory passed with `--out`. The benchmark uses the release engine and WebGL renderer at High quality. Each run warms up with eight editor frames before measuring sixty frames of building, pausing and flight at device scale 1. It starts from a blank yard and creates the same three platforms as the walkthrough. The script advances Rust directly so the game state and camera path remain repeatable. The separate `tests/play.py` walkthrough checks the real input handlers and HUD.
 
 Timing uses the browser clock without emulation. Completed time includes simulation, rendering and synchronous one-pixel readback. Frame intervals also include browser scheduling. The report gives the median and nearest-rank p90 and p95 in milliseconds. Compare runs using the same renderer and viewport. A synchronized software-renderer timing does not predict the frame rate on a phone. Heap usage is a browser estimate and may overlap with WebAssembly's allocated capacity. GPU memory is unavailable.
+
+Run `.venv/bin/python tests/quality.py` to compare **Full** and **Auto** during a live orbit from the starting point. This check uses the real page, HUD and browser clock. It holds E at both viewports, skips 36 warmup intervals and records 48 consecutive animation intervals without forcing a GPU readback. The output in `../../checkpoints/openplay-quality/` includes the active quality, drawing buffer size and measured camera movement. The touch viewport uses mobile emulation and the same keyboard input to keep the camera motion comparable. The script separately checks how quality selection handles isolated stalls, pause, sustained load and recovery.
 
 ## Source
 

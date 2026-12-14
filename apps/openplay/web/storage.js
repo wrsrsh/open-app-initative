@@ -13,7 +13,7 @@ export function preferences(){
   const obj=read("preferences")||{};
   return {
     outfit:[0,1,2,3].includes(obj.outfit)?obj.outfit:0,
-    quality:[0,1,2].includes(obj.quality)?obj.quality:2,
+    quality:[0,1,2,3].includes(obj.quality)?obj.quality:3,
     audio:obj.audio!==false,
     ghost:obj.ghost!==false,
     touch:typeof obj.touch==="boolean"?obj.touch:matchMedia("(pointer: coarse)").matches
