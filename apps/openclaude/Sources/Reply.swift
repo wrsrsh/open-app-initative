@@ -1,0 +1,244 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+struct AssistantResponse: View {
+    @EnvironmentObject private var desk: ChatDesk
+    let message: ChatMessage
+    let latest: Bool
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            if !message.text.isEmpty { ReplyMarkdown(text: message.text) }
+            if let item = message.artifact {
+                Button { desk.panel = .artifact(message.id) } label: {
+                    HStack(spacing: 15) {
+                        Image(systemName: "doc.on.doc").font(.title3)
+                            .frame(width: 45, height: 50).background(Clay.bubble, in: RoundedRectangle(cornerRadius: 10))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(item.title).font(.body.weight(.medium)).lineLimit(1)
+                            Text("Artifact · Version \(item.revisions.count)").font(.footnote).foregroundStyle(Clay.quiet)
+                        }
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(Clay.quiet)
+                    }.padding(13).background(Clay.card, in: RoundedRectangle(cornerRadius: 15))
+                        .overlay(RoundedRectangle(cornerRadius: 15).stroke(.primary.opacity(0.06)))
+                        .shadow(color: .black.opacity(0.045), radius: 9, y: 4)
+                }.accessibilityIdentifier("answer.artifact")
+            }
+            switch message.state {
+            case .streaming:
+                HStack(spacing: 9) {
+                    ClayBurst().frame(width: 24, height: 24)
+                    Text("Writing…").font(.footnote).foregroundStyle(Clay.quiet).accessibilityIdentifier("answer.streaming")
+                }
+            case .stopped: state("Response stopped", "stop.circle")
+            case .interrupted: state("Response interrupted", "exclamationmark.circle")
+            case .failed: state(message.failure ?? "Couldn’t complete the response", "exclamationmark.triangle")
+            case .ready: EmptyView()
+            }
+            if message.state != .streaming {
+                actions
+                if latest {
+                    HStack {
+                        ClayBurst().frame(width: 29, height: 29)
+                        Spacer()
+                        Text("Answers can contain mistakes.\nPlease double-check results.")
+                            .font(.system(size: 13)).foregroundStyle(Clay.quiet).multilineTextAlignment(.trailing)
+                    }
+                }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func state(_ text: String, _ symbol: String) -> some View {
+        Label(text, systemImage: symbol).font(.footnote).foregroundStyle(Clay.quiet)
+            .accessibilityIdentifier("answer." + message.state.rawValue)
+    }
+
+    private var actions: some View {
+        HStack(spacing: 3) {
+            if !message.text.isEmpty {
+                control("doc.on.doc", "Copy", "copy") { desk.copy(message.text) }
+                control("square.and.arrow.up", "Share", "share") { desk.panel = .proposal(message.text) }
+                control("play", "Read aloud", "speak") { desk.speak(message.text) }
+                control(message.reaction == true ? "hand.thumbsup.fill" : "hand.thumbsup", "Helpful", "positive") {
+                    desk.changeMessage(message.id) { $0.reaction = $0.reaction == true ? nil : true }
+                }
+                control(message.reaction == false ? "hand.thumbsdown.fill" : "hand.thumbsdown", "Unhelpful", "negative") {
+                    desk.changeMessage(message.id) { $0.reaction = $0.reaction == false ? nil : false }
+                }
+            }
+            if latest && desk.book.active?.archived == false {
+                control("arrow.clockwise", "Retry", "retry") { desk.send(retry: true) }
+            }
+            if message.state == .ready && message.artifact == nil && !message.text.isEmpty {
+                control("doc.badge.plus", "Save artifact", "save") {
+                    desk.changeMessage(message.id) { item in
+                        item.artifact = ChatArtifact(title: "Response", revisions: [item.text])
+                    }
+                }
+            }
+        }
+    }
+
+    private func control(_ icon: String, _ label: String, _ key: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Clay.quiet).frame(width: 34, height: 34)
+                .contentShape(Rectangle())
+        }.accessibilityLabel(label).accessibilityIdentifier("answer." + key)
+    }
+}
+
+struct ReplyMarkdown: View {
+    @EnvironmentObject private var desk: ChatDesk
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            ForEach(ReplyBlock.parse(text)) { part in
+                switch part.kind {
+                case .heading(let level):
+                    inline(part.text).font(.system(size: level <= 1 ? 26 : level == 2 ? 22 : 20, weight: .semibold, design: .serif))
+                        .accessibilityAddTraits(.isHeader)
+                case .paragraph:
+                    inline(part.text)
+                case .bullet(let marker):
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Text(marker)
+                        inline(part.text)
+                    }.padding(.leading, 7)
+                case .quote:
+                    HStack(spacing: 12) {
+                        RoundedRectangle(cornerRadius: 2).fill(Clay.quiet.opacity(0.45)).frame(width: 3)
+                        inline(part.text).italic()
+                    }.fixedSize(horizontal: false, vertical: true)
+                case .code(let language):
+                    code(part.text, language: language)
+                case .divider: Divider()
+                }
+            }
+        }
+        .font(.system(size: 19, design: .serif)).lineSpacing(5)
+        .tint(Clay.coral)
+        .environment(\.openURL, OpenURLAction { url in
+            guard ReplyBlock.webLink(url) else { return .discarded }
+            desk.panel = .link(url)
+            return .handled
+        })
+    }
+
+    private func inline(_ string: String) -> some View {
+        let parsed = try? AttributedString(markdown: string, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace))
+        return Text(parsed ?? AttributedString(string)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func code(_ text: String, language: String) -> some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(language.isEmpty ? "Code" : language).foregroundStyle(Clay.quiet).lineLimit(1)
+                Spacer()
+                Button { desk.copy(text, label: "Code copied") } label: { Label("Copy", systemImage: "doc.on.doc") }
+                    .accessibilityIdentifier("answer.copyCode")
+            }.font(.system(size: 13, weight: .medium)).padding(13)
+            Divider()
+            ScrollView(.horizontal) {
+                Text(verbatim: text).font(.system(size: 14, design: .monospaced)).textSelection(.enabled)
+                    .fixedSize(horizontal: true, vertical: true).padding(14)
+            }
+        }.frame(maxWidth: .infinity).background(Clay.bubble, in: RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+struct MarkdownDocument: FileDocument {
+    static var readableContentTypes: [UTType] { [.plainText] }
+    var text: String
+    init(_ text: String) { self.text = text }
+    init(configuration: ReadConfiguration) throws {
+        guard let bytes = configuration.file.regularFileContents,
+              let content = String(data: bytes, encoding: .utf8) else { throw ChatError.format }
+        text = content
+    }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper {
+        FileWrapper(regularFileWithContents: Data(text.utf8))
+    }
+}
+
+struct ArtifactPanel: View {
+    @EnvironmentObject private var desk: ChatDesk
+    @Environment(\.dismiss) private var dismiss
+    let messageID: UUID
+    @State private var draft = ""
+    @State private var editing = false
+    @State private var exporting = false
+    @State private var version = 0
+    @State private var message: String?
+    private var artifact: ChatArtifact? { desk.book.active?.messages.first { $0.id == messageID }?.artifact }
+
+    var body: some View {
+        NavigationStack {
+            if let item = artifact {
+                VStack(alignment: .leading, spacing: 9) {
+                    if let message { Text(message).font(.footnote).foregroundStyle(Clay.quiet).padding(.horizontal) }
+                    if editing {
+                        TextEditor(text: $draft).font(.system(size: 16, design: .monospaced)).autocorrectionDisabled()
+                            .textInputAutocapitalization(.never).padding(.horizontal, 12).accessibilityIdentifier("artifact.editor")
+                    } else {
+                        actions(item)
+                        ScrollView {
+                            if item.title.hasPrefix("List ·") {
+                                Text(verbatim: draft).font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(19)
+                            } else {
+                                ReplyMarkdown(text: draft).frame(maxWidth: .infinity, alignment: .leading).padding(19)
+                            }
+                        }
+                    }
+                }
+                .onAppear { version = max(0, item.revisions.count - 1); draft = item.content }
+                .navigationTitle(item.title).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(editing ? "Cancel" : "Close") {
+                            if editing {
+                                draft = item.revisions[version]
+                                editing = false
+                            } else { dismiss() }
+                        }.accessibilityIdentifier("artifact.close")
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(editing ? "Save" : "Edit") {
+                            if editing {
+                                desk.changeMessage(messageID) { $0.artifact?.revise(draft) }
+                                version = max(0, (artifact?.revisions.count ?? 1) - 1)
+                            }
+                            editing.toggle()
+                        }.disabled(editing && draft.trimmed.isEmpty).accessibilityIdentifier("artifact.edit")
+                    }
+                }
+                .interactiveDismissDisabled(editing)
+                .fileExporter(isPresented: $exporting, document: MarkdownDocument(draft), contentType: .plainText,
+                              defaultFilename: item.title.replacingOccurrences(of: "/", with: "-")) { result in
+                    switch result {
+                    case .success: message = "Export complete"
+                    case .failure(let error): message = error.localizedDescription
+                    }
+                }
+            }
+        }
+    }
+
+    private func actions(_ item: ChatArtifact) -> some View {
+        HStack(spacing: 20) {
+            Menu {
+                ForEach(item.revisions.indices.reversed(), id: \.self) { i in
+                    Button("Version \(i + 1)") { version = i; draft = item.revisions[i] }
+                }
+            } label: { Label("Version \(version + 1)", systemImage: "clock.arrow.circlepath") }
+                .accessibilityIdentifier("artifact.versions")
+            Spacer()
+            Button { UIPasteboard.general.string = draft; message = "Copied" } label: { Image(systemName: "doc.on.doc") }
+                .accessibilityLabel("Copy artifact")
+            Button { exporting = true } label: { Image(systemName: "square.and.arrow.up") }
+                .accessibilityLabel("Export artifact").accessibilityIdentifier("artifact.export")
+        }.font(.system(size: 16, weight: .medium)).padding(.horizontal, 20).padding(.vertical, 11)
+    }
+}
