@@ -162,6 +162,30 @@ final class OpenClaudeUITests: XCTestCase {
         tap(app, "artifact.close")
     }
 
+    func testReviewExampleTranscriptWithoutRecording() {
+        let app = launch("--deny-voice")
+        tap(app, "chat.mic")
+        tap(app, "voice.sample")
+        let stop = visible(app.buttons["voice.sampleStop"])
+        visible(app.staticTexts["voice.live"])
+        capture("059-voice-example")
+        stop.tap()
+        let review = visible(app.textViews["voice.review"])
+        XCTAssertTrue((review.value as? String)?.contains("print workshop") == true)
+        capture("060-review-transcript")
+        tap(app, "voice.discard")
+        XCTAssertFalse(app.textViews["voice.review"].exists)
+        capture("061-discard-transcript")
+        tap(app, "voice.sample")
+        tap(app, "voice.sampleStop")
+        tap(app, "voice.use")
+        let field = visible(app.descendants(matching: .any).matching(identifier: "chat.prompt").firstMatch)
+        XCTAssertTrue((field.value as? String)?.contains("print workshop") == true)
+        visible(app.buttons["chat.send"])
+        XCTAssertFalse(app.buttons["answer.retry"].exists)
+        capture("062-transcript-in-draft")
+    }
+
     func testVoiceFallbackAndReview() {
         let app = launch("--deny-voice")
         tap(app, "chat.voice")

@@ -51,7 +51,11 @@
     "claude-031-simulated-denial",
     "claude-032-typing-after-denial",
     "claude-033-review-sharing",
-    "claude-034-offline-tools"
+    "claude-034-offline-tools",
+    "claude-059-voice-example",
+    "claude-060-review-transcript",
+    "claude-061-discard-transcript",
+    "claude-062-transcript-in-draft"
   ],
   "Find, star and group conversations": [
     "claude-035-history",
