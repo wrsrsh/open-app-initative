@@ -187,6 +187,7 @@ final class OpenAppleBooksUITests: XCTestCase {
             let close = app.buttons["Close"].firstMatch
             if close.exists { close.tap() } else { app.swipeDown() }
             reach("books.sample").tap()
+            guard tap("sample.jacket"), tap("reader.dismissTip", timeout: 30) else { return }
             guard element("reader.menu").waitForExistence(timeout: 30) else { XCTFail("Sample did not load"); return }
             capture("books-058-sample")
             guard tap("reader.get"), tap("reader.close") else { return }
