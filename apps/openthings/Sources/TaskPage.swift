@@ -56,11 +56,22 @@ struct TaskPage: View {
     }
     private var archived: Bool { list == .smart(.logbook) || list == .smart(.trash) }
 
+    private var editorPlacement: Placement? {
+        expandedID.map { Placement(id: $0, day: expandedDay) }
+    }
+
     var body: some View {
-        List {
-            header.opacity(expanded == nil ? 1 : 0.52).taskRowInsets()
-            contents
-            Color.clear.frame(height: 95).taskRowInsets()
+        ScrollViewReader { reader in
+            List {
+                header.opacity(expanded == nil ? 1 : 0.52).taskRowInsets()
+                contents
+                Color.clear.frame(height: 95).taskRowInsets()
+            }
+            // Reveal only the active occurrence. A task can have separate
+            // start and due rows on the Upcoming timeline.
+            .onChange(of: editorPlacement) { _, placement in
+                if let placement { reader.scrollTo(placement) }
+            }
         }
         .listStyle(.plain)
         .onDisappear { if sheet == nil { closeExpanded() } }
@@ -390,6 +401,7 @@ struct TaskPage: View {
                 ExpandedTodo(draft: $expandedDraft, save: { closeExpanded() }, open: {
                     if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
                 }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
+                    .id(place)
                     .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
             } else {
             TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,

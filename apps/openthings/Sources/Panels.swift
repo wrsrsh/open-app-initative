@@ -211,8 +211,12 @@ struct MovePanel: View {
                         .foregroundStyle(.secondary).frame(width: 42, height: 46)
                 }.accessibilityLabel(searching ? "Clear Search" : "Search").accessibilityIdentifier("move.search")
                 Spacer()
-                Button("Cancel") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("move.cancel")
-            }.overlay { Text("Move").font(.headline) }
+                Button { dismiss() } label: {
+                    Text("Cancel").font(.subheadline).foregroundStyle(.white.opacity(0.93))
+                        .frame(minWidth: 56, minHeight: 44).contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("move.cancel")
+            }.overlay { Text("Move").font(.headline).allowsHitTesting(false) }
             if searching {
                 TextField("Search projects, areas and headings", text: $query)
                     .focused($typing).onAppear { typing = true }
@@ -316,7 +320,7 @@ struct MovePanel: View {
                 } else if list == .smart(.inbox) {
                     Image(systemName: "tray.fill").foregroundStyle(.white.opacity(0.77)).frame(width: 23)
                 } else {
-                    ListIcon(list: list, size: 19).saturation(0.4)
+                    ListIcon(list: list, size: 19).saturation(0.55).frame(width: 23)
                 }
                 Text(title).font(.body.weight(isArea(list) ? .semibold : .regular)).lineLimit(2).layoutPriority(1)
                 Spacer()
@@ -325,6 +329,7 @@ struct MovePanel: View {
                 }
             }.frame(minHeight: 46).contentShape(Rectangle())
         }
+        .accessibilityHint(current ? "" : "Move the selected to-dos here")
         .accessibilityLabel(heading == nil ? title : title + ", " + planner.book.title(list))
         .accessibilityValue(current ? "Current destination" : "")
         .accessibilityAddTraits(current ? .isSelected : [])
