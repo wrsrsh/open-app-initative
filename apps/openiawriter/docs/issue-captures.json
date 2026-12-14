@@ -40,7 +40,10 @@
     "iawriter-079-active-paragraph",
     "iawriter-080-rotated-paragraph",
     "iawriter-081-typewriter",
-    "iawriter-082-focus-disabled"
+    "iawriter-082-focus-disabled",
+    "iawriter-092-focused-without-toolbars",
+    "iawriter-093-wide-focused-passage",
+    "iawriter-094-restored-toolbars"
   ],
   "Inspect style and syntax highlights": [
     "iawriter-013-syntax",

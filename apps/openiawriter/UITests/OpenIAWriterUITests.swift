@@ -639,6 +639,37 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("091-source-reopened")
     }
 
+    func testFocusWithoutToolbarsAndRestoreAfterRotation() {
+        let app = launch()
+        tap(app, "writer.settings")
+        tap(app, "Dark")
+        tap(app, "Done")
+        workingDraft(app)
+        let editor = visible(app.textViews["writer.editor"])
+        let original = editor.value as? String
+        XCTAssertFalse(original?.isEmpty ?? true)
+        tap(app, "writer.focus")
+        tap(app, "focus.Sentence")
+        tap(app, "writer.panelDone")
+        tap(app, "writer.more")
+        visible(app.buttons.matching(NSPredicate(format: "label == %@", "Hide Toolbars")).firstMatch).tap()
+        let restore = visible(app.buttons["writer.showBars"])
+        XCTAssertTrue(app.buttons["writer.focus"].waitForNonExistence(timeout: 4))
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("092-focused-without-toolbars")
+        defer { XCUIDevice.shared.orientation = .portrait }
+        XCUIDevice.shared.orientation = .landscapeLeft
+        XCTAssertTrue(restore.isHittable)
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("093-wide-focused-passage")
+        XCUIDevice.shared.orientation = .portrait
+        restore.tap()
+        visible(app.buttons["writer.focus"])
+        XCTAssertTrue(restore.waitForNonExistence(timeout: 4))
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("094-restored-toolbars")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")
