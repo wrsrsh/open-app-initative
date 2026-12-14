@@ -28,6 +28,7 @@ struct FlightDetails:View {
     let remove:(Trip)->Void
     @State private var calendar=false
     @State private var planning=false
+    @State private var sharing: FlightBrief?
     @State private var revealBooking=false
     @State private var report=false
     @State private var timeline=false
@@ -96,6 +97,7 @@ struct FlightDetails:View {
             }
             toolbar
         }
+        .sheet(item:$sharing){FlightShare(brief:$0)}
         .sheet(isPresented:$calendar){SaveEvent(trip:t)}
         .sheet(isPresented:$planning) {
             DeparturePlanner(trip: t, plan: library.archive.plans?[t.id] ?? DeparturePlan())
@@ -109,7 +111,8 @@ struct FlightDetails:View {
         VStack(spacing: 14) {
             ScrollView(.horizontal,showsIndicators:false) {
                 HStack(spacing:7) {
-                    ShareLink(item:t.shareText) { Label("Share",systemImage:"square.and.arrow.up") }
+                    Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: { Label("Share",systemImage:"square.and.arrow.up") }
+                        .accessibilityIdentifier("flight.share.quick")
                         .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
                         .background(Color.flightBlue,in:Capsule())
                     Button { open(.move(t)) } label: {
@@ -321,7 +324,8 @@ struct FlightDetails:View {
             } label:{Image(systemName:t.alertLevel=="Off" ? "bell.slash" : "bell").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
                 .accessibilityLabel("Reminders").accessibilityIdentifier("alert-options")
             Spacer()
-            ShareLink(item:t.shareText){Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
+            Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
+                .accessibilityIdentifier("flight.share")
                 .buttonStyle(.borderedProminent).controlSize(.large)
         }.foregroundStyle(.primary).padding(.horizontal,17).padding(.vertical,12).padding(.bottom,3)
             .background(.ultraThinMaterial)

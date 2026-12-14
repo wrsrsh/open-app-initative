@@ -49,6 +49,7 @@ struct FlightHome: View {
     @State private var desk=FlightDesk.personal
     @State private var selectedID:UUID?
     @State private var sheet:FlightSheet?
+    @State private var sharing: FlightBrief?
     @State private var snap:CGFloat=0.575
     @GestureState private var displacement:CGFloat=0
     @State private var mapReset=0
@@ -151,6 +152,7 @@ struct FlightHome: View {
         }
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
+        .sheet(item:$sharing) { FlightShare(brief: $0) }
         .confirmationDialog("Remove this flight?",isPresented:Binding(get:{deleting != nil}, set:{if !$0 {deleting=nil}}),presenting:deleting) { t in
             Button("Delete \(t.flight)",role:.destructive) { if selectedID==t.id {back()}; library.remove(t) }
             Button("Cancel",role:.cancel) {}
@@ -235,7 +237,7 @@ struct FlightHome: View {
             }.accessibilityIdentifier("flight-desk")
             Spacer(minLength:4)
             if desk != .airports && !visible.isEmpty {
-                ShareLink(item:visible.map(\.shareText).joined(separator:"\n\n")) {
+                Button { sharing = FlightBrief(visible: visible, title: desk.rawValue) } label: {
                     Image(systemName:"square.and.arrow.up").font(.system(size:18,weight:.semibold)).frame(width:36,height:36)
                         .background(Color.flightBackground,in:Circle())
                 }.accessibilityLabel("Share displayed flights").accessibilityIdentifier("share-visible")
@@ -300,7 +302,7 @@ struct FlightHome: View {
                                     if t.isFriend {var copy=t;copy.friend="";library.save(copy)}
                                     else {sheet = .move(t)}
                                 }
-                                ShareLink(item:t.shareText)
+                                Button("Share",systemImage:"square.and.arrow.up") { sharing = FlightBrief(visible:[t],title:t.flight) }
                                 Button("Delete Flight",systemImage:"trash",role:.destructive){deleting=t}
                             }
                         Divider().padding(.leading,92)
