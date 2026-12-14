@@ -1,6 +1,7 @@
 import { ink, trails } from "./engine.js";
 
 const paths = {
+  spanner: "m4 17 8-8a6 6 0 0 1 7-7l-4 4 3 3 4-4a6 6 0 0 1-7 7l-8 8q-3 3-5 0-1-1 2-3ZM6 17l.1.1",
   hoop: "M5 12a7 8.8 0 1 1 14 0 7 8.8 0 1 1-14 0M5 12 1 11l1 5m17-4 4-1-1 5m-10-8 3 4-3 4-3-4Z",
   book: "M3 4h6q3 0 3 2 0-2 3-2h6v15h-6q-3 0-3 2 0-2-3-2H3ZM12 6v15M6 9h3M6 13h3M15 9h3M15 13h3",
   lock: "M5 10h14v10H5ZM8 10V7a4 4 0 0 1 8 0v3M12 14v2",

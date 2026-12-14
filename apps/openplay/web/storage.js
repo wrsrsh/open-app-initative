@@ -35,6 +35,24 @@ export const signature = engine => {
   return [...bytes.subarray(bytes.length-4)].map(b=>b.toString(16).padStart(2,"0")).join("");
 };
 export const graduated = () => read("school")===true;
+// Repair Club drafts and badges stay separate from custom worlds and times.
+export const repaired = id => read("badge."+id)===true;
+export function draft(id){
+  let raw;
+  try {raw=localStorage.getItem(prefix+"repair."+id);}
+  catch {return null;}
+  if(raw===null)return null;
+  // Opening a job automatically saves it. Treat a malformed draft differently
+  // from an empty slot so it cannot silently overwrite the existing bytes.
+  try {
+    const item=JSON.parse(raw);
+    if(typeof item?.data==="string" && item.data.length<=5464)return item;
+  }catch{}
+  return {damaged:true};
+}
+export const saveDraft = (job,engine) => write("repair."+job.id,{
+  installed:job.installed, data:pack(engine.save())
+});
 export function record(key){
   const obj=read("best."+key);
   if(!Number.isFinite(obj?.seconds)||obj.seconds<=0)return null;

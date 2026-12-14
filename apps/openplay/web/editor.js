@@ -1,6 +1,7 @@
 import { ink, paints, kinds, themes, errors } from "./engine.js";
 import { icon, stamp, kitColors, button, esc } from "./art.js";
 import { camera, add, mul } from "./view.js";
+import { brief } from "./repairs.js";
 
 const $ = id => document.getElementById(id);
 const modes = ["select","place","pan","orbit","erase"];
@@ -33,6 +34,8 @@ export function createEditor(engine, canvas, api) {
   const frame=()=>camera(currentRig(),aspect());
   const enabled=()=>api.active() && api.state().mode===2;
   const selection=()=>api.pads()[api.state().selected];
+  const fixed=i=>i>=0&&i<api.job()?.fixed;
+  const allowed=kind=>!api.job()||(api.job().kinds & (1<<kind))!==0;
   // The phone inspector sits below the scene. A temporary close-up keeps
   // the selected piece in view while changing its height, paint or heading.
   function properties(open){
@@ -79,7 +82,9 @@ export function createEditor(engine, canvas, api) {
     return {...rig,target:add(rig.target,add(up,right))};
   }
   function fit(){
-    const pads=api.pads();
+    // In a repair, frame the actual crossings. A large balloon off the
+    // course should not shrink a platform below the size of a fingertip.
+    const pads=api.job()?api.pads().filter(p=>!prop(p.kind)):api.pads();
     const xs=pads.flatMap(p=>[p.x-p.w/2,p.x+p.w/2]);
     const zs=pads.flatMap(p=>[p.z-p.d/2,p.z+p.d/2]);
     const ys=pads.flatMap(p=>{
@@ -131,22 +136,41 @@ export function createEditor(engine, canvas, api) {
     const selected=selection();
     const p=tool==="place"?brush:selected;
     plane=p?p.h/2:0;
-    $("edit-name").innerHTML='<span>'+esc(engine.name())+'</span>'+icon("brush");
+    const job=api.job();
+    $("builder").classList.toggle("repair",!!job);
+    $("edit-name").dataset.act=job?"file":"rename";
+    $("edit-name").innerHTML='<span>'+esc(engine.name())+'</span>'+icon(job?"spanner":"brush");
     document.querySelector('[data-act="undo"]').disabled=!state.undo;
     document.querySelector('[data-act="redo"]').disabled=!state.redo;
     $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("");
     const scroll=$("palette").scrollLeft;
-    const pieces=scenery?[9,10,11]:[0,1,2,3,4,5,6,12];
+    const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12];
+    $("switch-kit").hidden=!!job;
+    $("repair-kit").hidden=!job;
+    if(job){
+      $("repair-tally").textContent=job.installed+"/"+job.budget;
+      $("repair-tally").setAttribute("aria-label",job.installed+" of "+job.budget+" parts fitted");
+    }
     $("switch-kit").innerHTML=scenery?stamp(0)+"Platforms":stamp(9)+"Scenery";
     $("palette").innerHTML=pieces.map(i=>
       '<button data-act="kit" data-v="'+i+'" class="'+(tool==="place"&&brush.kind===i?"selected":"")+'">'+
       stamp(i)+kinds[i]+'</button>').join("");
+    if(job&&!job.remaining){
+      // With the kit empty, each part in the tray selects an installed piece.
+      $("palette").innerHTML=api.pads().slice(job.fixed).map(({kind},i)=>
+        '<button data-act="pick-part" data-v="'+(job.fixed+i)+'" class="'+
+        (state.selected===job.fixed+i?"selected":"")+'">'+stamp(kind)+kinds[kind]+'</button>').join("");
+    }
     fitTray();
     $("palette").scrollLeft=scroll;
     trayDirection();
     const inspector=$("inspector");
     const previousScroll=inspector.scrollTop;
-    if (!p) {
+    if(job&&(!p||(tool!=="place"&&fixed(state.selected)))){
+      inspector.innerHTML=brief(job)+
+        (p?'<p class="fixed-note">'+icon("lock")+kinds[p.kind]+' · fixed</p>':'')+
+        button("help","Editor guide","outline","help");
+    }else if (!p) {
       const props=api.pads().filter(p=>prop(p.kind)).length;
       const hoops=api.pads().filter(p=>p.kind===12).length;
       const airborne=hoops?' · '+hoops+(hoops===1?' hoop':' hoops'):'';
@@ -166,7 +190,7 @@ export function createEditor(engine, canvas, api) {
         '<button data-act="earlier" '+(p.order===1?"disabled":"")+'>Earlier</button>'+
         '<button data-act="later" '+(p.order===state.flags?"disabled":"")+'>Later</button></div>':"";
       const extra=tool==="place"||p.kind===7||p.kind===8?"":
-        button("duplicate","Duplicate","icon-only bare")+button("delete","Delete","icon-only bare danger");
+        (job?"":button("duplicate","Duplicate","icon-only bare"))+button("delete","Delete","icon-only bare danger");
       inspector.innerHTML='<div class="piece-intro"><div class="row-title">'+stamp(p.kind)+'<div><small>'+
         (tool==="place"?"Placing":"Selected")+'</small><h3>'+kinds[p.kind]+index+'</h3></div></div><p>'+
         about[p.kind]+'</p></div>'+order+'<div class="piece-size">'+
@@ -182,6 +206,10 @@ export function createEditor(engine, canvas, api) {
       select:selected?(document.body.classList.contains("touch")?"Drag to move · sliders to edit":"Drag to move · arrows to nudge"):scenery?"Place scenery beside the course":"Choose a piece or select one in the yard",
       orbit:"Drag to orbit the camera",pan:"Drag to move the view",erase:"Tap a piece to remove it"
     })[tool];
+    if(job&&tool==="select"){
+      $("hint").textContent=fixed(state.selected)?"Original course · fixed":
+        job.remaining?"Choose a part or try Hint":"Test your repair. Use every part.";
+    }
     gridStatus();
     canvas.style.cursor=tool==="orbit"||tool==="pan"?"grab":tool==="select"?"default":"crosshair";
   }
@@ -196,7 +224,13 @@ export function createEditor(engine, canvas, api) {
   function commit(error){
     if(error) api.toast(errors[error]);
     api.sync();
-    if(!error) api.save();
+    if(!error){
+      if(api.job()){
+        if(tool==="place")tool="select";
+        cursor=null;
+      }
+      api.save();
+    }
     refresh();
   }
   function patch(delta){
@@ -210,7 +244,19 @@ export function createEditor(engine, canvas, api) {
   }
   function action(id,value){
     const p=tool==="place"?brush:selection();
-    if(id==="tool"){cursor=null;setTool(value);}
+    if(id==="suggest")suggest();
+    else if(id==="install")placeGrid();
+    else if(id==="trial")api.action("test");
+    else if(id==="pick-part")choose(Number(value));
+    else if(id==="tool"){
+      cursor=null;
+      if(value==="place"&&!allowed(brush.kind)){
+        const hint=api.job().suggestion;
+        if(!hint)return api.toast(errors[11]);
+        brush={...hint};
+      }
+      setTool(value);
+    }
     else if(id==="browse"){
       const list=$("palette");
       const end=list.scrollWidth-list.clientWidth;
@@ -229,6 +275,7 @@ export function createEditor(engine, canvas, api) {
       properties(false);
     }else if(id==="kit"){
       const kind=Number(value);
+      if(!allowed(kind))return api.toast(errors[api.job().remaining?12:11]);
       const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2]};
       const [w,d]=sizes[kind]??(brush.kind>=9?[4,4]:[brush.w,brush.d]);
       const h=kind===12?6:brush.kind===12?0:brush.h;
@@ -303,7 +350,7 @@ export function createEditor(engine, canvas, api) {
       engine.select(id);
       api.sync();
       refresh();
-      if(id>=0){
+      if(id>=0&&!fixed(id)){
         drag.type="move";
         drag.pad=selection();
         drag.begin=ground(e,drag.pad.h);
@@ -369,6 +416,14 @@ export function createEditor(engine, canvas, api) {
     const hint=$("hint");
     const place=tool==="place";
     const p=place&&cursor?{...brush,...cursor}:selection();
+    const job=api.job();
+    if(job){
+      const placing=!!(place&&cursor);
+      const kit=$("repair-kit");
+      kit.querySelector('[data-act="suggest"]').hidden=!job.remaining||placing;
+      kit.querySelector('[data-act="install"]').hidden=!placing;
+      kit.querySelector('[data-act="trial"]').hidden=!!job.remaining;
+    }
     if(!cursor||!p){
       hint.removeAttribute("data-grid");
       return;
@@ -376,7 +431,8 @@ export function createEditor(engine, canvas, api) {
     const code=place?engine.pad(p,{preview:true}):0;
     const title=kinds[p.kind]+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
     const confirm=document.body.hasAttribute("data-pad")?"A":"Enter";
-    const note=code?errors[code]:place?confirm+" to place":"Selected";
+    const note=code?errors[code]:place?job&&document.body.classList.contains("touch")?
+      "Preview":confirm+" to place":"Selected";
     hint.dataset.grid=code?"blocked":place?"ready":"piece";
     hint.textContent=title+" · "+note;
     drawn=true;
@@ -387,7 +443,17 @@ export function createEditor(engine, canvas, api) {
       rig.target=[p.x,p.h/2,p.z];
     }
   }
+  function suggest(){
+    const hint=engine.repairStatus(tool==="place"?brush.kind:-1)?.suggestion;
+    if(!hint)return;
+    properties(false);
+    brush={...hint};
+    cursor={x:hint.x,z:hint.z};
+    setTool("place");
+    keepInView(hint);
+  }
   function startGrid(kind){
+    if(!allowed(kind))return api.toast(errors[api.job().remaining?12:11]);
     cursor??={x:Math.round(rig.target[0]),z:Math.round(rig.target[2]-.8)};
     action("kit",kind);
     keepInView({...brush,...cursor});
@@ -409,7 +475,10 @@ export function createEditor(engine, canvas, api) {
     }else cycle(1);
   }
   function placeGrid(){
-    if(tool!=="place"||!cursor)return startGrid(brush.kind);
+    if(tool!=="place"||!cursor){
+      if(api.job())return api.job().remaining?suggest():api.action("test");
+      return startGrid(brush.kind);
+    }
     const error=engine.pad({...brush,...cursor});
     // The precision label already includes the rejection reason.
     // A second toast would cover the coordinates on small touch devices.
@@ -417,11 +486,9 @@ export function createEditor(engine, canvas, api) {
     tool="select";
     commit(0);
   }
-  function cycle(delta){
+  function choose(index){
     properties(false);
     engine.clearPreview();
-    const before=api.state().selected, size=api.state().length;
-    const index=before<0?(delta<0?size-1:0):(before+delta+size)%size;
     engine.select(index);
     api.sync();
     tool="select";
@@ -429,6 +496,13 @@ export function createEditor(engine, canvas, api) {
     cursor={x:p.x,z:p.z};
     keepInView(p);
     refresh();
+  }
+  function cycle(delta){
+    const first=api.job()?.fixed||0;
+    const before=api.state().selected-first, size=api.state().length-first;
+    if(!size)return;
+    const index=before<0?(delta<0?size-1:0):(before+delta+size)%size;
+    choose(index+first);
   }
   function leaveGrid(){
     if(!cursor)return;
@@ -448,7 +522,10 @@ export function createEditor(engine, canvas, api) {
     }
     if(p.pressed(4)||p.pressed(5)){
       const step=p.pressed(5)?1:-1;
-      return startGrid(kit[(kit.indexOf(brush.kind)+step+kit.length)%kit.length]);
+      const list=kit.filter(allowed);
+      if(!list.length)return cycle(step);
+      const current=list.indexOf(brush.kind);
+      return startGrid(list[current<0?0:(current+step+list.length)%list.length]);
     }
     if(p.pressed(0))return placeGrid();
     if(p.pressed(2))return action("rotate");
@@ -470,7 +547,7 @@ export function createEditor(engine, canvas, api) {
       action("dimension",(shift?"d":"w")+(code==="BracketLeft"?"-":"+"));
     }
     else if(code==="KeyV")setTool("select");
-    else if(code==="KeyG")startGrid(brush.kind);
+    else if(code==="KeyG")api.job()?suggest():startGrid(brush.kind);
     else if(code==="KeyJ")startGrid(12);
     else if(code==="KeyD"&&shift)action("duplicate");
     else if(code==="Escape"&&$("builder").classList.contains("properties"))properties(false);

@@ -12,7 +12,9 @@ export const courseId = index => index < 4 ? index : index + 3;
 export const errors = ["","Outside the build area","Leave space between pieces",
   "Keep one start and one finish","This yard has room for 180 pieces",
   "Select a piece first","No more changes in this direction","Use a name with 1–28 characters",
-  "Invalid platform or course","Damaged or unrecognized .kite file"];
+  "Invalid platform or course","Damaged or unrecognized .kite file",
+  "Choose one of your own parts. The original course is fixed.",
+  "Use one of each part in the kit.","Choose a part from this repair kit."];
 export const edits = {undo:0,redo:1,delete:2,duplicate:3,rotate:4,earlier:5,later:6,theme:7};
 export async function createEngine(){
   const response = await fetch("./kiteyard.wasm");
@@ -32,6 +34,15 @@ export async function createEngine(){
   return {
     open: w.open_course, mode: w.mode, advance:w.advance, recover:w.recover,
     appearance:w.appearance, refresh:w.refresh, select:w.select,
+    repair:(id,data)=>data?send(data,()=>w.repair(id,1)):w.repair(id,0),
+    repairStatus(brush=-1){
+      const pointer=w.repair_status(brush);
+      if(!pointer)return null;
+      const [id,fixed,installed,budget,used,certified,remaining,kinds,kind,x,h,z,width,d,ink,turn,ribbon]=
+        new Int16Array(w.memory.buffer,pointer,17);
+      return {id,fixed,installed,budget,used,certified:!!certified,remaining,kinds,
+        suggestion:kind<0?null:{kind,x,h,z,w:width,d,ink,turn,ribbon:!!ribbon}};
+    },
     swatch:i=>[0,1].map(part=>"#"+w.swatch(i,part).toString(16).padStart(6,"0")),
     clearPreview:w.clear_preview, pick:(origin,dir)=>w.pick(...origin,...dir),
     edit:(name,value=0)=>Object.hasOwn(edits,name)?w.edit(edits[name],value):8,

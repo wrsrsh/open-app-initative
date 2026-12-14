@@ -15,7 +15,8 @@ const sound=createAudio();
 const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
-let engine,render,input,editor,state,plan,best,result,removed,log;
+let engine,render,input,editor,state,plan,best,result,removed,log,job;
+let pendingJob=0;
 const lastCard=[0,4];
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
@@ -24,11 +25,12 @@ const active=()=>running&&!dialog.open;
 const sync=()=>{
   state=engine.state();
   plan=engine.plan(state.length);
+  job=engine.repairStatus();
   repaint=true;
 };
 function save(){
-  if(worldID===null)return;
-  saved=store.saveWorld(worlds,worldID,engine,state);
+  if(!job&&worldID===null)return;
+  saved=job?store.saveDraft(job,engine):store.saveWorld(worlds,worldID,engine,state);
   $("saved").textContent=saved?"Saved":"Storage full";
   if(!saved)toast("Save a .kite file before leaving. Browser storage is unavailable.");
 }
@@ -53,7 +55,7 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob});
 }
 function dismiss(){
   if(dialog.open){
@@ -110,6 +112,24 @@ function local(item,toEdit){
   else gallery();
 }
 
+// A repair borrows the editor without changing which world was open.
+// Return to that world on exit, even if it was a personal course.
+function leave(toBoard){
+  if(!job)return gallery();
+  if(worldID===null)bundled(index);
+  else local(worlds.find(w=>w.id===worldID),false);
+  if(toBoard)present("club",true);
+}
+function openJob(id,reset=false){
+  if(!Number.isInteger(id)||id<0||id>=log.badges.length)return;
+  const draft=reset?null:store.draft(id);
+  const code=draft?.damaged?9:engine.repair(id,draft===null?null:store.unpack(draft.data));
+  if(code){
+    pendingJob=id;
+    return present("broken-draft");
+  }
+  build(true);
+}
 function fresh(){
   worldID=crypto.getRandomValues(new Uint32Array(1))[0];
   while(worlds.some(w=>w.id===worldID))worldID++;
@@ -139,7 +159,7 @@ function play(practice){
   setScreen("race");
   input.reset(plan[state.safe].turn*Math.PI/2);
   followY=state.feet[1];
-  raceHud(state,testing,options,input.camera().yaw,learning,index>=4);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job);
 }
 function action(id,v){
   repaint=true;
@@ -157,7 +177,18 @@ function action(id,v){
     case "pause": return present("pause",true);
     case "outfit":case "logbook":
       return pages.at(-2)===id?close():present(id);
-    case "settings":case "help":case "file":case "rename":case "create":
+    case "job":
+      if(job&&!saved)return present("unsaved");
+      return openJob(n);
+    case "reset-job":
+      pendingJob=job.id;
+      return present("reset-job");
+    case "reset-confirm":return openJob(pendingJob,true);
+    case "copy-job":
+      if(!job)return;
+      engine.load(engine.save());
+      return fresh();
+    case "club":case "settings":case "help":case "file":case "rename":case "create":
       return present(id);
     case "library":return present(id,true);
     case "close":return close();
@@ -184,13 +215,13 @@ function action(id,v){
         return fresh();
       }
       return build(true);
-    case "home":
-      if(state.mode===2){
+    case "jobs":case "home":
+      if(state.mode===2||job){
         save();
         if(!saved)return present("unsaved");
       }
-      return gallery();
-    case "leave":return gallery();
+      return leave(id==="jobs");
+    case "leave":return leave(false);
     case "test":return play(true);
     case "back-edit":return build(false);
     case "save":
@@ -214,7 +245,7 @@ function action(id,v){
 }
 
 function bind(){
-  const api={active,action,save,sync,toast,state:()=>state,pads:()=>plan};
+  const api={active,action,save,sync,toast,state:()=>state,pads:()=>plan,job:()=>job};
   editor=createEditor(engine,canvas,api);
   input=controls(canvas,api,editor,options);
   document.addEventListener("click",e=>{
@@ -320,11 +351,12 @@ function simulate(dt){
   if(state.mode!==1)return;
   engine.advance(...input.read(dt));
   state=engine.state();
+  if(job)job=engine.repairStatus();
   if(state.event)sound.cue(state.event);
   if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
-  raceHud(state,testing,options,input.camera().yaw,learning,index>=4);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job);
   if(state.complete && !result){
-    result=testing?{}:log.finish(state,learning);
+    result=testing&&!job?{}:log.finish(state,learning,job);
     input.stop();
   }
   if(state.complete&&state.celebration>=.95)present("finish",true);
@@ -356,6 +388,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
+          repair:job?{id:job.id,used:job.used,installed:job.installed,certified:job.certified}:null,
           pads:state.mode===1?plan.map(p=>({...p})):null,
           selection:state.mode===2 && state.selected>=0 ? {...plan[state.selected]} : null,
           view:{eye:view.eye,ahead:view.ahead,across:view.across,above:view.above,lens:view.lens}};

@@ -8,7 +8,7 @@ fn draft(id: usize) -> Studio {
 
 fn restored(id: usize, alternate: bool) -> Studio {
     let mut s = draft(id);
-    while let Some(mut p) = s.job().unwrap().suggestion(s.course()) {
+    while let Some(mut p) = s.job().unwrap().suggestion(s.course(), None) {
         if alternate {
             p.kind = match p.kind {
                 Kind::Deck => Kind::Paper,
@@ -113,7 +113,7 @@ fn each_order_accepts_more_than_one_physical_solution() {
 fn protected_starters_and_illegal_parts_do_not_change_history() {
     let mut s = draft(0);
     let original = s.course().clone();
-    let part = s.job().unwrap().suggestion(&original).unwrap();
+    let part = s.job().unwrap().suggestion(&original, None).unwrap();
     let other = Pad {
         kind: Kind::Boost,
         ..part
@@ -150,7 +150,7 @@ fn either_order_works_and_drafts_are_portable() {
     let copy = Course::decode(&s.course().encode()).unwrap();
     assert!(Studio::repair(Job::open(2).unwrap(), Some(copy.clone())).is_err());
     let mut s = Studio::repair(Job::open(3).unwrap(), Some(copy)).unwrap();
-    let remaining = s.job().unwrap().suggestion(s.course()).unwrap();
+    let remaining = s.job().unwrap().suggestion(s.course(), None).unwrap();
     let extra = Pad { x: 35, ..ring };
     assert_eq!(s.apply(Edit::Append(extra)), Err(Error::Budget));
     s.apply(Edit::Append(remaining)).unwrap();
@@ -160,6 +160,22 @@ fn either_order_works_and_drafts_are_portable() {
     let mut free = Studio::new(Course::decode(&c.encode()).unwrap());
     free.select(Some(1));
     free.apply(Edit::Delete).unwrap();
+}
+
+#[test]
+fn the_hint_keeps_a_selected_part_including_the_second_slot() {
+    let mut s = draft(3);
+    let hint = |s: &Studio, kind| s.job().unwrap().suggestion(s.course(), Some(kind)).unwrap();
+    let ring = hint(&s, Kind::Hoop);
+    assert_eq!(ring, s.job().unwrap().kit[1].suggested);
+    let paper = hint(&s, Kind::Paper);
+    assert_eq!(paper.kind, Kind::Paper);
+    assert_eq!(paper.z, 17);
+    s.apply(Edit::Append(ring)).unwrap();
+    assert_eq!(hint(&s, Kind::Hoop).kind, Kind::Deck);
+    assert_eq!(hint(&s, Kind::Paper), paper);
+    s.apply(Edit::Append(paper)).unwrap();
+    assert!(s.job().unwrap().suggestion(s.course(), None).is_none());
 }
 
 #[test]

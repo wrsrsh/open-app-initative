@@ -1,5 +1,6 @@
 import { button, card, clock, esc, icon, postcard } from "./art.js";
 import { themes, trails, tours } from "./engine.js";
+import { board, confirmReset, jobMenu, finishJob } from "./repairs.js";
 
 const $=id=>document.getElementById(id);
 const plural=(n,name)=>n+" "+name+(n===1?"":"s");
@@ -17,7 +18,9 @@ export function cover(name,state,index,best,log){
     list.innerHTML=log.tour(tour).map((_,i)=>card(i+tour*4)).join("");
     list.scrollLeft=0;
   }
-  [...$("collections").children].forEach((button,i)=>{
+  $("club").title="Repair Club · "+log.badges.filter(Boolean).length+"/4";
+  $("club").classList.toggle("passed",log.unlocked(9));
+  [...$("collections").querySelectorAll("[data-act=tour]")].forEach((button,i)=>{
     button.setAttribute("aria-pressed",String(i===tour&&index>=0));
     button.title=tours[i]+" · "+log.finished(i)+"/4";
   });
@@ -94,16 +97,21 @@ function coach(state,touch,learning,pad,tapGlide){
     touch?"Stick up. Hold ↑ until you land.":"Hold W and Space until you land.","jump");
 }
 
-export function raceHud(state,test,options,angle,learning,wind){
+export function raceHud(state,test,options,angle,learning,wind,job){
   $("back-edit").hidden=!test;
-  $("time").textContent=learning?"Lesson":clock(state.seconds);
+  $("time").textContent=job?job.used+"/"+job.budget+" used":learning?"Lesson":clock(state.seconds);
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
   $("ribbons").lastElementChild.textContent=state.collected+"/"+state.ribbons;
   const prompt=$("onboard");
   const pad=document.body.hasAttribute("data-pad");
   coach(state,options.touch,learning,pad,options.tapGlide);
   prompt.hidden=learning||state.seconds>.01;
-  if(!prompt.hidden&&options.tapGlide){
+  if(!prompt.hidden&&job){
+    const key=pad?"A":options.touch?"↑":"Space";
+    const cue=(options.tapGlide?"Tap ":"Hold ")+key+" at each edge.";
+    prompt.textContent=(job.remaining?"Parts missing. You can still practice.":
+      job.id>=2?"Glide through the hoop.":"Land on your repair.")+" "+cue;
+  }else if(!prompt.hidden&&options.tapGlide){
     prompt.textContent=(wind?"Jump at the edge. ":"")+"Tap "+(pad?"A":options.touch?"↑":"Space")+" to jump and glide. Tap again to fold.";
   }else if(!prompt.hidden&&pad){
     prompt.textContent=wind?"Jump at the edge. Hold A to glide through the hoops.":"Left stick moves · Hold A to glide · X faces flag";
@@ -155,7 +163,7 @@ function passport(log,tour){
 }
 
 export function modal(page,context){
-  const {state,name,index,test,learning,options,worlds,result,removed,log}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob}=context;
   const prize=result?.earned?.length?
     button("outfit","New colors · "+result.earned.join(" and "),"prize","helmet"):"";
   const dismiss=button("close","Resume","primary","play");
@@ -165,12 +173,21 @@ export function modal(page,context){
   const check=(id,label)=>'<label class="line">'+label+'<input type="checkbox" id="'+id+'" '+(options[id]?"checked":"")+'></label>';
   const text=value=>'<label>World name<input type="text" maxlength="28" required name="name" value="'+esc(value)+'"></label>';
   const title={
-    settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:learning?"Ready to race!":"Course complete!",
+    club:"Repair Club","broken-draft":"Damaged draft","reset-job":"Restart this repair?",
+    settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:job?"Repair report":learning?"Ready to race!":"Course complete!",
     help:state.mode===2?"Build your course":"How to fly",create:"Build a world",library:"My worlds",
-    file:"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
+    file:job?"Repair options":"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
   }[page];
   let body;
-  if(page==="pause") {
+  if(page==="club"){
+    body=board(log);
+  }else if(page==="file"&&job){
+    body=jobMenu(job);
+  }else if(page==="finish"&&job){
+    body=finishJob(job,log,result,prize);
+  }else if(page==="broken-draft"||page==="reset-job"){
+    body=confirmReset(pendingJob,page==="broken-draft");
+  }else if(page==="pause") {
     body='<div class="line"><h3>'+esc(name)+'</h3><span>'+clock(state.seconds)+'</span></div>'+dismiss+
       '<div class="columns">'+button("reset","Checkpoint","outline","restart")+button("restart","Restart","outline","play")+
       button("help","How to fly","outline","help")+button("settings","Settings","outline","settings")+'</div>'+
@@ -247,6 +264,8 @@ export function modal(page,context){
       '<p>Left stick moves, right stick looks. A jumps and glides. X faces the next flag. Y returns to a checkpoint. The shoulders zoom. Menu pauses.</p>'+
       '<p>Use the direction pad to choose a control. Press the bottom button (A) to open it and the right button (B) to go back. In the gallery, Y opens Flight school on Sunfish Pier and X remixes the course.</p>'+
       '<h3>Glide after a tap</h3><p>Turn this on in Settings to glide from one tap of the jump button. Tap again to fold your wings. Landing, pausing and losing focus clear the glide.</p>';
+    if(job&&state.mode===2)body='<h3>Repair Club</h3>'+
+      '<p>Use only the pieces in your repair kit. Tap Hint or press Enter or A for a suggested spot. Adjust the preview, then place your part. Space or Y tests your course.</p>'+body;
     body+=button("close","Got it","primary","check");
   }
   const dialog=$("dialog");

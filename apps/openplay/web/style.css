@@ -551,6 +551,66 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #collections button{font-size:.8rem;padding:9px 7px}
   #collections .icon{display:none}
 }
+/* The repair board shares the gallery cards, with a stamp of each kit. */
+#club .icon{color:#c04b27}
+#club.passed{background:#d4f9ec;color:#145a52}
+#club.passed .icon{color:inherit}
+#content .job-card{padding:8px 11px}
+#content .job-card .job-kit{color:#115e8f;font-weight:800}
+.job-mark{
+  width:70px;height:60px;position:relative;display:grid;place-items:center;
+  border-radius:11px;background:linear-gradient(#94ebe7,#ddffec);overflow:hidden;
+}
+.job-mark .stamp{width:86%;filter:drop-shadow(0 4px 0 #24355922)}
+[data-v="1"] .job-mark{background:linear-gradient(#ffac9c,#fff0c3)}
+[data-v="2"] .job-mark{background:linear-gradient(#fbd968,#e8ffca)}
+[data-v="3"] .job-mark{background:linear-gradient(#434488,#9886d4)}
+[data-v="3"] .job-mark .stamp{position:absolute;left:-7px;top:29%;width:69%}
+[data-v="3"] .job-mark .stamp+.stamp{left:auto;right:-3px;top:3%}
+#content .job-score b{font-size:1.85rem;margin-top:5px}
+#repair-kit{display:flex;align-items:center;gap:7px;padding-right:7px;border-right:2px solid var(--line)}
+#repair-tally{font-size:.86rem;font-weight:800}
+#tray #repair-kit button{
+  min-width:60px;min-height:55px;align-content:center;gap:5px;
+  background:var(--gold);color:var(--ink);
+}
+#tray #repair-kit button[data-act="install"],#tray #repair-kit button[data-act="trial"]{
+  background:#00645f;color:white;
+}
+.fixed-note{display:flex;align-items:center;gap:7px}
+@media(max-width:1040px) and (min-height:541px){
+  #collections button{font-size:.85rem;padding:9px 10px}
+  #collections{left:47%}
+}
+@media(max-width:900px) and (min-height:541px){
+  #collections{top:calc(max(env(safe-area-inset-top),var(--space)) + 59px);left:50%}
+}
+@media(max-width:410px){
+  #collections button{font-size:.85rem;padding:9px 8px}
+  #collections .icon{width:17px;height:17px}
+  .job-mark{width:58px;height:55px}
+}
+@media(max-width:335px){
+  #collections button{gap:4px;padding:10px 7px}
+  #collections .icon{width:15px;height:15px}
+  .repair #tray button{padding-inline:6px}
+  #repair-kit{padding-right:4px;gap:4px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #collections button{padding:7px 8px}
+}
+@media(max-width:790px) and (max-height:540px) and (orientation:landscape){
+  #collections{left:45%}
+  #collections button{padding:9px 6px;font-size:.82rem}
+  #collections .icon{display:none}
+}
+@media(max-width:660px) and (max-height:540px) and (orientation:landscape){
+  #collections button{font-size:.78rem;padding:9px 5px}
+  #lobby nav .pill .icon{display:none}
+  #lobby .brand{font-size:21px}
+  #lobby nav .pill{padding-inline:10px}
+  #lobby nav{gap:6px}
+}
 #hint[data-grid]{color:#fff;background:#13294c;font-variant-numeric:tabular-nums}
 #hint[data-grid="ready"]{background:#00594f}
 #hint[data-grid="blocked"]{background:#8b263a}

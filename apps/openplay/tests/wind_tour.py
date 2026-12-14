@@ -74,10 +74,10 @@ class Gallery(Session):
 class Races(Routes):
     def wardrobe(self, allowed):
         self.act("outfit")
-        assert self.page.locator(".livery").count() == 9
-        for i in range(4, 9):
+        assert self.page.locator(".livery").count() == 10
+        for i in range(4, 10):
             node = self.page.locator(f'.livery[data-v="{i}"]')
-            assert node.is_enabled() == (i >= 7 and allowed), i
+            assert node.is_enabled() == (7 <= i < 9 and allowed), i
 
     def after_flag(self, index, state):
         if index < 2:

@@ -2,7 +2,7 @@
 use crate::{flight::Flyer, math::*, mesh::*};
 use std::f32::consts::PI;
 
-pub const LIVERIES: [(Color, Color); 9] = [
+pub const LIVERIES: [(Color, Color); 10] = [
     (0xff5c49, 0xffc42e),
     (0x10bdae, 0x99f266),
     (0x8053e6, 0xff81ac),
@@ -12,6 +12,7 @@ pub const LIVERIES: [(Color, Color); 9] = [
     (0x30266b, 0x7ff4f0),
     (0x13a6b9, 0xffb42c),
     (0x622789, 0xff9591),
+    (0x9f3924, 0xffd34b),
 ];
 
 // Each arm unfolds a four-panel kite. Match the frame and cloth to the
@@ -122,6 +123,19 @@ fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
                 );
             crate::pads::diamond(m, spark, if side < 0. { 0.052 } else { 0.038 }, WHITE);
         }
+    } else if outfit == 9 {
+        // Brass clockwork with eight teeth and a fixed blue spindle.
+        m.group(Transform::shift(center).roll(clock * 0.95), |m| {
+            for i in 0..8 {
+                let angle = i as f32 * PI * 0.25;
+                m.group(Transform::ORIGIN.roll(angle), |m| {
+                    m.cuboid(V(0., 0.143, 0.), V(0.068, 0.086, 0.058), color);
+                });
+            }
+            m.taper(-Z * 0.035, Z * 0.035, 0.14, 0.14, color, 16);
+            m.taper(-Z * 0.041, Z * 0.041, 0.084, 0.084, INK, 16);
+        });
+        m.pole(center - Z * 0.049, center + Z * 0.049, 0.041, WHITE);
     } else if outfit == 6 {
         // A five-pointed star with a ridge on each side.
         m.group(

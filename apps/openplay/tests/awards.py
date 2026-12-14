@@ -47,10 +47,10 @@ def records(browser, url):
 
 class Awards(School, Routes):
     def rewards(self, available):
-        assert self.page.locator(".livery").count() == 9
+        assert self.page.locator(".livery").count() == 10
         enabled = self.page.locator(".livery:enabled").count()
         assert enabled == 4 + available, enabled
-        for i in range(4, 9):
+        for i in range(4, 10):
             assert self.page.locator(f'.livery[data-v="{i}"]').is_disabled() == (i >= 4 + available)
 
     def reload(self, outfit):

@@ -115,12 +115,23 @@ impl Job {
         Ok(mask)
     }
 
-    pub fn suggestion(&self, course: &Course) -> Option<Pad> {
+    /// Keep the player's chosen brush when a fitting part is available.
+    pub fn suggestion(&self, course: &Course, brush: Option<Kind>) -> Option<Pad> {
         let mask = self.remaining(course).ok()?;
-        self.kit
-            .iter()
-            .enumerate()
-            .find_map(|(i, part)| (mask & (1 << i) != 0).then_some(part.suggested))
+        let mut first = None;
+        for (i, part) in self.kit.iter().enumerate() {
+            if mask & (1 << i) == 0 {
+                continue;
+            }
+            if let Some(kind) = brush.filter(|kind| part.fits(*kind)) {
+                return Some(Pad {
+                    kind,
+                    ..part.suggested
+                });
+            }
+            first.get_or_insert(part.suggested);
+        }
+        first
     }
 
     pub fn used(&self, course: &Course, run: &Run) -> usize {

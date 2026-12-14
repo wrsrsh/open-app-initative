@@ -122,7 +122,7 @@ pub extern "C" fn repair(index: u32, resume: u32) -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn repair_status() -> *const i16 {
+pub extern "C" fn repair_status(brush: i32) -> *const i16 {
     with(|s| {
         let Some(job) = s.studio.job() else {
             return std::ptr::null();
@@ -149,7 +149,8 @@ pub extern "C" fn repair_status() -> *const i16 {
             remaining as i16,
             mask as i16,
         ]);
-        if let Some(p) = job.suggestion(course) {
+        let chosen = Kind::ALL.get(brush as usize).copied();
+        if let Some(p) = job.suggestion(course, chosen) {
             s.plan.extend([
                 p.kind as i16,
                 p.x,
