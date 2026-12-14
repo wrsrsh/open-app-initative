@@ -1,0 +1,203 @@
+{
+  "report_version": 1,
+  "target": "OpenVoxel native Rust tools",
+  "scope": "Synthetic metadata for dependency planning only. No archive or code is supplied.",
+  "summary": {
+    "requested": 5,
+    "inspected": 4,
+    "rejected": 1,
+    "unsupported": 3,
+    "undetermined": 1
+  },
+  "repeated_fabric_ids": [],
+  "archives": [
+    {
+      "path": "light_meter.zip",
+      "status": "inspected",
+      "compatibility": "unsupported",
+      "reasons": [
+        "Synthetic Fabric declaration for the port planning example."
+      ],
+      "evidence": {
+        "entries": 3,
+        "class_entries": 0,
+        "nested_jar_entries": 0,
+        "mixin_named_entries": 1,
+        "product_hints": {},
+        "jar_headers": {},
+        "fabric": {
+          "id": "light_meter",
+          "version": "1.0.0",
+          "name": "light meter",
+          "environment": [
+            "client"
+          ],
+          "provides": [],
+          "language_adapters": {},
+          "dependencies": {
+            "depends": {
+              "field_bus": [
+                "*"
+              ],
+              "absent_feed": [
+                ">=2.0.0"
+              ]
+            },
+            "recommends": {
+              "signal_hub": [
+                "^2"
+              ]
+            },
+            "suggests": {
+              "sample_notes": [
+                "*"
+              ]
+            },
+            "breaks": {
+              "old_bridge": [
+                "<1.2.0"
+              ]
+            }
+          },
+          "entrypoints": [
+            {
+              "kind": "client",
+              "adapter": "default",
+              "value": "sample.Sensor"
+            }
+          ],
+          "mixins": [
+            {
+              "config": "sensor.mixins.json",
+              "environment": [
+                "client"
+              ],
+              "present": true,
+              "details": {
+                "package": "sample.demonstration",
+                "plugin": null,
+                "common": 0,
+                "client": 1,
+                "server": 0
+              }
+            }
+          ],
+          "nested_jars": [
+            {
+              "file": "fixture/missing.jar",
+              "present": false
+            }
+          ],
+          "access_widener": {
+            "file": "sensor.accesswidener",
+            "present": true
+          },
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "path": "signal_hub.zip",
+      "status": "inspected",
+      "compatibility": "unsupported",
+      "reasons": [
+        "Synthetic Fabric declaration for the port planning example."
+      ],
+      "evidence": {
+        "entries": 1,
+        "class_entries": 0,
+        "nested_jar_entries": 0,
+        "mixin_named_entries": 0,
+        "product_hints": {},
+        "jar_headers": {},
+        "fabric": {
+          "id": "signal_hub",
+          "version": "2.3.0",
+          "name": "signal hub",
+          "environment": [
+            "*"
+          ],
+          "provides": [
+            "field_bus"
+          ],
+          "language_adapters": {},
+          "dependencies": {
+            "depends": {
+              "light_meter": [
+                ">=1.0.0 <2"
+              ]
+            },
+            "conflicts": {
+              "old_bridge": [
+                "1.x"
+              ]
+            }
+          },
+          "entrypoints": [],
+          "mixins": [],
+          "nested_jars": [],
+          "access_widener": null,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "path": "old_bridge.zip",
+      "status": "inspected",
+      "compatibility": "unsupported",
+      "reasons": [
+        "Synthetic Fabric declaration for the port planning example."
+      ],
+      "evidence": {
+        "entries": 1,
+        "class_entries": 0,
+        "nested_jar_entries": 0,
+        "mixin_named_entries": 0,
+        "product_hints": {},
+        "jar_headers": {},
+        "fabric": {
+          "id": "old_bridge",
+          "version": "1.1.0",
+          "name": "old bridge",
+          "environment": [
+            "client"
+          ],
+          "provides": [],
+          "language_adapters": {},
+          "dependencies": {},
+          "entrypoints": [],
+          "mixins": [],
+          "nested_jars": [],
+          "access_widener": null,
+          "schema_version": 1
+        }
+      }
+    },
+    {
+      "path": "unreadable.zip",
+      "status": "invalid",
+      "compatibility": "not_assessed",
+      "reasons": [
+        "Synthetic invalid report row."
+      ],
+      "evidence": null
+    },
+    {
+      "path": "notes.zip",
+      "status": "inspected",
+      "compatibility": "undetermined",
+      "reasons": [
+        "No recognized contract in the synthetic notes archive."
+      ],
+      "evidence": {
+        "entries": 1,
+        "class_entries": 0,
+        "nested_jar_entries": 0,
+        "mixin_named_entries": 0,
+        "product_hints": {},
+        "jar_headers": {},
+        "fabric": null
+      }
+    }
+  ]
+}

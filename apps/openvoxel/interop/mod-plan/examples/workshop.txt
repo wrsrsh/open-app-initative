@@ -1,0 +1,53 @@
+NATIVE PORT REVIEW   |   5 inputs
+This plan compares supplied declarations only. Matches do not establish runtime compatibility. No input is approved to run.
+A separate Rust process can read local session JSON for timings, counters, positions and connection events. It cannot change packets, launch a JVM, transform classes or render a scene.
+
+Unsupported 3   Undetermined 1   Not assessed 1
+7 declarations   9 client/server checks
+Required missing 2   Outside range 0   Ambiguous 0   Unknown predicates 1
+Matched breaks 1   Matched conflicts 1   Optional missing 1   Optional outside range 0
+Review uncertain constraints. Aliases carry no independent version in this report.
+Shared concern   fabric lifecycle   #1, #2, #3
+Cycle groups describe unique required ID references. Check ranges separately.
+Required reference cycle (client)   #1, #2
+
+#1   report 1 / archive 1   inspected   unsupported
+  light_meter "1.0.0"   environments client
+  fabric lifecycle (1)   Fabric lifecycle callbacks are unavailable. Specify the required events and compare them with the session stream.
+  entrypoints (1)   Replace required initialization callbacks with an explicit startup and shutdown contract.
+  mixin configs (1)   Class transformation is unavailable. Determine whether the needed observations exist in the read-only stream.
+  client mixin entries (1)   No client internals, renderer or input hooks are exposed.
+  access widener (1)   JVM access changes have no native equivalent. Request an explicit public data interface.
+  missing nested members (1)   Declared nested files were missing. Their IDs and versions cannot be inferred.
+  depends absent_feed   ">=2.0.0"
+    client   missing required
+  depends field_bus   "*"
+    client   declaration matches   #2 via alias (matches)
+  breaks old_bridge   "<1.2.0"
+    client   matched breaks   #3 via primary (matches)
+  recommends signal_hub   "^2"
+    client   unknown predicate   #2 via primary (unknown)
+  suggests sample_notes   "*"
+    client   missing optional
+
+#2   report 1 / archive 2   inspected   unsupported
+  signal_hub "2.3.0"   environments *
+  Also declares field_bus
+  fabric lifecycle (1)   Fabric lifecycle callbacks are unavailable. Specify the required events and compare them with the session stream.
+  depends light_meter   ">=1.0.0 <2"
+    client   declaration matches   #1 via primary (matches)
+    server   missing required   declared for another environment by #1
+  conflicts old_bridge   "1.x"
+    client   matched conflicts   #3 via primary (matches)
+    server   no active provider   declared for another environment by #3
+
+#3   report 1 / archive 3   inspected   unsupported
+  old_bridge "1.1.0"   environments client
+  fabric lifecycle (1)   Fabric lifecycle callbacks are unavailable. Specify the required events and compare them with the session stream.
+
+#4   report 1 / archive 4   invalid   not assessed
+  reinspect (1)   The source inspection rejected this input. Resolve the reported problem before planning its dependencies.
+
+#5   report 1 / archive 5   inspected   undetermined
+  unknown interface (1)   No recognized native contract was identified. Obtain a specification before assigning port work.
+  no fabric manifest (1)   No inspected Fabric ID or alias is available for dependency resolution.
