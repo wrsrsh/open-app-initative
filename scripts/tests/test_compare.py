@@ -16,6 +16,20 @@ import compare
 
 
 class CompareTests(unittest.TestCase):
+    def test_unpaired_exclusion_still_needs_the_same_capture(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            (app / "docs").mkdir()
+            entry = {"reference":None, "sha256":"known", "reason":"No text was marked."}
+            (app / "docs"/ "excluded-comparisons.json").write_text(json.dumps({"writer-02":{"text":entry}}))
+            run = app / "writer-02"
+            captures = [{"name":"text", "sha256":"known"}]
+            self.assertEqual(compare.exclusions(app, run, captures, {}), {"text":entry})
+            with self.assertRaises(ValueError):
+                compare.exclusions(app, run, [], {})
+            with self.assertRaises(ValueError):
+                compare.exclusions(app, run, captures, {"text":"011"})
+
     def test_wrong_state_requires_matching_run_screen_hash_and_reference(self):
         with tempfile.TemporaryDirectory() as tmp:
             app = Path(tmp)

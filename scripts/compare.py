@@ -201,7 +201,7 @@ def exclusions(app, run, captures, pairs):
     entries = read(app / "docs" / "excluded-comparisons.json", {}).get(run.name, {})
     by_name = {row["name"]: row["sha256"] for row in captures}
     for key, entry in entries.items():
-        if (key not in pairs or by_name.get(key) != entry["sha256"] or pairs[key] != entry["reference"]
+        if (key not in by_name or by_name[key] != entry["sha256"] or pairs.get(key) != entry["reference"]
                 or not entry["reason"].strip()):
             raise ValueError("Exclusion does not match this recording and reference")
     return entries
@@ -337,7 +337,10 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
         ref = ""
         info = "No directly comparable reference"
         if row.get("exclusionReason"):
-            info = f"Excluded reference {escape(row['rejectedReference'])} · {escape(row['exclusionReason'])}"
+            reason = escape(row["exclusionReason"])
+            target = row["rejectedReference"]
+            info = (f"Excluded reference {escape(target)} · {reason}" if target else
+                    f"Excluded from issue evidence · {reason}")
         if target:
             if local:
                 file, archive = locate(refs, target)

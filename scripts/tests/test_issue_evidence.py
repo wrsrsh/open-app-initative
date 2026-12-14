@@ -23,6 +23,15 @@ class IssueAttachmentTests(unittest.TestCase):
         links = {} if names is None else {issue["title"]:names}
         return evidence.plan_issue(Path("."), report, issue, 1, ticket, sources, links, 12)
 
+    def test_observed_wrong_states_never_become_issue_proof(self):
+        self.rows[1]["exclusionReason"] = "A different screen was active."
+        self.rows[3]["exclusionReason"] = "The switch remained off."
+        self.assertEqual(self.plan()["window"], ["series"])
+        result = self.plan(["timer", "mixer"])
+        self.assertEqual(result["window"], ["mixer"])
+        self.assertEqual(result["missingDeclared"], ["timer"])
+        self.assertEqual(self.plan(["timer"])["outputs"], [])
+
     def test_action_overrides_longer_reference_and_scores(self):
         self.assertEqual(self.plan()["window"], ["series","episode","listen"])
         result = self.plan(["timer","mixer"])

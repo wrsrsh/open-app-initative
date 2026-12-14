@@ -82,13 +82,15 @@ def segment(rows, references, names=(), seconds=85):
     """
     candidates=[]
     for idx, first in enumerate(rows):
+        if first.get("exclusionReason"):
+            continue
         if first.get("reference") not in references and first["name"] not in names:
             continue
         matching=[]
         independent=set()
         for j in range(idx,len(rows)):
             row=rows[j]
-            if row.get("timingReview") or (j>idx and row.get("clockJump")):
+            if row.get("exclusionReason") or row.get("timingReview") or (j>idx and row.get("clockJump")):
                 break
             if row["test"] != first["test"] or row["elapsed"]-first["elapsed"]>seconds:
                 break
@@ -123,7 +125,8 @@ def plan_issue(folder, report, issue, number, ticket, sources, prefixes, duratio
     if not manual and not matched and native:
         matched=segment(rows,native)
     outputs=[]
-    all_rows=[s for s in rows if s.get("reference") in target|native or s["name"] in manual]
+    all_rows=[s for s in rows if not s.get("exclusionReason") and
+              (s.get("reference") in target|native or s["name"] in manual)]
     result=dict(ticket=ticket["id"],url=ticket["url"],title=issue["title"],number=number,reference=issue["reference"],
         target=sorted(target),native=sorted(native),declared=sorted(manual),captures=[r["name"] for r in all_rows],
         missing=sorted(target-{x["reference"] for x in all_rows}),
