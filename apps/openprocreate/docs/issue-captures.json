@@ -1,0 +1,38 @@
+{
+  "Start artwork with a chosen canvas size": [
+    "procreate-011-templates",
+    "procreate-012-blank",
+    "procreate-016-duplicate"
+  ],
+  "Draw and navigate the same surface": [
+    "procreate-007-paint"
+  ],
+  "Compare brush tips, pressure and stabilization": [
+    "procreate-005-library",
+    "procreate-007-paint"
+  ],
+  "Sample a color, fill an enclosure and adjust its edge": [
+    "procreate-003-disc",
+    "procreate-004-palettes",
+    "procreate-018-fill"
+  ],
+  "Smudge and erase with the selected tip": [
+    "procreate-013-erase"
+  ],
+  "Reorder layers and test compositing": [
+    "procreate-006-layer",
+    "procreate-008-options"
+  ],
+  "Transform an object and apply a reversible adjustment": [
+    "procreate-009-adjustment",
+    "procreate-019-selection",
+    "procreate-020-transform",
+    "procreate-021-copied-selection"
+  ],
+  "Reopen layered work and share a flattened copy": [
+    "procreate-010-relaunch",
+    "procreate-014-share",
+    "procreate-015-preview",
+    "procreate-017-persisted-copy"
+  ]
+}

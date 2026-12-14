@@ -1,0 +1,31 @@
+{
+  "Collect a thought without opening a board": [
+    "muse-001-outbox",
+    "muse-003-quick-send",
+    "muse-004-writing",
+    "muse-005-delivered",
+    "muse-006-inbox",
+    "muse-007-placed-card"
+  ],
+  "Handle an audio thought and its transcript": [
+    "muse-017-before-permission"
+  ],
+  "Navigate nested boards and return to the same location": [
+    "muse-009-home",
+    "muse-010-nested",
+    "muse-011-note",
+    "muse-014-parent",
+    "muse-015-relaunch"
+  ],
+  "Sketch directly around related material": [
+    "muse-012-ink"
+  ],
+  "Find a card and follow a cross-board reference": [
+    "muse-007-placed-card",
+    "muse-008-linked-text"
+  ],
+  "Duplicate, export and recover a workspace": [
+    "muse-013-export",
+    "muse-015-relaunch"
+  ]
+}

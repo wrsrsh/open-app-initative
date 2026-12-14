@@ -1,0 +1,41 @@
+{
+  "Enter the stage and discover the voices": [
+    "chantlings-001-clearing",
+    "chantlings-002-ensemble",
+    "chantlings-003-phrase"
+  ],
+  "Measure a sustained pitch and reject silence": [
+    "chantlings-010-low-a",
+    "chantlings-011-high-a",
+    "chantlings-012-silence"
+  ],
+  "Request the microphone at the point of singing": [
+    "chantlings-009-mic-off",
+    "chantlings-013-touch-after-denial"
+  ],
+  "Layer a harmony and change the lead voice": [
+    "chantlings-004-harmony",
+    "chantlings-005-muted-voice",
+    "chantlings-006-keyboard"
+  ],
+  "Animate phrasing and handle reduced motion": [
+    "chantlings-002-ensemble",
+    "chantlings-003-phrase",
+    "chantlings-007-reduced-motion",
+    "chantlings-008-visual-cue"
+  ],
+  "Record, replay and remove a performance": [
+    "chantlings-014-recording",
+    "chantlings-015-discarded",
+    "chantlings-016-second-take",
+    "chantlings-017-playing",
+    "chantlings-018-seek",
+    "chantlings-020-saved",
+    "chantlings-023-deleted"
+  ],
+  "Recover from interruption and export a take": [
+    "chantlings-019-wave-ready",
+    "chantlings-021-interrupted",
+    "chantlings-022-resumed"
+  ]
+}
