@@ -4,6 +4,7 @@ import Foundation
 struct CourseChecks {
     static func main() throws {
         ContentChecks.check()
+        BonusChecks.check()
         var profile = SetupAnswers()
         profile.choose(.french)
         profile.knowledge = 1
@@ -52,7 +53,16 @@ struct CourseChecks {
         app.answer(app.expected)
         precondition(app.check() == true && app.advance(date: day))
         precondition(app.beginReview())
-        clear(&app, day: nextDay)
+        let reviewID = app.round!.id
+        app.answer(app.expected)
+        precondition(app.check() == true && app.track.missed.isEmpty)
+        app = try copy(app)
+        precondition(app.beginReview() && app.round?.checked == true)
+        precondition(app.beginPlacement())
+        let placementID = app.round!.id
+        precondition(app.begin(0) && app.round?.id == lastID)
+        precondition(app.beginReview() && app.round?.id == reviewID)
+        precondition(app.advance(date: nextDay))
         precondition(app.track.missed.isEmpty && app.track.receipt?.points == 3 && app.streak(now: nextDay) == 2)
         app.claim()
         precondition(!app.beginReview() && app.begin(0))
@@ -61,7 +71,7 @@ struct CourseChecks {
         precondition(app.track.receipt?.points == 5 && app.score == 18)
         precondition(app.streak(now: later) == 0)
         app.claim()
-        precondition(app.beginPlacement())
+        precondition(app.beginPlacement() && app.round?.id == placementID)
         clear(&app, day: later)
         precondition(app.track.unlocked == 2 && app.streak(now: later) == 1)
         app.claim()

@@ -93,6 +93,7 @@ struct CourseTrack: Codable, Equatable {
     var receipt: LessonReceipt?
     var pending = [Int: Round]()
     var practice: Round?
+    var placementAttempt: Round?
     var hasPlaced = false
 }
 
@@ -139,6 +140,7 @@ struct Learner: Codable, Equatable {
     mutating func archiveAttempt() {
         guard let round else { return }
         if round.mode == .path || round.mode == .replay { track.pending[round.unit] = round }
+        else if round.mode == .placement { track.placementAttempt = round }
         else { track.practice = round }
         track.attempt = nil
     }
@@ -155,7 +157,7 @@ struct Learner: Codable, Equatable {
         return true
     }
     @discardableResult mutating func beginReview() -> Bool {
-        guard !track.missed.isEmpty, track.receipt == nil else { return false }
+        guard track.receipt == nil, !track.missed.isEmpty || round?.mode == .review || track.practice?.mode == .review else { return false }
         if round?.mode == .review { return true }
         archiveAttempt()
         if track.practice?.mode == .review {
@@ -168,9 +170,9 @@ struct Learner: Codable, Equatable {
         guard !track.hasPlaced, track.receipt == nil else { return false }
         if round?.mode == .placement { return true }
         archiveAttempt()
-        if track.practice?.mode == .placement {
-            track.attempt = track.practice
-            track.practice = nil
+        if let paused = track.placementAttempt {
+            track.attempt = paused
+            track.placementAttempt = nil
         } else { track.attempt = Round(mode: .placement, unit: 0, queue: [0, 5, 13, 24, 31]) }
         return true
     }

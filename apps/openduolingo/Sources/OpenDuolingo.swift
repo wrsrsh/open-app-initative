@@ -88,20 +88,6 @@ final class Academy: ObservableObject {
     }
 }
 
-enum ExtraMode: String, Identifiable, CaseIterable {
-    case add = "Quick sums", sequence = "Number paths", price = "Pocket change", grid = "Magic squares", music = "Name the note"
-    var id: String { rawValue }
-    var icon: String {
-        switch self {
-        case .add: "plus.forwardslash.minus"
-        case .sequence: "point.topleft.down.to.point.bottomright.curvepath"
-        case .price: "banknote"
-        case .grid: "squareshape.split.3x3"
-        case .music: "music.note"
-        }
-    }
-}
-
 struct School: View {
     @StateObject private var academy = Academy()
     @Environment(\.scenePhase) private var phase
