@@ -3,6 +3,7 @@ import Foundation
 @main
 struct MuseChecks {
     static func main() throws {
+        try CopyChecks.run()
         var work = MuseWorkspace.fieldNotes
         precondition(work.valid && work.inbox == work.outbox && work.inbox.count == 3)
         let root = work.root

@@ -234,19 +234,32 @@ struct MuseWorkspace: Codable, Equatable {
     var valid: Bool {
         guard cards[root]?.kind == .board, boards[root] != nil,
               (outbox+inbox).allSatisfy({ cards[$0] != nil }) else { return false }
+        for (id, card) in cards {
+            guard card.id == id, (card.kind == .board) == (boards[id] != nil) else { return false }
+            if let source = card.excerptSource, cards[source] == nil { return false }
+        }
         for (id,board) in boards {
             guard board.id == id, cards[id]?.kind == .board else { return false }
             let ids = Set(board.placements.map(\.id))
-            guard ids.count == board.placements.count else { return false }
+            guard ids.count == board.placements.count,
+                  Set(board.connections.map(\.id)).count == board.connections.count,
+                  Set(board.ink.map(\.id)).count == board.ink.count else { return false }
+            for stroke in board.ink {
+                guard stroke.width.isFinite, stroke.width > 0,
+                      stroke.points.allSatisfy({ $0.x.isFinite && $0.y.isFinite }) else { return false }
+            }
             for spot in board.placements where !canPlace(spot.card,on:id) || !spot.frame.isFiniteAndVisible { return false }
-            for link in board.connections where !ids.contains(link.to) || !ids.contains(link.from) { return false }
+            for link in board.connections where link.to == link.from || !ids.contains(link.to) || !ids.contains(link.from) { return false }
         }
         return true
     }
 }
 
 private extension CGRect {
-    var isFiniteAndVisible: Bool { !isNull && !isInfinite && width.isFinite && height.isFinite && width > 0 && height > 0 }
+    var isFiniteAndVisible: Bool {
+        !isNull && !isInfinite && origin.x.isFinite && origin.y.isFinite &&
+            maxX.isFinite && maxY.isFinite && size.width > 0 && size.height > 0
+    }
 }
 
 struct MuseHistory {
