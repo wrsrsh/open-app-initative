@@ -148,7 +148,10 @@
   "Calibrate the all-time and annual Passport": [
     "flighty-022-history",
     "flighty-023-passport",
-    "flighty-024-statistics"
+    "flighty-024-statistics",
+    "flighty-132-annual-passport",
+    "flighty-133-monthly-passport",
+    "flighty-134-restored-passport"
   ],
   "Check trends by departure date and weekday": [
     "flighty-024-statistics",
@@ -157,7 +160,15 @@
   "Compare report navigation, aircraft and delays": [
     "flighty-024-statistics",
     "flighty-025-weekdays",
-    "flighty-026-aircraft"
+    "flighty-026-aircraft",
+    "flighty-135-passport-overview",
+    "flighty-136-monthly-overview",
+    "flighty-137-delay-report",
+    "flighty-138-most-flown",
+    "flighty-139-aircraft-types",
+    "flighty-140-aircraft-by-time",
+    "flighty-141-aircraft-by-distance",
+    "flighty-142-class-seat-tail"
   ],
   "Validate the published travel summary and empty Passport": [
     "flighty-058-passport-image",

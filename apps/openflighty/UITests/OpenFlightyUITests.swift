@@ -642,6 +642,67 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-131-globe-restored")
     }
 
+    func testPassportAnnualAndMonthlyCards() {
+        launch("-fresh", "-sample")
+        tap("flight-desk")
+        if element("passport").waitForExistence(timeout: 1) { tap("passport") }
+        else { button("Flighty Passport") }
+        tap("period.2026")
+        let count = element("passport.score.FLIGHTS")
+        XCTAssertTrue(count.waitForExistence(timeout: 5))
+        XCTAssertTrue(count.label.contains("9"))
+        shot("flighty-132-annual-passport")
+        tap("period.DEC 26")
+        shot("flighty-133-monthly-passport")
+        XCTAssertTrue(count.label.contains("2"))
+        tap("period.ALL TIME")
+        XCTAssertTrue(count.label.contains("9"))
+        shot("flighty-134-restored-passport")
+        tap("passport-close")
+    }
+
+    func testPassportOverviewDelayAndAircraft() {
+        launch("-fresh", "-sample")
+        tap("flight-desk")
+        if element("passport").waitForExistence(timeout: 1) { tap("passport") }
+        else { button("Flighty Passport") }
+        tap("passport.reports")
+        XCTAssertTrue(element("reports.flights").waitForExistence(timeout: 6))
+        shot("flighty-135-passport-overview")
+        tap("reports.period.DEC 26")
+        shot("flighty-136-monthly-overview")
+        tap("reports.period.ALL TIME")
+        tap("reports.delays")
+        XCTAssertTrue(element("delays.lost").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("delays.lost").label.contains("37"))
+        XCTAssertTrue(element("delays.gained").label.contains("17"))
+        shot("flighty-137-delay-report")
+        tap("delays.close")
+        reveal("reports.aircraft")
+        tap("reports.aircraft")
+        XCTAssertTrue(element("aircraft.types").waitForExistence(timeout: 6))
+        shot("flighty-138-most-flown")
+        tap("aircraft.types")
+        let airbus = element("aircraft.type.Airbus A380")
+        let boeing = element("aircraft.type.Boeing 737")
+        XCTAssertTrue(airbus.waitForExistence(timeout: 5))
+        XCTAssertTrue(airbus.label.hasSuffix("3") && boeing.label.hasSuffix("2"))
+        XCTAssertLessThan(airbus.frame.minY, boeing.frame.minY)
+        shot("flighty-139-aircraft-types")
+        button("Time")
+        shot("flighty-140-aircraft-by-time")
+        XCTAssertTrue(airbus.label.contains("h"))
+        button("Distance")
+        shot("flighty-141-aircraft-by-distance")
+        XCTAssertTrue(airbus.label.contains("mi"))
+        reveal("aircraft.Registration.EX-380")
+        XCTAssertTrue(element("aircraft.Registration.EX-380").exists)
+        shot("flighty-142-class-seat-tail")
+        tap("aircraft.close")
+        tap("reports.close")
+        tap("passport-close")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)
