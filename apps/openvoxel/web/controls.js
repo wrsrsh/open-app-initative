@@ -46,7 +46,7 @@ export function bindControls(canvas, options, active, action) {
 
   function selectedBinding(code) {
     return {
-      Escape: "pause", KeyB: "bag", Tab: "bag", KeyC: "craft", KeyM: "map", KeyH: "guide", KeyN: "plans", KeyT: "weather", KeyJ: "pins", KeyL: "wildlife",
+      Escape: "pause", KeyB: "bag", Tab: "bag", KeyC: "craft", KeyM: "map", KeyH: "guide", KeyN: "plans", KeyT: "weather", KeyJ: "pins", KeyL: "wildlife", KeyU: "garden",
       KeyF: "flight", KeyG: "track", KeyE: "relight", KeyR: "travel", KeyP: "photo", KeyV: "place"
     }[code];
   }
@@ -57,7 +57,7 @@ export function bindControls(canvas, options, active, action) {
         if (e.code === "Tab") return;
         if (e.code === "Escape" || e.repeat) return;
         const binding = selectedBinding(e.code);
-        if (["bag","craft","plans","map","guide","weather","pins","wildlife"].includes(binding) && document.body.dataset.screen === "play") {
+        if (["bag","craft","plans","map","guide","weather","pins","wildlife","garden"].includes(binding) && document.body.dataset.screen === "play") {
           e.preventDefault();
           action(binding);
         }

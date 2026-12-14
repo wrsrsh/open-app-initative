@@ -32,6 +32,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Map pins | J |
 | Wildlife journal or log a sighting in the camera | L |
 | Forecast and shelter | T |
+| Weather garden | U |
 | Hide or restore the HUD | P |
 | Pause | Escape |
 | Download a backup | Pause and select Save file |
@@ -67,7 +68,7 @@ In Plans, move the preview with the direction pad, orbit with the shoulders and 
 
 ## Building from plans
 
-Choose **Plans** in the field journal or press N. You start with enough materials for a lantern arch, a boardwalk or a stairway. Light one tower to unlock the hillside cabin and all three for the observatory. Free build includes all five from the start.
+Choose **Plans** in the field journal or press N. Your starting supplies cover both a lantern arch and a garden bed. You can also spend them on a boardwalk or stairway. Light one tower to unlock the hillside cabin and all three for the observatory. Free build includes all six plans from the start.
 
 Pick a structure to see its cost and a full-size preview. Missing materials show how many you have and need. Use the arrows or WASD to move the plan relative to the view. The home button restores the suggested location. **Turn** or R rotates the building. Drag, swipe or use Q and E to inspect it from another angle. Red stripes mark obstructions. In Expedition the first floor block must be within ten blocks of your feet.
 
@@ -89,6 +90,22 @@ Press T or choose **Forecast** from the map or pause menu. Clouds gather ahead o
 
 Build a lantern arch from your starting supplies and stand in the doorway. Choose **Rest by lantern** to wake at sunrise, noon, sunset, night or the next shower. The first two showers in Briarwater are a good way to see rain and snow from the same spot. You can also use a hand-built shelter. Stand on dry ground under a three-block span of solid roofing, within six blocks overhead, with an unobstructed view of a lantern up to six blocks away. Glass counts and leaves only keep out the rain. Free build lets you choose a wake-up time anywhere. **Rest 6 hours** remains available on the map.
 
+## Weather garden
+
+Choose **Garden** on the map, open **Weather garden** in Plans or press U. Build a bed in the open, choose **Keep** and pick a seed. The bed uses one shale block at the center, four planks on its sides and four clay tiles on the corners. Place a lantern on one of the planks. A bed built by hand works too.
+
+An open bed catches the next rain or snow. A new seed planted during a shower can bud at once. Buds flower at dawn. To see the whole cycle in a short visit, build a lantern arch nearby. Choose **Travel to lantern arch** in the garden and rest until the next shower. Open Garden again and rest until dawn. Growth follows valley time, including walks and rests. Closing the game pauses growth.
+
+| Flower | Rain harvest | Snow harvest |
+| --- | --- | --- |
+| Amber poppy | 2 amber | 1 amber |
+| Glass bells | 2 skyglass | 4 skyglass |
+| Timber lily | 3 fir | 3 fir |
+
+Use **Walk to bed** to find a view of a plant. Hold W, the walk button or the left stick forward. At the bed choose **Tend**, G or X on a controller. Plant or harvest within ten blocks in Expedition. Free build has unlimited supplies and lets you tend distant beds. Harvest all three flowers to bring honeybees to your plants and add one block to every later harvest.
+
+Each valley can have twelve plants at once. Keep the two blocks above the center clear. A roof keeps out the shower. Breaking the bed or its only lantern uproots the flower. Seeds are free.
+
 ## Field camera
 
 Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use the arrow keys. Hold Shift with an arrow for fine adjustments. The slider and mouse wheel change the field of view from 20° to 95°. Toggle the grid to line up the horizon or use the circular arrow to restore the original view. **Save PNG** renders a clean picture without the interface or guides. Wide prints are 1920 × 1080, square prints are 1600 × 1600 and portrait prints are 1440 × 1800. The camera pauses the expedition. Closing it restores the original direction.
@@ -103,7 +120,7 @@ A blocked habitat can move. If all lanterns are gone, set one in the open near c
 
 ## Storage and scope
 
-The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time, tower progress, named pins and wildlife notes. Worlds with sightings use version 4 of the file format. Other worlds use version 3 when they have pins and version 2 otherwise. The game also reads older version 1 backups. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
+The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time, tower progress, named pins, wildlife notes and the garden. A world with plants or completed harvests uses version 5. Other worlds keep their earlier format, version 4 for sightings, version 3 for pins or version 2 for an ordinary expedition. The game also reads older version 1 backups. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
 
 This is a single-player world of 144 × 144 columns, 56 blocks high. Water fills connected spaces under a fixed lake level. It has no current simulation. Other players cannot see a build without their own copy of the save. The Fast scenery setting omits shadow maps and mirrored geometry, which helps on software renderers and low-power devices.
 
@@ -132,6 +149,11 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/camera.py --record
 # Log wildlife, export four pictures and verify the restored notebook
 .venv/bin/python tests/wildlife.py --record
+# Plant each crop, follow a trail and collect the honeybee bonus
+.venv/bin/python tests/garden.py --record
+cargo test --release --locked --test garden --test garden_walk -- --include-ignored
+# Optional migration test using the standalone HTML from release 06
+.venv/bin/python tests/garden_upgrade.py ../../checkpoints/rust-games-06/Duskvale.html --record
 # Check the lookout routes for all four animals in 512 valleys
 cargo test --release --locked --test wildlife -- --include-ignored
 # Compare terrain, lighting, diving, focus loss and backups
@@ -147,6 +169,8 @@ cargo test --release --locked --test wildlife -- --include-ignored
 `tests/planner_view.py` samples eight camera bearings at desktop and portrait aspect ratios in a clear field, behind an intervening wall and at camp. The planner raises a blocked viewpoint while keeping the selected bearing.
 
 `tests/controller.py` exercises controller input with simulated browser samples in the second slot. It tests cancelled and completed one-tap gathers, an extended trigger hold, crafting, building and undoing an arch, travelling to shelter, pause and resume, disconnect and a reload. It uses emulated mobile input and does not cover physical gamepad drivers.
+
+`tests/garden.py` uses ordinary keyboard and touch input with a simulation clock. It reloads a bud, imports a second copy of a flowering garden and checks the harvest in each slot. It checks touch controls at seven sizes and drives the journal with simulated controller input. `tests/garden_upgrade.py` copies a previous HTML game to a temporary file. It creates a version 4 save there, replaces only the temporary file with a new standalone build and verifies the original pin, shelter and wildlife note after a version 5 harvest. Chromium runs offline throughout the upgrade.
 
 `tests/wildlife.py` follows all four trails on desktop and on an emulated phone. It checks camera framing, clean PNG downloads, unlocked return visits, backup import and per-world records. A second pass on a simulated controller tests framing at five viewport sizes. The Rust suite checks blocked subjects, moving habitats, first-sighting dates, damaged data and old save versions.
 
@@ -172,4 +196,4 @@ Run `.venv/bin/python tests/quality.py` to compare **Full** and **Auto** during 
 
 ## Engine
 
-Rust owns generation, weather schedules, shelter checks, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.
+Rust owns generation, weather schedules, shelter checks, gardening, wildlife, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.

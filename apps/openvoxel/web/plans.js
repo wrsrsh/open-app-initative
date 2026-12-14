@@ -8,7 +8,7 @@ const descriptions = [
   ["Stairway", "Walk up four levels without jumping."],
   ["Hillside cabin", "A pitched roof and a lantern arch."],
   ["Observatory", "A skylight for the northern lights."],
-  ["Garden bed", "A raised bed with a lantern on its rim."]
+  ["Garden bed", "Plant flowers and harvest building materials."]
 ];
 const warnings = [
   "", "Stay inside the valley", "Blocked · move or turn the plan",
@@ -63,6 +63,7 @@ export function planCards(catalogue,state) {
       icon(locked?"locked":"arrow")+'</button>';
   });
   return '<p>Choose a plan to preview it nearby. Materials are spent when you build.</p>'+
+    '<button class="ghost" data-action="garden">'+icon("garden")+'Weather garden</button>'+
     '<div class="stack">'+cards.join("")+'</div>';
 }
 
@@ -165,7 +166,7 @@ export function createPlanner(canvas,engine,catalogue,sounds,invalidate,exit) {
       if (placed) engine.review(false);
       drag=spec=null;
       document.body.dataset.screen="play";
-      return exit(placed);
+      return exit(placed,proposal);
     }
     if (cmd==="previous" || cmd==="next") {
       angle+=cmd==="previous"?-Math.PI/2:Math.PI/2;

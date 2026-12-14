@@ -1,4 +1,5 @@
-import { createEngine } from "./engine.js";
+import { createEngine, names } from "./engine.js";
+import { blooms, gardenErrors } from "./garden.js";
 import { inspectSite, pickSite } from "./atlas.js";
 import { renderView } from "./view.js";
 import { fieldCamera } from "./camera.js";
@@ -10,7 +11,7 @@ import { preferences, worlds, write, pack, unpack, download, soundscape } from "
 import { journal, paintMap } from "./journal.js";
 import { updateHud, tell, toast } from "./hud.js";
 import { bindControls } from "./controls.js";
-import { drawGuide, followAnimal, followPin, steer, stopGuidance, track } from "./guide.js";
+import { drawGuide, followAnimal, followGarden, followPin, steer, stopGuidance, track } from "./guide.js";
 
 const $ = name => document.getElementById(name);
 const canvas = $("valley"), book = $("book");
@@ -21,6 +22,7 @@ const sounds = soundscape();
 const measure = new URL(location.href).searchParams.has("metrics");
 let engine, render, controls, state, belt, studio, catalogue, planner;
 let pins = {entries:[]}, chart;
+let plot, gardenSite, planningFromGarden=false;
 let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
 let lastSave = 0, lastFrame = 0, lastPaint = 0, flash = 0, time = 0, cameraY = 0, running = true;
 let repaint = true;
@@ -98,11 +100,62 @@ function show(next, site, mode) {
   const mapped = next === "map" || next === "pins";
   const havens = mapped ? engine.havens() : [];
   chart = mapped ? inspectSite(engine,state,pins,site,mode,next==="pins") : null;
-  const times = next === "weather" ? engine.forecast() : [];
+  const times = next === "weather" || next === "garden" ? engine.forecast() : [];
   const animals = next === "wildlife" ? engine.wildlife() : [];
-  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times,chart,animals});
+  plot=next==="garden" ? gardenState(site,mode) : null;
+  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times,chart,animals,plot});
   if (mapped) paintMap(state,engine.survey(),$("map"),havens,chart);
   book.scrollTop = previous === next && next !== "pins" ? oldY : 0;
+}
+
+function gardenState(site=gardenSite,receipt="") {
+  const summary=engine.garden();
+  const bed=summary.beds.find(b=>b.site===site) || summary.beds[0];
+  gardenSite=bed?.site;
+  const distance=h=>Math.hypot(h.x-bed.x-.5,h.z-bed.z-.5,h.y-bed.y-3);
+  const haven=bed && engine.havens().sort((a,b)=>distance(a)-distance(b))[0];
+  return {...summary,bed,haven,receipt};
+}
+
+function tend(seed) {
+  if (!plot?.bed) return;
+  const bed=plot.bed, harvest=seed===3;
+  const error=engine.tend(bed.site,seed);
+  if (error) {
+    $("warning").textContent=gardenErrors[error];
+    $("warning").scrollIntoView({block:"nearest"});
+    return;
+  }
+  const receipt=harvest ? state.creative ? blooms[bed.kind]+" harvested" :
+    names[bed.item]+" × "+bed.amount+" added to your satchel" : "";
+  sounds.cue(harvest?3:2,harvest?bed.item:1);
+  show("garden",bed.site,receipt);
+  book.scrollTop=0;
+}
+
+function walkToBed(){
+  if (!plot?.bed) return;
+  const bed=plot.bed;
+  if (!engine.gardenRoute(bed.site)) {
+    $("warning").textContent=state.flying?"Land and switch off flight to follow a trail.":
+      "No clear route. Try walking closer or opening a path around this bed.";
+    $("warning").scrollIntoView({block:"nearest"});
+    return;
+  }
+  dismiss();
+  sync();
+  followGarden(state,bed,blooms[bed.kind]||"Garden bed");
+}
+
+function gardenRest() {
+  if (!plot?.bed || plot.bed.kind<0 || plot.bed.stage>=3) return;
+  if (!engine.wake(plot.bed.stage===0?4:0)) return show("garden");
+  dismiss();
+  sync();
+  persist();
+  const after=engine.garden().beds.find(b=>b.site===gardenSite);
+  if (after) toast(after.stage>=3 ? blooms[after.kind]+" in bloom · Open Garden to harvest" :
+    "A new bud · Rest until dawn",4200);
 }
 
 function dismiss() {
@@ -144,6 +197,7 @@ function title() {
 function enter(index, worldName) {
   slot = index;
   name = worldName;
+  gardenSite=undefined;
   pins = engine.pins();
   state = engine.state();
   state.tracked = pins.tracked;
@@ -234,7 +288,7 @@ function useCamera(journal=false,id=-1) {
 }
 
 function action(id, value = 0) {
-  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather","pins","wildlife"].includes(id)) {
+  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather","pins","wildlife","garden"].includes(id)) {
     if (id === page && id !== "pause") return closePage();
     return show(id);
   }
@@ -281,8 +335,21 @@ function action(id, value = 0) {
       else if (state.creative || state.items[21] || state.signals & (1 << state.near)) issue(3);
       else show("craft");
       break;
+    case "plant": return tend(value);
+    case "harvest": return tend(3);
+    case "garden-rest": return gardenRest();
+    case "garden-haven":
+      if (!plot?.haven || !engine.visitHaven(plot.haven.key)) return;
+      sync();
+      cameraY=state.eye[1];
+      return show("garden");
+    case "bed-walk": return walkToBed();
+    case "bed-open":
+      if (active()) show("garden",value);
+      break;
     case "design":
-      if (page !== "plans" || !catalogue[value]) return;
+      if ((page !== "plans" && page!=="garden") || !catalogue[value]) return;
+      planningFromGarden=page==="garden";
       page = "planner";
       book.close();
       planner.open(value,state,time);
@@ -352,8 +419,12 @@ function connect() {
   }, journal => show(journal ? "wildlife" : "pause"));
   controls = bindControls(canvas,options,active,action);
   catalogue = patterns(engine);
-  planner = createPlanner(canvas,engine,catalogue,sounds,() => { repaint = true; },placed => {
-    if (!placed) return show("plans");
+  planner = createPlanner(canvas,engine,catalogue,sounds,() => { repaint = true; },(placed,proposal) => {
+    if (!placed) return show(planningFromGarden?"garden":"plans");
+    if (proposal.id===5 || planningFromGarden) {
+      if(proposal.id===5) gardenSite=(proposal.z*144+proposal.x)*56+proposal.y;
+      return show("garden");
+    }
     dismiss();
     sync();
     persist();
@@ -413,6 +484,11 @@ function connect() {
   });
   book.addEventListener("change", e => {
     const id = e.target.id;
+    if (id==="bed-site" && plot) {
+      show("garden",Number(e.target.value));
+      $("bed-site").focus({preventScroll:true});
+      return;
+    }
     if (!(id in options)) return;
     options[id] = e.target.type === "checkbox" ? e.target.checked : Number(e.target.value);
     if (id === "audio") sounds.enable(options.audio);

@@ -1,4 +1,5 @@
 import { wildlifePage } from "./wildlife.js";
+import { gardenPage } from "./garden.js";
 import { drawPins, pinPage } from "./atlas.js";
 import { colors, names, sites, recipes } from "./engine.js";
 import { cube, icon } from "./icons.js";
@@ -72,7 +73,8 @@ function map(state, havens) {
     icon("sun") + 'Rest 6 hours</button></div>' +
     '<div class="columns"><button class="ghost" data-action="pins">' + icon("pin") +
     'Map pins</button><button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) +
-    'Forecast</button></div>' + wildlifeButton(state) + villages;
+    'Forecast</button></div><div class="columns">' + wildlifeButton(state) +
+    '<button class="ghost" data-action="garden">'+icon("garden")+'Garden</button></div>' + villages;
 }
 
 export function paintMap(state, survey, mapCanvas, havens, chart) {
@@ -128,7 +130,7 @@ function guide(touch) {
     ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
-    ["Map pins","J"],["Forecast","T"],["Wildlife","L"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
+    ["Map pins","J"],["Forecast","T"],["Wildlife","L"],["Garden","U"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
@@ -138,6 +140,7 @@ function guide(touch) {
     '<li>Pick a place on the map to save a pin. Follow the bright trail by holding forward, or use its compass marker.</li>' +
     '<li>Open Wildlife on the map to find a lookout. Frame the animal and choose Log. A first sighting unlocks return visits.</li>' +
     '<li>Stand under a lantern arch to rest until dawn, dusk or the next shower. Open Forecast from the map to see the weather.</li>' +
+    '<li>Build a garden bed from Plans and choose a seed. Rain or snow forms a bud. Harvest after dawn from Garden on the map.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<details class="pad-guide" '+(document.body.hasAttribute("data-pad")?"open":"")+'><summary>Standard controller</summary>'+
     '<p>Move with the left stick and look with the right. Press the left stick to sprint. A rises and B descends. X follows an objective. Y opens the satchel.</p>'+
@@ -203,15 +206,16 @@ function newWorld(slot) {
     '<button class="ghost" data-action="import" type="button">' + icon("upload") + 'Load a .dusk file</button></form>';
 }
 
-export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times, chart, animals }) {
+export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times, chart, animals, plot }) {
   const book = document.getElementById("book");
   const nav = ["bag","craft","plans","map","guide"];
   const isJournal = playing && nav.includes(page);
   const labels = {
-    wildlife: "Wildlife", pins: "Map pins", weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
+    garden: "Weather garden", wildlife: "Wildlife", pins: "Map pins", weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
     worlds: "Your worlds", new: slots[slot] ? "Replace world" : "New world"
   };
   document.getElementById("heading").textContent = isJournal ? "Field journal" : labels[page];
+  book.classList.toggle("garden",page==="garden");
   book.classList.toggle("outlook",page==="weather");
   book.classList.toggle("atlas",page==="pins");
   book.classList.toggle("narrow", !isJournal && page !== "guide" && page !== "pins");
@@ -221,6 +225,7 @@ export function journal(page, { options, state, name, belt, slots, slot, saved, 
   const views = {
     bag: () => bag(state,belt), craft: () => craft(state), plans: () => planCards(catalogue,state),
     wildlife: () => wildlifePage(animals),
+    garden: () => gardenPage(plot,state,times),
     pins: () => pinPage(chart,escape), map: () => map(state,havens), weather: () => forecast(state,times),
     guide: () => guide(options.touchEnabled), pause: () => pause(name,state,saved),
     settings: () => settings(options), worlds: () => worlds(slots), new: () => newWorld(slots[slot])
