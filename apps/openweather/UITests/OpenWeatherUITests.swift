@@ -1,0 +1,259 @@
+import XCTest
+
+final class OpenWeatherUITests: XCTestCase {
+    private var app: XCUIApplication!
+
+    override func setUpWithError() throws {
+        app = XCUIApplication()
+        continueAfterFailure = false
+    }
+
+    private func launch(fresh: Bool = true, options: [String] = []) {
+        app.launchArguments = ["-checkpoints","-AppleLanguages","(en)","-AppleLocale","en_US"] + options
+        if fresh { app.launchArguments.append("-fresh") }
+        app.launch()
+        XCTAssertTrue(element("weather-places").waitForExistence(timeout:20))
+    }
+
+    private func element(_ name:String) -> XCUIElement { app.descendants(matching:.any)[name].firstMatch }
+
+    private func tap(_ name:String,file:StaticString = #filePath,line:UInt = #line) {
+        let item = element(name)
+        XCTAssertTrue(item.waitForExistence(timeout:7),"Missing \(name)",file:file,line:line)
+        item.tap()
+    }
+
+    private func shot(_ name:String,delay:Double = 0.6) {
+        Thread.sleep(forTimeInterval:delay)
+        let capture = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        capture.name = "weather-\(name)--at-\(Int64(Date().timeIntervalSince1970*1000))"
+        capture.lifetime = .keepAlways
+        add(capture)
+    }
+
+    private func expect(_ name:String,_ label:String,file:StaticString = #filePath,line:UInt = #line) {
+        let query = XCTNSPredicateExpectation(predicate:NSPredicate(format:"label CONTAINS[c] %@",label),object:element(name))
+        XCTAssertEqual(XCTWaiter.wait(for:[query],timeout:6),.completed,"Expected \(label) in \(name)",file:file,line:line)
+    }
+
+    private func scrub(_ hour:Int) {
+        let rail = element("hour-rail")
+        XCTAssertTrue(rail.waitForExistence(timeout:6))
+        rail.coordinate(withNormalizedOffset:CGVector(dx:(CGFloat(hour)+0.5)/24,dy:0.38)).tap()
+    }
+
+    private func chooseUnits(imperial:Bool) {
+        tap("weather-options")
+        tap("options-Units")
+        for option in (imperial ? ["Fahrenheit","mph","mi · in"] : ["Celsius","m/s","km · mm"]) {
+            let segment = app.buttons[option].firstMatch
+            XCTAssertTrue(segment.waitForExistence(timeout:6))
+            segment.tap()
+        }
+        tap("units-done")
+    }
+
+    func test1PlanWalkthroughAndCoin() {
+        launch()
+        tap("weather-options"); tap("options-plans")
+        shot("001-plan-intro")
+        tap("demo-plans")
+        shot("002-app-yearly")
+        tap("demo-Super")
+        shot("003-super-yearly")
+        tap("demo-monthly")
+        shot("004-super-monthly")
+        tap("demo-continue")
+        shot("005-demo-pending",delay:0.25)
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout:7))
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts["Demo unlocked"].exists)
+        shot("006-demo-confirmation")
+        app.alerts.firstMatch.buttons["OK"].tap()
+        XCTAssertTrue(element("demo-insert").waitForExistence(timeout:6))
+        shot("007-insert-token")
+        tap("demo-insert")
+        shot("008-dropping-token",delay:0.83)
+        shot("009-reward-sparks",delay:0.54)
+        XCTAssertTrue(element("forecast-day-0").waitForExistence(timeout:7))
+        expect("weather-condition","Cloudy")
+        expect("weather-places","Seattle")
+        shot("010-cloudy-week")
+    }
+
+    func test2SkinsHoursAndMetrics() {
+        launch(options:["-lisbon"])
+        expect("weather-places","Lisbon")
+        tap("weather-options")
+        shot("011-skin-library")
+        tap("skin-Chroma")
+        shot("012-chroma-preview",delay:1.25)
+        tap("preview-Playmates")
+        shot("013-playmates-preview",delay:1.25)
+        tap("skin-wear")
+        let springboard = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+        let systemPrompt = springboard.alerts.firstMatch
+        let inAppPrompt = app.alerts.firstMatch
+        if systemPrompt.waitForExistence(timeout:2) || inAppPrompt.waitForExistence(timeout:1) {
+            let alert = systemPrompt.exists ? systemPrompt : inAppPrompt
+            shot("014-icon-updated")
+            alert.buttons["OK"].tap()
+        }
+        expect("weather-places","Lisbon")
+        expect("weather-details","21°C")
+        shot("015-mostly-cloudy",delay:1)
+        scrub(4)
+        expect("weather-condition","Drizzle")
+        expect("weather-details","19°C")
+        shot("016-evening-rain",delay:1)
+        tap("time-reset")
+        tap("weather-details")
+        expect("detail-heading","Temp")
+        shot("017-temperature")
+        tap("detail-next")
+        expect("detail-heading","Sun")
+        shot("018-sun")
+        tap("detail-next")
+        expect("detail-heading","Air")
+        shot("019-air")
+        tap("detail-done")
+        app.terminate()
+        launch(fresh:false)
+        expect("weather-places","Lisbon")
+        tap("weather-options")
+        shot("021-skin-reopened")
+        tap("skin-Playmates")
+        XCTAssertEqual(element("skin-wear").label,"CURRENT")
+        shot("022-current-skin")
+        tap("skin-back"); tap("options-close")
+    }
+
+    func test3SavedPlaceSearchAndNight() {
+        launch(options:["-offline"])
+        expect("weather-condition","Cloudy")
+        shot("020-cloudy-return",delay:1)
+        tap("weather-places")
+        tap("place-nearby")
+        XCTAssertTrue(app.staticTexts["Location access is off. Find a city instead."].waitForExistence(timeout:5))
+        shot("023-location-unavailable")
+        let search = app.searchFields.firstMatch
+        search.tap(); search.typeText("Jaipur")
+        XCTAssertTrue(element("place-example-jaipur").waitForExistence(timeout:8))
+        shot("024-search-jaipur")
+        tap("place-example-jaipur")
+        expect("weather-places","Jaipur")
+        expect("weather-condition","Sunny")
+        shot("025-sunny-day",delay:1.1)
+        tap("period-toggle")
+        scrub(8)
+        expect("weather-condition","Clear")
+        shot("026-clear-night",delay:1)
+        app.terminate()
+        launch(fresh:false)
+        expect("weather-places","Jaipur")
+        tap("weather-places")
+        shot("027-saved-city")
+        tap("place-example-lisbon")
+        expect("weather-places","Lisbon")
+        tap("weather-places")
+        element("place-example-jaipur").swipeLeft()
+        app.buttons["Remove"].firstMatch.tap()
+        XCTAssertTrue(element("place-example-lisbon").exists)
+        shot("028-removed-from-saved")
+        tap("places-close")
+        app.terminate()
+        launch(options:["-saved-example"])
+        expect("weather-places","STALE")
+        shot("029-offline-cache")
+        app.terminate()
+        launch(fresh:false)
+        expect("weather-places","Reykjavík")
+        expect("weather-places","STALE")
+        shot("030-cache-after-relaunch")
+    }
+
+    func test4ConversionsAndFutureForecast() {
+        launch(options:["-lisbon"])
+        scrub(4)
+        expect("weather-details","19°C")
+        chooseUnits(imperial:true)
+        shot("031-imperial-units")
+        tap("options-close")
+        expect("weather-details","66°F")
+        shot("032-fahrenheit-rain")
+        tap("weather-details")
+        shot("033-mph-detail")
+        tap("detail-prev")
+        expect("detail-heading","Precip")
+        shot("034-precipitation-inches")
+        tap("detail-done")
+        chooseUnits(imperial:false)
+        tap("options-close")
+        expect("weather-details","19°C")
+        shot("035-return-to-metric")
+        tap("weather-details")
+        tap("detail-prev")
+        shot("036-precipitation-mm")
+        tap("detail-period")
+        let slider = app.sliders["detail-scrubber"]
+        XCTAssertTrue(slider.waitForExistence(timeout:7))
+        slider.adjust(toNormalizedSliderPosition:0.35)
+        shot("037-midweek")
+        slider.adjust(toNormalizedSliderPosition:0.5)
+        shot("038-adjacent-day")
+        tap("detail-done")
+        expect("weather-places","Lisbon")
+        shot("039-day-selected")
+    }
+
+    func test5DatedNoticeAndExpiry() {
+        launch()
+        openExample()
+        shot("040-dated-example")
+        tap("sample-alert")
+        shot("041-example-times")
+        tap("alert-expire")
+        XCTAssertTrue(element("time-reset").waitForExistence(timeout:6))
+        XCTAssertFalse(element("sample-alert").exists)
+        shot("042-example-expired")
+        scrub(5)
+        tap("sample-alert")
+        tap("alert-dismiss")
+        XCTAssertTrue(element("time-reset").waitForExistence(timeout:6))
+        XCTAssertFalse(element("sample-alert").exists)
+        shot("043-example-dismissed")
+        app.terminate(); launch(fresh:false)
+        scrub(5)
+        XCTAssertFalse(element("sample-alert").exists)
+    }
+
+    private func openExample() {
+        tap("weather-options")
+        let example = element("demo-alert")
+        for _ in 0..<3 where !example.isHittable { app.swipeUp() }
+        tap("demo-alert")
+        XCTAssertTrue(element("sample-alert").waitForExistence(timeout:6))
+    }
+
+    func test6CancelAndRestoreDemo() {
+        launch()
+        tap("weather-options"); tap("options-plans")
+        tap("demo-continue"); tap("demo-plans")
+        expect("demo-continue","Continue")
+        shot("044-plan-canceled")
+        tap("demo-restore")
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts["No saved demo"].waitForExistence(timeout:5))
+        shot("045-no-demo-to-restore")
+        app.alerts.firstMatch.buttons["OK"].tap()
+        tap("demo-continue")
+        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout:6))
+        app.alerts.firstMatch.buttons["OK"].tap()
+        tap("demo-skip")
+        app.terminate(); launch(fresh:false)
+        tap("weather-options"); tap("options-plans"); tap("demo-restore")
+        XCTAssertTrue(app.alerts.firstMatch.staticTexts["Demo restored"].waitForExistence(timeout:5))
+        shot("046-demo-restored")
+        app.alerts.firstMatch.buttons["OK"].tap()
+        tap("demo-skip")
+        expect("weather-condition","Cloudy")
+    }
+}
