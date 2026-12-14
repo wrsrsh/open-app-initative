@@ -69,6 +69,77 @@ struct CropBox: Codable, Hashable, Sendable {
     }
 }
 
+/// Image-space values used by both the edit preview and full-resolution export.
+/// Trims are relative to the zoomed window. Pan is normalized from -1 (top or
+/// left) to +1 (bottom or right) across the remaining source pixels.
+struct CropTransform: Sendable {
+    var turns = 0
+    var flipped = false
+    var vertical = 0.0
+    var horizontal = 0.0
+    var angle = 0.0
+    var ratio: Double?
+    var zoom = 1.0
+    var x = 0.0
+    var y = 0.0
+    var trim: CropBox?
+
+    var radians: Double { -angle * .pi / 180 }
+
+    func orientedSize(_ size: CGSize) -> CGSize {
+        turns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
+    }
+
+    func perspectiveInset(in size: CGSize) -> CGSize {
+        CGSize(width: horizontal * size.width / 1000, height: vertical * size.height / 1000)
+    }
+
+    /// Extent following mirror, quarter turns and perspective correction.
+    func canvas(for size: CGSize) -> CGRect {
+        let rotated = orientedSize(size)
+        let inset = perspectiveInset(in: rotated)
+        return CGRect(origin: .zero, size: rotated).insetBy(dx: abs(inset.width), dy: abs(inset.height))
+    }
+
+    private struct Window {
+        var permitted: CGRect
+        var size: CGSize
+    }
+
+    private func window(in box: CGRect) -> Window {
+        var w = box.width
+        var h = box.height
+        if let ratio, ratio > 0 {
+            if w / h > ratio { w = h * ratio } else { h = w / ratio }
+        }
+        var allowed = box
+        if radians != 0 {
+            // Restrict the whole panning window to the inscribed rectangle,
+            // so zooming out or dragging cannot reveal an empty corner.
+            let c = abs(cos(radians)), s = abs(sin(radians))
+            let fit = min(box.width / (w * c + h * s), box.height / (w * s + h * c))
+            w *= fit
+            h *= fit
+            allowed = CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h)
+        }
+        return Window(permitted: allowed, size: CGSize(width: w, height: h))
+    }
+
+    /// Returns a Core Image rectangle in the supplied canvas, including its
+    /// origin. Core Image images need not start at (0, 0).
+    func imageRect(in canvas: CGRect) -> CGRect {
+        guard canvas.width > 0, canvas.height > 0 else { return .zero }
+        let view = window(in: canvas)
+        let allowed = view.permitted
+        let w = view.size.width / max(1, zoom)
+        let h = view.size.height / max(1, zoom)
+        let region = CGRect(x: allowed.midX - w / 2 + x * (allowed.width - w) / 2,
+                            y: allowed.midY - h / 2 - y * (allowed.height - h) / 2,
+                            width: w, height: h)
+        return trim?.imageRect(region) ?? region
+    }
+}
+
 enum HorizonAngle {
     /// Vision supplies the observed rotation. The renderer already applies
     /// the inverse of the clockwise value shown in the straighten dial.

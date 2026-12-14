@@ -89,53 +89,14 @@ struct Adjustment: Hashable, Codable, Sendable {
         flipped = false
     }
 
-    private func crop(_ source: CIImage) -> CIImage {
-        var output = source
-        if flipped { output = output.oriented(.upMirrored) }
-        if turns > 0 { for _ in 0..<turns { output = output.oriented(.left) } }
-        if vertical != 0 || horizontal != 0 {
-            let box = output.extent
-            let dx = horizontal * box.width / 1000
-            let dy = vertical * box.height / 1000
-            let filter = CIFilter.perspectiveTransform()
-            filter.inputImage = output
-            filter.topLeft = CGPoint(x: box.minX + dx, y: box.maxY - dy)
-            filter.topRight = CGPoint(x: box.maxX - dx, y: box.maxY + dy)
-            filter.bottomLeft = CGPoint(x: box.minX - dx, y: box.minY + dy)
-            filter.bottomRight = CGPoint(x: box.maxX + dx, y: box.minY - dy)
-            if let warped = filter.outputImage {
-                output = warped.cropped(to: box.insetBy(dx: abs(dx), dy: abs(dy)))
-            }
-        }
-        let box = output.extent
-        let radians = -angle * .pi / 180
-        var w = box.width
-        var h = box.height
-        if let ratio = cropRatio {
-            if w / h > ratio { w = h * ratio } else { h = w / ratio }
-        }
-        var allowed = box
-        if radians != 0 {
-            let transform = CGAffineTransform(translationX: box.midX, y: box.midY).rotated(by: radians)
-                .translatedBy(x: -box.midX, y: -box.midY)
-            output = output.transformed(by: transform)
-            let c = abs(cos(radians)), s = abs(sin(radians))
-            let fit = min(box.width / (w * c + h * s), box.height / (w * s + h * c))
-            w *= fit
-            h *= fit
-            allowed = CGRect(x: box.midX - w / 2, y: box.midY - h / 2, width: w, height: h)
-        }
-        w /= zoom
-        h /= zoom
-        let region = CGRect(x: allowed.midX - w / 2 + x * (allowed.width - w) / 2,
-                            y: allowed.midY - h / 2 - y * (allowed.height - h) / 2,
-                            width: w, height: h)
-        return output.cropped(to: cropBox?.imageRect(region) ?? region)
+    var cropTransform: CropTransform {
+        CropTransform(turns: turns, flipped: flipped, vertical: vertical, horizontal: horizontal,
+                      angle: angle, ratio: cropRatio, zoom: zoom, x: x, y: y, trim: cropBox)
     }
 
     func apply(_ source: CIImage) -> CIImage {
         guard self != Adjustment() else { return source }
-        var image = crop(source)
+        var image = cropTransform.crop(source)
         func apply(_ name: String, _ parameters: [String: Any]) {
             image = image.applyingFilter(name, parameters: parameters)
         }

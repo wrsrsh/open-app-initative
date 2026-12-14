@@ -20,3 +20,10 @@ for model in CropGeometry LibraryViewport MemoryGrade MemoryTimeline MemoryTrack
 do
     run_photo_check "$model" "$model"
 done
+
+set -- Sources/CropGeometry.swift media/CheckCropOutput.swift
+if [ "$(uname -s)" = Darwin ]; then
+    set -- "$@" Sources/CropRenderer.swift
+fi
+swiftc -swift-version 6 -module-cache-path "$work/modules" "$@" -o "$work/check"
+"$work/check"
