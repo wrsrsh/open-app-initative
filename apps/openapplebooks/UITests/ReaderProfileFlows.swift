@@ -89,6 +89,12 @@ extension OpenAppleBooksUITests {
         tap("card.add")
         XCTAssertTrue(element("card.add").waitForNonExistence(timeout: 5))
         reach("account.card").tap()
+        tap("card.camera")
+        let prompt = app.alerts.firstMatch
+        XCTAssertTrue(prompt.waitForExistence(timeout: 4))
+        prompt.buttons["Cancel"].tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 4))
+        expect("card.camera")
         tap("card.manual")
         let code = expect("card.code")
         code.tap()

@@ -84,28 +84,40 @@ struct ReadingCardScreen: View {
     @State private var requesting = false
 
     private var example: Book { Book.catalog.first { $0.id == "pride" }! }
+    private var inCamera: Bool { requesting || samplePrompt || scanning }
 
     var body: some View {
         NavigationStack {
             Group {
                 if let candidate {
                     confirmation(candidate)
-                } else if scanning {
+                } else if inCamera {
                     scanner
                 } else {
                     welcome
                 }
             }
+            .toolbarColorScheme(inCamera ? .dark : nil, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("card.close")
+                    Button("Close", systemImage: "xmark") {
+                        requesting = false
+                        scanning = false
+                        dismiss()
+                    }.accessibilityIdentifier("card.close")
+                }
+                if inCamera {
+                    ToolbarItem(placement: .primaryAction) {
+                        Button("Enter Code", systemImage: "keyboard") { enterManually() }
+                            .accessibilityIdentifier("card.keyboard")
+                    }
                 }
             }
         }
         .alert("Try the example scanner?", isPresented: $samplePrompt) {
             Button("Use Example") { scanning = true }
             Button("Cancel", role: .cancel) {}
-        } message: { Text("The test library uses a book card instead of a camera feed.") }
+        } message: { Text("The test library has an example book card. Your camera stays off.") }
         .sheet(item: $shared) { title in
             NavigationStack {
                 VStack(spacing: 12) {
@@ -122,56 +134,114 @@ struct ReadingCardScreen: View {
                     .toolbar { ToolbarItem(placement: .confirmationAction) { CloseButton() } }
             }
         }
-        .onChange(of: phase) { _, value in if value == .background { scanning = false } }
+        .onChange(of: phase) { _, value in
+            if value == .background {
+                scanning = false
+                requesting = false
+                samplePrompt = false
+            }
+        }
     }
 
     private var welcome: some View {
-        ScrollView {
-            VStack(spacing: 17) {
-                HStack(spacing: -20) {
-                    ForEach(Array(Book.catalog.prefix(3).enumerated()), id: \.offset) { i, book in
-                        Cover(book: book, width: 88)
-                            .rotationEffect(.degrees(Double(i - 1) * 11))
-                            .offset(y: i == 1 ? -10 : 0)
+        GeometryReader { viewport in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    cardArtwork.frame(maxWidth: .infinity).padding(.vertical, 34)
+                    Text(manual ? "Enter your book code" : "Find a book with your camera")
+                        .font(.title2.bold()).fixedSize(horizontal: false, vertical: true)
+                    Text("Scan a reading card from another OpenAppleBooks reader. The code starts with BOOK- and opens a free edition in this catalog.")
+                        .foregroundStyle(.secondary).lineSpacing(2)
+                        .padding(.top, 8)
+                    if manual {
+                        TextField("BOOK-PRIDE", text: $code).textInputAutocapitalization(.characters)
+                            .autocorrectionDisabled().textFieldStyle(.roundedBorder)
+                            .submitLabel(.search).onSubmit { resolve(code) }
+                            .accessibilityIdentifier("card.code")
+                            .onChange(of: code) { _, value in
+                                if value.count > 48 { code = String(value.prefix(48)) }
+                            }
+                            .padding(.top, 22)
                     }
-                }.padding(.vertical, 34)
-                Text("Open a book card").font(.system(.title, design: .serif, weight: .bold))
-                Text("Use a code from another OpenAppleBooks reader to find a free edition. Only codes beginning with BOOK- are accepted.")
-                    .foregroundStyle(.secondary)
-                if manual {
-                    TextField("BOOK-PRIDE", text: $code).textInputAutocapitalization(.characters)
-                        .autocorrectionDisabled().textFieldStyle(.roundedBorder)
-                        .submitLabel(.search).onSubmit { resolve(code) }
-                        .accessibilityIdentifier("card.code")
-                        .onChange(of: code) { _, value in
-                            if value.count > 48 { code = String(value.prefix(48)) }
+                    if let error {
+                        Text(error).font(.callout).foregroundStyle(.red)
+                            .accessibilityIdentifier("card.error").padding(.top, 12)
+                    }
+                    if denied {
+                        Button("Open Settings") {
+                            if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                        }.padding(.top, 8)
+                    }
+                    Spacer(minLength: 26)
+                    Menu("Create a Book Card") {
+                        ForEach(shelf.ebooks) { book in
+                            Button(book.title) { shared = book }
                         }
-                    primary("Find Book", key: "card.lookup") { resolve(code) }
-                        .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                } else {
-                    primary("Use Camera", key: "card.camera") { request() }.disabled(requesting)
-                    Button("Enter Code Manually") { manual = true; error = nil }
-                        .accessibilityIdentifier("card.manual")
-                }
-                if let error { Text(error).font(.callout).foregroundStyle(.red).accessibilityIdentifier("card.error") }
-                if denied {
-                    Button("Open Settings") {
-                        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+                    }
+                    .font(.footnote).accessibilityIdentifier("card.share")
+                    .padding(.bottom, 10)
+                    if manual {
+                        primary("Find Book", key: "card.lookup") { resolve(code) }
+                            .disabled(code.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        if !denied {
+                            Button("Use Camera") { request() }
+                                .frame(maxWidth: .infinity, minHeight: 54)
+                                .accessibilityIdentifier("card.retry")
+                        }
+                    } else {
+                        primary("Use Camera", key: "card.camera") { request() }.disabled(requesting)
+                        Button { enterManually() } label: {
+                            Text("Enter a book code manually")
+                                .font(.callout.weight(.medium))
+                                .frame(maxWidth: .infinity, minHeight: 60)
+                                .background(.regularMaterial, in: .rect(cornerRadius: 17))
+                        }.buttonStyle(.plain)
+                        .shadow(color: .black.opacity(0.08), radius: 10, y: 4)
+                        .padding(.top, 12).accessibilityIdentifier("card.manual")
                     }
                 }
-                Menu("Create a Book Card") {
-                    ForEach(shelf.ebooks) { book in
-                        Button(book.title) { shared = book }
-                    }
-                }.accessibilityIdentifier("card.share")
-            }.multilineTextAlignment(.center).padding(.horizontal, 34).padding(.bottom)
+                .padding(.horizontal, 38).padding(.bottom, 38)
+                .frame(minHeight: viewport.size.height, alignment: .top)
+            }
         }
+    }
+
+    private var cardArtwork: some View {
+        ZStack {
+            ForEach([1, -1], id: \.self) { direction in
+                RoundedRectangle(cornerRadius: 9)
+                    .fill(LinearGradient(colors: [.indigo, .blue, .cyan], startPoint: .leading, endPoint: .trailing))
+                    .frame(width: 200, height: 112)
+                    .rotationEffect(.degrees(Double(direction) * 9)).offset(x: CGFloat(direction) * 27)
+            }
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Image(systemName: "book.closed.fill").foregroundStyle(.blue)
+                    Text("Reading Card").font(.footnote.bold())
+                    Text("BOOK-PRIDE").font(.system(.caption2, design: .monospaced))
+                }
+                if let image = ReadingCard.image(example) {
+                    Image(uiImage: image).interpolation(.none).resizable()
+                        .frame(width: 72, height: 72)
+                }
+            }
+            .padding(12).foregroundStyle(.black).background(.white, in: .rect(cornerRadius: 9))
+            .shadow(color: .black.opacity(0.22), radius: 8, y: 3)
+        }
+        .padding(.top, 20)
+        .frame(height: 127, alignment: .top)
+        .clipped()
+        .accessibilityHidden(true)
     }
 
     private var scanner: some View {
         ZStack(alignment: .bottom) {
             Color.black.ignoresSafeArea()
-            if Bookshelf.isStudying {
+            // Show the capture surface while access is pending. The real
+            // camera only starts after the system returns a positive result.
+            if requesting || samplePrompt {
+                Color.clear
+            } else if Bookshelf.isStudying {
                 VStack(spacing: 22) {
                     if let image = ReadingCard.image(example) {
                         Image(uiImage: image).interpolation(.none).resizable().scaledToFit()
@@ -187,11 +257,19 @@ struct ReadingCardScreen: View {
             } else {
                 ProgressView().onAppear { unavailable() }
             }
-            VStack(spacing: 12) {
-                if let error { Text(error).font(.caption) }
-                Button("Enter Code Manually") { scanning = false; manual = true; error = nil }
-                    .padding().accessibilityIdentifier("card.type")
-            }.frame(maxWidth: .infinity).background(.regularMaterial)
+            VStack(alignment: .leading, spacing: 0) {
+                if let error { Text(error).font(.caption).padding(.top, 12) }
+                Button { enterManually() } label: {
+                    Text("Enter a book code manually")
+                        .font(.subheadline)
+                        .frame(maxWidth: .infinity, minHeight: 56, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("card.type")
+            }
+            .padding(.horizontal, 18)
+            .background(Color(.systemBackground).ignoresSafeArea(edges: .bottom))
         }
     }
 
@@ -234,6 +312,14 @@ struct ReadingCardScreen: View {
         scanning = false
     }
 
+    private func enterManually() {
+        requesting = false
+        scanning = false
+        samplePrompt = false
+        manual = true
+        error = nil
+    }
+
     private func request() {
         error = nil
         if Bookshelf.isStudying { samplePrompt = true; return }
@@ -241,6 +327,7 @@ struct ReadingCardScreen: View {
         requesting = true
         Task {
             let ok = await AVCaptureDevice.requestAccess(for: .video)
+            guard requesting else { return }
             requesting = false
             denied = !ok
             guard ok && DataScannerViewController.isAvailable else { unavailable(); return }
