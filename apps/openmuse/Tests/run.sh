@@ -9,5 +9,5 @@ ulimit -c 0
 swiftc -swift-version 6 -module-cache-path "$work/modules" \
     Sources/MuseModel.swift Sources/MuseShareQueue.swift Sources/BoardCopies.swift \
     Sources/BoardViewport.swift Sources/LocalDocument.swift Sources/FieldExample.swift \
-    Sources/CardLocations.swift Tests/*.swift -o "$work/checks"
+    Sources/CardLocations.swift Sources/QuickDraft.swift Tests/*.swift -o "$work/checks"
 "$work/checks"

@@ -19,6 +19,7 @@ struct MuseCard: Identifiable, Codable, Equatable {
     var excerptSource: UUID?
     var page: Int?
     var comments: [String] = []
+    var capturedAt: Date?
 
     init(_ kind: MuseKind, _ title: String, text: String = "", tone: PaperTone = .paper) {
         self.kind = kind
@@ -34,6 +35,7 @@ struct MuseCard: Identifiable, Codable, Equatable {
         text = delivery.text
         if delivery.bytes != nil { asset = delivery.id }
         type = delivery.type
+        capturedAt = delivery.created
     }
 
     var preferred: CGSize {
