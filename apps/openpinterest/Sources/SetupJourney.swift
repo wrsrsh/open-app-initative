@@ -75,7 +75,7 @@ struct SetupJourney: View {
                         .padding(.horizontal,15)
                     PinMedallion(size:small ? 74 : 98)
                 }
-                .frame(height:h*(small ? 0.52 : 0.64))
+                .frame(height:h*(small ? 0.52 : 0.675))
                 Text("Welcome to OpenPinterest")
                     .font(.system(size:29,weight:.semibold))
                     .tracking(-0.72).lineLimit(1).minimumScaleFactor(0.69)
@@ -277,7 +277,6 @@ struct SetupJourney: View {
             let w = geo.size.width
             let h = geo.size.height
             ZStack(alignment:.top) {
-                Color(pin:0xEBE8FF).ignoresSafeArea()
                 if phase == 0 {
                     HStack(alignment:.top,spacing:11) {
                         ForEach(0..<2,id:\.self) { col in
@@ -289,7 +288,10 @@ struct SetupJourney: View {
                                 }
                             }.offset(y:CGFloat(col)*72)
                         }
-                    }.padding(.horizontal,10).padding(.top,49).accessibilityHidden(true)
+                    }
+                    .padding(.horizontal, 10).padding(.top, 56)
+                    .frame(width: w, height: h, alignment: .top)
+                    .accessibilityHidden(true)
                 } else if let featured = desk.visible.first(where:{ !$0.asset.hasPrefix("poster:") }) {
                     PinPicture(desk:desk,pin:featured)
                         .frame(width:w*0.64,height:h*0.42)
@@ -299,14 +301,17 @@ struct SetupJourney: View {
                 VStack(spacing:33) {
                     GeometryReader { bar in
                         Capsule().fill(.black.opacity(0.08))
-                        Capsule().fill(.black).frame(width:bar.size.width*(phase == 0 ? 0.54 : 0.91))
-                    }.frame(height:7)
-                    Text(phase == 0 ? "Making room for the things you love" : "Find more to save as you explore")
+                        Capsule().fill(.black).frame(width:bar.size.width*(phase == 0 ? 0.37 : 0.91))
+                    }.frame(height:7).accessibilityHidden(true)
+                    Text(phase == 0 ? "Your picks shape the ideas in your feed" : "Save the ideas you want to revisit")
                         .font(.system(size:29,weight:.medium)).tracking(-0.5).multilineTextAlignment(.center)
-                        .foregroundStyle(Color(pin:0x4C81D0))
+                        .foregroundStyle(Color(pin:0x375FA5))
                         .accessibilityIdentifier(phase == 0 ? "preparing-first" : "preparing-second")
                 }.padding(.horizontal,14).padding(.top,9)
-            }.frame(width:w,height:h).clipped()
+            }
+            .frame(width: w, height: h, alignment: .top)
+            .clipped()
+            .background(Color(pin: 0xEBE8FF).ignoresSafeArea())
         }
     }
 }

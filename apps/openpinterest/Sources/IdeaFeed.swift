@@ -197,7 +197,14 @@ private struct DiscoveryTile: View {
 
 private struct IdeaWatch: View {
     let desk: DiscoveryDesk
-    @State private var paused = false
+    @State private var pausedAt: Date?
+    @State private var heldTime: TimeInterval = 0
+    private func toggleMotion() {
+        if let pausedAt {
+            heldTime += Date.now.timeIntervalSince(pausedAt)
+            self.pausedAt = nil
+        } else { pausedAt = .now }
+    }
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var story: [PhotoIdea] {
         let items = desk.visible
@@ -216,22 +223,35 @@ private struct IdeaWatch: View {
                             }
                             .contentShape(Rectangle())
                             .onTapGesture { desk.show(idea) }
-                        if idea.asset.hasPrefix("poster:") && !paused && !reduced && desk.tab == .home && desk.path.isEmpty {
-                            FloatingLights().allowsHitTesting(false).accessibilityHidden(true)
+                        if idea.asset.hasPrefix("poster:") && !reduced && desk.tab == .home && desk.path.isEmpty {
+                            FloatingLights(pausedAt: pausedAt, heldTime: heldTime)
+                                .allowsHitTesting(false).accessibilityHidden(true)
                         }
                         VStack {
                             Spacer()
                             HStack(alignment:.bottom,spacing:18) {
                                 VStack(alignment:.leading,spacing:14) {
-                                    HStack(spacing:9) {
-                                        PinAvatar(desk:desk,idea:idea,diameter:39)
-                                        Text(idea.curator).font(.subheadline.weight(.bold))
-                                        Button(desk.archive.followed.contains(idea.curator) ? "Following" : "Follow") {
+                                    HStack(spacing: 8) {
+                                        let followed = desk.archive.followed.contains(idea.curator)
+                                        Button {
+                                            desk.path.append(.creator(idea.curator))
+                                        } label: {
+                                            HStack(spacing: 7) {
+                                                PinAvatar(desk: desk, idea: idea, diameter: 37)
+                                                Text(idea.curator).font(.subheadline.weight(.bold))
+                                                    .lineLimit(1).minimumScaleFactor(0.72)
+                                            }
+                                        }
+                                        .accessibilityIdentifier("watch-creator-" + idea.id)
+                                        Button(followed ? "Following" : "Follow") {
                                             desk.follow(idea.curator)
                                         }
-                                        .buttonStyle(PinCapsuleStyle(ink:.black,color:.white,height:38))
+                                        .buttonStyle(PinCapsuleStyle(ink: .black, color: .white, height: 38))
+                                        .fixedSize(horizontal: true, vertical: false)
+                                        .accessibilityAddTraits(followed ? .isSelected : [])
+                                        .accessibilityIdentifier("watch-follow-" + idea.id)
                                     }
-                                    Text(idea.title).font(.title2.bold())
+                                    Text(idea.title).font(.title2.bold()).lineLimit(2)
                                     Button("Similar ideas") { desk.path.append(.visual(idea.id)) }
                                         .font(.subheadline.weight(.medium))
                                 }
@@ -252,12 +272,17 @@ private struct IdeaWatch: View {
                             }
                             if idea.asset.hasPrefix("poster:") {
                                 HStack(spacing:12) {
-                                    Button { paused.toggle() } label: {
-                                        Image(systemName:paused ? "play.fill" : "pause.fill").frame(width:29,height:29)
+                                    if reduced {
+                                        Text("Poster").font(.caption)
+                                    } else {
+                                        Button(action: toggleMotion) {
+                                            Image(systemName: pausedAt != nil ? "play.fill" : "pause.fill")
+                                                .frame(width: 36, height: 36).contentShape(Rectangle())
+                                        }
+                                        .accessibilityLabel(pausedAt != nil ? "Animate" : "Pause")
+                                        .accessibilityIdentifier("watch-motion-" + idea.id)
+                                        Text(pausedAt != nil ? "Paused" : "Animated poster").font(.caption)
                                     }
-                                    .disabled(reduced)
-                                    .accessibilityLabel(paused ? "Animate" : "Pause")
-                                    Text("Animated poster").font(.caption)
                                     Spacer()
                                 }
                             }
@@ -274,20 +299,29 @@ private struct IdeaWatch: View {
 }
 
 private struct FloatingLights: View {
+    let pausedAt: Date?
+    let heldTime: TimeInterval
+
     var body: some View {
-        TimelineView(.animation(minimumInterval:1.0/24)) { tick in
-            let t = tick.date.timeIntervalSinceReferenceDate
-            Canvas { context,size in
-                for i in 0..<45 {
-                    let k = Double(i)
-                    let wave = sin(t*0.93+k*71)
-                    let radius = 1.7 + 0.8*wave
-                    let x = (0.5+0.46*cos(t*0.21+k*4.5))*size.width
-                    let phase = (t*0.042+k*0.07).truncatingRemainder(dividingBy:1)
-                    let y = phase*size.height
-                    let box = CGRect(x:x-radius,y:y-radius,width:radius*2,height:radius*2)
-                    context.fill(Path(ellipseIn:box),with:.color(.white.opacity(wave*0.34+0.37)))
-                }
+        if let pausedAt {
+            stars(at: pausedAt)
+        } else {
+            TimelineView(.animation(minimumInterval: 1.0 / 24)) { tick in stars(at: tick.date) }
+        }
+    }
+
+    private func stars(at date: Date) -> some View {
+        let t = date.timeIntervalSinceReferenceDate - heldTime
+        return Canvas { context, size in
+            for i in 0..<45 {
+                let k = Double(i)
+                let wave = sin(t * 0.93 + k * 71)
+                let radius = 1.7 + 0.8 * wave
+                let x = (0.5 + 0.46 * cos(t * 0.21 + k * 4.5)) * size.width
+                let phase = (t * 0.042 + k * 0.07).truncatingRemainder(dividingBy: 1)
+                let y = phase * size.height
+                let box = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
+                context.fill(Path(ellipseIn: box), with: .color(.white.opacity(wave * 0.34 + 0.37)))
             }
         }
     }
