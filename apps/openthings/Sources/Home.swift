@@ -169,7 +169,9 @@ struct PlannerModal: View {
                 planner.update(ids) { $0.tags = tags }
             }
         case .move(let ids):
-            MovePanel { list, heading in planner.update(ids) { $0.file(in: list, under: heading) } }
+            MovePanel(selection: planner.book.todos.filter { ids.contains($0.id) }) { list, heading in
+                planner.update(ids) { $0.file(in: list, under: heading) }
+            }
         }
     }
 }

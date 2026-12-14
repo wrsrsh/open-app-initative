@@ -85,7 +85,7 @@ struct TodoEditor: View {
             switch panel {
             case .when, .deadline: DatePanel(todo: draft, deadline: panel == .deadline) { draft = $0 }
             case .tags: TagPanel(selected: draft.tags) { draft.tags = $0 }
-            case .move: MovePanel { list, heading in draft.file(in: list, under: heading) }
+            case .move: MovePanel(selection: [draft]) { list, heading in draft.file(in: list, under: heading) }
             }
         }
     }

@@ -22,7 +22,8 @@ extension TaskBook {
         let work = Area(title: "Work", collapsed: true)
         let money = Area(title: "Money matters", collapsed: true)
         let meeting = Project(title: "Project 101")
-        var book = TaskBook(areas: [family, work, money], projects: [meeting])
+        let weekend = Project(title: "Plan a weekend trip", start: .someday)
+        var book = TaskBook(areas: [family, work, money], projects: [meeting, weekend])
         book.save(Todo(title: "Feed the cat", checks: [.init(text: "Fill the water bowl")], tags: ["Home"],
                        inbox: false, start: now, evening: true, deadline: now))
         book.save(Todo(title: "Meeting with John", checks: [.init(text: "Review the agenda")], tags: ["Projects"],

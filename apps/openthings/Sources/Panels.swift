@@ -185,46 +185,135 @@ struct TagPanel: View {
 struct MovePanel: View {
     @EnvironmentObject private var planner: Planner
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.verticalSizeClass) private var height
     @State private var query = ""
+    @State private var searching = false
+    @State private var unfolded: Set<UUID> = []
+    @FocusState private var typing: Bool
+    var selection: [Todo]
     var choose: (TaskList, UUID?) -> Void
 
     var body: some View {
-        NavigationStack {
-            List {
-                TextField("Search", text: $query)
-                Button("Inbox", systemImage: "tray") { move(.smart(.inbox)) }
-                Button("No Project", systemImage: "xmark") { move(.smart(.anytime)) }
-                projects(area: nil)
-                ForEach(planner.book.areas) { area in
-                    Section {
+        VStack(spacing: 0) {
+            HStack {
+                Button {
+                    searching.toggle()
+                    if searching { typing = true } else { query = "" }
+                } label: {
+                    Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass")
+                        .foregroundStyle(.secondary).frame(width: 42, height: 46)
+                }.accessibilityLabel(searching ? "Clear Search" : "Search").accessibilityIdentifier("move.search")
+                Spacer()
+                Button("Cancel") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("move.cancel")
+            }.overlay { Text("Move").font(.headline) }
+            if searching {
+                TextField("Search projects and areas", text: $query)
+                    .focused($typing)
+                    .autocorrectionDisabled().textInputAutocapitalization(.never)
+                    .padding(10).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
+                    .accessibilityIdentifier("move.query")
+            }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if matches("Inbox") { destination(.smart(.inbox)) }
+                    if matches("No Project") { destination(.smart(.anytime)) }
+                    if query.isEmpty && planner.book.projects.contains(where: { $0.area == nil }) {
+                        Divider().padding(.vertical, 10)
+                    }
+                    projects(area: nil)
+                    ForEach(planner.book.areas) { area in
                         if matches(area.title) {
-                            ListButton(list: .area(area.id)) { move(.area(area.id)) }
+                            Divider().padding(.vertical, 10)
+                            destination(.area(area.id))
                         }
                         projects(area: area.id)
                     }
-                }
-            }
-            .listStyle(.plain).navigationTitle("Move").navigationBarTitleDisplayMode(.inline)
-            .toolbar { Button("Cancel") { dismiss() }.accessibilityIdentifier("move.cancel") }
+                    if !query.isEmpty && !hasMatches {
+                        Text("No destinations found").foregroundStyle(.secondary)
+                            .frame(maxWidth: .infinity).padding(.top, 60)
+                    }
+                }.padding(.vertical, 10)
+            }.scrollDismissesKeyboard(.interactively)
         }
-        .preferredColorScheme(.dark).presentationDetents([.fraction(0.78), .large])
+        .foregroundStyle(.white)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 18)
+        .background(Color(red: 0.155, green: 0.167, blue: 0.20), in: RoundedRectangle(cornerRadius: 12))
+        .shadow(color: .black.opacity(0.21), radius: 11, y: 3)
+        .padding(.horizontal, 16)
+        .padding(.vertical, height == .compact || typing ? 12 : 60)
+        .presentationBackground(.clear).presentationDragIndicator(.hidden)
+        .environment(\.colorScheme, .dark)
     }
 
     @ViewBuilder private func projects(area: UUID?) -> some View {
-        ForEach(planner.book.projects.filter { $0.area == area }) { project in
+        ProjectGroup(area: area, moving: true, searching: !query.isEmpty) { project in
             if matches(project.title) {
-                ListButton(list: .project(project.id)) { move(.project(project.id)) }
-            }
-            if !query.isEmpty {
-                ForEach(project.headings.filter { matches($0.title) }) { heading in
-                    Button(heading.title) { move(.project(project.id), heading.id) }.padding(.leading, 26)
+                HStack {
+                    destination(.project(project.id))
+                    if !project.headings.isEmpty {
+                        Button {
+                            withAnimation(.snappy) {
+                                if unfolded.contains(project.id) { unfolded.remove(project.id) }
+                                else { unfolded.insert(project.id) }
+                            }
+                        } label: {
+                            Image(systemName: "chevron.down")
+                                .rotationEffect(.degrees(unfolded.contains(project.id) ? 180 : 0))
+                                .foregroundStyle(.secondary).frame(width: 42, height: 44)
+                        }
+                        .accessibilityLabel("Headings in " + project.title)
+                        .accessibilityIdentifier("move.headings." + project.title)
+                    }
                 }
             }
+            if unfolded.contains(project.id) || !query.isEmpty {
+                ForEach(project.headings.filter { matches($0.title) }) { heading in
+                    destination(.project(project.id), heading: heading).padding(.leading, 27)
+                }
+            }
+        }
+    }
+
+    private func destination(_ list: TaskList, heading: Heading? = nil) -> some View {
+        let loose = list == .smart(.anytime)
+        let title = heading?.title ?? (loose ? "No Project" : planner.book.title(list))
+        let current = !selection.isEmpty && selection.allSatisfy { todo in
+            planner.book.parent(of: todo) == list && (heading == nil || heading?.id == todo.heading)
+        }
+        return Button {
+            choose(list, heading?.id)
+            dismiss()
+        } label: {
+            HStack(spacing: 9) {
+                if heading != nil || loose {
+                    Image(systemName: loose ? "xmark" : "text.alignleft").foregroundStyle(.secondary)
+                        .frame(width: 23)
+                } else {
+                    ListIcon(list: list, size: 19).saturation(0.4)
+                }
+                Text(title).font(.body.weight(.medium)).lineLimit(2)
+                Spacer()
+                if current {
+                    Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(ThingsColor.blue)
+                }
+            }.frame(minHeight: 45).contentShape(Rectangle())
+        }
+        .accessibilityLabel(title)
+        .accessibilityValue(current ? "Current destination" : "")
+        .accessibilityAddTraits(current ? .isSelected : [])
+        .accessibilityIdentifier((heading == nil ? "list." : "move.heading.") + title)
+    }
+
+    private var hasMatches: Bool {
+        matches("Inbox") || matches("No Project") ||
+        planner.book.areas.contains { matches($0.title) } ||
+        planner.book.projects.contains { project in
+            matches(project.title) || project.headings.contains { matches($0.title) }
         }
     }
 
     private func matches(_ text: String) -> Bool { query.isEmpty || text.localizedCaseInsensitiveContains(query) }
-    private func move(_ list: TaskList, _ heading: UUID? = nil) { choose(list, heading); dismiss() }
 }
 
 struct ListEditor: View {
