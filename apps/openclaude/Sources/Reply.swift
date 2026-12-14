@@ -71,16 +71,19 @@ struct AssistantResponse: View {
     private var actions: some View {
         HStack(spacing: 0) {
             if !message.text.isEmpty {
-                control(copied && desk.notice == "Message copied" ? "checkmark" : "doc.on.doc", "Copy", "copy") {
+                let copyDone = copied && desk.notice == "Message copied"
+                control(copyDone ? "checkmark" : "doc.on.doc", "Copy", "copy", selected: copyDone) {
                     copied = true
                     desk.copy(message.text)
                 }.onChange(of: desk.notice) { _, value in if value == nil { copied = false } }
                 control("square.and.arrow.up", "Share", "share") { desk.panel = .proposal(message.text) }
                 control("play", "Read aloud", "speak") { desk.speak(message.text) }
-                control(message.reaction == true ? "hand.thumbsup.fill" : "hand.thumbsup", "Helpful", "positive") {
+                control(message.reaction == true ? "hand.thumbsup.fill" : "hand.thumbsup", "Helpful", "positive",
+                        selected: message.reaction == true) {
                     desk.changeMessage(message.id) { $0.reaction = $0.reaction == true ? nil : true }
                 }
-                control(message.reaction == false ? "hand.thumbsdown.fill" : "hand.thumbsdown", "Unhelpful", "negative") {
+                control(message.reaction == false ? "hand.thumbsdown.fill" : "hand.thumbsdown", "Unhelpful", "negative",
+                        selected: message.reaction == false) {
                     desk.changeMessage(message.id) { $0.reaction = $0.reaction == false ? nil : false }
                 }
             }
@@ -97,11 +100,13 @@ struct AssistantResponse: View {
         }
     }
 
-    private func control(_ icon: String, _ label: String, _ key: String, action: @escaping () -> Void) -> some View {
+    private func control(_ icon: String, _ label: String, _ key: String, selected: Bool = false,
+                         action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Clay.quiet).frame(width: 33, height: 36)
+            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Clay.quiet).frame(width: 35, height: 42)
                 .contentShape(Rectangle())
         }.accessibilityLabel(label).accessibilityIdentifier("answer." + key)
+            .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 

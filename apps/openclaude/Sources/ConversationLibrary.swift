@@ -69,7 +69,9 @@ struct ConversationLibrary: View {
                                 HStack(spacing: 13) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(thread.title).font(.system(size: 18)).lineLimit(1)
-                                        if thread.draft.canSend && (filter == .drafts || !search.isEmpty) {
+                                        if let hit = thread.searchHit(search), hit.source != .title {
+                                            excerpt(hit)
+                                        } else if thread.draft.canSend && (filter == .drafts || !search.isEmpty) {
                                             HStack(spacing: 5) {
                                                 Text("Draft").foregroundStyle(Clay.coral)
                                                 Text(thread.draft.summary).lineLimit(1).foregroundStyle(Clay.quiet)
@@ -133,6 +135,19 @@ struct ConversationLibrary: View {
         } message: { _ in
             Text("Its messages, attachments and artifact versions will be removed from this device.")
         }
+    }
+
+    private func excerpt(_ hit: ChatThread.SearchHit) -> some View {
+        let label = hit.source.rawValue
+        let summary = hit.before + hit.match + hit.after
+        return HStack(alignment: .firstTextBaseline, spacing: 6) {
+            Text(label).foregroundStyle(Clay.coral).lineLimit(1)
+            Text("\(hit.before)\(Text(hit.match).bold())\(hit.after)")
+                .foregroundStyle(Clay.quiet).lineLimit(2)
+                .multilineTextAlignment(.leading)
+        }
+        .font(.system(size: 14)).padding(.vertical, 2)
+        .accessibilityElement(children: .ignore).accessibilityLabel(label + ", " + summary)
     }
 
     private var inCollection: Bool {

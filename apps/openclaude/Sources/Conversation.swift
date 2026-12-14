@@ -14,9 +14,11 @@ struct ConversationRoot: View {
                     Image(systemName: "list.clipboard").font(.system(size: 17))
                     Text(notice).font(.system(size: 14, weight: .medium)).accessibilityIdentifier("chat.notice")
                     Spacer()
-                    Button { desk.notice = nil } label: { Image(systemName: "xmark").frame(width: 30, height: 30) }
+                    Button { desk.notice = nil } label: {
+                        Image(systemName: "xmark").frame(width: 44, height: 44).contentShape(Rectangle())
+                    }
                         .accessibilityLabel("Dismiss message").accessibilityIdentifier("notice.close")
-                }.padding(.leading, 16).padding(.trailing, 11).padding(.vertical, 12)
+                }.padding(.leading, 16).padding(.trailing, 5).padding(.vertical, 5)
                     .background(Clay.card.opacity(0.50), in: RoundedRectangle(cornerRadius: 15))
                     .background(.thinMaterial, in: RoundedRectangle(cornerRadius: 15))
                     .shadow(color: .black.opacity(0.09), radius: 18, y: 5)
@@ -113,8 +115,10 @@ private struct ConversationPage: View {
                     }.accessibilityLabel(thread.temporary ? "Leave temporary chat" : "Start temporary chat")
                         .accessibilityIdentifier("chat.private")
                 } else {
-                    HStack(spacing: 15) {
-                        Button { desk.compose() } label: { Image(systemName: "plus.bubble.fill") }
+                    HStack(spacing: 0) {
+                        Button { desk.compose() } label: {
+                            Image(systemName: "plus.bubble.fill").frame(width: 43, height: 44).contentShape(Rectangle())
+                        }
                             .accessibilityLabel("New chat").accessibilityIdentifier("chat.new")
                             .keyboardShortcut("n", modifiers: .command)
                         Menu {
@@ -131,15 +135,15 @@ private struct ConversationPage: View {
                             }
                             Button("Settings", systemImage: "gearshape") { desk.panel = .settings }
                             Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
-                        } label: { Image(systemName: "ellipsis").frame(width: 24, height: 40) }
+                        } label: { Image(systemName: "ellipsis").frame(width: 43, height: 44).contentShape(Rectangle()) }
                             .accessibilityLabel("Chat options").accessibilityIdentifier("chat.options")
-                    }.font(.system(size: 17, weight: .medium)).padding(.horizontal, 15).frame(height: 45)
+                    }.font(.system(size: 17, weight: .medium)).padding(.horizontal, 3).frame(height: 45)
                         .background(Clay.card, in: Capsule()).shadow(color: .black.opacity(0.065), radius: 14, y: 6)
                 }
             }
             if thread.messages.isEmpty {
                 model.font(.system(size: 18, weight: .medium, design: .serif)).lineLimit(1).minimumScaleFactor(0.75)
-                    .frame(maxWidth: 178)
+                    .frame(maxWidth: thread.draft.canSend ? 142 : 178)
             } else if thread.temporary {
                 Text("Temporary").font(.footnote.weight(.medium)).foregroundStyle(Clay.quiet)
             }
@@ -286,7 +290,8 @@ private struct ConversationPage: View {
                 }
                 Spacer(minLength: 0)
                 Button { typing = false; desk.panel = .voice } label: {
-                    Image(systemName: "mic").font(.system(size: 20)).frame(width: 38, height: 38)
+                    Image(systemName: "mic").font(.system(size: 19)).frame(width: 38, height: 38)
+                        .background(Clay.bubble.opacity(thread.messages.isEmpty ? 0 : 0.8), in: Circle())
                 }.accessibilityLabel("Dictate").accessibilityIdentifier("chat.mic")
                 if thread.streaming {
                     Button { desk.stop(thread.id) } label: {
