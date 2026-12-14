@@ -77,9 +77,6 @@ private struct SetupFlow: View {
     @State private var changes = false
     @State private var openCommands = false
     @State private var setupInfo = false
-    @State private var tip = true
-    @State private var initialWorkspace: LinearWorkspace?
-    @State private var firstTab = "Active"
     @FocusState private var naming: Bool
     private var clean: String { localName.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var prefix: String {
@@ -103,7 +100,7 @@ private struct SetupFlow: View {
                     case .team: teammates
                     case .updates: preferences
                     case .finish: finish
-                    case .issues: issues
+                    case .issues: StarterIssueList(workspace: tutorial) { desk.begin($0) }
                     }
                 }
                 .frame(maxWidth: 460).padding(.horizontal, 23).padding(.bottom, 45)
@@ -170,7 +167,7 @@ private struct SetupFlow: View {
         case .workspace: naming ? 0 : 18
         case .tour: 117
         case .theme, .commands: 92
-        case .finish: 16
+        case .finish: 0
         default: 68
         }
     }
@@ -342,64 +339,28 @@ private struct SetupFlow: View {
     }
 
     private var finish: some View {
-        VStack(spacing: 24) {
-            intro("You’re good to go", "Use the sidebar to explore your workspace, then try creating your first issue.")
-            VStack(alignment: .leading, spacing: 18) {
+        VStack(spacing: 20) {
+            intro("You’re good to go", "Explore the sidebar and create your first issues in the next step.")
+            VStack(alignment: .leading, spacing: 0) {
                 setupRow("Set up your teams", "Add local teammates and assign the first issues.", icon: "person.crop.square")
                 Divider()
                 setupRow("Organize your projects", "Group related issues and choose a lead and target date.", icon: "cube")
                 Divider()
                 setupRow("Plan your cycle", "Schedule the work your team will focus on next.", icon: "calendar")
-            }.padding(21).overlay { RoundedRectangle(cornerRadius: 9).stroke(LinearColor.separator) }
-            primary("Open workspace", id: "intro.open") { initialWorkspace = tutorial; step = .issues }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
+            primary("Open workspace", id: "intro.open") { step = .issues }
         }
     }
 
     private func setupRow(_ title: String, _ detail: String, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Label(title, systemImage: icon).font(.system(size: 16, weight: .medium))
-            Text(detail).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.body).foregroundStyle(.secondary).lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
         }
-    }
-
-    private var issues: some View {
-        let data = initialWorkspace ?? tutorial
-        let visible = data.visible(firstTab == "All issues" ? .all : firstTab == "Active" ? .active : .backlog)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Label(clean, systemImage: "square.grid.2x2").font(.subheadline.weight(.medium))
-                Spacer()
-                Image(systemName: "sidebar.right").foregroundStyle(.secondary)
-            }
-            LinearTabs(labels: ["All issues", "Active", "Backlog"], selected: $firstTab)
-                .padding(.horizontal, -18)
-            Divider()
-            HStack {
-                IssueStateIcon(value: firstTab == "Backlog" ? .backlog : .todo)
-                Text(firstTab == "Backlog" ? "Backlog" : visible.allSatisfy { $0.status == .todo } ? "Todo" : "Issues")
-                Text(String(visible.count)).foregroundStyle(.secondary)
-            }.font(.subheadline.weight(.medium))
-            if visible.isEmpty { Text("No issues").foregroundStyle(.secondary) }
-            ForEach(visible) { item in
-                HStack(spacing: 11) {
-                    Menu {
-                        ForEach(Workflow.allCases) { state in
-                            Button(state.rawValue) {
-                                var revised = item
-                                revised.status = state
-                                initialWorkspace?.save(revised)
-                            }
-                        }
-                    } label: { IssueStateIcon(value: item.status) }
-                    Text(item.title).font(.subheadline)
-                    Spacer()
-                    TeamAvatar(person: nil, size: 19)
-                }.frame(minHeight: 27)
-            }
-            if tip {
-                WorkspaceTip { tip = false }
-            } else { primary("Go to Inbox", id: "intro.inbox") { desk.begin(data) } }
-        }
+        .padding(.horizontal, 20).padding(.vertical, 16)
     }
 
     private var tutorial: LinearWorkspace {
