@@ -17,6 +17,32 @@ struct LinearChecks {
                                           user: "Alex", theme: "Dark")
         precondition(local.visible(.active).map(\.code).sorted() == ["CD3-1", "CD3-2", "CD3-3", "CD3-4"])
         precondition(local.newIssue().team == "CD3")
+        var setup = local
+        var board = StarterIssueFilter()
+        precondition(board.items(in: setup).map(\.code) == ["CD3-1", "CD3-2", "CD3-3", "CD3-4"])
+        var item = board.items(in: setup)[1]
+        item.status = .backlog
+        precondition(setup.save(item))
+        precondition(!board.items(in: setup).contains { $0.id == item.id })
+        let destination = board.revealing(item, in: setup)
+        precondition(destination.tab == .backlog && destination.items(in: setup).map(\.id) == [item.id])
+        board = StarterIssueFilter(tab: .backlog, onlyMine: true, sortByPriority: true)
+        precondition(board.items(in: setup).isEmpty)
+        precondition(board.revealing(item, in: setup).sortByPriority)
+        precondition(!board.revealing(item, in: setup).onlyMine)
+        var fresh = board.draft(in: setup)
+        precondition(fresh.assignee == setup.me && fresh.status == .backlog)
+        fresh.title = "Add a review"
+        for state in Workflow.allCases {
+            fresh.status = state
+            precondition(setup.save(fresh))
+            fresh = setup.issue(fresh.id)!
+            let route = board.revealing(fresh, in: setup)
+            precondition(route.onlyMine && route.sortByPriority)
+            precondition(route.items(in: setup).map(\.id) == [fresh.id])
+            let all = StarterIssueFilter(tab: .all, onlyMine: true)
+            precondition(all.revealing(fresh, in: setup) == all)
+        }
         let now = Date()
         var workspace = LinearWorkspace.example(now: now)
         let sample = workspace.activeIssues.first { $0.code == "HBT-1" }!

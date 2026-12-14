@@ -244,6 +244,57 @@ enum IssueScope: Hashable, Codable {
     case project(UUID), team(String), cycle(Int), label(String), person(String), children(UUID)
 }
 
+enum StarterTab: String, CaseIterable, Identifiable {
+    case all = "All issues", active = "Active", backlog = "Backlog"
+
+    var id: String { rawValue }
+    var scope: IssueScope {
+        switch self {
+        case .all: .all
+        case .active: .active
+        case .backlog: .backlog
+        }
+    }
+
+    init(showing status: Workflow) {
+        if status == .backlog { self = .backlog }
+        else if status == .todo || status.started { self = .active }
+        else { self = .all }
+    }
+}
+
+// The first issue list uses the same filters as the main workspace. Preserve
+// the user's ordering and assignment choice whenever the destination permits.
+struct StarterIssueFilter: Equatable {
+    var tab = StarterTab.active
+    var onlyMine = false
+    var sortByPriority = false
+
+    func items(in workspace: LinearWorkspace) -> [LinearIssue] {
+        let filter = IssueFilter(assignee: onlyMine ? workspace.me : nil)
+        let items = workspace.visible(tab.scope, filter: filter)
+        if sortByPriority { return items }
+        return items.sorted {
+            if $0.created == $1.created { return $0.code.localizedStandardCompare($1.code) == .orderedAscending }
+            return $0.created < $1.created
+        }
+    }
+
+    func draft(in workspace: LinearWorkspace) -> LinearIssue {
+        var item = workspace.newIssue()
+        if tab == .backlog { item.status = .backlog }
+        if onlyMine { item.assignee = workspace.me }
+        return item
+    }
+
+    func revealing(_ item: LinearIssue, in workspace: LinearWorkspace) -> Self {
+        var result = self
+        if tab != .all { result.tab = StarterTab(showing: item.status) }
+        if item.assignee != workspace.me { result.onlyMine = false }
+        return result
+    }
+}
+
 struct IssueFilter: Equatable, Codable {
     var query = ""
     var states: Set<Workflow> = []
