@@ -4,7 +4,7 @@ These journals follow the iOS test runs on the AWS Mac. Each recording uses an i
 
 ## OpenFlighty · Builds and verification
 
-The expanded run passed 23 of 25 cases. All 153 named screenshots were aligned to the recording. The 28 feature issues each have a video excerpt and two stills. Fourteen screens had phone-format references, with 61.19 mean visual similarity. Eleven more had a link for review only. A complete Mobbin archive and full-flow denominator remain unavailable.
+The full recording and two follow-ups cover 217 of the 220 planned screenshot states. The manual itinerary retest now passes. The booking code appeared masked, but its accessibility check failed before reveal. The revised eye button needs a new device recording. Flighty’s available phone images do not establish full product or flow coverage.
 
 [Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
@@ -16,9 +16,13 @@ The expanded run passed 23 of 25 cases. All 153 named screenshots were aligned t
 | flighty-02 | 5/5 | 5/36 | 59.10 | Public images | Unmeasured |
 | flighty-03 | 5/5 | 5/36 | 58.05 | Public images | Unmeasured |
 | flighty-04 | 23/25 | 14/153 | 61.19 | Public images | Unmeasured |
+| flighty-05 · retest | 14/16 | 9/80 | 64.69 | Public images | Unmeasured |
+| flighty-06 · retest | 1/2 | 0/11 | — | — | — |
 
 ### What changed
 
+- **flighty-06** The correction case reached Seattle, reopened the saved change and confirmed cancellation. The booking case saved the seat and verified it survived cancel, then stopped at the initial VoiceOver state for the concealed confirmation. The eleven frames have no equivalent reference image.
+- **flighty-05** Fourteen of 16 checks passed. Eighty frames cover reminder controls, aircraft history, travelers, delay summaries, error states and corrections. Nine frames could be scored. The scheduled gate view was the weakest of these at 51.16. The two interrupted tests involved itinerary correction and booking details.
 - **flighty-04** The 25-case run covers the globe, airport activity, alternate itinerary states, Passport, local calendar and CSV exchange. Removing a reminder and editing the cabin failed when the controls were outside the visible area. The saved-flight view scored 47.33, the lowest comparable screen. Aircraft class, seat and tail numbers scored 74.51.
 - **flighty-03** All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references.
 - **flighty-02** Both paths passed on retry, including the trip through Passport.
@@ -26,6 +30,11 @@ The expanded run passed 23 of 25 cases. All 153 named screenshots were aligned t
 
 ### Source milestones
 
+- [a3eb8d0](https://github.com/wrsrsh/open-app-initative/commit/a3eb8d0) Expose the visibility control separately and remove the code from the hidden accessibility tree. Present Passport full screen.
+- [81629ac](https://github.com/wrsrsh/open-app-initative/commit/81629ac) Use UTC to place daylight and night lights on the flight globe.
+- [f0c203f](https://github.com/wrsrsh/open-app-initative/commit/f0c203f) Choose terrain, satellite or globe based on the flight. Preserve an explicit map preference.
+- [b5f7ec9](https://github.com/wrsrsh/open-app-initative/commit/b5f7ec9) Conceal confirmation details on background and at the start of sharing.
+- [cdad5fe](https://github.com/wrsrsh/open-app-initative/commit/cdad5fe) Find an airport by code or name outside the initial suggestions.
 - [aea9e86](https://github.com/wrsrsh/open-app-initative/commit/aea9e86) Assert both column positions and the filtered monthly count.
 - [91e81eb](https://github.com/wrsrsh/open-app-initative/commit/91e81eb) Distinguish airframes, class, seat and tail registration in aircraft reports.
 - [17f1142](https://github.com/wrsrsh/open-app-initative/commit/17f1142) Update stop markers and phase-specific arrival details.
@@ -57,7 +66,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-Three of five recent movie checks passed. Two stopped at the display of 1,280 pixels in the export report. Pixel labels now use plain digits. A fresh recording is needed to verify saving a rendered movie and closing the silent preview.
+The latest full recording passed 41 of 45 tests. All seven selected follow-ups passed, including the four failed cases. Together the two runs cover all 128 archive screens and all 52 ordered flows. Each completed flow has a continuous sequence in one test. The recordings still show differences in image selection, layout and editing controls.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -81,9 +90,13 @@ Three of five recent movie checks passed. Two stopped at the display of 1,280 pi
 | photos-14 · retest | 1/1 | 11/12 | 47.82 | 11/128 | 6/52 |
 | photos-15 · retest | 1/4 | 0/0 | — | — | — |
 | photos-16 · retest | 3/5 | 11/11 | 63.15 | 11/128 | 6/52 |
+| photos-17 | 41/45 | 181/241 | 75.11 | 114/128 | 44/52 |
+| photos-18 · retest | 7/7 | 45/53 | 71.66 | 43/128 | 20/52 |
 
 ### What changed
 
+- **photos-18** All seven selected tests passed. Copying edits, switching appearance, checking red eye, adding markup and working with signatures recovered the 14 missing references and eight ordered flows. The recording contains 53 screenshots, including 45 comparable frames.
+- **photos-17** The full run recorded 241 frames. It matched 114 archive screens and 44 complete journeys. Two Copy Edits cases and two signature cases stopped early. Library removal and the initial image grid showed the largest differences. Apple Photos runtime 80.04 over 34 · Mobbin 73.97 over 147.
 - **photos-16** The memory player, audio timing and reopening an edited memory passed. The two export assertions failed on the thousands separator. All 11 screenshots aligned with the recording.
 - **photos-15** Red-eye correction passed. Two movie checks stopped at the selected slide and the silent check stopped at Share. This focused diagnostic has video and no named screenshots.
 - **photos-14** The Loop menu was visible in both states on screens 071 and 072. This run records the slideshow only. The light and dark surfaces and selected looks still differ appreciably from the reference.
@@ -103,6 +116,9 @@ Three of five recent movie checks passed. Two stopped at the display of 1,280 pi
 
 ### Source milestones
 
+- [badf9c5](https://github.com/wrsrsh/open-app-initative/commit/badf9c5) Use a wider range of local example photos when testing grid layouts, memory playback and selection.
+- [2844bc9](https://github.com/wrsrsh/open-app-initative/commit/2844bc9) Exercise cropping, sharing, relaunch and wallpaper visibility rules.
+- [caa54c9](https://github.com/wrsrsh/open-app-initative/commit/caa54c9) Save a framed wallpaper copy without transferring the original location.
 - [97c2cbc](https://github.com/wrsrsh/open-app-initative/commit/97c2cbc) Check the trailing signature switch and its value before saving the drawing.
 - [653b74f](https://github.com/wrsrsh/open-app-initative/commit/653b74f) Keep the same memory grade in playback, a saved image and an exported video.
 - [d6bef23](https://github.com/wrsrsh/open-app-initative/commit/d6bef23) Verify grid zoom and month selection, and reach the trailing edit switches.
@@ -321,6 +337,7 @@ The previous full recording matched every indexed screen. Its two subsequent cor
 
 ### Source milestones
 
+- [104a007](https://github.com/wrsrsh/open-app-initative/commit/104a007) Add original illustrations and clearer comment previews to archived discussions.
 - [6d012b1](https://github.com/wrsrsh/open-app-initative/commit/6d012b1) Verify the bottom of the About page before returning to the mission and privacy detail.
 - [775fde3](https://github.com/wrsrsh/open-app-initative/commit/775fde3) Preview six conversation prompts without saving answers or starting a purchase.
 - [1818ceb](https://github.com/wrsrsh/open-app-initative/commit/1818ceb) Use the reported sleep range in setup without implying a measured sleep score.
@@ -371,6 +388,7 @@ The latest recording completed all eleven public preview states in order and pas
 
 ### Source milestones
 
+- [f9ca1ad](https://github.com/wrsrsh/open-app-initative/commit/f9ca1ad) Adjust spacing when moving or expanding a task.
 - [3512c18](https://github.com/wrsrsh/open-app-initative/commit/3512c18) Record a separate timeline row for the task start and the deadline.
 - [4135977](https://github.com/wrsrsh/open-app-initative/commit/4135977) Keep separate start and deadline dates when a local weekend spans 71, 72 or 73 hours.
 - [0347fa9](https://github.com/wrsrsh/open-app-initative/commit/0347fa9) Cover heading moves, filtering and restoring tasks from the trash in UI tests.
@@ -411,6 +429,8 @@ The third walkthrough passed all eleven tests, including local file transfer, sy
 
 ### Source milestones
 
+- [642884c](https://github.com/wrsrsh/open-app-initative/commit/642884c) Check toolbar restoration across rotation while keeping the source unchanged.
+- [72b6dbc](https://github.com/wrsrsh/open-app-initative/commit/72b6dbc) Keep focus and text controls available in preview and the editor.
 - [ffee083](https://github.com/wrsrsh/open-app-initative/commit/ffee083) Verify cancellation and recovery after a circular reference between two documents.
 - [911a941](https://github.com/wrsrsh/open-app-initative/commit/911a941) Edit included sources directly from preview and report missing files or cycles.
 - [25592da](https://github.com/wrsrsh/open-app-initative/commit/25592da) Validate changes against the original document before saving an edited include.
@@ -453,6 +473,8 @@ The initial outline, navigation, capture and focus checks passed. More extensive
 
 ### Source milestones
 
+- [4b00150](https://github.com/wrsrsh/open-app-initative/commit/4b00150) Test graph switching and creation with the keyboard.
+- [013ad1e](https://github.com/wrsrsh/open-app-initative/commit/013ad1e) Open a uniquely matching graph or create one from the search field.
 - [51e00af](https://github.com/wrsrsh/open-app-initative/commit/51e00af) Exercise imports, identical titles, graph-specific search and independent drafts.
 - [01353fd](https://github.com/wrsrsh/open-app-initative/commit/01353fd) Review the pages of a validated snapshot and open it in its own graph.
 - [3d89a7e](https://github.com/wrsrsh/open-app-initative/commit/3d89a7e) Reject incomplete graphs and preserve the saved file on validation errors.
@@ -513,6 +535,7 @@ The example workspace uses local replies and sample files. Three of five public 
 
 ### Source milestones
 
+- [66f83c9](https://github.com/wrsrsh/open-app-initative/commit/66f83c9) Refine conversation typography and list insets.
 - [3285b2a](https://github.com/wrsrsh/open-app-initative/commit/3285b2a) Focus the artifact editor, then offer an explicit Cancel control for chat deletion.
 
 ### How to read these results
@@ -598,6 +621,9 @@ The first three drawing tests passed. The captures cover finger input and sample
 
 ### Source milestones
 
+- [4bf5e15](https://github.com/wrsrsh/open-app-initative/commit/4bf5e15) Sample pixels and test cancellation, undo and branching history.
+- [779b963](https://github.com/wrsrsh/open-app-initative/commit/779b963) Preview, reset and commit tonal edits without marking the canvas.
+- [6c5d57a](https://github.com/wrsrsh/open-app-initative/commit/6c5d57a) Check edge masks and tone corrections at both preview and export resolution.
 - [574b141](https://github.com/wrsrsh/open-app-initative/commit/574b141) Lock layers and test reordering and undo across different stacks.
 - [f66e317](https://github.com/wrsrsh/open-app-initative/commit/f66e317) Decode the actual exported image or document to inspect dimensions and transparency.
 - [01fd709](https://github.com/wrsrsh/open-app-initative/commit/01fd709) Test dragging color and undoing a selection transform.
@@ -636,6 +662,12 @@ The first recording covered 14 public frames. Some account and permission steps 
 
 ### Source milestones
 
+- [cc79cc7](https://github.com/wrsrsh/open-app-initative/commit/cc79cc7) Check independent edits to template layers through undo, redo and saving.
+- [2ab0103](https://github.com/wrsrsh/open-app-initative/commit/2ab0103) Verify transfer of an exact sampled shade into color search.
+- [48746d8](https://github.com/wrsrsh/open-app-initative/commit/48746d8) Extract distinct colors from visible pixels.
+- [74ed402](https://github.com/wrsrsh/open-app-initative/commit/74ed402) Test navigation, pause and resume from a creator’s post.
+- [d3632b1](https://github.com/wrsrsh/open-app-initative/commit/d3632b1) Fit setup headings and let people pause Watch or open its creator.
+- [3416473](https://github.com/wrsrsh/open-app-initative/commit/3416473) Sample colors and constrain pan and zoom to the selected image.
 - [04ceb8d](https://github.com/wrsrsh/open-app-initative/commit/04ceb8d) Expose individual filter and collage controls and wait for the earlier sheet to close.
 
 ### How to read these results
@@ -720,6 +752,10 @@ The recorded demo workspace passed nine of ten tests. Opening a pinned view work
 
 ### Source milestones
 
+- [6ae2a17](https://github.com/wrsrsh/open-app-initative/commit/6ae2a17) Verify setup changes through trial and status previews.
+- [6b853bc](https://github.com/wrsrsh/open-app-initative/commit/6b853bc) Preserve answers through a reversible setup and compare workspace themes.
+- [f95f290](https://github.com/wrsrsh/open-app-initative/commit/f95f290) Keep draft, comment and reaction state with each project update.
+- [3462119](https://github.com/wrsrsh/open-app-initative/commit/3462119) Compose, edit or remove a project update comment.
 - [eb07a0d](https://github.com/wrsrsh/open-app-initative/commit/eb07a0d) Exercise independent team drafts and tab reordering.
 - [1c9b014](https://github.com/wrsrsh/open-app-initative/commit/1c9b014) Select an unfinished issue and keep project choices with the correct team.
 - [b8f8bbe](https://github.com/wrsrsh/open-app-initative/commit/b8f8bbe) Retain each draft ID and reject duplicate issue creation.
@@ -735,7 +771,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenDuolingo · Builds and verification
 
-A targeted run completed both previously interrupted exercises after the word-bank fix. Each of the eight feature tickets now has recorded examples. The first full run covered 63 of 64 public frames. The remaining notification prompt needs a fresh device state.
+The first recording and selected follow-ups now cover all 64 indexed public preview screens and three complete ordered preview flows. These previews cover entry and onboarding. They do not establish a match for the full course catalog.
 
 [Watch the recordings and download rankings on HUG-367](https://linear.app/taicu/issue/HUG-367) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openduolingo)
 
@@ -746,9 +782,11 @@ A targeted run completed both previously interrupted exercises after the word-ba
 | duolingo-01 | 5/7 | 63/86 | 78.93 | 63/64 | 2/3 |
 | duolingo-02 · retest | 0/2 | 0/10 | — | — | — |
 | duolingo-03 · retest | 2/2 | 0/21 | — | — | — |
+| duolingo-04 · retest | 1/1 | 18/18 | 78.04 | 18/64 | 1/3 |
 
 ### What changed
 
+- **duolingo-04** A clean device showed the real system alert during the quick start. The test declined notifications and continued to the course. All 18 frames were paired, including the missing permission prompt. The quick flow finished in order with 78.04 mean frame similarity.
 - **duolingo-03** Both tests passed. All 21 captures aligned, including finishing the lesson, reviewing the missed word and completing placement. Three clips show these exercises. They have no matching public reference images.
 - **duolingo-02** Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews.
 - **duolingo-01** Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips.
