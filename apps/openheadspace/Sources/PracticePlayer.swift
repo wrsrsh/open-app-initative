@@ -199,7 +199,7 @@ final class PracticePlayer: ObservableObject {
     func toggle() { if playing { pause() } else { play() } }
 
     func seek(_ seconds: Double) {
-        guard item != nil, !finished else { return }
+        guard item != nil, !finished, seconds.isFinite else { return }
         position = max(0, min(seconds, duration - 0.1))
         anchor = uptime
         offset = position
@@ -222,17 +222,14 @@ final class PracticePlayer: ObservableObject {
 
     private func tick() {
         guard playing, let item else { return }
-        let previous = position
-        position = min(duration, offset + uptime - anchor)
-        let elapsed = max(0, position - previous)
-        listened += elapsed
-        if let endTimer {
-            self.endTimer = max(0, endTimer - elapsed)
-            if endTimer <= elapsed && position < duration {
-                self.endTimer = nil
-                pause()
-                return
-            }
+        let step = PracticeStep(from: position, to: offset + uptime - anchor,
+                                duration: duration, remaining: endTimer)
+        position = step.position
+        listened += step.elapsed
+        if endTimer != nil { endTimer = step.timer }
+        if step.pause {
+            pause()
+            return
         }
         if position >= duration {
             playing = false
