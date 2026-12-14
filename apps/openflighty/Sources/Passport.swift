@@ -253,11 +253,22 @@ struct TravelGraphs:View {
         NavigationStack {
             List {
                 Section {
-                    Text("\(stats.trips.count) flights").font(.title.bold())
+                    HStack(alignment: .top) {
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(stats.trips.count == 1 ? "1 flight" : "\(stats.trips.count) flights")
+                                .font(.largeTitle.weight(.bold)).monospacedDigit()
+                            Text("\(stats.airports.count) airports  ·  \(stats.carriers) airlines")
+                                .font(.subheadline).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        ShareLink(item: report.trendSummary(series)) {
+                            Label("Share", systemImage: "square.and.arrow.up")
+                        }.buttonStyle(.bordered).controlSize(.small)
+                    }.listRowSeparator(.hidden)
                     Picker("Group",selection:$series) {
                         ForEach(FlightReportStatistics.Group.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
-                    FlightTrendChart(report: report, series: series)
+                    FlightTrendChart(report: report, series: series).listRowSeparator(.hidden)
                 }
                 Section("Flight distance") {
                     FlightDistances(stats: stats)
@@ -300,8 +311,8 @@ struct TravelGraphs:View {
                     } header: { Text("Cabin and aircraft details") }
                       footer: { Text("Only recorded values appear here. Percentages use all flights in the selected period.") }
                 }
-            }.navigationTitle("Flights")
+            }.navigationTitle("Flights").navigationBarTitleDisplayMode(.inline)
                 .toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){dismiss()}}}
-        }
+        }.preferredColorScheme(.dark)
     }
 }

@@ -4,6 +4,7 @@ struct FlightTrendChart: View {
     let report: FlightReportStatistics
     let series: FlightReportStatistics.Group
     @State private var selected: String?
+    @State private var inspecting = false
     private let accent = Color(red: 0.52, green: 0.35, blue: 0.98)
 
     private func shortLabel(_ label: String) -> String {
@@ -45,19 +46,31 @@ struct FlightTrendChart: View {
             .frame(height: 164)
             if let key = selected, let row = rows.first(where: { $0.0 == key }) {
                 let share = Double(row.1) / Double(max(1, report.trips.count))
-                HStack {
-                    Text(shortLabel(key)).fontWeight(.medium)
-                    Spacer()
-                    Text("\(row.1) flights")
-                    Text(share.formatted(.percent.precision(.fractionLength(0))))
-                        .foregroundStyle(.secondary).monospacedDigit()
+                Button { inspecting = true } label: {
+                    HStack {
+                        Text(shortLabel(key)).fontWeight(.semibold)
+                        Spacer()
+                        Text(row.1 == 1 ? "1 flight" : "\(row.1) flights")
+                        Text(share.formatted(.percent.precision(.fractionLength(0))))
+                            .foregroundStyle(.secondary).monospacedDigit()
+                        Image(systemName: "chevron.right").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                    }
+                    .font(.subheadline).padding(11)
+                    .background(accent.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
                 }
-                .font(.subheadline)
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityLabel("Show " + key)
+                .accessibilityValue(String(row.1))
                 .accessibilityIdentifier("trend.selection")
             }
         }
         .onChange(of: series) { _, _ in selected = nil }
+        .sheet(isPresented: $inspecting) {
+            if let selected {
+                TrendMembers(title: shortLabel(selected), trips: report.members(series, named: selected),
+                             summary: report.trendSummary(series, selected: selected))
+            }
+        }
     }
 
     private func y(_ n: Int, high: Int) -> CGFloat {
@@ -106,8 +119,62 @@ struct FlightTrendChart: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel("\(key), \(count) flights")
+        .accessibilityValue(String(count))
         .accessibilityIdentifier("trend." + key)
         .accessibilityAddTraits(selectedHere ? .isSelected : [])
+    }
+}
+
+private struct TrendMembers: View {
+    @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var library: FlightLibrary
+    let title: String
+    let trips: [Trip]
+    let summary: String
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    HStack {
+                        Text(trips.count == 1 ? "1 flight" : "\(trips.count) flights")
+                            .font(.title2.bold()).accessibilityIdentifier("trend.total")
+                        Spacer()
+                        ShareLink(item: summary) { Label("Share", systemImage: "square.and.arrow.up") }
+                            .buttonStyle(.bordered).controlSize(.small)
+                    }
+                    if trips.isEmpty {
+                        Text("No departures in this group.").foregroundStyle(.secondary)
+                            .accessibilityIdentifier("trend.empty")
+                    }
+                    ForEach(trips) { flight in
+                        VStack(alignment: .leading, spacing: 7) {
+                            HStack(spacing: 8) {
+                                AirlineMark(flight: flight.flight)
+                                Text(flight.flight).fontWeight(.semibold)
+                                Spacer()
+                                Text(flight.from.time(flight.departure, pattern: "EEE, MMM d, yyyy"))
+                            }.font(.caption).foregroundStyle(.secondary)
+                            Text(flight.route).font(.headline)
+                            HStack {
+                                Text(flight.compact)
+                                Spacer()
+                                Text(library.preferences.distance(flight.miles))
+                            }.font(.subheadline).foregroundStyle(.secondary)
+                        }.padding(.vertical, 5).accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("trend.member." + flight.flight)
+                    }
+                } footer: {
+                    Text("Flights are grouped by local departure date. Only totals are shared.")
+                }
+            }
+            .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Done") { dismiss() }.accessibilityIdentifier("trend.close")
+                }
+            }
+        }
     }
 }
 
