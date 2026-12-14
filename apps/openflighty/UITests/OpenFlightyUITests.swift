@@ -841,6 +841,13 @@ final class OpenFlightyUITests: XCTestCase {
         }
     }
 
+    private func chooseFrame(_ name: String, _ title: String, file: StaticString = #filePath, line: UInt = #line) {
+        let camera = tap("map.camera", file: file, line: line)
+        tap("camera." + name, file: file, line: line)
+        XCTAssertTrue(camera.wait(for: \.label, toEqual: "Flight view, " + title, timeout: 5),
+                      camera.label, file: file, line: line)
+    }
+
     func testLocalClocksAndProgress() {
         launch("-fresh", "-sample")
         tap("flight-JL2")
@@ -868,7 +875,17 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertEqual(element("day.status").label, "Gate Departure in 8h")
         XCTAssertEqual(element("day.badge").label, "Gate A10")
         XCTAssertEqual(element("day.departure.context").label, "in 8h")
-        shot("flighty-145-scheduled-gate")
+        let globe = element("globe.surface")
+        XCTAssertTrue(globe.waitForExistence(timeout: 6))
+        XCTAssertEqual(element("map.camera").label, "Flight view, Automatic")
+        chooseFrame("departure", "Departure · SFO")
+        XCTAssertTrue(globe.waitForNonExistence(timeout: 6))
+        shot("flighty-145-scheduled-gate", delay: 1.5)
+        chooseFrame("arrival", "Destination · JFK")
+        XCTAssertFalse(globe.exists)
+        chooseFrame("route", "Entire route")
+        XCTAssertTrue(globe.waitForExistence(timeout: 6))
+        chooseFrame("automatic", "Automatic")
 
         // A compact phone can show only the start of the arrival block at rest.
         tap("panel.handle")
@@ -913,9 +930,12 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-148-diverted")
         XCTAssertTrue(element("day.status").label.contains("diverted"))
         XCTAssertTrue(element("day.arrival").label.contains("Original time"))
+        chooseFrame("arrival", "Original destination · JFK")
         tap("detail-close")
+        XCTAssertTrue(element("map.camera").waitForNonExistence(timeout: 5))
         tap("flight-JL2")
         record("Landed")
+        XCTAssertEqual(element("map.camera").label, "Flight view, Automatic")
         checkClockActions(scheduled: false)
         XCTAssertFalse(element("day.badge").exists)
         XCTAssertTrue(element("day.subtitle").label.contains("9h 10m"))

@@ -67,6 +67,7 @@ struct FlightHome: View {
     @State private var snap:CGFloat=0.575
     @GestureState private var displacement:CGFloat=0
     @State private var mapReset=0
+    @State private var framing = FlightFraming.automatic
     @State private var weather=[String:StationReport]()
     @State private var friend:String?
     @State private var filter=""
@@ -147,13 +148,13 @@ struct FlightHome: View {
             let height=min(h*0.92,max(130,h*snap+displacement))
             ZStack(alignment:.bottom) {
                 let exposed=max(140,h-height)
-                let base = library.preferences.atlas.placement(for: selected, at: library.now)
+                let base = library.preferences.atlas.placement(for: selected, at: library.now, framing: framing)
                 let density = desk == .past && selected == nil ? FlightDensity(visible) : nil
                 let water=base.style.hasDarkWater ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
                 LinearGradient(colors:[water,water.opacity(0.68),Color(uiColor:.systemGray3)],startPoint:.top,endPoint:.bottom)
                 TimelineView(.periodic(from:.now,by:60)) { _ in
                     let routes = density?.routes ?? mapped
-                    let placement = library.preferences.atlas.placement(for: selected, at: library.now)
+                    let placement = library.preferences.atlas.placement(for: selected, at: library.now, framing: framing)
                     if placement.style == .globe {
                         FlightGlobe(trips: routes, stations: airportPins, date: library.now, weather: weatherLabels,
                                     density: density, airportTapped: { sheet = .airport($0) }, planeTapped: present)
@@ -171,8 +172,10 @@ struct FlightHome: View {
                 .frame(width:geo.size.width,height:exposed)
                 .clipped()
                 .frame(maxHeight:.infinity,alignment:.top)
-                if height<h*0.82 { tools.frame(maxWidth:.infinity,maxHeight:.infinity,alignment:.topTrailing)
-                        .padding(.top,61).padding(.trailing,15) }
+                if height < h * 0.82 && h - height >= 176 {
+                    tools.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(.top, min(61, exposed - 150)).padding(.trailing, 15)
+                }
                 VStack(spacing:0) {
                     Group {
                         if let selected {
@@ -227,6 +230,8 @@ struct FlightHome: View {
                 present(trip)
             }
         }
+        .onChange(of: selectedID) { _, _ in framing = .automatic }
+        .onChange(of: library.preferences.atlas) { _, _ in framing = .automatic }
         .onChange(of: restingStop) { _, next in
             // Preserve an explicit expansion or collapse as the flight reaches a new phase.
             if snap > 0.3 && snap < 0.8 && snap != next { movePanel(to: next) }
@@ -296,10 +301,36 @@ struct FlightHome: View {
     }
     private var mapDescription: String {
         let atlas = library.preferences.atlas
-        let placement = atlas.placement(for: selected, at: library.now)
-        if let focus = placement.focus { return "Automatic, " + focus.code + " airport" }
-        return atlas == .automatic ? "Automatic, " + placement.style.rawValue : placement.style.rawValue
+        let placement = atlas.placement(for: selected, at: library.now, framing: framing)
+        let visibleStyle = atlas == .automatic ? "Automatic, " + placement.style.rawValue : placement.style.rawValue
+        if let focus = placement.focus { return visibleStyle + ", " + focus.code + " airport" }
+        return visibleStyle
     }
+
+    private func framingMenu(_ trip: Trip) -> some View {
+        Menu {
+            ForEach(FlightFraming.allCases, id: \.self) { frame in
+                Button {
+                    framing = frame
+                    mapReset += 1
+                } label: {
+                    let title = frame.title(for: trip, at: library.now)
+                    if framing == frame { Label(title, systemImage: "checkmark") }
+                    else { Text(title) }
+                }
+                .accessibilityIdentifier("camera." + frame.rawValue)
+            }
+        } label: {
+            Image(systemName: "point.topleft.down.to.point.bottomright.curvepath")
+                .font(.system(size: 19, weight: .semibold))
+                .foregroundStyle(framing == .automatic ? Color.primary : Color.flightBlue)
+                .frame(width: 44, height: 44)
+        }
+        .accessibilityLabel("Flight view, " + framing.title(for: trip, at: library.now))
+        .accessibilityHint("Choose the full route or zoom to either airport")
+        .accessibilityIdentifier("map.camera")
+    }
+
     private var tools:some View {
         VStack(spacing:10) {
             VStack(spacing:0) {
@@ -316,6 +347,7 @@ struct FlightHome: View {
                     .accessibilityLabel("Map options")
                     .accessibilityValue(mapDescription)
                     .accessibilityIdentifier("map-options")
+                if let selected { framingMenu(selected) }
                 Button { sheet = .weather } label: {
                     Image(systemName:library.preferences.showClouds ? "cloud.sun.fill" : "cloud.fill").frame(width:44,height:44)
                 }.accessibilityLabel("Weather").accessibilityIdentifier("weather")
