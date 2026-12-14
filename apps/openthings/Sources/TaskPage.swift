@@ -180,22 +180,19 @@ struct TaskPage: View {
     }
 
     private func nextDates(_ item: Todo) -> String {
-        let start = item.start ?? planner.today
-        var previous = max(start, planner.today)
-        var dates: [String] = []
-        for _ in 0..<3 {
-            guard let next = item.rule.next(after: item.repeatOrigin ?? start, relativeTo: previous) else { break }
-            dates.append(next.formatted(.dateTime.month(.abbreviated).day()))
-            previous = next
+        let dates = item.upcomingOccurrences(after: planner.today, count: 3).map {
+            $0.start.formatted(.dateTime.month(.abbreviated).day())
         }
         return dates.isEmpty ? "" : "– " + dates.joined(separator: ", ") + ", …"
     }
 
     private var header: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        let single = found.count == 1 && filter == nil ? found.first : nil
+        let repeating: Todo? = single?.rule == .never ? nil : single
+        return VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 8) {
                 if let project {
-                    if tasks.count == 1, let single = tasks.first, single.rule != .never {
+                    if repeating != nil {
                         Image(systemName: "repeat.circle.fill").font(.system(size: 25)).foregroundStyle(ThingsColor.blue)
                     } else {
                         ProjectDisc(id: project.id, size: 23, color: ThingsColor.blue)
@@ -223,21 +220,44 @@ struct TaskPage: View {
                         .background(bucket.tint.opacity(0.11), in: Capsule())
                 }.buttonStyle(.plain).accessibilityIdentifier("project.start")
             }
-            if project != nil, tasks.count == 1, let recurring = tasks.first, recurring.rule != .never {
+            if project != nil, let recurring = repeating {
                 Divider()
                 if !recurring.tags.isEmpty {
-                    Text(recurring.tags.joined(separator: " • "))
-                        .font(.body).foregroundStyle(ThingsColor.tag)
-                        .padding(.horizontal, 10).padding(.vertical, 4)
-                        .background(ThingsColor.tag.opacity(0.14), in: Capsule())
+                    Button {
+                        closeExpanded()
+                        sheet = .tags([recurring.id])
+                    } label: {
+                        Text(recurring.tags.joined(separator: " • "))
+                            .font(.body).foregroundStyle(ThingsColor.tag)
+                            .padding(.horizontal, 10).padding(.vertical, 4)
+                            .background(ThingsColor.tag.opacity(0.14), in: Capsule())
+                            .frame(minHeight: 34).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityHint("Edit tags on " + recurring.title)
+                    .accessibilityIdentifier("project.seriesTags")
                     Divider()
                 }
-                HStack {
-                    Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
-                    let frequency = repeatDescription(recurring)
-                    let dates = Text(nextDates(recurring)).foregroundColor(.secondary)
-                    Text("\(frequency) \(dates)")
-                }.font(.body)
+                Button {
+                    closeExpanded()
+                    sheet = .series(recurring.id)
+                } label: {
+                    HStack(alignment: .firstTextBaseline, spacing: 7) {
+                        Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
+                        let frequency = repeatDescription(recurring)
+                        let dates = Text(nextDates(recurring)).foregroundColor(.secondary)
+                        Text("\(frequency) \(dates)")
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .font(.body)
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(repeatDescription(recurring) + " " + nextDates(recurring))
+                .accessibilityHint("Inspect or change the upcoming dates")
+                .accessibilityIdentifier("project.series")
                 Divider()
                 if let project, project.notes.isEmpty {
                     Button("Notes") { sheet = .edit(list) }.buttonStyle(.plain).foregroundStyle(.tertiary)
@@ -445,6 +465,12 @@ struct TaskPage: View {
                 .contextMenu {
                     if item.active {
                         Button("When", systemImage: "calendar") { sheet = .schedule([item.id], false) }
+                        if item.rule != .never {
+                            Button("Repeating To-Do", systemImage: "repeat") {
+                                closeExpanded()
+                                sheet = .series(item.id)
+                            }
+                        }
                         Button("Deadline", systemImage: "flag") { sheet = .schedule([item.id], true) }
                         Button("Tags", systemImage: "tag") { sheet = .tags([item.id]) }
                         Button("Move", systemImage: "folder") { beginMove([item.id]) }

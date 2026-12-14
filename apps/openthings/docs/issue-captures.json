@@ -93,7 +93,14 @@
     "things-030-scheduled",
     "things-031-next-occurrence",
     "things-032-reopened-schedule",
-    "things-033-edited-reminder"
+    "things-033-edited-reminder",
+    "things-092-recurring-project-tags",
+    "things-093-next-six-occurrences",
+    "things-094-confirm-skip",
+    "things-095-next-week-in-place",
+    "things-096-change-to-monthly",
+    "things-097-revised-repeat-summary",
+    "things-098-reopened-monthly-series"
   ],
   "Keep a small widget and deep link consistent": [
     "things-024-widget-preview",

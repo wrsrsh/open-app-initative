@@ -167,6 +167,7 @@ enum PlannerSheet: Identifiable {
     case quickFind, settings, newList, newProject(UUID?), newArea
     case edit(TaskList), heading(UUID, Heading?), projectSchedule(Project)
     case schedule(Set<UUID>, Bool), tags(Set<UUID>), move(Set<UUID>)
+    case series(UUID)
     var id: String {
         switch self {
         case .editor(let item, _): "task" + item.id.uuidString
@@ -178,6 +179,7 @@ enum PlannerSheet: Identifiable {
         case .edit: "edit"
         case .heading: "heading"
         case .projectSchedule: "start-project"
+        case .series(let id): "series-" + id.uuidString
         case .schedule(_, let deadline): deadline ? "deadline" : "schedule"
         case .tags: "tags"
         case .move: "move"
@@ -212,6 +214,8 @@ struct PlannerModal: View {
             ProjectSchedule(project: project)
         case .newArea, .newProject, .heading, .edit:
             ListEditor(action: content, book: planner.book)
+        case .series(let id):
+            SeriesPreview(id: id) { sheet = .schedule([id], false) }
         case .schedule(let ids, let deadline):
             let source = planner.book.todos.first { ids.contains($0.id) } ?? Todo()
             DatePanel(todo: source, deadline: deadline) { value in
