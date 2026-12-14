@@ -239,10 +239,54 @@ struct LinearWorkspace: Codable, Equatable {
     var notifyProjects = true
     var cycle = 14
     var issueDraft: LinearIssue?
+    private(set) var otherDrafts: [LinearIssue]?
     var commentDrafts: [UUID: CommentDraft]?
     var relations: [IssueRelation]?
     var viewRecords: [SavedIssueView]?
     var savedViews: [SavedIssueView] { viewRecords ?? [] }
+
+    /// Older workspaces only have issueDraft. Keep the latest draft there,
+    /// and retain any other unsubmitted drafts behind it in recency order.
+    var issueDrafts: [LinearIssue] {
+        var occupied = Set(issues.map(\.id))
+        return ([issueDraft].compactMap { $0 } + (otherDrafts ?? [])).filter {
+            $0.code.isEmpty && $0.deleted == nil && team($0.team) != nil && occupied.insert($0.id).inserted
+        }
+    }
+
+    func draft(team: String? = nil, project: UUID? = nil, parent: UUID? = nil) -> LinearIssue? {
+        let requiredTeam = team ?? self.project(project)?.team ?? issue(parent)?.team
+        return issueDrafts.first { item in
+            (requiredTeam == nil || item.team == requiredTeam) &&
+            (project == nil || item.project == project) &&
+            (parent == nil || item.parent == parent)
+        }
+    }
+
+    @discardableResult
+    mutating func storeDraft(_ value: LinearIssue, now: Date = Date()) -> Bool {
+        guard value.code.isEmpty, value.deleted == nil, team(value.team) != nil,
+              !issues.contains(where: { $0.id == value.id }) else { return false }
+        var item = value
+        item.modified = now
+        let rest = issueDrafts.filter { $0.id != value.id }
+        issueDraft = item
+        otherDrafts = rest.isEmpty ? nil : rest
+        return true
+    }
+
+    mutating func discardDraft(_ id: UUID) {
+        let rest = issueDrafts.filter { $0.id != id }
+        issueDraft = rest.first
+        otherDrafts = rest.count > 1 ? Array(rest.dropFirst()) : nil
+    }
+
+    mutating func placeTab(_ tab: LinearTab, at index: Int) {
+        var seen: Set<LinearTab> = [tab]
+        var order = (navigation + LinearTab.allCases).filter { seen.insert($0).inserted }
+        order.insert(tab, at: max(0, min(index, order.count)))
+        navigation = order
+    }
 
     @discardableResult
     mutating func saveView(_ draft: SavedIssueView) -> Bool {
@@ -334,15 +378,23 @@ struct LinearWorkspace: Codable, Equatable {
                 ancestor = current.parent
             }
         }
-        if let id = item.project, project(id) == nil { item.project = nil }
+        if let id = item.project, project(id)?.team != item.team { item.project = nil }
         if project(item.project)?.milestones.contains(where: { $0.id == item.milestone }) != true {
             item.milestone = nil
         }
         if item.assignee != nil && member(item.assignee) == nil { item.assignee = nil }
         let previous = issues.first { $0.id == item.id }
-        if previous?.team != item.team || item.code.isEmpty {
-            item.code = "\(item.team)-\(teams[team].next)"
-            teams[team].next += 1
+        // An empty code identifies a creation request. A duplicate tap or a
+        // suspended composer can never reassign an already allocated code.
+        if let previous {
+            guard previous.deleted == nil, !item.code.isEmpty, previous.code == item.code else { return false }
+        }
+        if previous?.team != item.team {
+            let occupied = Set(issues.map(\.code))
+            repeat {
+                item.code = "\(item.team)-\(teams[team].next)"
+                teams[team].next += 1
+            } while occupied.contains(item.code)
         }
         item.modified = now
         for label in item.labels where !labels.contains(label) { labels.append(label) }
@@ -374,7 +426,9 @@ struct LinearWorkspace: Codable, Equatable {
         if item.assignee == me && previous?.assignee != me && notifyAssigned {
             inbox.insert(.init(issue: item.id, actor: item.creator, summary: "Assigned to you", priority: true, created: now), at: 0)
         }
-        if issueDraft?.id == item.id { issueDraft = nil }
+        if issueDraft?.id == item.id || otherDrafts?.contains(where: { $0.id == item.id }) == true {
+            discardDraft(item.id)
+        }
         return true
     }
 
