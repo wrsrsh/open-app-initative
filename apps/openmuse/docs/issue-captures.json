@@ -46,7 +46,14 @@
   ],
   "Find a card and follow a cross-board reference": [
     "muse-007-placed-card",
-    "muse-008-linked-text"
+    "muse-008-linked-text",
+    "muse-044-nested-search",
+    "muse-045-revealed-note",
+    "muse-046-second-placement",
+    "muse-047-two-locations",
+    "muse-048-linked-edit",
+    "muse-049-reference-removed",
+    "muse-050-original-reopened"
   ],
   "Duplicate, export and recover a workspace": [
     "muse-013-export",

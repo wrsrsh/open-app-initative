@@ -400,6 +400,87 @@ final class OpenMuseUITests: XCTestCase {
     }
     #endif
 
+    func testSearchLinkEditAndRemovePlacement() {
+        launch()
+        tap("muse-boards")
+        tap("card-Beaks & seeds")
+        let note = "Cove count"
+        tap("board-Text")
+        tap("muse-editor").typeText(note)
+        tap("editor-done")
+        let nest = element("crumb-Beaks & seeds")
+        XCTAssertTrue(nest.waitForExistence(timeout: 8))
+        XCTAssertEqual(nest.value as? String, "7 cards")
+        tap("board-Back")
+        let root = element("crumb-Field notes")
+        XCTAssertTrue(root.waitForExistence(timeout: 8))
+        XCTAssertEqual(root.value as? String, "5 cards")
+
+        func search(_ text: String) {
+            tap("board-Search")
+            let query = app.searchFields.firstMatch
+            XCTAssertTrue(query.waitForExistence(timeout: 6))
+            query.tap()
+            query.typeText(text)
+        }
+        search(note)
+        XCTAssertTrue(element("locations-" + note).waitForExistence(timeout: 5))
+        shot("044-nested-search")
+        tap("result-" + note)
+        let editor = element("muse-editor")
+        XCTAssertTrue(editor.waitForExistence(timeout: 6))
+        XCTAssertEqual(editor.value as? String, note)
+        tap("editor-done")
+        XCTAssertTrue(nest.waitForExistence(timeout: 7))
+        XCTAssertTrue(element("resize-" + note).waitForExistence(timeout: 6))
+        shot("045-revealed-note")
+
+        tap("card-options-" + note)
+        tap("Link or move")
+        tap("result-Field notes")
+        XCTAssertTrue(root.waitForExistence(timeout: 7))
+        XCTAssertEqual(root.value as? String, "6 cards")
+        shot("046-second-placement")
+        tap("card-" + note)
+        XCTAssertTrue(editor.waitForExistence(timeout: 7))
+        editor.tap()
+        editor.typeText(" at dawn")
+        let renamed = (editor.value as? String ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        XCTAssertTrue(renamed.contains("dawn") && renamed.contains(note), renamed)
+        tap("editor-done")
+        XCTAssertTrue(element("card-" + renamed).waitForExistence(timeout: 8))
+
+        search("dawn")
+        tap("locations-" + renamed)
+        let target = "Field notes › Beaks & seeds"
+        XCTAssertTrue(element(target).waitForExistence(timeout: 6))
+        shot("047-two-locations")
+        tap(target)
+        XCTAssertTrue(nest.waitForExistence(timeout: 7))
+        XCTAssertTrue(element("resize-" + renamed).waitForExistence(timeout: 7))
+        shot("048-linked-edit")
+        tap("board-Back")
+        tap("card-options-" + renamed)
+        tap("Remove")
+        tap("Remove from board")
+        XCTAssertTrue(element("card-" + renamed).waitForNonExistence(timeout: 6))
+        XCTAssertEqual(root.value as? String, "5 cards")
+        shot("049-reference-removed")
+
+        app.terminate()
+        launch(fresh: false)
+        tap("muse-boards")
+        search("dawn")
+        tap("result-" + renamed)
+        XCTAssertTrue(editor.waitForExistence(timeout: 6))
+        XCTAssertEqual(editor.value as? String, renamed)
+        tap("editor-done")
+        XCTAssertTrue(nest.waitForExistence(timeout: 7))
+        XCTAssertEqual(nest.value as? String, "7 cards")
+        XCTAssertTrue(element("card-" + renamed).isHittable)
+        shot("050-original-reopened")
+    }
+
     func testReadAndPrivacyControls() {
         launch()
         tap("outbox-Finches of the coast")
