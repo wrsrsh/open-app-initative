@@ -140,7 +140,7 @@ private struct ScrapView: View {
     }
 }
 
-private struct PaperMask: Shape {
+struct PaperMask: Shape {
     let cut: ImageShape
     func path(in rect: CGRect) -> Path {
         switch cut {

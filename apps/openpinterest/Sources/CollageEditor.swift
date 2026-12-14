@@ -1,7 +1,7 @@
 import SwiftUI
 
 private enum PaperOverlay: Identifiable {
-    case library, words, layers
+    case library, words, layers, templates
     var id: Self { self }
 }
 
@@ -15,6 +15,7 @@ struct CollageEditor: View {
     @State private var preview = false
     @State private var discard = false
     @State private var words = ""
+    @State private var editingText: UUID?
     @State private var name: String
     @State private var exporting = false
     @State private var output: UIImage?
@@ -52,6 +53,12 @@ struct CollageEditor: View {
             case .library: library
             case .words: caption
             case .layers: layers
+            case .templates:
+                StarterGallery(desk:desk) { style in
+                    history.start(style)
+                    drawing = false
+                    overlay = nil
+                }
             }
         }
         .confirmationDialog("Discard your changes?",isPresented:$discard,titleVisibility:.visible) {
@@ -113,33 +120,7 @@ struct CollageEditor: View {
     }
 
     private var intro: some View {
-        Button { overlay = .library } label: {
-            ZStack {
-                if let left = desk.pin("pin-l46") {
-                    PinPicture(desk:desk,pin:left).frame(width:158,height:216)
-                        .clipShape(.rect(cornerRadius:19))
-                        .rotationEffect(.degrees(-13)).offset(x:-85,y:2)
-                }
-                if let right = desk.pin("pin-l56") {
-                    PinPicture(desk:desk,pin:right).frame(width:163,height:217)
-                        .clipShape(.rect(cornerRadius:19))
-                        .rotationEffect(.degrees(11)).offset(x:82,y:5)
-                }
-                VStack(spacing:8) {
-                    if let top = desk.pin("pin-l34") {
-                        PinPicture(desk:desk,pin:top).frame(height:73)
-                    }
-                    Text("Make your\nfirst collage").font(.system(size:25,weight:.bold))
-                        .tracking(-0.7).multilineTextAlignment(.leading)
-                        .frame(maxWidth:.infinity,alignment:.leading).padding(.horizontal,12)
-                    if let foot = desk.pin("pin-f17") {
-                        PinPicture(desk:desk,pin:foot).frame(height:69)
-                    }
-                }
-                .frame(width:175).background(.white).clipShape(.rect(cornerRadius:18))
-            }
-            .shadow(color:.black.opacity(0.1),radius:7)
-        }.accessibilityIdentifier("collage-start").accessibilityLabel("Choose images")
+        CollageStarter(desk:desk, browse:{ overlay = .library }, templates:{ overlay = .templates })
     }
 
     private func icon(_ symbol:String,_ label:String,_ id:String,_ action:@escaping ()->Void) -> some View {
@@ -156,6 +137,7 @@ struct CollageEditor: View {
                 history.selected = nil
             }
             icon("textformat","Text","collage-text") {
+                editingText = nil
                 words = ""
                 drawing = false
                 overlay = .words
@@ -169,6 +151,13 @@ struct CollageEditor: View {
             }.accessibilityLabel("Add an image").accessibilityIdentifier("collage-add")
             icon("photo.on.rectangle","Photos","collage-photos") { drawing = false; overlay = .library }
             Menu {
+                if empty {
+                    Button { drawing = false; overlay = .templates } label: {
+                        Label("Templates",systemImage:"rectangle.stack")
+                    }
+                    .accessibilityIdentifier("collage-template-menu")
+                    Divider()
+                }
                 ForEach(palette,id:\.self) { color in
                     Button {
                         history.change { $0.background = color }
@@ -195,6 +184,14 @@ struct CollageEditor: View {
     private func tools(_ item:Cutout) -> some View {
         ScrollView(.horizontal) {
             HStack(spacing:6) {
+                if case .words(let text) = item.content {
+                    icon("pencil","Edit text","piece-edit-text") {
+                        editingText = item.id
+                        words = text
+                        ink = item.color
+                        overlay = .words
+                    }
+                }
                 if let _ = item.image {
                     Menu {
                         ForEach(ImageShape.allCases,id:\.self) { option in
@@ -258,9 +255,15 @@ struct CollageEditor: View {
                     .lineLimit(1...4)
                     .accessibilityIdentifier("collage-words")
                 colorPicker
-                Button("Add text") {
+                Button(editingText == nil ? "Add text" : "Apply text") {
                     let text = String(words.trimmingCharacters(in:.whitespacesAndNewlines).prefix(180))
-                    history.append(.words(text),color:ink)
+                    if let editingText,var layer = page.piece(editingText) {
+                        layer.content = .words(text)
+                        layer.color = ink
+                        history.change { $0.replace(layer) }
+                    } else {
+                        history.append(.words(text),color:ink)
+                    }
                     overlay = nil
                 }
                 .buttonStyle(.actionPin)
