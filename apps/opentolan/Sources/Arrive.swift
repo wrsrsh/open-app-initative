@@ -216,18 +216,20 @@ struct Arrive: View {
                     let w = g.size.width, h = g.size.height
                     switch path.step {
                     case .greeting:
-                        Mica(time: t, speaking: true).frame(width: min(w * 1.04, 470))
-                            .position(x: w / 2, y: h * 0.43)
+                        Mica(time: t, speaking: true).frame(width: min(w * 1.35, h * 0.69))
+                            .position(x: w / 2, y: h * 0.45)
                     case .gathering:
-                        StarPrism(time: t, pink: false).frame(width: w * 1.25)
-                            .position(x: w * 0.93, y: h * 0.24)
-                        Mica(time: t).frame(width: w * 0.30).position(x: w * 0.22, y: h * 0.63)
+                        StarPrism(time: t, pink: false).frame(width: min(w * 1.53, h * 0.83))
+                            .position(x: w * 0.96, y: h * 0.22)
+                        GuidingLight(time: t)
+                        Mica(time: t).frame(width: min(w * 0.22, h * 0.17))
+                            .position(x: w * 0.235, y: h * 0.69)
                     case .unveiling:
-                        StarPrism(time: t, pink: true).frame(width: w * 1.26)
-                            .position(x: w * 0.55, y: h * 0.31)
+                        StarPrism(time: t, pink: true).frame(width: min(w * 1.90, h))
+                            .position(x: w * 0.52, y: h * 0.26)
                         Mica(time: t).padding(7).frame(width: w * 0.38)
                             .background(.white, in: RoundedRectangle(cornerRadius: 19))
-                            .position(x: w / 2, y: h * 0.47)
+                            .position(x: w / 2, y: h * 0.49)
                     default:
                         StarPrism(time: t, pink: path.step == .prism).frame(width: w * 0.88)
                             .position(x: w / 2, y: h * 0.35)
@@ -264,23 +266,64 @@ struct Arrive: View {
     }
 }
 
+private struct GuidingLight: View {
+    let time: Double
+    var body: some View {
+        Canvas { context, size in
+            let w = size.width, h = size.height
+            let launch = CGPoint(x: w * 0.29, y: h * 0.68)
+            let turn = CGPoint(x: w * 0.73, y: h * 0.49)
+            let end = CGPoint(x: w * 0.40, y: h * 0.35)
+            var path = Path()
+            path.move(to: launch)
+            path.addLine(to: turn)
+            path.addLine(to: end)
+            let pulse = (time / 2.8).truncatingRemainder(dividingBy: 1)
+            context.stroke(path, with: .linearGradient(
+                Gradient(colors: [.cyan.opacity(0.2), .white, .cyan]),
+                startPoint: launch, endPoint: end),
+                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+            for j in 0...11 {
+                let progress = pulse - Double(j) * 0.012
+                guard progress >= 0 else { continue }
+                let first = progress <= 0.57
+                let start = first ? launch : turn
+                let stop = first ? turn : end
+                let t = first ? progress / 0.57 : (progress - 0.57) / 0.43
+                let x = start.x + (stop.x - start.x) * t
+                let y = start.y + (stop.y - start.y) * t
+                let diameter = Double(14 - j)
+                let box = CGRect(x: x - diameter / 2, y: y - diameter / 2,
+                                 width: diameter, height: diameter)
+                context.fill(Path(ellipseIn: box), with: .color(.white.opacity(Double(12 - j) / 12)))
+            }
+        }
+        .shadow(color: .cyan, radius: 8)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct SmallLightsBackground: View {
     var step: Arrival.Step
     var body: some View {
         GeometryReader { g in
             let w = g.size.width, h = g.size.height
             if step.rawValue < Arrival.Step.prism.rawValue {
+                let wide = step == .gathering || step == .unveiling
                 Canvas { c, size in
                     for i in 0..<2600 {
                         let x = (sin(Double(i * 77)) * 0.5 + 0.5) * size.width
-                        let y = (cos(Double(i * 39)) * 0.5 + 0.5) * size.height * 0.54
-                        let d = CGFloat(i % 5 + 2)
+                        let row = cos(Double(i * 39)) * 0.5 + 0.5
+                        let y = size.height * (wide ? 0.42 + row * 0.31 : row * 0.48)
+                        let d = CGFloat(i % 6 + 3)
                         c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)),
-                               with: .color(Color(hue: Double(i % 64) / 64, saturation: 0.84, brightness: 0.87).opacity(0.33)))
+                               with: .color(Color(hue: Double(i % 64) / 64, saturation: 0.82, brightness: 0.86).opacity(0.40)))
                     }
-                }.blur(radius: 1.5)
-                Ellipse().fill(Color.orbit(0x23efed)).frame(width: 1.8 * w, height: h * 0.35)
-                    .shadow(color: .cyan, radius: 20).position(x: w / 2, y: h * 0.99)
+                }.blur(radius: 2.2).drawingGroup()
+                Ellipse().fill(Color.orbit(wide ? 0x09253c : 0x23efed))
+                    .frame(width: 2.4 * w, height: h * (wide ? 0.54 : 0.36))
+                    .shadow(color: .cyan.opacity(wide ? 0.50 : 0.9), radius: 10, y: -7)
+                    .position(x: w / 2, y: h * 0.99)
             } else {
                 Ellipse().fill(Color.orbit(0x95a2ff)).blur(radius: 19)
                     .frame(width: w * 0.53, height: 25).position(x: w / 2, y: h * 0.77)

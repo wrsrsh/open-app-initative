@@ -129,16 +129,16 @@ struct StarPrism: View {
                         if (sin(a) >= 0) != front { continue }
                         let p = ring(i, true), q = ring(i + 1, true)
                         let r = ring(i, false), t = ring(i + 1, false)
-                        let hue = pink ? 0.938 : 0.508
+                        let hue = pink ? 0.894 : 0.505
                         let light = (cos(a + 2.8) + 1) * 0.5
                         func tint(_ saturation: Double, _ brightness: Double) -> Color {
                             Color(hue: hue + light * 0.052, saturation: saturation,
                                   brightness: min(1, brightness + light * 0.27)).opacity(front ? 0.9 : 0.6)
                         }
                         c.shard(apex, p, q, tint(0.11, 0.92))
-                        c.shard(p, r, q, tint(0.21, 0.80))
-                        c.shard(r, t, q, tint(0.28, 0.68))
-                        c.shard(r, base, t, tint(0.32, 0.55))
+                        c.shard(p, r, q, tint(0.32, 0.82))
+                        c.shard(r, t, q, tint(0.44, 0.72))
+                        c.shard(r, base, t, tint(0.47, 0.58))
                     }
                 }
             }
