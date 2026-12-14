@@ -79,6 +79,36 @@ def media_report(folder):
     return assets
 
 
+def upright(folder, info):
+    """Use a verified tablet presentation without changing the original measurements."""
+    view = folder / "landscape"
+    if not view.exists():
+        return {}
+    if view.is_symlink() or not view.is_dir():
+        raise ValueError("External tablet presentation")
+    presentation = read_json(private_path(view, "comparison.json"))
+    if (presentation.get("run") != info["run"] or presentation.get("app") != info["app"]
+            or presentation["presentation"].get("degreesCounterclockwise") != 90
+            or presentation["recording"].get("sourceSHA256") != info["recording"]["sha256"]):
+        raise ValueError("Wrong tablet presentation")
+    movie = private_path(view, "flow.mp4")
+    if sha(movie) != presentation["recording"]["sha256"]:
+        raise ValueError("Changed upright recording")
+    files = {}
+    if len(info["screens"]) != len(presentation["screens"]):
+        raise ValueError("Incomplete tablet presentation")
+    for raw, shown in zip(info["screens"], presentation["screens"], strict=True):
+        if (raw["name"] != shown["name"] or shown.get("sourceSHA256") != raw["sha256"]
+                or (raw["width"], raw["height"]) != (shown["height"], shown["width"])
+                or shown.get("elapsed") != raw.get("elapsed")):
+            raise ValueError("Tablet original mismatch")
+        still = private_path(view, shown["file"])
+        if still.suffix.lower() != ".png" or sha(still) != shown["sha256"]:
+            raise ValueError("Changed upright screen")
+        files[raw["name"]] = (still, movie)
+    return files
+
+
 def observations(slug, name, base, out, allowed):
     if not case_coverage.RUN.fullmatch(name):
         raise ValueError("Invalid recording")
@@ -92,6 +122,7 @@ def observations(slug, name, base, out, allowed):
     recording = raw.get("recording") or {}
     if recording.get("file") != film.name or sha(film) != recording.get("sha256"):
         raise ValueError("Recording checksum mismatch")
+    alternate = upright(folder, raw)
     ticket_for = defaultdict(set)
     count = 0
     idx = folder / "issues/index.json"
@@ -121,6 +152,7 @@ def observations(slug, name, base, out, allowed):
             raise ValueError("Unexpected screen type")
         if sha(file) != item.get("sha256"):
             raise ValueError("Screenshot checksum mismatch for " + label)
+        file, video = alternate.get(label, (file, film))
         value = score(item.get("score"))
         ref = item.get("reference")
         fingerprint = item.get("referenceSHA256")
@@ -129,7 +161,7 @@ def observations(slug, name, base, out, allowed):
         at = item.get("elapsed")
         movie = None
         if not item.get("timingReview") and isinstance(at, (int, float)) and 0 <= at < float("inf"):
-            movie = relative(film, out) + f"#t={at:.3f}"
+            movie = relative(video, out) + f"#t={at:.3f}"
         result.append(dict(run=name, label=label, score=value, reference=ref, fingerprint=fingerprint,
                            test=item.get("test", "").split("/")[-1].removesuffix("()"),
                            source=public_link(item.get("source")), still=relative(file, out), film=movie,
@@ -137,6 +169,34 @@ def observations(slug, name, base, out, allowed):
                                item.get("exclusionReason") or "",
                            tickets=sorted(ticket_for[label])))
     return result, count
+
+
+def reference_images(rows, library, out):
+    """Match the exact captured reference file within one app's private library."""
+    by_digest = defaultdict(list)
+    for row in rows:
+        digest = row.get("fingerprint")
+        if digest:
+            by_digest[digest].append(row)
+    if not by_digest:
+        return 0, 0
+    if library.is_symlink():
+        raise ValueError("Unexpected reference library link")
+    missing = set(by_digest)
+    for file in sorted(library.rglob("*")):
+        if file.suffix.lower() not in {".png", ".jpg", ".jpeg", ".webp"} or not file.is_file():
+            continue
+        if file.is_symlink() or not file.resolve().is_relative_to(library.resolve()):
+            raise ValueError("Unexpected reference image link")
+        key = sha(file)
+        if key not in missing:
+            continue
+        for row in by_digest[key]:
+            row["example"] = relative(file, out)
+        missing.remove(key)
+        if not missing:
+            break
+    return len(by_digest) - len(missing), len(by_digest)
 
 
 def changes(rows):
@@ -217,13 +277,52 @@ def game_report(source, slug, name, out):
     return dict(rows=rows, releases=verified, clips=clips, runs=len(verified), problems=[], tests=[])
 
 
+def game_session(slug, out):
+    """Collect the current browser run independently of the prior release archive."""
+    folder = out / (slug + "-play")
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("Browser session missing")
+    profiles = []
+    if slug == "openvoxel":
+        data = read_json(private_path(folder, "checksums.json"))
+        for mode in ("expedition", "free-build"):
+            profiles.append((folder, mode, data[mode], mode + ".webm"))
+    elif slug == "openplay":
+        for mode in ("desktop", "touch"):
+            sub = folder / mode
+            if sub.is_symlink():
+                raise ValueError("External browser profile")
+            data = read_json(private_path(sub, "journey.json"))
+            profiles.append((sub, mode, data["frames"], "play.webm"))
+    else:
+        raise ValueError("Invalid original game")
+    rows, clips, seen = [], [], set()
+    for root, mode, images, movie in profiles:
+        if not images:
+            raise ValueError("Missing browser screenshots")
+        track = private_path(root, movie)
+        title = "Current build · " + mode
+        clips.append(dict(title=title, link=relative(track, out), sha256=sha(track), **verify_movie(track)))
+        for label, expected in sorted(images.items()):
+            if not re.fullmatch(r"[a-zA-Z0-9_-]+", label):
+                raise ValueError("Invalid gameplay capture")
+            file = private_path(root, label + ".png")
+            if file in seen or sha(file) != expected:
+                raise ValueError("Repeated or changed gameplay capture")
+            seen.add(file)
+            rows.append(dict(label=mode + "-" + label, run="Current build", test=mode, latest=True,
+                             score=None, still=relative(file, out), film=relative(track, out),
+                             sha256=expected, tickets=[]))
+    return rows, clips
+
+
 def make_page(out, slug, results):
     template = (ROOT / "scripts/portfolio.html").read_text(encoding="utf-8")
     safe = json.dumps(results, ensure_ascii=True, separators=(",", ":"), allow_nan=False).replace("<", "\\u003c")
     (out / (slug + ".html")).write_text(template.replace("/*RESULTS*/", safe), encoding="utf-8")
 
 
-def check_app(source, slug, project, history, out, checks, gate, revision):
+def check_app(source, slug, project, history, out, checks, gate, revision, reference_apps=None):
     name = project["name"]
     folder = source / "apps" / slug
     data = dict(slug=slug, name=name, revision=revision, started=stamp(), rows=[], tests=[], problems=[])
@@ -247,11 +346,24 @@ def check_app(source, slug, project, history, out, checks, gate, revision):
                 allowed = {f"HUG-{number}" for number, _ in group} | {f"HUG-{ticket}"}
                 data.update(ios_report(source, slug, name, history, out, allowed))
                 data["assets"] = media_report(folder)
+                if reference_apps is not None:
+                    app_path = reference_apps / slug
+                    if app_path.is_symlink():
+                        raise ValueError("Unexpected application path")
+                    count, total = reference_images(data["rows"], app_path / "references", out)
+                    data["examples"] = dict(found=count, total=total)
         except Exception as error:
             data["problems"].append(dict(error=str(error)))
             handle.write(traceback.format_exc().encode())
         finally:
             data["exit"] = process.wait() if process else None
+    if checks and project.get("original") and data.get("exit") == 0 and not data["problems"]:
+        try:
+            rows, clips = game_session(slug, out)
+            data["rows"] = rows + data["rows"]
+            data["clips"] = clips + data["clips"]
+        except (ValueError, KeyError, TypeError, OSError, subprocess.SubprocessError) as error:
+            data["problems"].append(dict(error=str(error)))
     data["finished"] = stamp()
     dump(out / (slug + ".json"), data)
     make_page(out, slug, data)
@@ -295,11 +407,15 @@ def main():
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--revision", required=True)
     parser.add_argument("--app", action="append", default=[])
+    parser.add_argument("--reference-apps", type=Path, help="Link exact matches under a local apps directory")
     parser.add_argument("--check", action="store_true", help="Also run the app's compile and portable test commands")
     args = parser.parse_args()
     if not re.fullmatch("[a-f0-9]{7,40}", args.revision):
         parser.error("Supply the source revision")
     source = args.source.resolve()
+    libraries = args.reference_apps.resolve() if args.reference_apps else None
+    if libraries and not libraries.is_dir():
+        parser.error("Missing private apps directory")
     projects = read_json(source / "docs/projects.json")
     notes = read_json(source / "docs/checkpoints.json")
     names = sorted(set(args.app or projects))
@@ -313,7 +429,7 @@ def main():
     gate = threading.Barrier(len(names))
     results = {}
     with ThreadPoolExecutor(max_workers=len(names)) as pool:
-        jobs = [pool.submit(check_app, source, s, projects[s], notes.get(s), out, args.check, gate, args.revision)
+        jobs = [pool.submit(check_app, source, s, projects[s], notes.get(s), out, args.check, gate, args.revision, libraries)
                 for s in names]
         for future in as_completed(jobs):
             slug, ok, data = future.result()

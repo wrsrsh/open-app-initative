@@ -32,6 +32,35 @@ li{overflow-wrap:anywhere;margin-bottom:5px}ul{padding-left:20px}
 #issues:empty{display:none}#issues{border-left:3px solid #9b442e;padding:6px 16px}
 #count{margin-left:auto}.proof{margin:14px 0 0}article p{font-size:13px}#summary{max-width:100ch}
 @media(max-width:600px){body{padding:20px 15px}.art img{height:325px}input[type=search]{flex-basis:100%}select{flex:1}#count{width:100%}}
+
+#inspect{box-sizing:border-box;max-width:min(1350px,96vw);width:max-content;max-height:96dvh;border:0;padding:15px;border-radius:18px;color:inherit;background:#f6f5ef}
+#inspect::backdrop{background:rgb(9 19 21 / .74)}
+#inspect header{display:flex;flex-wrap:wrap;align-items:center;margin:0 0 12px;gap:10px}
+#inspect h2{overflow-wrap:anywhere;flex:1;min-width:140px}
+#views{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:12px}
+#views figure{min-width:0;margin:0;display:flex;flex-direction:column;align-items:center}
+#views a{display:block;width:100%}
+#views img{display:block;object-fit:contain;width:100%;height:64dvh;background:#e9efea;border-radius:10px}
+#views figcaption{font-size:13px;margin-bottom:7px;text-align:center;overflow-wrap:anywhere}
+#inspect footer{margin:12px 0 0}
+#inspect input{width:125px;padding:0;accent-color:#166154}
+#inspect label{display:flex;align-items:center;gap:10px;font-weight:600}
+#views.combined{display:grid;grid-template-columns:1fr;isolation:isolate}
+#views.combined figure{grid-area:1/1}
+#views.combined figure+figure{pointer-events:none;opacity:var(--opacity,.5)}
+#views.combined figcaption{visibility:hidden}
+#views.combined img{background:transparent}
+.proof button{padding:6px 10px;font-size:13px;background:#165949;border-color:#165949;color:white}
+[hidden]{display:none!important}
+@media(max-width:600px){
+ #inspect{width:96vw;padding:12px}
+ #inspect h2{font-size:16px}
+ #views{gap:7px}
+ #views img{height:min(42dvh,93vw)}
+ #views.combined img{height:59dvh}
+ #views.combined figcaption{display:none}
+}
+
 </style>
 <nav><a href="index.html">← Projects</a><a id="project" target="_blank" rel="noopener noreferrer">Hug project ↗</a><a id="log">Source log</a><a id="raw">Review data</a></nav>
 <h1></h1>
@@ -50,6 +79,15 @@ li{overflow-wrap:anywhere;margin-bottom:5px}ul{padding-left:20px}
 </section>
 <main id="cards"></main>
 <footer><button id="prev">Previous</button><span id="position"></span><button id="next">Next</button></footer>
+<dialog id="inspect" aria-labelledby="detailTitle">
+<header><h2 id="detailTitle"></h2><button id="close">Close</button></header>
+<div id="views"></div>
+<footer>
+<button id="mix" aria-pressed="false">Overlay</button>
+<label id="blend" hidden>Build opacity <input type="range" value="50" min="0" max="100" id="opacity"><output id="amount" for="opacity">50%</output></label>
+<span id="status"></span>
+</footer>
+</dialog>
 <script>
 const data=/*RESULTS*/;
 const get=id=>document.getElementById(id);
@@ -69,9 +107,10 @@ if(data.exit===0)tag('Source checks passed');else if(data.exit!==null)tag('Open 
 if(data.counts)tag(data.counts.matched+' / '+data.counts.tests+' historical passes')
 tag(data.rows.length+' observations');
 if(data.attachments)tag(data.attachments+' ticket files');
+if(data.examples?.total)tag(data.examples.found+' / '+data.examples.total+' local references',data.examples.found<data.examples.total?'bad':'');
 get('summary').textContent=data.counts?
 'These passes can span multiple device builds. Scores apply only to explicitly paired images. Changes compare the same screen label against the same reference bytes. Click a capture to inspect it at full size.':
-'Original offline game. The gallery shows the previous recorded sessions and separate release checks. Source checks include a new browser playthrough when enabled. No visual clone score applies.';
+'Original offline game. The gallery includes previous sessions and separate release checks. A new playthrough appears first when the browser tests pass. No visual clone score applies.';
 for(const row of data.problems)add(get('issues'),'p',[row.run,row.error].filter(Boolean).join(' · '));
 detail('Tests to verify',data.tests,(li,t)=>{add(li,'b',t.test);add(li,'span',' · '+t.state+' · '+(t.lastRun||'no run'));if(t.missing?.length)add(li,'div',t.missing.join(', '))});
 detail('Checkpoint notes',data.checkpoints?.filter(c=>c.issues.length),(li,x)=>add(li,'span',x.run+' · '+x.issues.join(', ')));
@@ -81,6 +120,26 @@ detail('Verified offline releases',data.releases?.slice().reverse(),(li,x)=>{lin
 function shot(el,url,title){
  const a=link(el,'',url),im=add(a,'img');im.loading='lazy';im.src=url;im.alt=title;add(a,'span',title)
 }
+function setMix(active){
+ get('views').classList.toggle('combined',active);
+ get('mix').setAttribute('aria-pressed',String(active));
+ get('mix').textContent=active?'Side by side':'Overlay';get('blend').hidden=!active;
+}
+get('mix').onclick=()=>setMix(get('mix').getAttribute('aria-pressed')!=='true');
+get('opacity').oninput=()=>{const percent=Number(get('opacity').value);get('views').style.setProperty('--opacity',percent/100);get('amount').textContent=percent+'%'};
+get('close').onclick=()=>get('inspect').close();
+get('inspect').onclose=()=>get('views').replaceChildren();
+function inspect(row){
+ const views=get('views');views.replaceChildren();
+ const left=row.example?'Reference '+(row.reference||''):'Previous · '+row.priorRun;
+ get('detailTitle').textContent=row.label;
+ for(const [title,url] of [[left,row.example||row.before],['Build · '+row.run,row.still]]){
+  const figure=add(views,'figure');add(figure,'figcaption',title);
+  const picture=add(link(figure,'',url),'img');picture.alt=title;picture.src=url;
+ }
+ get('status').textContent=(row.score==null?'No score':'Score '+row.score.toFixed(2))+' · '+left+' / '+row.run;
+ get('opacity').value=50;get('opacity').oninput();setMix(false);get('inspect').showModal();
+}
 function card(row){
  const article=add(get('cards'),'article'),art=add(article,'div',null,'art');
  if(row.before)shot(art,row.before,row.priorRun);shot(art,row.still,row.run);
@@ -89,7 +148,11 @@ function card(row){
  if(row.difference!=null)add(m,'b',(row.difference>0?'+':'')+row.difference.toFixed(2),'tag '+(row.difference<0?'bad':''));
  add(article,'h3',row.label);add(article,'p',row.test);if(row.gap)add(article,'small',row.score!=null?'Largest color gap · '+row.gap:row.gap);
  const nav=add(article,'nav',null,'proof');
- if(row.film)link(nav,'Play here',row.film);
+ if(row.example||row.before){
+  const button=add(nav,'button',row.example?'Compare':'Compare builds');
+  button.onclick=()=>inspect(row);
+ }
+ if(row.film)link(nav,row.run==='Current build'?'Play session':'Play here',row.film);
  if(row.source)link(nav,'Reference ↗',row.source);
  for(const key of row.tickets)link(nav,key,'https://linear.app/taicu/issue/'+key)
 }

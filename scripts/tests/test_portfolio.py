@@ -75,6 +75,26 @@ class WorkbenchTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Recording checksum"):
             self.observation(timingReview=True)
 
+    def test_reference_file_selected_by_bytes_for_this_project_only(self):
+        root = self.root / "refs"
+        root.mkdir()
+        p = root / "old.png"
+        p.write_bytes(b"wrong")
+        right = root / "new.png"
+        right.write_bytes(b"match")
+        first = sample(digest=hashlib.sha256(b"match").hexdigest())
+        second = sample(digest=hashlib.sha256(b"other").hexdigest())
+        self.assertEqual(portfolio.reference_images([first, second], root, self.target), (1, 2))
+        self.assertEqual(first["example"], "../refs/new.png")
+        self.assertNotIn("example", second)
+
+    def test_reference_library_cannot_follow_private_file_links(self):
+        root = self.root / "refs"
+        root.mkdir()
+        (root / "a.png").symlink_to(self.folder / "example.png")
+        with self.assertRaisesRegex(ValueError, "Unexpected reference image link"):
+            portfolio.reference_images([sample()], root, self.target)
+
     def test_screen_must_match_original(self):
         for digest in (None, "0" * 64):
             with self.subTest(digest=digest), self.assertRaisesRegex(ValueError, "Screenshot checksum"):
@@ -101,6 +121,43 @@ class WorkbenchTests(unittest.TestCase):
         (d / "index.json").write_text(json.dumps(data))
         with self.assertRaises(ValueError):
             self.observation()
+
+    def test_vertical_original_uses_only_its_verified_tablet_view(self):
+        meta = dict(run="books-01", app="openapplebooks", recording=dict(sha256="c" * 64),
+                    screens=[dict(name="reading", width=11, height=22, sha256="d" * 64, elapsed=7)])
+        self.assertEqual(portfolio.upright(self.folder, meta), {})
+        view = self.folder / "landscape"
+        view.mkdir()
+        (view / "still.png").write_bytes(b"draw")
+        (view / "flow.mp4").write_bytes(b"video")
+        screen = dict(name="reading", file="still.png", width=22, height=11, sourceSHA256="d" * 64,
+                      sha256=hashlib.sha256(b"draw").hexdigest(), elapsed=7)
+        show = dict(meta, presentation=dict(degreesCounterclockwise=90), screens=[screen],
+                    recording=dict(sha256=hashlib.sha256(b"video").hexdigest(), sourceSHA256="c" * 64))
+        info = view / "comparison.json"
+        info.write_text(json.dumps(show))
+        self.assertEqual(portfolio.upright(self.folder, meta)["reading"], (view / "still.png", view / "flow.mp4"))
+        for key, value in (("sourceSHA256", "e" * 64), ("width", 21), ("elapsed", 8)):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                info.write_text(json.dumps(dict(show, screens=[dict(screen, **{key: value})])))
+                portfolio.upright(self.folder, meta)
+
+    def test_separate_touch_and_desktop_browser_sessions(self):
+        from unittest.mock import patch
+        for mode in ("desktop", "touch"):
+            folder = self.target / "openplay-play" / mode
+            folder.mkdir(parents=True)
+            (folder / "play.webm").write_bytes(b"test")
+            (folder / "title.png").write_bytes(mode.encode())
+            info = {"frames": {"title": hashlib.sha256(mode.encode()).hexdigest()}}
+            (folder / "journey.json").write_text(json.dumps(info))
+        with patch.object(portfolio, "verify_movie", return_value={"seconds": 1}):
+            rows, clips = portfolio.game_session("openplay", self.target)
+            self.assertEqual([r["label"] for r in rows], ["desktop-title", "touch-title"])
+            self.assertEqual({r["film"] for r in rows}, {c["link"] for c in clips})
+            (folder / "title.png").write_bytes(b"replacement")
+            with self.assertRaises(ValueError):
+                portfolio.game_session("openplay", self.target)
 
     def test_html_cannot_be_closed_by_a_label(self):
         portfolio.make_page(self.target, "openapplebooks", {"title": "</script><b>unsafe"})
