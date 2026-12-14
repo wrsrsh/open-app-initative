@@ -291,17 +291,65 @@ struct LimitEditor: View {
     @State private var text = ""
     @State private var error = false
     @Environment(\.dismiss) private var dismiss
+
+    private var proposal: CardBudget? {
+        var copy = space
+        guard copy.setLimit(id, text: text), let card = copy.cards.first(where: { $0.id == id }) else {
+            return nil
+        }
+        return CardBudget(card, space: copy)
+    }
+
     var body: some View {
         NavigationStack {
             Form {
-                TextField("New daily limit", text: $text).keyboardType(.decimalPad)
-                    .accessibilityIdentifier("limit.amount")
-                if error {
-                    Text("Enter an amount from $0.01 to $100,000.00, without commas.").foregroundStyle(.red)
+                if let card = space.cards.first(where: { $0.id == id }) {
+                    Section {
+                        LabeledContent("Current limit", value: Cash.string(card.limit))
+                        HStack {
+                            Text("$").foregroundStyle(.secondary)
+                            TextField("New daily limit", text: $text).keyboardType(.decimalPad)
+                                .accessibilityIdentifier("limit.amount")
+                            if !text.isEmpty {
+                                Button("Clear", systemImage: "xmark.circle.fill") {
+                                    text = ""
+                                }.labelStyle(.iconOnly).buttonStyle(.plain)
+                                .accessibilityIdentifier("limit.clear")
+                            }
+                        }
+                        if error {
+                            Text("Enter an amount from $0.01 to $100,000.00, without commas.")
+                                .font(.footnote).foregroundStyle(.red).accessibilityIdentifier("limit.error")
+                        }
+                    } header: { Text(card.title + " · Demo card") }
+                    if let proposal {
+                        Section {
+                            LabeledContent("Available to spend") {
+                                Text(Cash.string(proposal.available))
+                                    .monospacedDigit().foregroundStyle(Color.gain)
+                            }
+                            .accessibilityElement(children: .ignore)
+                            .accessibilityLabel("Available to spend")
+                            .accessibilityValue(Cash.string(proposal.available))
+                            .accessibilityIdentifier("limit.preview")
+                        } header: { Text("With this limit") } footer: {
+                            if card.frozen {
+                                Text("This card is frozen. Changing its limit won’t unfreeze it.")
+                            } else if proposal.excess > 0 {
+                                Text("Today’s activity is \(Cash.string(proposal.excess)) above this limit. Earlier purchases stay on the card.")
+                            } else {
+                                Text("Today’s purchases and account holds still apply.")
+                            }
+                        }
+                    }
                 }
-            }.navigationTitle("Daily spending limit").navigationBarTitleDisplayMode(.inline)
+            }
+            .onChange(of: text) { error = false }
+            .navigationTitle("Daily spending limit").navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("limit.cancel")
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Save") {
                         if space.setLimit(id, text: text) { dismiss() } else { error = true }

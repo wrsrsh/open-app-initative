@@ -71,7 +71,7 @@ struct Introduction: View {
     @State private var explain = false
     private let copy = [
         ("Smart, intuitive\nbusiness banking* for\n$0/month", "Explore a simulated business account.", "Demo"),
-        ("Scale with confidence", "Issue virtual cards with custom limits for everyone on your team.", "Cards"),
+        ("Scale with confidence", "Explore example team cards, adjust daily spending limits and pause a card when it isn’t needed.", "Cards"),
         ("See where it goes", "Track purchases with notes and receipts, all in one place.", "Spending"),
         ("Move money with clarity", "Review both accounts together before saving a transfer.", "Transfers"),
         ("An inbox for your team", "Review and resolve requests as they arrive.", "Review"),
@@ -87,16 +87,18 @@ struct Introduction: View {
                     .labelStyle(.iconOnly).foregroundStyle(.primary).frame(width: 44, height: 44)
                     .background(.background, in: Circle()).shadow(color: .black.opacity(0.08), radius: 6)
                     .accessibilityIdentifier("demo.info")
-            }.padding(.horizontal, 21).padding(.bottom, 16)
+            }.padding(.horizontal, 21).padding(.bottom, 21)
             TabView(selection: $page) {
                 ForEach(copy.indices, id: \.self) { i in
                     VStack(alignment: .leading, spacing: 12) {
                         Text(copy[i].0)
-                            .font(.system(size: i == 0 ? 32 : 29, weight: .medium))
-                            .tracking(-0.85).lineLimit(3).minimumScaleFactor(0.73)
+                            .font(.system(size: i == 0 ? 34 : 30, weight: .medium))
+                            .tracking(-0.9).lineLimit(3).minimumScaleFactor(0.73)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .accessibilityIdentifier("intro.\(i)")
-                        if i != 0 { Text(copy[i].1).font(.body).lineLimit(3, reservesSpace: true).minimumScaleFactor(0.82) }
+                        if i != 0 {
+                            Text(copy[i].1).font(.body).lineLimit(3, reservesSpace: true).minimumScaleFactor(0.82)
+                        }
                         DemoArtwork(page: i).frame(maxHeight: .infinity).clipShape(.rect(cornerRadius: 23))
                             .padding(.top, 11)
                     }
@@ -139,56 +141,39 @@ struct Introduction: View {
 
 struct DemoArtwork: View {
     let page: Int
+    private var wash: some View {
+        LinearGradient(colors: page == 0
+            ? [Color(red: 0.65, green: 0.68, blue: 0.81), Color(red: 0.56, green: 0.58, blue: 0.72)]
+            : [Color(red: 0.82, green: 0.83, blue: 0.91), Color(red: 0.88, green: 0.89, blue: 0.94)],
+            startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+
+    private var sampleCards: some View {
+        ZStack {
+            ForEach(-1...1, id: \.self) { row in
+                ForEach(-1...1, id: \.self) { column in
+                    let center = row == 0 && column == 0
+                    CardFace(card: Workspace.studio.cards[0], mock: true)
+                        .frame(width: 246, height: 155)
+                        .shadow(color: .black.opacity(center ? 0.14 : 0.05), radius: 15, y: 6)
+                        .blur(radius: center ? 0 : 3.2)
+                        .opacity(center ? 0.94 : 0.18)
+                        .offset(x: CGFloat(column) * 272, y: CGFloat(row) * 178)
+                }
+            }
+        }
+        .frame(width: 350, height: 380)
+    }
+
     var body: some View {
         GeometryReader { proxy in
             let fit = min(proxy.size.width / 350, proxy.size.height / 380)
             ZStack {
-                LinearGradient(colors: page == 0 ? [.init(red: 0.58, green: 0.65, blue: 0.83), .init(red: 0.89, green: 0.85, blue: 0.9)] : [.init(red: 0.8, green: 0.81, blue: 0.92), .init(red: 0.92, green: 0.94, blue: 1)], startPoint: .topLeading, endPoint: .bottomTrailing)
+                wash
                 if page == 0 {
-                    RoundedRectangle(cornerRadius: 20)
-                        .fill(LinearGradient(colors: [Color(red: 0.8, green: 0.74, blue: 0.72), .white],
-                                             startPoint: .bottomLeading, endPoint: .topTrailing))
-                        .frame(width: 292*fit, height: 21*fit).offset(x: -9*fit, y: 181*fit)
-                    Capsule().fill(Color(red: 0.29, green: 0.16, blue: 0.13))
-                        .frame(width: 6*fit, height: 251*fit).rotationEffect(.degrees(4))
-                        .offset(x: 123*fit, y: -83*fit)
-                    ForEach(0..<4, id: \.self) { i in
-                        Ellipse()
-                            .fill(.linearGradient(colors: [Color(red: 0.73, green: 0.32, blue: 0.26),
-                                                           Color(red: 0.35, green: 0.10, blue: 0.17)],
-                                                  startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 62*fit, height: 109*fit)
-                            .rotationEffect(.degrees(Double(i) * 18 - 34))
-                            .offset(x: (130 + CGFloat(i)*13)*fit, y: (-114 - CGFloat(i)*8)*fit)
-                    }
-                    RoundedRectangle(cornerRadius: 34)
-                        .fill(.linearGradient(colors: [Color(red: 0.99, green: 0.96, blue: 0.89),
-                                                       Color(red: 0.78, green: 0.7, blue: 0.61)],
-                                              startPoint: .top, endPoint: .bottomTrailing))
-                        .frame(width: 218*fit, height: 190*fit).rotationEffect(.degrees(-6))
-                        .offset(x: 144*fit, y: 155*fit)
-                    VStack(alignment: .leading, spacing: 13) {
-                        Capsule().fill(.black).frame(width: 54, height: 13).frame(maxWidth: .infinity)
-                        Text("Morrow   ⌄").font(.caption)
-                        Text("Mercury balance").font(.caption2)
-                        Text("$12,875.00").font(.title3.weight(.medium)).monospacedDigit()
-                        BalanceGraph(values: [1,4,5,3,9,16,12,14,21,20,24,16,19,26,30,28,33], selected: .constant(nil))
-                        Text("Accounts  ›").font(.caption.weight(.semibold))
-                        Label("Checking    •• 0641", systemImage: "building.columns").font(.caption2)
-                        Spacer()
-                        Image(systemName: "house").frame(maxWidth: .infinity)
-                    }
-                    .foregroundStyle(.black).padding(11).frame(width: 165, height: 325).background(.white, in: .rect(cornerRadius: 22))
-                    .overlay(RoundedRectangle(cornerRadius: 22).stroke(.black, lineWidth: 6))
-                    .shadow(color: .black.opacity(0.26), radius: 10, x: 7, y: 12)
-                    .rotationEffect(.degrees(-1)).scaleEffect(fit * 0.9).offset(x: -16*fit, y: 21*fit)
+                    WelcomeStudio().scaleEffect(fit)
                 } else if page == 1 {
-                    ForEach(-1...1, id: \.self) { n in
-                        CardFace(card: Workspace.studio.cards[0], mock: true)
-                            .frame(width: 250).blur(radius: n == 0 ? 0 : 3).opacity(n == 0 ? 1 : 0.23)
-                            .shadow(color: .black.opacity(0.13), radius: 12, y: 7)
-                            .offset(y: CGFloat(n) * 186).scaleEffect(fit)
-                    }
+                    sampleCards.scaleEffect(fit)
                 } else {
                     WelcomeStudy(page: page).scaleEffect(fit)
                 }

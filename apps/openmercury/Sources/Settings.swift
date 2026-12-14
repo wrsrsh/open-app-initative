@@ -94,18 +94,22 @@ struct NoticePreferences: View {
 
 struct Appearance: View {
     @Binding var book: Wallet
-    private let colors: [Color] = [.white,Color(white: 0.92),.iris,Color(red: 0.79, green: 0.77, blue: 1)]
+    private let colors: [Color] = [.white, Color(white: 0.97),
+                                   Color(red: 0.31, green: 0.31, blue: 0.46),
+                                   Color(red: 0.81, green: 0.8, blue: 0.98)]
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 13) {
+                Text("Appearance").font(.system(size: 27, weight: .medium)).tracking(-0.35)
+                    .padding(.bottom, 17).accessibilityAddTraits(.isHeader)
                 Text("Theme").font(.title3.weight(.medium))
-                HStack(spacing: 18) {
+                HStack(spacing: 21) {
                     ForEach(Wallet.Theme.allCases, id: \.self) { choice in
                         Button {
                             book.theme = choice
                         } label: {
                             VStack(spacing: 10) {
-                                ThemeTile(style: choice)
+                                ThemeTile(style: choice).frame(maxHeight: 136)
                                 Text(choice.rawValue).font(.subheadline.weight(.medium)).foregroundStyle(Color.primary)
                                 indicator(book.theme == choice)
                             }
@@ -114,23 +118,28 @@ struct Appearance: View {
                         .accessibilityAddTraits(book.theme == choice ? .isSelected : [])
                     }
                 }.padding(20).background(Color.panel, in: .rect(cornerRadius: 12))
-                Text("Profile mark").font(.title3.weight(.medium)).padding(.top, 14)
+                Text("Profile mark").font(.title3.weight(.medium)).padding(.top, 19)
                 HStack(spacing: 16) {
                     ForEach(0..<4) { index in
                         Button {
                             book.emblem = index
                         } label: {
                             VStack {
-                                BrandMark(variant: index).padding(8).foregroundStyle(index == 2 ? Color.white : Color.indigo)
+                                BrandMark(variant: index).padding(7)
+                                    .foregroundStyle(index == 2 ? Color.white : Color(red: 0.2, green: 0.2, blue: 0.31))
                                     .background(colors[index], in: .rect(cornerRadius: 13))
+                                    .frame(maxWidth: 60, maxHeight: 60)
                                 indicator(book.emblem == index)
                             }
-                        }.accessibilityLabel("Profile mark \(index+1)").accessibilityAddTraits(book.emblem == index ? .isSelected : [])
+                        }
+                        .accessibilityLabel("Profile mark \(index+1)")
+                        .accessibilityIdentifier("emblem.\(index)")
+                        .accessibilityAddTraits(book.emblem == index ? .isSelected : [])
                     }
                 }.padding(20).background(Color.panel, in: .rect(cornerRadius: 12))
-            }.padding(23)
+            }.padding(.horizontal, 23).padding(.top, 13).padding(.bottom, 28)
         }
-        .navigationTitle("Appearance")
+        .navigationBarTitleDisplayMode(.inline)
     }
     private func indicator(_ selected: Bool) -> some View {
         Image(systemName: selected ? "checkmark.circle.fill" : "circle")
@@ -156,7 +165,8 @@ struct ThemeTile: View {
         let tint = dark ? Color.white : Color.indigo
         return VStack(alignment: .leading, spacing: 10) {
             Capsule().fill(tint.opacity(0.4)).frame(width: 35, height: 5)
-            BalanceGraph(values: [3,5,9,7,5,4,10,14,13], selected: .constant(nil))
+            BalanceGraph(values: [3, 6, 9, 7, 5, 6, 10, 14, 13], selected: .constant(nil))
+                .opacity(dark ? 0.42 : 0.64)
             Capsule().fill(tint.opacity(0.16)).frame(height: 6)
             Capsule().fill(tint.opacity(0.3)).frame(width: 28, height: 5)
         }.padding(9).background(dark ? Color(red: 0.11, green: 0.11, blue: 0.18) : .white)
