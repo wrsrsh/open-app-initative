@@ -150,6 +150,14 @@ struct Workspace: Identifiable, Equatable, Codable {
         guard draft.cents <= available(draft.from) else { return "This amount exceeds the available balance after pending holds." }
         return nil
     }
+    /// Run the same validation and two-entry posting code against a value
+    /// copy. This review snapshot never mutates the selected workspace.
+    func preview(_ draft: Transfer) -> Workspace? {
+        var copy = self
+        guard copy.post(draft) else { return nil }
+        return copy
+    }
+
     @discardableResult mutating func post(_ draft: Transfer) -> Bool {
         guard problem(draft) == nil, let from = account(draft.from), let to = account(draft.to) else { return false }
         let pair = [

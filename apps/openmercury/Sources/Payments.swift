@@ -53,7 +53,7 @@ struct TransferForm: View {
     @State private var amount = ""
     @State private var note = ""
     @State private var error: String?
-    @State private var review: Transfer?
+    @State private var review: (draft: Transfer, after: Workspace)?
     @State private var receipt: Transfer?
     @FocusState private var entering: Bool
 
@@ -79,29 +79,35 @@ struct TransferForm: View {
                     Text("Reference  \(String(item.id.uuidString.prefix(8)))").font(.caption.monospaced()).foregroundStyle(.secondary)
                     Button("Done") { dismiss() }.buttonStyle(PrimaryAction()).accessibilityIdentifier("transfer.done")
                 }.padding(27)
-            } else if let draft = review {
+            } else if let review {
+                let draft = review.draft
                 Form {
                     Section {
                         Text(Cash.string(draft.cents)).font(.largeTitle.weight(.medium)).monospacedDigit()
-                        LabeledContent("From", value: space.account(draft.from)?.label ?? "")
-                        LabeledContent("To", value: space.account(draft.to)?.label ?? "")
                         if !draft.note.isEmpty { LabeledContent("Memo", value: draft.note) }
-                        LabeledContent("Balance after transfer", value: Cash.string(space.available(draft.from) - draft.cents))
-                    } footer: { Text("Only the local demo accounts will change. This operation creates two linked entries.") }
+                    } header: { Text("Demo transfer") }
+                    Section {
+                        projected("From", account: draft.from, after: review.after, id: "source")
+                        projected("To", account: draft.to, after: review.after, id: "destination")
+                        LabeledContent("Combined balance", value: Cash.string(review.after.total))
+                            .font(.subheadline.weight(.medium)).monospacedDigit()
+                    } header: { Text("After transfer") } footer: {
+                        Text("Pending holds reduce the available amount. This example makes two local entries. The combined balance stays the same.")
+                    }
                     if let error { Text(error).foregroundStyle(.red) }
                     Button("Record demo transfer") {
                         // A stale or repeated callback always uses the same review ID.
                         guard receipt == nil else { return }
                         if space.post(draft) {
                             receipt = draft
-                            review = nil
+                            self.review = nil
                         } else { error = space.problem(draft) }
                     }.accessibilityIdentifier("transfer.confirm")
                 }
                 .navigationTitle("Review transfer").navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) {
-                        Button("Edit") { review = nil; error = nil }.accessibilityIdentifier("transfer.edit")
+                        Button("Edit") { self.review = nil; error = nil }.accessibilityIdentifier("transfer.edit")
                     }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button("Cancel") { dismiss() }.accessibilityIdentifier("transfer.cancel")
@@ -112,10 +118,17 @@ struct TransferForm: View {
                     Section {
                         Picker("From", selection: $from) {
                             ForEach(space.accounts) { item in Text(item.label).tag(item.id) }
-                        }.accessibilityIdentifier("transfer.from")
+                        }.pickerStyle(.menu).accessibilityIdentifier("transfer.from")
                         Picker("To", selection: $destination) {
                             ForEach(space.accounts) { item in Text(item.label).tag(item.id) }
-                        }.accessibilityIdentifier("transfer.to")
+                        }.pickerStyle(.menu).accessibilityIdentifier("transfer.to")
+                        Button("Swap accounts", systemImage: "arrow.up.arrow.down") {
+                            let previous = from
+                            from = destination
+                            destination = previous
+                        }
+                        .disabled(from == destination)
+                        .accessibilityIdentifier("transfer.swap")
                     } footer: {
                         Text(Cash.string(space.available(from)) + " available after holds")
                     }
@@ -135,7 +148,9 @@ struct TransferForm: View {
                         entering = false
                         let value = draft
                         error = space.problem(value)
-                        if error == nil { review = value }
+                        if error == nil, let after = space.preview(value) {
+                            review = (value, after)
+                        }
                     }.accessibilityIdentifier("transfer.review")
                     Text("This demonstration cannot send money to a bank or third party.")
                         .font(.footnote).foregroundStyle(.secondary).listRowBackground(Color.clear)
@@ -155,6 +170,32 @@ struct TransferForm: View {
                 .onChange(of: destination) { error = nil }
             }
         }
+    }
+
+    private func projected(_ role: String, account: String, after: Workspace, id: String) -> some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text(role).foregroundStyle(.secondary)
+                Spacer()
+                Text(after.account(account)?.label ?? "").fontWeight(.medium)
+            }
+            projectionLine("Posted balance", amount: after.balance(account), id: id + ".posted")
+            projectionLine("Available", amount: after.available(account), id: id + ".available")
+        }
+        .font(.subheadline).padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+    }
+
+    private func projectionLine(_ label: String, amount: Int, id: String) -> some View {
+        HStack {
+            Text(label).foregroundStyle(.secondary)
+            Spacer()
+            Text(Cash.string(amount)).monospacedDigit()
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityValue(Cash.string(amount))
+        .accessibilityIdentifier("transfer." + id)
     }
 }
 

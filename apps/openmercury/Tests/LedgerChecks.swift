@@ -60,11 +60,21 @@ import Foundation
             Transfer(workspace: "studio", from: "main", to: account, cents: cents, note: "Supplies")
         }
         for invalid in [draft(0), draft(-1), draft(96_196), draft(10, to: "main"), draft(20, to: "everyday")] {
+            precondition(business.preview(invalid) == nil)
             precondition(!business.post(invalid) && business == wallet.current)
         }
         let transfer = draft(12_345)
         precondition(business.problem(transfer) == nil && business == wallet.current)
+        let forecast = business.preview(transfer)!
+        precondition(business == wallet.current)
+        precondition(forecast.total == business.total && forecast.balance("main") == 87_600)
+        precondition(forecast.available("main") == 83_850 && forecast.available("reserve") == 112_345)
         precondition(business.post(transfer))
+        precondition(business.preview(transfer) == nil)
+        for account in business.accounts {
+            precondition(business.available(account.id) == forecast.available(account.id))
+            precondition(business.balance(account.id) == forecast.balance(account.id))
+        }
         precondition(!business.post(transfer))
         let entries = business.activity.filter { $0.link == transfer.id }
         precondition(entries.count == 2 && entries.map(\.cents).reduce(0,+) == 0)
