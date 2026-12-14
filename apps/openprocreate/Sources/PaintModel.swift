@@ -142,21 +142,7 @@ struct InkStroke: Codable, Equatable {
     }
 
     mutating func straighten() {
-        guard let start = points.first, let end = points.last, points.count > 2 else { return }
-        let span = start.distance(end)
-        let pathLength = zip(points, points.dropFirst()).reduce(0.0) { $0 + $1.0.distance($1.1) }
-        if pathLength > 12 && span > pathLength * 0.72 {
-            points = [start, end]
-        } else if pathLength > 45 && span < pathLength * 0.14 {
-            let xs = points.map(\.x), ys = points.map(\.y)
-            guard let x1 = xs.min(), let x2 = xs.max(), let y1 = ys.min(), let y2 = ys.max() else { return }
-            points = (0...120).map { index -> InkPoint in
-                let a = Double(index) * .pi / 60
-                let x = (x1 + x2) / 2 + cos(a) * (x2 - x1) / 2
-                let y = (y1 + y2) / 2 + sin(a) * (y2 - y1) / 2
-                return InkPoint(x: x, y: y)
-            }
-        }
+        if let shape = StrokeAssist.recognize(points,scale:1) { points = shape.path }
     }
 }
 
