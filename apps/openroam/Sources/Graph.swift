@@ -464,13 +464,7 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         }.filter { $0.page != id }
     }
 
-    func unlinked(to id: UUID) -> [RoamHit] {
-        guard let item = page(id) else { return [] }
-        return search { block in
-            block.text.localizedCaseInsensitiveContains(item.title) &&
-            !block.links.contains { $0.caseInsensitiveCompare(item.title) == .orderedSame }
-        }.filter { $0.page != id }
-    }
+    func unlinked(to id: UUID) -> [RoamHit] { plainMentions(of: id) }
 
     @discardableResult
     mutating func mergePrevious(_ id: UUID, on pageID: UUID) -> UUID? {

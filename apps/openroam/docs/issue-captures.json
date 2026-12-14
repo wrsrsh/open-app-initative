@@ -66,7 +66,19 @@
     "roam-006-timestamped-note",
     "roam-007-backlinks",
     "roam-015-field-notes",
-    "roam-016-reading-group"
+    "roam-016-reading-group",
+    "roam-067-linked-and-plain",
+    "roam-068-link-completion",
+    "roam-069-link-on-second-page",
+    "roam-070-two-backlinks",
+    "roam-071-plain-mentions",
+    "roam-072-confirm-page-links",
+    "roam-073-one-linked-mention",
+    "roam-074-converted-mentions",
+    "roam-075-rename-page",
+    "roam-076-rewritten-backlinks",
+    "roam-077-backlink-source",
+    "roam-078-reference-removed"
   ],
   "Follow a stable block reference and handle deletion": [
     "roam-032-copied-reference",

@@ -5,8 +5,6 @@ struct DailyPage: View {
     @State private var renaming = false
     @State private var newName = ""
     @State private var deleting = false
-    @State private var linked = true
-    @State private var unlinked = false
     @State private var showTitle = false
     @State private var scroll = ScrollPosition(edge: .top)
     @State private var offset: CGFloat = 0
@@ -52,7 +50,7 @@ struct DailyPage: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("roam.add")
                         }
                         if store.zoom == nil {
-                            referenceGroups
+                            PageReferences(page: page).id(page.id)
                         }
                     }
                     .padding(.horizontal, 15).padding(.bottom, 110)
@@ -257,6 +255,17 @@ struct DailyPage: View {
 
     @ViewBuilder private func blockMenu(_ block: OutlineBlock) -> some View {
         Button("Edit", systemImage: "pencil") { store.enter(block.id) }
+        let pageLinks = RoamToken.parse(block.body).filter { $0.kind != .block }
+        if pageLinks.count == 1, let link = pageLinks.first {
+            Button("Open " + link.text, systemImage: "arrow.up.forward") { store.open(link.text) }
+                .accessibilityIdentifier("open.link." + link.text)
+        } else if pageLinks.count > 1 {
+            Menu("Open Page", systemImage: "arrow.up.forward") {
+                ForEach(pageLinks.indices, id: \.self) { index in
+                    Button(pageLinks[index].text) { store.open(pageLinks[index].text) }
+                }
+            }
+        }
         Button("Zoom In", systemImage: "arrow.up.left.and.arrow.down.right") {
             store.focusBranch(block.id)
         }
@@ -298,38 +307,6 @@ struct DailyPage: View {
             if text.contains(where: \.isNewline) { store.split(block, text: text) }
             else { store.setText(text, for: block.id) }
         })
-    }
-
-    @ViewBuilder private var referenceGroups: some View {
-        let refs = store.graph.backlinks(to: page.id)
-        let mentions = store.graph.unlinked(to: page.id)
-        if !refs.isEmpty { referenceGroup("Linked References", hits: refs, expanded: $linked) }
-        if !mentions.isEmpty { referenceGroup("Unlinked References", hits: mentions, expanded: $unlinked) }
-    }
-
-    private func referenceGroup(_ heading: String, hits: [RoamHit], expanded: Binding<Bool>) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Divider()
-            Button {
-                expanded.wrappedValue.toggle()
-            } label: {
-                HStack {
-                    Image(systemName: expanded.wrappedValue ? "chevron.down" : "chevron.right")
-                    Text("\(hits.count) " + heading).font(.headline)
-                }.foregroundStyle(RoamPalette.icon)
-            }.accessibilityIdentifier("refs." + heading)
-            if expanded.wrappedValue {
-                ForEach(hits) { hit in
-                    Button { store.navigate(hit.page, block: hit.id) } label: {
-                        VStack(alignment: .leading, spacing: 5) {
-                            Text(hit.title).foregroundStyle(RoamPalette.link).font(.subheadline.weight(.semibold))
-                            Text("•  " + hit.block.body).font(.system(size: store.library.fontSize))
-                        }.frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                            .background(RoamPalette.surface, in: RoundedRectangle(cornerRadius: 5))
-                    }.buttonStyle(.plain).accessibilityIdentifier("ref." + hit.block.body)
-                }
-            }
-        }.padding(.top, 35)
     }
 
     private func open(_ panel: GraphPanel) { store.finishEditing(); store.panel = panel }
@@ -427,6 +404,91 @@ struct DailyPage: View {
         case "Heading 2": store.editBlock(block.id) { $0.heading = 2 }
         default: break
         }
+    }
+}
+
+struct PageReferences: View {
+    @EnvironmentObject private var store: GraphStore
+    let page: OutlinePage
+    @State private var linked = true
+    @State private var unlinked = false
+    @State private var confirming = false
+    @State private var pending: [RoamHit] = []
+
+    var body: some View {
+        let references = store.graph.backlinks(to: page.id)
+        let mentions = store.graph.unlinked(to: page.id)
+        VStack(alignment: .leading, spacing: 0) {
+            if !references.isEmpty {
+                group("Linked References", hits: references, expanded: $linked, allowLink: false)
+            }
+            if !mentions.isEmpty {
+                group("Unlinked References", hits: mentions, expanded: $unlinked, allowLink: true)
+            }
+        }
+        .alert("Link mentions of \(page.title)?", isPresented: $confirming) {
+            Button("Link All") { convert(pending) }
+            Button("Cancel", role: .cancel) { pending = [] }
+        } message: {
+            Text("Create page links in \(pending.count) source blocks. You can undo this from Page Options.")
+        }
+    }
+
+    private func group(_ heading: String, hits: [RoamHit], expanded: Binding<Bool>, allowLink: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Divider()
+            HStack {
+                Button { expanded.wrappedValue.toggle() } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: expanded.wrappedValue ? "chevron.down" : "chevron.right")
+                            .font(.caption.bold())
+                        Text("\(hits.count) " + heading).font(.headline)
+                    }.foregroundStyle(RoamPalette.icon)
+                }.accessibilityIdentifier("refs." + heading)
+                Spacer()
+                if allowLink && expanded.wrappedValue && hits.count > 1 {
+                    Button("Link All") {
+                        pending = hits
+                        confirming = true
+                    }.font(.subheadline.weight(.medium)).foregroundStyle(RoamPalette.link)
+                        .accessibilityIdentifier("refs.linkAll")
+                }
+            }
+            if expanded.wrappedValue {
+                ForEach(hits) { hit in
+                    HStack(alignment: .top, spacing: 10) {
+                        Button { store.navigate(hit.page, block: hit.id) } label: {
+                            VStack(alignment: .leading, spacing: 5) {
+                                Text(hit.title).foregroundStyle(RoamPalette.link).font(.subheadline.weight(.semibold))
+                                if let source = store.graph.page(hit.page) {
+                                    let path = source.ancestors(of: hit.id).map(\.body).joined(separator: " › ")
+                                    if !path.isEmpty {
+                                        Text(path).font(.footnote).foregroundStyle(RoamPalette.muted).lineLimit(2)
+                                    }
+                                }
+                                Text("•  " + hit.block.body).font(.system(size: store.library.fontSize))
+                            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("ref." + hit.block.body)
+                        if allowLink {
+                            Button("Link") { convert([hit]) }
+                                .font(.footnote.weight(.semibold)).foregroundStyle(RoamPalette.link)
+                                .accessibilityIdentifier("mention.link." + hit.block.body)
+                        }
+                    }
+                    .padding(12).background(RoamPalette.surface, in: RoundedRectangle(cornerRadius: 5))
+                }
+            }
+        }.padding(.top, 35)
+    }
+
+    private func convert(_ hits: [RoamHit]) {
+        store.finishEditing()
+        var count = 0
+        if store.modify({ graph in count = graph.linkMentions(of: page.id, in: hits) }) {
+            if count > 0 { linked = true }
+            if count < hits.count { store.error = "Some source blocks changed. Review the remaining mentions." }
+        }
+        pending = []
     }
 }
 
