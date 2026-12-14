@@ -332,6 +332,16 @@ struct EditingHistory {
 struct StudioShelf: Codable {
     var works: [Artwork]
     var swatches = SwatchBook()
+    var templates: [CanvasTemplate] = []
+
+    mutating func remember(_ template: CanvasTemplate) {
+        guard template.valid else { return }
+        if let existing = templates.firstIndex(where: { $0.id == template.id }) {
+            templates[existing] = template
+        } else {
+            templates.insert(template,at:0)
+        }
+    }
 
     static var examples: StudioShelf {
         StudioShelf(works: Study.allCases.map { art in
@@ -362,6 +372,7 @@ struct StudioArchive {
     private struct Index: Codable {
         var order: [UUID]
         var swatches: SwatchBook
+        var templates: [CanvasTemplate]?
     }
     private var index: URL { directory.appendingPathComponent("Gallery.plist") }
     private func url(_ id: UUID) -> URL { directory.appendingPathComponent(id.uuidString + ".drawing") }
@@ -376,7 +387,11 @@ struct StudioArchive {
             guard art.valid, art.id == id else { throw CocoaError(.fileReadCorruptFile) }
             works.append(art)
         }
-        return StudioShelf(works: works, swatches: manifest.swatches)
+        let presets = manifest.templates ?? []
+        guard presets.allSatisfy(\.valid),Set(presets.map(\.id)).count == presets.count else {
+            throw CocoaError(.fileReadCorruptFile)
+        }
+        return StudioShelf(works: works, swatches: manifest.swatches, templates: presets)
     }
 
     func save(_ shelf: StudioShelf, changed: Set<UUID>? = nil) throws {
@@ -391,7 +406,9 @@ struct StudioArchive {
                 try encoder.encode(art).write(to: path, options: .atomic)
             }
         }
-        let manifest = Index(order: shelf.works.map(\.id), swatches: shelf.swatches)
+        guard shelf.templates.allSatisfy(\.valid),
+              Set(shelf.templates.map(\.id)).count == shelf.templates.count else { throw CocoaError(.fileWriteUnknown) }
+        let manifest = Index(order: shelf.works.map(\.id), swatches: shelf.swatches, templates: shelf.templates)
         try encoder.encode(manifest).write(to: index, options: .atomic)
         let active = Set(manifest.order)
         for file in try files.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil) where file.pathExtension == "drawing" {
