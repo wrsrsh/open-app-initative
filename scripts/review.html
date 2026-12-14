@@ -12,6 +12,8 @@
 aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}body{margin:0}
 @media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:650px){#views{flex-wrap:wrap;gap:0 16px}#views button{padding:9px 1px}.table,table,tbody{display:block;width:100%}thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 3px;border-bottom:1px solid #dce1ed;padding:10px 11px 12px}tbody tr:last-child{border:0}td{display:block;border:none;min-width:0;padding:0;overflow-wrap:anywhere;font-size:12px}td:first-child{grid-column:1/-1;min-width:0;font-size:15px;margin-bottom:3px}td:not(:first-child):before{display:block;content:attr(data-title);color:#61718b;font-size:11px;margin-bottom:3px}td:nth-child(5){grid-column:span 2}td a{display:inline-block;padding:1px 0}td small{font-size:11px}.gauge{gap:4px}tr:has(code) td:nth-child(3){grid-column:span 2}.num{white-space:normal}.tools input,.tools select{font-size:16px}#links a{font-size:12px}#views small{margin-left:4px}#query{width:100%}}
+.better{color:#08785c}.lower{color:#a53a2f}
+@media(max-width:650px){tr:has(td:nth-child(7)) td:nth-child(5){grid-column:span 1}tr:has(td:nth-child(7)) td:nth-child(6){grid-column:span 1}}
 </style>
 <header><strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="#a8b8ff" d="M0 6Q0 0 6 0H12V12H0ZM14 0H20Q26 0 26 6V12H14ZM0 14H12V26H6Q0 26 0 20Z"/><circle cx="20" cy="20" r="6" fill="#53ddbb"/></svg> Open Apps &nbsp; / &nbsp; Recording review</strong><span id="inventory"></span></header>
 <noscript>This offline interactive report uses JavaScript. You can also read the build tables in verification.md.</noscript>
@@ -27,6 +29,7 @@ aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}bod
 <footer><details><summary>Reading the comparisons</summary>
 <p>Choose a recording to inspect one build. A retest covers only the selected cases. The default is the latest full recording. The project summary may also refer to later corrections. Open the review issue and locate the matching run ID to download its walkthrough, review bundle and rankings. Linear requires access to Hug.</p>
 <p>Each score combines luminance structure and RGB agreement for a matched reference. Higher values mean stronger visual agreement. An ordered flow requires the expected screens in sequence within one test. The motion table compares the frame samples and the changes between them. Static intervals can have no change score.</p>
+<p>Changes compares each scored screen to its last recorded match in this project. The capture name, source identifier and reference file checksum must all agree. Each point is the difference between two visual scores. A higher score alone cannot confirm a behavioral fix.</p>
 <p>Unpaired states, missing references and original game recordings carry no similarity score. Time is measured from the start of the video. A dash can indicate an unreliable video timestamp. The screen, test and ticket names remain searchable. Screenshots and recordings are kept in the review bundles.</p></details></footer>
 </section></main>
 <script id="data" type="application/json"><!--DATA--></script>
@@ -37,7 +40,7 @@ const apps=JSON.parse($('data').textContent)
 const base='https://linear.app/taicu/issue/HUG-'
 const total=apps.flatMap(a=>a.runs).length
 const perPage=30
-let app,run,mode='Screens',page=0,records=[],headings=[]
+let routing=false,app,run,mode='Screens',page=0,records=[],headings=[]
 function node(tag,value='',style=''){
   const item=document.createElement(tag)
   if(value!==null)item.textContent=value
@@ -117,7 +120,7 @@ function selectRun(id){
       metric('Mean similarity',run.mean===null?'—':run.mean.toFixed(2),run.mean===null?'Unscored':'On paired states'),
       metric('Ordered flows',run.flows.length?run.complete+' / '+run.flows.length:'—',run.flows.length?'Within one test':'No sequence catalog'))
     $('note').textContent=(run.references?run.matched+' of '+run.references+' reference states appear in this recording. ':'')+run.note
-    tabs=[['Screens',run.screens.length],['Flows',run.flows.length],['Motion',run.motion.length],['Missing',run.gaps.length]]
+    tabs=[['Screens',run.screens.length],['Changes',run.changes.length],['Flows',run.flows.length],['Motion',run.motion.length],['Missing',run.gaps.length]]
   } else {
     summary.replaceChildren(metric('Package',app.games[0][0].split('-').at(-1),'Offline collection'),metric('Controls','2','Touch and desktop'),metric('Feature tickets',app.tickets.length,'Linked below'),metric('Comparison','—','Original artwork'))
     $('note').textContent='Find the reviewed ZIP on the review issue. Extract it and open index.html or either game in a WebGL 2 browser. The ZIP includes instructions and a checksum file.'
@@ -140,7 +143,7 @@ function show(key){
   page=0
   $('query').value=''
   const tag=app.slug+(run?'/'+run.id:'')+'/'+key
-  if(location.hash!=='#'+tag)location.hash=tag
+  if(!routing&&location.hash!=='#'+tag)location.hash=tag
   for(const b of $('views').children)b.setAttribute('aria-pressed',String(b.dataset.mode===key))
   let filters=[],sorts=[]
   const numeric=[['low','Lowest score first'],['high','Highest score first']]
@@ -152,9 +155,20 @@ function show(key){
           moving?gauge(detail):node('span',extra||'—','muted'),node('span',time(t),'num'),
           href?anchor(String(ref)+' ↗',href):node('span',ref||'—','muted'),links(ids)]
       }))
-    headings=[moving?'Interval':'Captured screen',moving?'Frames':'Similarity',moving?'Change':'Largest color gap','Video','Reference','Ticket']
+    headings=[moving?'Interval':'Captured screen',moving?'Frames':'Similarity',moving?'Change':'Color gap or review note','Video','Reference','Ticket']
     filters=moving?[]:[['ok','Scored'],['other','Unpaired']]
     sorts=[...numeric,['earliest','Recording order'],['source','Capture name']]
+  }else if(key==='Changes'){
+    records=run.changes.map(([index,prior,old,difference],i)=>{
+      const [name,ref,current,t,href,ids,test]=run.screens[index]
+      return {i,s:difference,ok:difference>0,text:[name,labelText(name),ref,test,prior,...ids.map(n=>'HUG-'+n)],
+        cells:()=>[twoLines(labelText(name),name),twoLines(old.toFixed(2),prior),gauge(current),
+          node('strong',(difference>0?'+':'')+difference.toFixed(2),difference>0?'better':difference<0?'lower':'muted'),
+          node('span',time(t),'num'),href?anchor(String(ref)+' ↗',href):node('span',ref,'muted'),links(ids)]}
+    })
+    headings=['Captured screen','Previous','Current','Points','Video','Reference','Ticket']
+    filters=[['ok','Increased'],['other','Same or lower']]
+    sorts=[['low','Largest drop first'],['high','Largest gain first'],['source','Capture name']]
   }else if(key==='Flows'){
     records=run.flows.map(([name,done,all,s,href,ids,steps,matched],i)=>({
       i,s,ok:done===all,text:[name,...steps,...matched,...ids.map(n=>'HUG-'+n)],
@@ -254,9 +268,21 @@ for(const project of apps){
   b.onclick=()=>{selectApp(project.slug);window.scrollTo(0,0)}
   $('nav').append(b)
 }
-const selection=location.hash.substring(1).split('/')
-selectApp(selection[0],selection[1])
-const direct=selection.at(-1)
-if([...$('views').children].some(b=>b.dataset.mode===direct))show(direct)
+function openRoute(){
+  const selection=location.hash.substring(1).split('/')
+  const direct=selection.at(-1)
+  const id=selection.length===3?selection[1]:undefined
+  const same=app?.slug===selection[0]&&run?.id===id&&direct===mode
+  if(same)return
+  routing=true
+  try{
+    selectApp(selection[0],id)
+    if([...$('views').children].some(b=>b.dataset.mode===direct))show(direct)
+  }finally{routing=false}
+  const path=app.slug+(run?'/'+run.id:'')+'/'+mode
+  if(location.hash!=='#'+path)location.replace('#'+path)
+}
+window.addEventListener('hashchange',openRoute)
+openRoute()
 </script>
 </html>
