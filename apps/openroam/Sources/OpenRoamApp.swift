@@ -23,7 +23,7 @@ struct OpenRoamApp: App {
 enum RoamPalette {
     static let link = Color(red: 0.04, green: 0.48, blue: 0.75)
     static let muted = Color(red: 0.48, green: 0.57, blue: 0.63)
-    static let icon = Color(red: 0.34, green: 0.43, blue: 0.50)
+    static let icon = Color(red: 0.30, green: 0.40, blue: 0.48)
     static let faint = Color(red: 0.73, green: 0.79, blue: 0.83)
     static let line = Color(uiColor: .separator).opacity(0.53)
     static let surface = Color(uiColor: .secondarySystemBackground)
@@ -414,6 +414,34 @@ final class GraphStore: ObservableObject {
     }
 }
 
+/// Draw the same small graph in the switcher and the graph tab.
+struct GraphEmblem: View {
+    var body: some View {
+        Canvas { context, bounds in
+            let side = min(bounds.width, bounds.height)
+            let points: [(CGFloat, CGFloat)] = [(0.13, 0.40), (0.45, 0.07), (0.87, 0.35), (0.73, 0.84),
+                     (0.22, 0.80), (0.54, 0.53)]
+            let p = points.map { CGPoint(x: $0.0 * side, y: $0.1 * side) }
+            var links = Path()
+            for (first, last) in [(0, 1), (0, 4), (1, 5), (2, 5), (2, 3), (3, 5), (4, 5), (0, 5)] {
+                links.move(to: p[first])
+                links.addLine(to: p[last])
+            }
+            context.stroke(links, with: .foreground, lineWidth: side * 0.055)
+            context.stroke(Path(ellipseIn: CGRect(x: side * 0.04, y: side * 0.04,
+                                                  width: side * 0.92, height: side * 0.92)),
+                           with: .foreground, lineWidth: side * 0.075)
+            for center in p {
+                let radius = side * 0.067
+                context.fill(Path(ellipseIn: CGRect(x: center.x - radius, y: center.y - radius,
+                                                    width: 2 * radius, height: 2 * radius)), with: .foreground)
+            }
+        }
+        .aspectRatio(1, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+}
+
 struct RoamRoot: View {
     @EnvironmentObject private var store: GraphStore
     @Environment(\.scenePhase) private var phase
@@ -432,7 +460,7 @@ struct RoamRoot: View {
                 tab(.notes, store.graph.name, "network", "notes")
                 tab(.capture, "QuickCapture", "plus.circle", "capture")
             }
-            .padding(.top, 9).padding(.bottom, 5)
+            .padding(.top, 10).padding(.bottom, 6)
             .background(Color(uiColor: .secondarySystemBackground).opacity(0.65))
             .overlay(alignment: .top) { Divider() }
         }
@@ -448,7 +476,12 @@ struct RoamRoot: View {
             store.tab = value
         } label: {
             VStack(spacing: 4) {
-                Image(systemName: glyph).font(.system(size: 24, weight: .medium))
+                if value == .notes {
+                    GraphEmblem().frame(width: 25, height: 25)
+                } else {
+                    Image(systemName: glyph).font(.system(size: 24, weight: .medium))
+                        .frame(width: 25, height: 25)
+                }
                 Text(name).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.72)
             }.foregroundStyle(store.tab == value ? RoamPalette.link : Color.secondary)
                 .frame(maxWidth: .infinity).contentShape(Rectangle())

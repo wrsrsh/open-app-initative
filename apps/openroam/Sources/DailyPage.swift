@@ -124,7 +124,7 @@ struct DailyPage: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 7).frame(height: 29)
-                .overlay { Capsule().stroke(RoamPalette.line) }
+                .overlay { Capsule().stroke(Color(uiColor: .separator), lineWidth: 1) }
             }.accessibilityIdentifier("roam.search").keyboardShortcut("u", modifiers: .command)
             Button { open(.calendar) } label: { Image(systemName: "calendar") }
                 .accessibilityLabel("Calendar").accessibilityIdentifier("roam.calendar")
@@ -148,7 +148,7 @@ struct DailyPage: View {
             Button { open(.help) } label: { Image(systemName: "questionmark.circle.fill") }
                 .accessibilityLabel("Help").accessibilityIdentifier("roam.help")
         }.buttonStyle(.plain).font(.system(size: 16, weight: .semibold))
-            .foregroundStyle(RoamPalette.icon).padding(.horizontal, 14).frame(height: 43)
+            .foregroundStyle(RoamPalette.icon).padding(.horizontal, 15).frame(height: 43)
     }
 
     private var heading: some View {
@@ -175,12 +175,12 @@ struct DailyPage: View {
                 }
             } else {
                 Text(page.title)
-                    .font(.system(size: 35, weight: .semibold)).tracking(-0.3).lineLimit(4)
+                    .font(.system(size: 35, weight: .medium)).tracking(0.2).lineLimit(4)
                     .minimumScaleFactor(0.84).accessibilityAddTraits(.isHeader).accessibilityIdentifier("roam.title")
                     .onTapGesture { store.finishEditing() }
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, store.zoom == nil ? 32 : 12).padding(.bottom, 25)
+        .frame(maxWidth: .infinity, alignment: .leading).padding(.top, store.zoom == nil ? 36 : 12).padding(.bottom, 27)
     }
 
     private func blockRow(_ block: OutlineBlock) -> some View {

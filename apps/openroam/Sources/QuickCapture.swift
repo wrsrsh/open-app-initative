@@ -7,15 +7,16 @@ struct GraphList: View {
     @State private var name = ""
     @State private var renaming: UUID?
 
+    private var search: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var items: [NoteGraph] {
-        store.library.graphs.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+        store.library.graphs.filter { search.isEmpty || $0.name.localizedCaseInsensitiveContains(search) }
             .sorted { $0.visited > $1.visited }
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
-                Image(systemName: "network").font(.system(size: 31, weight: .medium))
+                GraphEmblem().frame(width: 31, height: 31)
                 Text("Roam").font(.system(size: 32, design: .serif))
                 Spacer()
                 Button { name = ""; renaming = nil; naming = true } label: {
@@ -27,9 +28,27 @@ struct GraphList: View {
             Divider()
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 20)).foregroundStyle(.secondary)
-                TextField("Search graph names", text: $query).font(.system(size: 14)).autocorrectionDisabled()
+                TextField("Search graph names", text: $query,
+                          prompt: Text("Search graph names").foregroundStyle(RoamPalette.muted))
+                    .font(.system(size: 15)).autocorrectionDisabled().submitLabel(.search)
+                    .textInputAutocapitalization(.never)
                     .accessibilityIdentifier("graph.query")
-            }.padding(.horizontal, 16).padding(.top, 24).padding(.bottom, 25)
+                    .onSubmit {
+                        guard !search.isEmpty else { return }
+                        if let exact = items.first(where: { $0.name.caseInsensitiveCompare(search) == .orderedSame }) {
+                            store.select(exact.id)
+                        } else if items.count == 1, let match = items.first {
+                            store.select(match.id)
+                        }
+                    }
+                if !query.isEmpty {
+                    Button { query = "" } label: {
+                        Image(systemName: "xmark.circle.fill").foregroundStyle(RoamPalette.muted)
+                            .frame(width: 32, height: 32)
+                    }
+                    .accessibilityLabel("Clear graph search").accessibilityIdentifier("graph.clearQuery")
+                }
+            }.padding(.horizontal, 16).frame(minHeight: 40).padding(.top, 17).padding(.bottom, 18)
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     Text("SORTED BY RECENTLY VISITED")
@@ -55,7 +74,8 @@ struct GraphList: View {
                         Divider()
                     }
                     if items.isEmpty {
-                        Button("Create “\(query)”") { store.createGraph(query) }.padding()
+                        Button("Create “\(search)”") { store.createGraph(search) }.padding()
+                            .disabled(search.isEmpty).accessibilityIdentifier("graph.createSearch")
                     }
                 }
             }
@@ -105,7 +125,7 @@ struct QuickCapture: View {
                         let close = Text("]]").foregroundStyle(RoamPalette.faint)
                         let day = Text(RoamDate.title(stamp)).foregroundStyle(RoamPalette.link)
                         Text("\(open)\(day)\(close) at \(RoamDate.time(stamp))")
-                    }.padding(.leading, 20).padding(.top, 14)
+                    }.padding(.leading, 22).padding(.top, 15)
                     HStack(alignment: .top, spacing: 10) {
                         Rectangle().fill(RoamPalette.faint).frame(width: 1)
                         Text("•").foregroundStyle(RoamPalette.icon).padding(.leading, 12)
@@ -143,7 +163,7 @@ struct QuickCapture: View {
                         }
                     }
                 }
-                .padding(.horizontal, 13).padding(.top, 27).padding(.bottom, 25)
+                .padding(.horizontal, 13).padding(.top, 29).padding(.bottom, 25)
                 .font(.system(size: 14))
             }.scrollDismissesKeyboard(.interactively)
         }
@@ -172,8 +192,8 @@ struct QuickCapture: View {
             Text(hint).foregroundStyle(RoamPalette.muted.opacity(0.8)).lineLimit(1)
             Image(systemName: "arrowtriangle.down.fill").font(.system(size: 9)).foregroundStyle(RoamPalette.icon)
         }
-        .padding(.horizontal, 6).frame(height: 37)
-        .overlay { RoundedRectangle(cornerRadius: 2).stroke(RoamPalette.line, lineWidth: 1) }
+        .padding(.horizontal, 7).frame(height: 39)
+        .overlay { RoundedRectangle(cornerRadius: 2).stroke(Color(uiColor: .separator), lineWidth: 1) }
         .contentShape(Rectangle())
     }
 
