@@ -82,6 +82,29 @@ extension OpenFloUITests {
         app.swipeUp();shot(161,"reading-end")
     }
 
+    func testSearchQuestionsAndClearAnExpandedAnswer() {
+        launch(mid: true)
+        tap("tab-Insights")
+        tap("shortcut-plans")
+        need("topic-query")
+        tap("question-0")
+        let firstAnswer = app.staticTexts.matching(
+            NSPredicate(format: "label BEGINSWITH %@", "A clinician can help you review")
+        ).firstMatch
+        XCTAssertTrue(firstAnswer.waitForExistence(timeout: 5))
+        enter("topic-query", "calendar")
+        XCTAssertTrue(find("question-0").waitForNonExistence(timeout: 5))
+        need("question-1")
+        XCTAssertTrue(firstAnswer.waitForNonExistence(timeout: 5))
+        find("topic-query").typeText("xyz")
+        XCTAssertTrue(app.staticTexts["No matching questions."].waitForExistence(timeout: 5))
+        let clear = app.buttons["Clear"].firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 5))
+        clear.tap()
+        for index in 0...2 { need("question-\(index)") }
+        XCTAssertFalse(firstAnswer.exists, "Clearing a filter should not reopen a dismissed answer")
+    }
+
     func testCoursePlayback(){
         launch(mid:true,extra:["-slow-materials"])
         tap("tab-Insights")
