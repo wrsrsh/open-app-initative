@@ -67,20 +67,15 @@ struct CopyEditsSheet: View {
     var body: some View {
         NavigationStack {
             List(edit.availableEdits) { component in
-                Button {
-                    if !sections.insert(component).inserted { sections.remove(component) }
-                } label: {
-                    HStack {
-                        Text(component.rawValue)
-                        Spacer()
-                        if sections.contains(component) {
-                            Image(systemName: "checkmark").foregroundStyle(Color.accentColor)
-                        }
+                Toggle(component.rawValue, isOn: Binding(
+                    get: { sections.contains(component) },
+                    set: { enabled in
+                        if enabled { sections.insert(component) }
+                        else { sections.remove(component) }
                     }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(sections.contains(component) ? .isSelected : [])
+                ))
+                .toggleStyle(.switch)
+                .tint(.green)
                 .accessibilityIdentifier("copyEdits.\(component.rawValue)")
             }
             .navigationTitle("Copy Edits")
@@ -92,6 +87,8 @@ struct CopyEditsSheet: View {
                         library.copiedEdit = CopiedEdits(edit, including: sections)
                         dismiss()
                     }
+                    .buttonStyle(.borderedProminent)
+                    .tint(.blue)
                     .disabled(sections.isEmpty)
                     .accessibilityIdentifier("copyEdits.confirm")
                 }

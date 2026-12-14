@@ -130,8 +130,8 @@ struct EyeEditor: View {
                     }
                     .accessibilityLabel("Photo for Red-Eye Correction")
                     .accessibilityIdentifier("eye.photo")
-                Spacer()
                 Text(note).font(.callout.weight(.medium)).multilineTextAlignment(.center)
+                    .padding(.top, 28)
                     .accessibilityIdentifier("eye.note")
                 Button("Undo Last Correction", systemImage: "arrow.uturn.backward") {
                     _ = spots.popLast()
@@ -139,6 +139,7 @@ struct EyeEditor: View {
                 }.disabled(spots.isEmpty).buttonStyle(.glass)
                 Text("Check the original photo before filters and cropping. Corrections stay with the photo when you change the crop.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center).padding(.horizontal, 30)
+                    .padding(.bottom, 9)
             }
             .navigationTitle("Red-Eye").navigationBarTitleDisplayMode(.inline)
             .toolbar {
