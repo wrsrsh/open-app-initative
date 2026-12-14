@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter, defaultdict
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import datetime
 import hashlib
@@ -16,6 +17,8 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,119}")
 METHOD = re.compile(r"test[A-Za-z0-9_]+")
+SLUG = re.compile(r"open[a-z0-9]+")
+RUN = re.compile(r"[a-z]+-\d{2,3}")
 SCOPE = ("Historical checkpoint evidence only. Matching names and screenshots cannot establish "
          "that the current build passed or that a whole suite ran together.")
 
@@ -231,12 +234,12 @@ def result_log(folder: Path, case: str, summary: dict, selected: list[str]):
         return {}, ["no individual test log"]
     target = re.escape(case)
     pattern = (r"Test Case '-\[(?:" + target + r"\.)?" + target +
-               r" (test\w+)\]' (passed|failed|skipped) \(([0-9.]+) seconds?\)")
-    trials = re.findall(pattern, path.read_text(errors="replace", encoding="utf8"))
-    events = {name: (state, float(seconds)) for name, state, seconds in trials}
+               r" (test\w+)\]' (passed|failed|skipped)(?: \((\d+(?:\.\d+)?) seconds?\))?\.?[ \t\r]*$")
+    trials = re.findall(pattern, path.read_text(errors="replace", encoding="utf8"), flags=re.MULTILINE)
+    events = {name: (state, float(seconds) if seconds else None) for name, state, seconds in trials}
     problems = []
-    if any(not math.isfinite(v[1]) or v[1] < 0 for v in events.values()):
-        problems.append("invalid case duration")
+    if any(seconds is not None and not math.isfinite(seconds) for _, seconds in events.values()):
+        raise ValueError("invalid case duration")
     if len(events) != len(trials):
         problems.append("multiple results for one test")
     counts = Counter(item[1] for item in trials)
@@ -309,7 +312,8 @@ def checked_frames(folder, meta, report, case):
 def inspect_run(folder: Path, slug: str, scheme: str):
     """Missing files, bad metadata and partial exports are unknowns, never passes."""
     case = scheme + "UITests"
-    info = dict(run=folder.name, start=None, selected=None, reported=set(), issues=[], events={}, frames={})
+    info = dict(run=folder.name, start=None, selected=None, reported=set(), issues=[], events={}, frames={},
+                confirmedFailures=set())
     try:
         if folder.is_symlink():
             raise ValueError("symlinked checkpoint")
@@ -340,6 +344,12 @@ def inspect_run(folder: Path, slug: str, scheme: str):
         events, issues = result_log(folder, case, summary, selection)
         info["events"] = events
         info["issues"].extend(issues)
+        # The result and media are independent. A test can fail before the
+        # first screenshot or before the comparison export reaches this host.
+        if not info["issues"]:
+            info["confirmedFailures"] = {name for name, (state, _) in events.items() if state == "failed"}
+        if any(seconds is None for _, seconds in events.values()):
+            info["issues"].append("missing case duration")
         report = read(folder / "comparison.json")
         if (report["run"], report["app"], report["scheme"]) != (folder.name, slug, scheme):
             raise ValueError("comparison identity disagrees with app or run")
@@ -380,7 +390,9 @@ def assess(name: str, plan: Plan, runs: list[dict]) -> dict:
                       missing=sorted(plan.labels - frames.keys()),
                       extra=sorted(frames.keys() - plan.labels), moved=elsewhere,
                       flagged={k: v for k, v in frames.items() if v != "verified"})
-        if run["issues"]:
+        if name in run["confirmedFailures"]:
+            record["state"] = "failed"
+        elif run["issues"]:
             record["state"] = "unknown"
         elif event and event[0] != "passed":
             record["state"] = event[0]
@@ -399,7 +411,7 @@ def assess(name: str, plan: Plan, runs: list[dict]) -> dict:
     return record
 
 
-def app_report(root: Path, slug: str, scheme: str, declared: list[str]) -> dict:
+def app_report(root: Path, slug: str, scheme: str, declared: list[str], allowed_runs=None) -> dict:
     folder = root / "apps" / slug
     plans = source_plan(folder / "UITests", scheme + "UITests")
     if not plans:
@@ -408,9 +420,13 @@ def app_report(root: Path, slug: str, scheme: str, declared: list[str]) -> dict:
     # directories are candidates. Do not unpack or trust archived bundles.
     prefix = "books" if slug == "openapplebooks" else slug.removeprefix("open")
     checkpoints = root / "checkpoints"
-    names = set(declared) | {p.name for p in checkpoints.glob(prefix + "-*")
-                             if p.is_dir() and re.fullmatch(prefix + r"-\d{2,3}", p.name)}
-    if any(not re.fullmatch(r"[a-z]+-\d{2,3}", name) for name in names):
+    names = set(declared)
+    if allowed_runs is None:
+        names.update(p.name for p in checkpoints.glob(prefix + "-*")
+                     if p.is_dir() and re.fullmatch(prefix + r"-\d{2,3}", p.name))
+    else:
+        names.intersection_update(allowed_runs)
+    if any(not RUN.fullmatch(name) for name in names):
         raise ValueError("Unexpected checkpoint identifier for " + slug)
     runs = [inspect_run(checkpoints / name, slug, scheme) for name in sorted(names)]
     runs.sort(key=lambda run: (run["start"] is None, run["start"] or 0, run["run"]))
@@ -430,7 +446,17 @@ def app_report(root: Path, slug: str, scheme: str, declared: list[str]) -> dict:
     return dict(scheme=scheme, counts=counts, methods=methods, checkpoints=audit)
 
 
-def audit(root: Path, apps=()):
+def audit(root: Path, apps=(), *, allowed_runs=None):
+    """Audit local runs, or only declared runs included in a publication snapshot.
+
+    Pass a flat iterable of names or a mapping of app slug to iterable of names.
+    An empty collection permits no runs. None discovers new local folders too.
+    """
+    root = Path(root)
+    if allowed_runs is not None and not isinstance(allowed_runs, Mapping):
+        if isinstance(allowed_runs, (str, bytes)):
+            raise ValueError("Expected a collection of permitted run names")
+        allowed_runs = frozenset(allowed_runs)
     projects = read(root / "docs" / "projects.json")
     histories = read(root / "docs" / "checkpoints.json")
     selected = set(apps) or set(histories)
@@ -440,9 +466,10 @@ def audit(root: Path, apps=()):
     totals, reports, remaining = Counter(), {}, []
     for slug in sorted(selected):
         scheme = projects[slug]["name"]
-        if not re.fullmatch(r"open[a-z0-9]+", slug) or not re.fullmatch(r"Open[A-Za-z0-9]+", scheme):
+        if not SLUG.fullmatch(slug) or not re.fullmatch(r"Open[A-Za-z0-9]+", scheme):
             raise ValueError("Unexpected project identifier")
-        report = app_report(root, slug, scheme, list(histories[slug]["runs"]))
+        permitted = allowed_runs.get(slug, ()) if isinstance(allowed_runs, Mapping) else allowed_runs
+        report = app_report(root, slug, scheme, list(histories[slug]["runs"]), permitted)
         reports[slug] = report
         totals.update(report["counts"])
         for entry in report["methods"]:
@@ -452,6 +479,39 @@ def audit(root: Path, apps=()):
                                       missing=entry["missing"], priority=1 + PRIORITY.index(entry["state"])))
     remaining.sort(key=lambda item: (item["priority"], -len(item["missing"]), item["app"], item["test"]))
     return dict(schema=1, scope=SCOPE, totals=dict(totals), apps=reports, remainingTests=remaining)
+
+
+def compact(report: dict) -> dict:
+    """Allowlist fields suitable for embedding in an offline review page."""
+    def counts(source):
+        fields = ("tests", "matched", "assertionsOnly", "remaining", "labels", "matchedLabels")
+        result = {key: source[key] for key in fields}
+        if any(type(n) is not int or n < 0 for n in result.values()):
+            raise ValueError("Invalid method counts")
+        return result
+
+    apps = {}
+    for slug, app in report["apps"].items():
+        if not SLUG.fullmatch(slug):
+            raise ValueError("Invalid app identifier")
+        invalid_runs = {r["run"] for r in app["checkpoints"] if r["issues"]}
+        methods = []
+        for row in app["methods"]:
+            name, state, run, seconds = row["test"], row["state"], row["lastRun"], row["seconds"]
+            if (not METHOD.fullmatch(name) or state not in MATCHED and state not in PRIORITY
+                    or run is not None and not RUN.fullmatch(run)):
+                raise ValueError("Invalid method identifier, state or run")
+            if seconds is not None and (type(seconds) not in (int, float)
+                                        or not math.isfinite(seconds) or seconds < 0):
+                raise ValueError("Invalid method duration")
+            # An attachment can be verified even if a later assertion failed.
+            # The totals give credit only to methods passing every check.
+            good = set(row["expected"]) - set(row["missing"]) - set(row["flagged"])
+            verified = 0 if run is None or run in invalid_runs else len(good)
+            methods.append(dict(test=name, state=state, lastRun=run, seconds=seconds,
+                                expected=len(row["expected"]), verified=verified))
+        apps[slug] = dict(counts=counts(app["counts"]), methods=methods)
+    return dict(schema=1, scope=SCOPE, totals=counts(report["totals"]), apps=apps)
 
 
 def summary(report: dict) -> str:
@@ -477,10 +537,20 @@ def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=ROOT, help="Repository root containing source and checkpoints")
     parser.add_argument("--app", action="append", default=[], help="Limit to one app directory name. Repeatable.")
-    parser.add_argument("--json", action="store_true", help="Print machine-readable JSON, including remainingTests")
+    parser.add_argument("--declared-only", action="store_true", help="Limit to runs listed in docs/checkpoints.json")
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument("--json", action="store_true", help="Print machine-readable JSON, including remainingTests")
+    output.add_argument("--compact", action="store_true", help="Print allowlisted method status JSON for offline review")
     options = parser.parse_args(argv)
     try:
-        result = audit(options.root, options.app)
+        allowed = None
+        if options.declared_only:
+            known = read(options.root / "docs" / "checkpoints.json")
+            allowed = {slug: info["runs"] for slug, info in known.items()}
+        result = audit(options.root, options.app, allowed_runs=allowed)
+        if options.compact:
+            print(json.dumps(compact(result), separators=(",", ":"), allow_nan=False))
+            return 0
     except (OSError, ValueError, TypeError, KeyError) as exc:
         parser.error(str(exc))
     print(json.dumps(result, indent=2) if options.json else summary(result))

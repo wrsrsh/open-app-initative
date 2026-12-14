@@ -253,6 +253,107 @@ extension OpenDemoUITests {
         self.assertEqual(plans["testTour"], coverage.Plan({"demo-" + name for name in
                          ("intro", "008-menu", "last", "tab-red", "tab-blue", "aa", "bb", "light", "dark")}))
 
+    def test_failure_before_first_frame_and_pre_export(self):
+        self.bundle()
+        path = self.bundle(2, results={"testA": "failed"}, selection=["testA"], frames=[])
+        self.assertEqual(self.states()["testA"], "failed")
+        (path / "comparison.json").unlink()
+        self.assertEqual(self.states()["testA"], "failed")
+        self.assertIn("unavailable comparison.json", self.app()["checkpoints"][-1]["issues"])
+        method = coverage.compact(coverage.audit(self.root))["apps"]["opendemo"]["methods"][0]
+        self.assertEqual(method, dict(test="testA", state="failed", lastRun="demo-02",
+                                      seconds=4.231, expected=2, verified=0))
+        path = self.bundle(3)
+        (path / "comparison.json").unlink()
+        self.assertEqual(self.states()["testA"], "unknown")
+
+    def test_unconfirmed_failure_is_unknown(self):
+        path = self.bundle(results={"testA": "failed"}, selection=["testB"], frames=[])
+        self.assertEqual(self.states(), {"testA": "unknown", "testB": "unknown"})
+        edit(path / "capture.json", lambda r: r.update(selected=["testA"]))
+        edit(path / "summary.json", lambda r: r.update(failedTests=0))
+        self.assertEqual(self.states()["testA"], "unknown")
+        edit(path / "summary.json", lambda r: r.update(failedTests=1))
+        (path / "test.log").unlink()
+        self.assertEqual(self.states()["testA"], "unknown")
+
+    def test_missing_case_time_preserves_confirmed_failure_only(self):
+        for index, (outcome, state) in enumerate([("failed", "failed"), ("passed", "unknown")], 1):
+            path = self.bundle(index, results={"testA": outcome})
+            log = path / "test.log"
+            log.write_text(log.read_text().replace(" (4.231 seconds)", ""))
+            row = self.app()["methods"][0]
+            self.assertEqual((row["state"], row["seconds"]), (state, None))
+            self.assertIn("missing case duration", self.app()["checkpoints"][-1]["issues"])
+
+    def test_unavailable_screenshot_timing_is_not_a_test_failure(self):
+        path = self.bundle()
+        for file, key in [("comparison.json", "screens"), ("capture.json", "captures")]:
+            edit(path / file, lambda r: r[key][0].pop("timestamp"))
+        self.assertEqual(self.states()["testA"], "unknown")
+        row = self.app()["methods"][0]
+        self.assertEqual(row["result"], "passed")
+
+    def test_publication_snapshot_uses_only_declared_allowed_runs(self):
+        path = self.root / "docs/checkpoints.json"
+        write(path, {"opendemo": {"runs": {"demo-01": {}, "demo-02": {}}}})
+        self.bundle()
+        self.bundle(2, results={"testB": "passed"}, frames=[])
+        self.bundle(3, results={"testA": "failed"}, frames=[])
+
+        def selected(allow):
+            app = coverage.audit(self.root, allowed_runs=allow)["apps"]["opendemo"]
+            return [r["run"] for r in app["checkpoints"]], [m["state"] for m in app["methods"]]
+
+        self.assertEqual(selected(None)[1], ["failed", "assertions-only"])
+        self.assertEqual(selected({"demo-01", "demo-03"}), (["demo-01"], ["matched", "unseen"]))
+        self.assertEqual(selected({"opendemo": {"demo-02": {}}}), (["demo-02"], ["unseen", "assertions-only"]))
+        for allow in (set(), {}, {"another": ["demo-01"]}):
+            self.assertEqual(selected(allow), ([], ["unseen", "unseen"]))
+        with self.assertRaises(ValueError):
+            selected("demo-01")
+
+    def test_compact_output_is_allowlisted_and_does_not_mutate_full_report(self):
+        path = self.bundle()
+        edit(path / "comparison.json", lambda r: r["screens"][0].update(exclusionReason="hold"))
+        report = coverage.audit(self.root)
+        audit = report["apps"]["opendemo"]
+        audit["methods"][0]["sourceWarnings"] = ["</script>private"]
+        audit["checkpoints"][0]["internalPath"] = "/private/file"
+        report["totals"]["newUnpublishedKey"] = "private"
+        report["scope"] = "private"
+        before = json.dumps(report)
+        output = coverage.compact(report)
+        self.assertEqual(json.dumps(report), before)
+        self.assertEqual(set(output), {"schema", "scope", "totals", "apps"})
+        self.assertNotIn("private", json.dumps(output))
+        self.assertNotIn("demo-one", json.dumps(output))
+        methods = output["apps"]["opendemo"]["methods"]
+        self.assertEqual(methods[0], dict(test="testA", state="review", lastRun="demo-01",
+                                         seconds=4.231, expected=2, verified=1))
+        self.assertEqual(methods[1], dict(test="testB", state="unseen", lastRun=None,
+                                         seconds=None, expected=0, verified=0))
+        for key, bad in [("test", "test</script>"), ("lastRun", "../../demo-01"),
+                         ("state", "fake"), ("seconds", float("nan"))]:
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                copy = json.loads(before)
+                copy["apps"]["opendemo"]["methods"][0][key] = bad
+                coverage.compact(copy)
+
+    def test_compact_cli_and_declared_only(self):
+        write(self.root / "docs/checkpoints.json", {"opendemo": {"runs": {"demo-01": {}}}})
+        self.bundle()
+        self.bundle(2, results={"testA": "failed"}, frames=[])
+        args = ["--root", str(self.root), "--compact", "--declared-only"]
+        stdout = io.StringIO()
+        with redirect_stdout(stdout):
+            self.assertEqual(coverage.main(args), 0)
+        self.assertEqual(len(stdout.getvalue().splitlines()), 1)
+        self.assertEqual(json.loads(stdout.getvalue()),
+                         coverage.compact(coverage.audit(self.root, allowed_runs={"demo-01"})))
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            coverage.main(args + ["--json"])
+
     def test_cli_priorities_and_filter(self):
         self.bundle(results={"testA": "passed", "testB": "failed"}, frames=[("testA", "one")])
         args = ["--root", str(self.root), "--app", "opendemo"]
