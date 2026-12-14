@@ -1,0 +1,3 @@
+//! Server session interoperability, independent of a game engine or JVM.
+#![forbid(unsafe_code)]
+pub mod wire;
