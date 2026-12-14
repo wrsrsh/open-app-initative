@@ -10,11 +10,23 @@
     "roam-002-daily-note",
     "roam-004-capture-draft",
     "roam-005-recent",
-    "roam-006-timestamped-note"
+    "roam-006-timestamped-note",
+    "roam-039-capture-and-child",
+    "roam-040-choose-daily-note",
+    "roam-041-chosen-day",
+    "roam-042-capture-reopened",
+    "roam-043-sent-outline",
+    "roam-044-fold-captured-parent",
+    "roam-045-discarded-draft"
   ],
   "Traverse the date stream": [
     "roam-018-calendar",
-    "roam-019-tomorrow"
+    "roam-019-tomorrow",
+    "roam-046-date-navigation",
+    "roam-047-first-day",
+    "roam-048-previous-month",
+    "roam-049-return-to-first",
+    "roam-050-back-to-today"
   ],
   "Split, indent and fold blocks": [
     "roam-008-slash-commands",
