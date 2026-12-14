@@ -1,0 +1,130 @@
+"""Verify the standalone result page against its sealed review input in Chromium.
+
+Run with this repository's Playwright environment and the Chromium browser cache.
+Pass --source /path/to/aggregate.json to also compare it byte for byte.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
+DIGEST = "27be86e2691096a0096279aed6c39ea5daab19d8af5d0349b19260a6a698937f"
+
+
+def verify_input(source):
+    marker = b'<script type="application/json" id="evidence">'
+    html = PAGE.read_bytes()
+    assert html.count(marker) == 1
+    raw = html.split(marker, 1)[1].split(b"</script>", 1)[0]
+    assert b"<" not in raw and hashlib.sha256(raw).hexdigest() == DIGEST
+    if source:
+        assert raw == source.read_bytes()
+    report = json.loads(raw)
+    assert report["schema"] == 1 and report["checks"] == 971
+    assert len(report["sources"]) == 12
+    return report
+
+
+def verify_size(page):
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    assert page.evaluate("""() => [...document.querySelectorAll(
+      'button,td,th,input,dd,h1,h2,h3,p'
+    )].every(x => x.hidden || x.scrollWidth <= x.clientWidth + 1)""")
+
+
+def verify_browser(browser, report, width):
+    url = PAGE.as_uri()
+    page = browser.new_page(viewport={"width": width, "height": 950}, offline=True)
+    errors, requests = [], []
+    page.set_default_timeout(4500)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: requests.append(r.url))
+    page.on("console", lambda m: errors.append(m.text) if m.type == "error" else None)
+    page.goto(url)
+    cards = page.locator(".version")
+    detail = page.locator("#detail")
+    search = page.locator("#release")
+    assert cards.count() == 104
+    assert page.locator("#rail i").count() == 104
+    assert page.locator("#count").inner_text() == "971"
+    verify_size(page)
+    for stage, count in (("status", 13), ("login", 7), ("play", 84), ("all", 104)):
+        page.locator(f"#stages [data-value={stage}]").click()
+        assert cards.count() == count
+        assert page.locator(".version[aria-pressed=true]").count() == 1
+        if stage != "all":
+            assert detail.get_attribute("data-stage") == stage
+    search.fill("ID 47")
+    assert cards.count() == 11
+    cards.last.click()
+    assert detail.get_attribute("data-stage") == "status"
+    assert "1.4.2 · ID 47" in detail.inner_text()
+    page.keyboard.press("Home")
+    assert "1.8.9 · ID 47" in detail.inner_text()
+    assert detail.get_attribute("data-stage") == "play"
+    page.keyboard.press("ArrowRight")
+    assert "1.8.8 · ID 47" in detail.inner_text()
+    page.keyboard.press("End")
+    assert "1.4.2 · ID 47" in detail.inner_text()
+    verify_size(page)
+    search.fill("v1.2.5")
+    assert cards.count() == 1 and detail.get_attribute("data-stage") == "login"
+    assert "placeholder" in detail.inner_text()
+    search.fill("1.2")
+    assert "1.20" in page.locator("#rows").inner_text()
+    search.fill("unmapped")
+    assert cards.count() == 0 and not detail.is_visible() and page.locator("#nothing").is_visible()
+    page.locator("#clear").click()
+    assert cards.count() == 104 and page.evaluate("document.activeElement.id") == "release"
+    assert "26.4 · ID 778" in detail.inner_text()
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.tagName === 'BUTTON'")
+    if width in (320, 1440):
+        expected = [
+            [label, str(row["id"]), row["stage"]]
+            for row in reversed(report["rows"]) for label in reversed(row["releases"])
+        ]
+        actual = cards.evaluate_all("""cards => cards.map(card => {
+          card.click()
+          let info = document.querySelector('#detail')
+          if (!info.innerText.includes('undefined') && card.getAttribute('aria-pressed') === 'true') {
+            return [...info.querySelector('h3').textContent.split(' · ID '), info.dataset.stage]
+          }
+        })""")
+        assert actual == expected
+    for operation in ("join", "status", "keepalive", "soak"):
+        page.locator(f"#operations [data-value={operation}]").click()
+        assert page.locator("#samples tr").count() == 5
+        for i, row in enumerate(report["timing"]["groups"]):
+            target = page.locator("#samples tr").nth(i)
+            assert str(row["id"]) in target.locator("th").inner_text()
+            values = target.locator("td").all_text_contents()[:3]
+            for value, us in zip(values, row[operation], strict=True):
+                amount, unit = value.replace(",", "").split()
+                assert abs(float(amount) * {"ms": 1000, "µs": 1}[unit] - us) <= 5
+        verify_size(page)
+    assert page.locator("#delta").inner_text() == "27.0–27.9%"
+    page.locator("summary").click()
+    assert page.locator("#digests code").count() == 14
+    verify_size(page)
+    page.emulate_media(media="print")
+    assert page.locator("#list").evaluate("node => node.scrollHeight <= node.clientHeight + 1")
+    assert not errors, errors
+    assert set(requests) <= {url}, requests
+    page.close()
+    print(f"Verified {width}px, all filters, timings, navigation, printing and offline access")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source", type=Path)
+    args = parser.parse_args()
+    data = verify_input(args.source)
+    with sync_playwright() as playwright:
+        chromium = playwright.chromium.launch(headless=True)
+        for size in (320, 375, 530, 768, 851, 1024, 1440):
+            verify_browser(chromium, data, size)
+        chromium.close()

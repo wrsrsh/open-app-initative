@@ -1,0 +1,1440 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Voxel Link · Protocol report</title>
+<style>
+:root{--paper:#f6f6f0;--ink:#142e2b;--hint:#4a625e;--line:#d4ddd5;--green:#05684e;--mint:#b1f2cb;--sea:#143c36;--ochre:#915109;--blue:#3b5581;--mono:ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.52 -apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-variant-numeric:tabular-nums}
+a{color:inherit;text-underline-offset:4px}
+button,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:8px;background:#fff;min-height:44px}
+button{cursor:pointer;touch-action:manipulation}
+button:hover{background:#edf2e9;border-color:var(--green)}
+:focus-visible{outline:3px solid #bf6300;outline-offset:4px}
+h1,h2,h3,p,ul,dl,dd{margin:0}
+h1,h2,h3{line-height:1.09;letter-spacing:-.04em;font-weight:600}
+h1{font-size:clamp(38px,5.6vw,71px)}
+h2{font-size:clamp(27px,3.2vw,40px)}
+h3{font-size:22px}
+p{max-width:66ch}
+code,.mono{font-family:var(--mono);font-size:.92em}
+code{overflow-wrap:anywhere}
+.wrap{width:min(1192px,91%);margin:auto}
+.top,.bar,.modes,.mast,.brand,nav,.facts,.key,.ends{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.top,.bar,.ends{justify-content:space-between}
+.top{padding:21px 0}
+.brand{font-size:19px;font-weight:650;letter-spacing:-.04em;gap:10px}
+nav{font-size:14px;gap:24px}
+nav a{text-decoration:none}
+nav a:hover{text-decoration:underline}
+.intro{background:var(--sea);color:#fafdF4;border-radius:20px;padding:clamp(22px,4.2vw,51px)}
+.mast{gap:24px;justify-content:space-between}
+.intro .lede{color:#c9e0d8;margin-top:17px;font-size:clamp(15px,1.2vw,18px)}
+.eyebrow{font:600 12px/1.5 var(--mono);text-transform:uppercase;letter-spacing:.1em}
+.intro .eyebrow{color:var(--mint);margin-bottom:13px}
+.tally{align-self:stretch;min-width:158px;border-left:1px solid #47716a;padding-left:32px;display:flex;flex-direction:column;justify-content:center}
+.tally b{font-size:clamp(52px,6.6vw,84px);color:var(--mint);line-height:1.08;letter-spacing:-.065em;font-weight:550}
+.tally small{font-size:14px;color:#def3e9}
+.facts{margin-top:34px;gap:24px}
+.facts b{font-size:20px;margin-right:4px}
+.facts span{font-size:14px}
+#rail{display:flex;height:16px;margin-top:12px;gap:2px}
+#rail i{flex:1;min-width:0;border-radius:1px}
+[data-stage=play]{--tone:var(--green);--pale:#dcf4e7;--tick:#8de7b4}
+[data-stage=login]{--tone:var(--blue);--pale:#e3ebf9;--tick:#aec6fc}
+[data-stage=status]{--tone:var(--ochre);--pale:#fcedd3;--tick:#fac06d}
+#rail i{background:var(--tick)}
+.facts span::before,.tag::before{content:'';display:inline-block;width:9px;height:9px;background:var(--tick);margin:0 8px 1px 0;border-radius:2px}
+section{margin:46px 0 66px;scroll-margin-top:18px}
+.small{font-size:14px;color:var(--hint)}
+.sub{margin-top:9px;color:var(--hint)}
+.search{display:flex;flex:0 1 332px;align-items:center;position:relative}
+.search svg{position:absolute;left:15px;pointer-events:none}
+input{width:100%;min-width:0;padding:10px 12px 10px 42px}
+input::placeholder{color:#566c66}
+.modes{gap:6px}
+.modes button{background:transparent;padding:6px 13px;font-size:14px;border-color:transparent}
+.modes button[aria-pressed=true]{background:var(--ink);color:white}
+.modes button:hover{border-color:var(--green)}
+.controls{margin:23px 0 15px;gap:12px}
+.deck{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(325px,1fr);gap:24px;align-items:start}
+#rows{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.version{display:flex;flex-direction:column;align-items:flex-start;padding:12px 11px;border-radius:9px}
+.version::before{content:'';display:block;width:20px;height:4px;border-radius:2px;margin-bottom:8px;background:var(--tone)}
+.version b{font:600 16px var(--mono);letter-spacing:-.025em}
+.version small{font:12px var(--mono);color:var(--hint);margin-top:4px}
+.version[aria-pressed=true]{border-color:var(--tone);background:var(--pale);box-shadow:inset 0 0 0 1px var(--tone)}
+.gridbox{max-height:490px;overflow-y:auto;padding:7px;overscroll-behavior:contain;scrollbar-color:#8eaba0 transparent}
+#nothing{padding:20px}
+#nothing button{padding:7px 16px;margin-top:14px}
+.explain,.paper{background:white;border:1px solid var(--line);border-radius:15px;padding:clamp(17px,2.2vw,30px)}
+.explain{min-height:380px}
+.tag{background:var(--pale);color:var(--tone);padding:6px 10px;display:inline-block;border-radius:5px;font-size:13px;font-weight:600}
+.tag::before{background:currentColor}
+.explain h3{font-size:32px;margin:20px 0 8px}
+.explain p{font-size:15px;margin-top:10px}
+dl{margin-top:19px;font-size:14px}
+dl>div{border-top:1px solid #dbe4dd;padding:9px 0;display:grid;grid-template-columns:39% minmax(0,1fr);gap:10px}
+dt{color:var(--hint)}
+dd{text-align:right;overflow-wrap:anywhere}
+.key{margin-top:12px;justify-content:flex-end;font-size:13px}
+.swatch{display:inline-block;width:10px;height:10px;margin-right:6px;border-radius:2px}
+.benchmark{margin-top:17px}
+table{border-spacing:0;border-collapse:collapse;font-size:14px;width:100%;text-align:right}
+th{font-size:13px;color:var(--hint);font-weight:500}
+td,th{padding:14px 9px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+td strong,td small{display:block}
+td strong{font-size:16px;line-height:1.2}
+td small{color:var(--hint)}
+.plot{position:relative;min-height:16px;width:100%;background:#f0f0e9;border-radius:4px}
+.plot i{height:100%;position:absolute;left:0;border-radius:4px;display:block}
+.plot .tail,.swatch.tail{background:#92c5b6}
+.plot .median,.swatch.median{background:var(--green)}
+.chart{width:47%}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.paper>h3{margin:6px 0 14px}
+.paper>p{margin:12px 0 0}
+.stat{font-size:37px;letter-spacing:-.045em;line-height:1.12;font-weight:550;color:var(--green);display:block;margin-bottom:4px}
+details{border-block:1px solid var(--line);margin:22px 0}
+summary{cursor:pointer;font-weight:550;padding:18px 0}
+details dl{margin:0 0 16px;font-size:13px}
+details dl>div{grid-template-columns:24% minmax(0,1fr)}
+details dt{overflow-wrap:anywhere}
+footer{padding-bottom:42px}
+.skip{position:absolute;top:0;left:-9999px}
+.skip:focus{left:8px;background:#fff;padding:10px;z-index:1}
+@media(max-width:850px){
+.mast{align-items:flex-start}
+.tally{border:0;padding:0;flex-direction:row;align-items:center;gap:14px}
+.tally b{font-size:35px}
+.facts{gap:12px;margin-top:20px}
+.facts span{font-size:13px}
+.facts b{font-size:16px}
+.deck,.split{grid-template-columns:1fr}
+.gridbox{max-height:235px}
+.explain{min-height:0}
+.explain h3{margin-top:14px}
+.chart{width:32%}
+.controls{margin:13px 0}
+.top{padding:17px 0}
+nav{gap:14px}
+}
+@media(max-width:530px){
+nav{width:100%;justify-content:space-between}
+.top{gap:11px}
+.wrap{width:93%}
+.intro{border-radius:13px}
+.facts{display:grid;grid-template-columns:1fr;margin-top:14px;gap:3px}
+#rail{gap:1px}
+#rows{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.version{padding:10px 8px}
+.version b{font-size:15px}
+section{margin:34px 0}
+.deck{gap:12px}
+.modes{gap:2px}
+.modes button{padding:3px 7px;font-size:13px}
+.search{flex-basis:100%}
+table,th{font-size:12px}
+th,td{padding:12px 4px}
+td strong{font-size:14px}
+th:last-child,td:last-child,.key{display:none}
+.paper.benchmark{padding:14px 10px}
+.benchmark .small{font-size:13px}
+}
+@media print{
+body{background:white;color:black;font-size:10pt}
+nav,.search,.controls,#nothing,.skip,.modes{display:none}
+.gridbox{max-height:none;overflow:visible}
+.deck{grid-template-columns:1fr}
+#rows{grid-template-columns:repeat(8,1fr)}
+.version{break-inside:avoid;padding:4px}
+.version b,.version small{font-size:9pt}
+:root{print-color-adjust:exact}
+.explain,.paper,tr{break-inside:avoid}
+section{margin:24px 0}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#release">Skip to release search</a>
+<div class="wrap">
+<header class="top">
+<div class="brand"><svg width="33" height="33" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#143c36"/><path fill="none" stroke="#adf0bd" stroke-width="3.2" d="M5 20h6l4-10 6 16 4-10h6"/></svg> Voxel Link</div>
+<nav aria-label="Report"><a href="#coverage">Releases</a><a href="#timing">Performance</a><a href="#method">Test method</a></nav>
+</header>
+<main>
+<div class="intro">
+<div class="mast">
+<div><div class="eyebrow">Rust client &nbsp;/&nbsp; Local TCP tests</div>
+<h1>Protocol coverage</h1>
+<p class="lede">104 release names tested against isolated peers. The furthest verified exchange varies by release. No account login or gameplay was tested.</p></div>
+<div class="tally"><b id="count">971</b><small>checks passed</small></div>
+</div>
+<div class="facts" id="facts"></div><div id="rail" aria-hidden="true"></div>
+</div>
+<noscript>Enable JavaScript to explore the embedded results. 84 release names reached Play, seven reached login and 13 reached status.</noscript>
+<section id="coverage" aria-labelledby="ct">
+<div class="bar">
+<h2 id="ct">Find a release</h2>
+<label class="search">
+<svg width="17" height="17" viewBox="0 0 20 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="8" r="6.5"/><path d="m13 13 6 6"/></svg>
+<input id="release" type="search" placeholder="Release or protocol ID" aria-label="Search by release name or protocol ID" autocomplete="off" spellcheck="false">
+</label>
+</div>
+<div class="bar controls">
+<div id="stages" class="modes" role="group" aria-label="Furthest verified exchange"></div>
+<span class="small" id="matches" role="status"></span>
+</div>
+<div class="deck">
+<div class="gridbox" id="list">
+<div id="rows" role="group" aria-label="Release names, newest first"></div>
+<div id="nothing" hidden><h3>No matching release</h3><p class="sub">Try a release such as 1.8.9 or a protocol ID such as 47.</p><button id="clear">Reset search and filters</button></div>
+</div>
+<aside class="explain" id="detail" aria-live="polite" aria-atomic="true" aria-label="Selected release"></aside>
+</div>
+<p class="small sub">Select a release for its evidence. Use the arrow keys to move through the list. Several names can share a packet layout.</p>
+</section>
+<section id="timing" aria-labelledby="tt">
+<h2 id="tt">Session times</h2>
+<p class="sub">Five protocol groups, 40 measurements each per operation. Times reflect the local exchange after startup. Peer delays are included.</p>
+<div class="paper benchmark">
+<div class="bar">
+<div class="modes" id="operations" role="group" aria-label="Measured operation"></div>
+<div class="key" aria-hidden="true"><span><i class="swatch median"></i>Median</span><span><i class="swatch tail"></i>95th percentile</span></div>
+</div>
+<table aria-label="Session timing by protocol">
+<thead><tr><th scope="col">Protocol</th><th scope="col">Median</th><th scope="col">P95</th><th scope="col">Max</th><th scope="col" class="chart" id="scale"></th></tr></thead>
+<tbody id="samples"></tbody>
+</table>
+<p class="small" id="reading" role="status"></p>
+</div>
+<div class="split" style="margin-top:22px">
+<article class="paper"><h3>Streaming output</h3>
+<strong class="stat" id="delta"></strong><span>shorter median exchange</span>
+<p class="small" id="paired"></p><p class="small">Protocol 47 sent position and keepalive pairs. Both builds wrote to a memory file. Every trace was checked, with timing fields normalized.</p>
+</article>
+<article class="paper"><h3>Process cost</h3>
+<strong class="stat" id="peak"></strong>highest resident memory
+<p class="small" id="startup"></p>
+<p class="small">The 800 measured sessions exclude 80 warmups. Memory is the highest reported per-process value across these runs. The paired streaming benchmark is separate.</p>
+</article></div>
+</section>
+<section id="method" aria-labelledby="mt">
+<h2 id="mt">How to read the results</h2>
+<p class="sub">A check is one expected outcome, including an expected refusal. Multiple checks cover the same release. All connections were confined to IPv4 or IPv6 loopback on Linux.</p>
+<div class="split" style="margin-top:24px">
+<div class="paper"><h3>What ran</h3><p>The Rust executable opened sockets without a JVM. The tests used 144 primary peer checks, 18 supplementary checks, 359 stress cases, 294 release selection cases, 138 early protocol cases and 18 checks with a second implementation.</p><p>Modern tests included a complete Play entry, position replies and exact keepalive echoes. The peer checked delivery. Every authentication challenge was refused.</p></div>
+<div class="paper"><h3>What remains untested</h3><p>No public or retail server was exercised. There was no signed-in session, world simulation or rendering. These measurements cannot predict frame rates or internet latency.</p><p>Fabric Loader, Sodium and OptiFine were inspected separately as archives. Unmodified execution remains unsupported. No third-party code ran from those archives.</p></div>
+</div>
+<details><summary>Executable and source reports · SHA-256</summary>
+<p class="small">Compare these digests with the measured binary and private JSON reports. The summary omits raw network logs and machine-specific paths.</p><dl id="digests"></dl>
+</details>
+</section>
+</main>
+<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 82828cb</span><a href="#coverage">Back to releases ↑</a></footer>
+</div>
+<script type="application/json" id="evidence">{
+  "schema": 1,
+  "client": "2f5dc9000c25262de7ed263f439ec140830f93738bb9ced995b1333f7f130da1",
+  "checks": 971,
+  "sources": {
+    "versions": "57b6709c817cc9914694bbb9381f30b733d4ced8facb5ca6fd85b2059cd8c490",
+    "peer": "28e1f82805ab51e21f21cdda929d06efc3a734c2f9cd2810dd95809ffe38d4d0",
+    "supplement": "676d0ac7f49ccc0ffe8507307abb70ebb5896e918e488a7a70c7e9007a33008e",
+    "stress": "edab750263e05ec3a9e143fe3801f61b5e060c6f1e542924d70af1a94a6833e7",
+    "aliases-final": "97193a480a8fa84d87ba854a99a63e9c2d050d279fbb2781c6ba12cd6e9f0096",
+    "early": "a4189d388429ad6368699a24217760070c561d45fd0fe7a7c3ac61175e8954b9",
+    "audit": "d844131c74433f6cfddd60e43966892e3e4118d61a09fc654b9219308da71312",
+    "timing": "31b99a928627a4462d92722940d099afb7803cc3351bdf6f50da82a1c7c5ddb4",
+    "goAudit": "0f40b515cd27b1c33e442c840e3c210523efdef6c8cf09cc28c20898b78ac3d2",
+    "go": "e65bb8346ee7329d32ad8d641f2d75b34faa3d0c4ab87594296e4ba3ef1018e7",
+    "reproduction-1024": "830614faf71ca89ddbe9c6fe50a60150672f5972d21615a303b5e452ce2d364d",
+    "reproduction-2048": "e9c094d603cdb1b5b297421083083f7d534ba65dbdfa4ce6359bb06b6b007748"
+  },
+  "rows": [
+    {
+      "id": 22,
+      "releases": [
+        "1.0.0"
+      ],
+      "peer": "legacy",
+      "stage": "login"
+    },
+    {
+      "id": 23,
+      "releases": [
+        "1.1"
+      ],
+      "peer": "legacy",
+      "stage": "login"
+    },
+    {
+      "id": 28,
+      "releases": [
+        "1.2.1",
+        "1.2.2",
+        "1.2.3"
+      ],
+      "peer": "legacy",
+      "stage": "login"
+    },
+    {
+      "id": 29,
+      "releases": [
+        "1.2.4",
+        "1.2.5"
+      ],
+      "peer": "legacy",
+      "stage": "login"
+    },
+    {
+      "id": 39,
+      "releases": [
+        "1.3.1",
+        "1.3.2"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 47,
+      "releases": [
+        "1.4.2"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 49,
+      "releases": [
+        "1.4.4",
+        "1.4.5"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 51,
+      "releases": [
+        "1.4.6",
+        "1.4.7"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 60,
+      "releases": [
+        "1.5",
+        "1.5.1"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 61,
+      "releases": [
+        "1.5.2"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 73,
+      "releases": [
+        "1.6.1"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 74,
+      "releases": [
+        "1.6.2"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 78,
+      "releases": [
+        "1.6.4"
+      ],
+      "peer": "legacy",
+      "stage": "status"
+    },
+    {
+      "id": 4,
+      "releases": [
+        "1.7.2",
+        "1.7.4",
+        "1.7.5"
+      ],
+      "peer": "shared",
+      "stage": "play",
+      "codec": "1.7.2",
+      "stress": 13,
+      "rounds": 96,
+      "config": 0,
+      "pose": "coordinates"
+    },
+    {
+      "id": 5,
+      "releases": [
+        "1.7.6",
+        "1.7.7",
+        "1.7.8",
+        "1.7.9",
+        "1.7.10"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.7.10",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "coordinates"
+    },
+    {
+      "id": 47,
+      "releases": [
+        "1.8",
+        "1.8.1",
+        "1.8.2",
+        "1.8.3",
+        "1.8.4",
+        "1.8.5",
+        "1.8.6",
+        "1.8.7",
+        "1.8.8",
+        "1.8.9"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.8.8",
+      "stress": 13,
+      "rounds": 96,
+      "config": 0,
+      "pose": "coordinates"
+    },
+    {
+      "id": 107,
+      "releases": [
+        "1.9"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.9",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 108,
+      "releases": [
+        "1.9.1"
+      ],
+      "peer": "both",
+      "stage": "play",
+      "codec": "1.9.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 109,
+      "releases": [
+        "1.9.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.9.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 110,
+      "releases": [
+        "1.9.3",
+        "1.9.4"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.9.4",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 210,
+      "releases": [
+        "1.10",
+        "1.10.1",
+        "1.10.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.10.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 315,
+      "releases": [
+        "1.11"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.11",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 316,
+      "releases": [
+        "1.11.1",
+        "1.11.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.11.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 335,
+      "releases": [
+        "1.12"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.12",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 338,
+      "releases": [
+        "1.12.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.12.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 340,
+      "releases": [
+        "1.12.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.12.2",
+      "stress": 13,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 393,
+      "releases": [
+        "1.13"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.13",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 401,
+      "releases": [
+        "1.13.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.13.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 404,
+      "releases": [
+        "1.13.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.13.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 477,
+      "releases": [
+        "1.14"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.14",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 480,
+      "releases": [
+        "1.14.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.14.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 485,
+      "releases": [
+        "1.14.2"
+      ],
+      "peer": "schema",
+      "stage": "play",
+      "codec": "1.14.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 490,
+      "releases": [
+        "1.14.3"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.14.3",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 498,
+      "releases": [
+        "1.14.4"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.14.4",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 573,
+      "releases": [
+        "1.15"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.15",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 575,
+      "releases": [
+        "1.15.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.15.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 578,
+      "releases": [
+        "1.15.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.15.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 735,
+      "releases": [
+        "1.16"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.16",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 736,
+      "releases": [
+        "1.16.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.16.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 751,
+      "releases": [
+        "1.16.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.16.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 753,
+      "releases": [
+        "1.16.3"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.16.3",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 754,
+      "releases": [
+        "1.16.4",
+        "1.16.5"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.16.5",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 755,
+      "releases": [
+        "1.17"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.17",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 756,
+      "releases": [
+        "1.17.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.17.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 757,
+      "releases": [
+        "1.18",
+        "1.18.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.18.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 758,
+      "releases": [
+        "1.18.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.18.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 759,
+      "releases": [
+        "1.19"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.19",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 760,
+      "releases": [
+        "1.19.1",
+        "1.19.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.19.2",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 761,
+      "releases": [
+        "1.19.3"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.19.3",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 762,
+      "releases": [
+        "1.19.4"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.19.4",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 763,
+      "releases": [
+        "1.20",
+        "1.20.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.20.1",
+      "stress": 5,
+      "rounds": 96,
+      "config": 0,
+      "pose": "id"
+    },
+    {
+      "id": 764,
+      "releases": [
+        "1.20.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.20.2",
+      "stress": 13,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 765,
+      "releases": [
+        "1.20.3",
+        "1.20.4"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.20.4",
+      "stress": 5,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 766,
+      "releases": [
+        "1.20.5",
+        "1.20.6"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.20.6",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 767,
+      "releases": [
+        "1.21",
+        "1.21.1"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.1",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 768,
+      "releases": [
+        "1.21.2",
+        "1.21.3"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.3",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 769,
+      "releases": [
+        "1.21.4"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.4",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 770,
+      "releases": [
+        "1.21.5"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.5",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 771,
+      "releases": [
+        "1.21.6"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.6",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 772,
+      "releases": [
+        "1.21.7",
+        "1.21.8"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.8",
+      "stress": 8,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 773,
+      "releases": [
+        "1.21.9",
+        "1.21.10"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.9",
+      "stress": 9,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 774,
+      "releases": [
+        "1.21.11"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "1.21.11",
+      "stress": 9,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 775,
+      "releases": [
+        "26.1",
+        "26.1.1",
+        "26.1.2"
+      ],
+      "peer": "peer",
+      "stage": "play",
+      "codec": "26.1",
+      "stress": 17,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 776,
+      "releases": [
+        "26.2"
+      ],
+      "peer": "schema",
+      "stage": "play",
+      "codec": "26.2",
+      "stress": 9,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id"
+    },
+    {
+      "id": 777,
+      "releases": [
+        "26.3"
+      ],
+      "peer": "schema",
+      "stage": "play",
+      "codec": "26.3",
+      "stress": 9,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id+pose"
+    },
+    {
+      "id": 778,
+      "releases": [
+        "26.4"
+      ],
+      "peer": "schema",
+      "stage": "play",
+      "codec": "26.4",
+      "stress": 18,
+      "rounds": 96,
+      "config": 1,
+      "pose": "id+pose"
+    }
+  ],
+  "timing": {
+    "peak": 3144,
+    "startup": 3554,
+    "groups": [
+      {
+        "id": 5,
+        "join": [
+          407,
+          578,
+          604
+        ],
+        "keepalive": [
+          414,
+          649,
+          703
+        ],
+        "soak": [
+          359714,
+          362540,
+          362902
+        ],
+        "status": [
+          65,
+          103,
+          142
+        ]
+      },
+      {
+        "id": 47,
+        "join": [
+          531,
+          816,
+          970
+        ],
+        "keepalive": [
+          767,
+          1048,
+          1245
+        ],
+        "soak": [
+          363148,
+          366099,
+          367879
+        ],
+        "status": [
+          65,
+          207,
+          302
+        ]
+      },
+      {
+        "id": 764,
+        "join": [
+          774,
+          1075,
+          1146
+        ],
+        "keepalive": [
+          801,
+          1129,
+          1247
+        ],
+        "soak": [
+          361977,
+          364801,
+          365659
+        ],
+        "status": [
+          64,
+          164,
+          348
+        ]
+      },
+      {
+        "id": 775,
+        "join": [
+          834,
+          1423,
+          1491
+        ],
+        "keepalive": [
+          832,
+          1211,
+          1861
+        ],
+        "soak": [
+          362412,
+          365557,
+          366864
+        ],
+        "status": [
+          72,
+          90,
+          190
+        ]
+      },
+      {
+        "id": 778,
+        "join": [
+          789,
+          1095,
+          1219
+        ],
+        "keepalive": [
+          929,
+          1237,
+          1410
+        ],
+        "soak": [
+          363939,
+          368309,
+          370594
+        ],
+        "status": [
+          66,
+          173,
+          311
+        ]
+      }
+    ]
+  },
+  "go": [
+    776,
+    777,
+    778
+  ],
+  "stream": [
+    {
+      "rounds": 1024,
+      "pairs": 28,
+      "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
+      "stream": {
+        "session_us": [
+          15655.0,
+          11423.5,
+          28
+        ],
+        "cpu_us": [
+          17087.0,
+          12758.0,
+          28
+        ]
+      },
+      "json": {
+        "session_us": [
+          8938.0,
+          8920.5,
+          15
+        ],
+        "cpu_us": [
+          10554.0,
+          10590.5,
+          16
+        ]
+      }
+    },
+    {
+      "rounds": 2048,
+      "pairs": 24,
+      "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
+      "stream": {
+        "session_us": [
+          31532.0,
+          22748.5,
+          24
+        ],
+        "cpu_us": [
+          32953.0,
+          24184.0,
+          24
+        ]
+      },
+      "json": {
+        "session_us": [
+          17498.0,
+          17539.0,
+          12
+        ],
+        "cpu_us": [
+          19035.5,
+          19130.5,
+          13
+        ]
+      }
+    }
+  ]
+}
+</script>
+<script>
+'use strict';
+const el=id=>document.getElementById(id);
+const evidence=JSON.parse(el('evidence').textContent);
+const stages={play:'Play entry',login:'Login only',status:'Status only'};
+const names={peer:'Protocol library',schema:'Supplementary schema',both:'Protocol library and supplementary schema',shared:'Shared 1.7 schema',legacy:'Independent early peer'};
+const poses={coordinates:'Coordinates',id:'Teleport ID','id+pose':'Teleport ID and pose'};
+const versions=evidence.rows.flatMap(row=>row.releases.map(label=>({label,row}))).reverse();
+const add=(parent,tag,text,cls)=>{
+  const item=document.createElement(tag);
+  if(text!==undefined) item.textContent=text;
+  if(cls) item.className=cls;
+  parent.append(item);
+  return item;
+};
+function pair(dl,key,value,mono=false){
+  const entry=add(dl,'div');
+  add(entry,'dt',key);
+  const field=add(entry,'dd');
+  if(mono) add(field,'code',value);
+  else field.textContent=value;
+}
+function choices(node,options,select){
+  for(const [value,title] of Object.entries(options)){
+    const button=add(node,'button',title);
+    button.dataset.value=value;
+    button.onclick=()=>select(value);
+  }
+}
+function press(node,value){
+  for(const button of node.children) button.setAttribute('aria-pressed',String(button.dataset.value===value));
+}
+el('count').textContent=evidence.checks.toLocaleString('en-US');
+for(const [stage,title] of Object.entries(stages)){
+  const total=versions.filter(v=>v.row.stage===stage).length;
+  const entry=add(el('facts'),'span');
+  entry.dataset.stage=stage;
+  add(entry,'b',total);
+  entry.append(title);
+}
+for(const {row} of versions) add(el('rail'),'i').dataset.stage=row.stage;
+const grid=el('rows'), info=el('detail'), search=el('release');
+let filter='all', chosen=versions[0].label;
+function detail({row:r,label}){
+  info.replaceChildren();
+  info.dataset.stage=r.stage;
+  add(info,'span',stages[r.stage],'tag');
+  add(info,'h3',label+' · ID '+r.id);
+  const intro={
+    play:'The peer confirmed Play entry, the position reply and the exact keepalive echo. Each release name was selected both explicitly and automatically.',
+    login:'The early client read a complete offline login reply. Status was checked separately. No Play session was exercised.',
+    status:'The early peer returned a server-list response. Login and Play were not tested for this release.'
+  };
+  add(info,'p',intro[r.stage]);
+  const dl=add(info,'dl');
+  pair(dl,'Test peer',names[r.peer]+(evidence.go.includes(r.id)?' and Go':''));
+  if(r.stage==='play'){
+    pair(dl,'Schema label',r.codec);
+    pair(dl,'Configuration',r.config?'Completed':'No separate phase');
+    pair(dl,'Position reply',poses[r.pose]);
+    pair(dl,'Wire tests',r.stress+' stress cases · '+r.rounds+' rounds');
+  }else{
+    pair(dl,'Connections','IPv4 and IPv6 loopback');
+    if(r.stage==='login'&&r.id>=28) pair(dl,'Fixture limit','Default world type placeholder');
+  }
+  const others=r.releases.filter(x=>x!==label);
+  if(others.length) pair(dl,'Same layout',others.join(', '));
+  if(r.id===47) add(info,'p','ID 47 also appears in a different packet family. Select 1.4.2 for early status or a 1.8 release for Play entry.','small');
+  if(evidence.go.includes(r.id)) add(info,'p','A second implementation exercised this protocol over IPv4 and IPv6.','small');
+}
+function activate(button,item,move=false){
+  chosen=item.label;
+  for(const node of grid.children){
+    node.tabIndex=node===button?0:-1;
+    node.setAttribute('aria-pressed',String(node===button));
+  }
+  detail(item);
+  if(move) button.focus();
+}
+function draw(next=filter){
+  filter=next;
+  press(el('stages'),filter);
+  const q=search.value.trim().toLowerCase().replace(/^(?:id\s*|#|v)/,'');
+  const matches=versions.filter(({row,label})=>(filter==='all'||filter===row.stage)&&(!q||label.startsWith(q)||String(row.id)===q));
+  el('matches').textContent=matches.length+' of '+versions.length+' releases';
+  el('nothing').hidden=matches.length>0;
+  info.hidden=!matches.length;
+  grid.replaceChildren();
+  const initial=matches.find(v=>v.label===q)||matches.find(v=>v.label===chosen)||matches[0];
+  matches.forEach((item,i)=>{
+    const {label,row}=item;
+    const button=add(grid,'button',undefined,'version');
+    button.dataset.stage=row.stage;
+    button.setAttribute('aria-label',label+', protocol '+row.id+', '+stages[row.stage]);
+    add(button,'b',label);
+    add(button,'small','ID '+row.id);
+    button.onclick=()=>activate(button,item);
+    button.onkeydown=event=>{
+      const cols=getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      const target={ArrowLeft:i-1,ArrowRight:i+1,ArrowUp:i-cols,ArrowDown:i+cols,Home:0,End:matches.length-1}[event.key];
+      if(Number.isInteger(target)){
+        event.preventDefault();
+        if(matches[target]) activate(grid.children[target],matches[target],true);
+      }
+    };
+  });
+  el('list').scrollTop=0;
+  if(initial){
+    const b=grid.children[matches.indexOf(initial)];
+    activate(b,initial);
+    const outer=el('list').getBoundingClientRect(),inner=b.getBoundingClientRect();
+    if(inner.bottom>outer.bottom) el('list').scrollTop+=inner.bottom-outer.bottom+7;
+  }
+}
+choices(el('stages'),{all:'All releases',...stages},draw);
+search.oninput=()=>draw();
+el('clear').onclick=()=>{search.value='';chosen=versions[0].label;draw('all');search.focus()};
+draw();
+const operations={join:'Play entry',status:'Status',keepalive:'First echo',soak:'24 pairs'};
+function ms(u){return (u/1000).toFixed(3)}
+function timing(op){
+  press(el('operations'),op);
+  const samples=el('samples'), groups=evidence.timing.groups;
+  samples.replaceChildren();
+  const scale=Math.max(...groups.map(g=>g[op][2]));
+  const units=scale>=10000?'ms':'µs';
+  const fmt=x=>units==='ms'?(x/1000).toFixed(2):x.toLocaleString('en-US');
+  el('scale').textContent='0 – '+fmt(scale)+' '+units;
+  for(const g of groups){
+    const tr=add(samples,'tr'), cell=add(tr,'th');
+    cell.scope='row';
+    const row=evidence.rows.find(r=>r.id===g.id&&r.stage==='play');
+    add(cell,'strong',g.id);
+    add(cell,'small',row.codec);
+    for(const x of g[op]) add(tr,'td',fmt(x)+' '+units);
+    const bar=add(add(tr,'td'),'div',undefined,'plot');
+    bar.setAttribute('aria-hidden','true');
+    add(bar,'i',undefined,'tail').style.width=g[op][1]*100/scale+'%';
+    add(bar,'i',undefined,'median').style.width=g[op][0]*100/scale+'%';
+  }
+  const explanation={join:'The client stopped at one decoded Play entry.',status:'The client checked status and an exact ping echo.',keepalive:'The peer confirmed one position reply and one exact echo.',soak:'The peer requested 23 waits of 15 ms between pairs before disconnecting.'};
+  el('reading').textContent=explanation[op]+' P95 is the 95th percentile. Each row uses the same scale.';
+}
+choices(el('operations'),operations,timing);
+timing('join');
+const paired=evidence.stream;
+const speed=x=>100*(1-x.stream.session_us[1]/x.stream.session_us[0]);
+el('delta').textContent=paired.map(x=>speed(x).toFixed(1)).join('–')+'%';
+el('paired').textContent=paired.map(x=>{
+  const [a,b,w]=x.stream.session_us;
+  return x.rounds.toLocaleString('en-US')+' rounds took '+ms(b)+' ms, down from '+ms(a)+' ms. The optimized build was faster in '+w+' of '+x.pairs+' pairs.';
+}).join(' ');
+el('peak').textContent=evidence.timing.peak.toLocaleString('en-US')+' KiB';
+el('startup').textContent='Starting the CLI with --help took '+ms(evidence.timing.startup)+' ms at the median across 40 launches. This control opens no socket.';
+pair(el('digests'),'Rust binary',evidence.client,true);
+pair(el('digests'),'Baseline binary',paired[0].baseline,true);
+for(const [name,hash] of Object.entries(evidence.sources)) pair(el('digests'),name,hash,true);
+</script>
+</body>
+</html>
