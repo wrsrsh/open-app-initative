@@ -62,6 +62,175 @@ fn exchange(protocol: i32, expected: &'static [u8], bytes: Vec<u8>) -> io::Resul
     )
 }
 
+fn text_field(value: &str) -> Vec<u8> {
+    reply(value)[1..].to_vec()
+}
+
+fn check_handshake(stream: &mut TcpStream) {
+    let address = stream.local_addr().unwrap();
+    let expected = text_field(&format!("Bench_09;127.0.0.1:{}", address.port()));
+    assert_eq!(read_n(stream, 1), [0x02]);
+    assert_eq!(read_n(stream, expected.len()), expected);
+}
+
+fn check_offline_request(stream: &mut TcpStream, number: i32) {
+    check_handshake(stream);
+    stream.write_all(&[2, 0, 1, 0, b'-']).unwrap();
+    assert_eq!(read_n(stream, 1), [0x01]);
+    assert_eq!(read_n(stream, 4), number.to_be_bytes());
+    let user = text_field("Bench_09");
+    assert_eq!(read_n(stream, user.len()), user);
+    let level = text_field("default");
+    assert_eq!(read_n(stream, level.len()), level);
+    assert_eq!(read_n(stream, 11), [0; 11]);
+}
+
+fn offline_receipt() -> Vec<u8> {
+    let mut bytes = vec![0x01];
+    bytes.extend(3481i32.to_be_bytes());
+    bytes.extend(text_field(""));
+    bytes.extend(text_field("default"));
+    bytes.extend(0i32.to_be_bytes());
+    bytes.extend((-1i32).to_be_bytes());
+    bytes.extend([1, 0, 10]);
+    bytes
+}
+
+#[test]
+fn offline_login_and_keep_alive_preserve_signed_ids() {
+    for (number, id) in [(28, i32::MIN), (29, 0), (29, 0x10203040)] {
+        let result = fixture(
+            move |mut stream| {
+                check_offline_request(&mut stream, number);
+                let mut response = offline_receipt();
+                response.push(0x00);
+                response.extend(id.to_be_bytes());
+                for part in response.chunks(2) {
+                    stream.write_all(part).unwrap();
+                }
+                assert_eq!(read_n(&mut stream, 1), [0x00]);
+                assert_eq!(read_n(&mut stream, 4), id.to_be_bytes());
+            },
+            |address| legacy::login(address, number, "Bench_09", BUDGET),
+        )
+        .unwrap();
+        assert_eq!(result.entity_id, 3481);
+        assert_eq!(result.keep_alive, Some(id));
+        assert!(result.elapsed < BUDGET);
+    }
+}
+
+#[test]
+fn only_an_explicit_offline_marker_permits_login() {
+    for (packet, expected) in [
+        (vec![0x02, 0, 0], ErrorKind::Unsupported),
+        (vec![0x02, 0, 1, 0, b'?'], ErrorKind::Unsupported),
+        (vec![0xfd], ErrorKind::Unsupported),
+        (vec![0xff], ErrorKind::ConnectionAborted),
+        (vec![0x02, 0, 65], ErrorKind::InvalidData),
+        (vec![0x01], ErrorKind::InvalidData),
+    ] {
+        let result = fixture(
+            move |mut stream| {
+                check_handshake(&mut stream);
+                stream.write_all(&packet).unwrap();
+                let mut one = [0; 1];
+                assert_eq!(stream.read(&mut one).unwrap(), 0);
+            },
+            |address| legacy::login(address, 29, "Bench_09", BUDGET),
+        );
+        assert_eq!(result.unwrap_err().kind(), expected);
+    }
+}
+
+#[test]
+fn a_full_login_is_required_and_truncated_keep_alive_fails() {
+    let mut short_login = offline_receipt();
+    short_login.pop();
+    let mut short_ping = offline_receipt();
+    short_ping.extend([0x00, 0x11, 0x22]);
+    for (packet, expected) in [
+        (short_login, ErrorKind::UnexpectedEof),
+        (short_ping, ErrorKind::UnexpectedEof),
+        (vec![0x01, 0, 0, 0, 7, 0, 17], ErrorKind::InvalidData),
+        (vec![0xff], ErrorKind::ConnectionAborted),
+        (vec![0xfd], ErrorKind::Unsupported),
+    ] {
+        let result = fixture(
+            move |mut stream| {
+                check_offline_request(&mut stream, 29);
+                stream.write_all(&packet).unwrap();
+            },
+            |address| legacy::login(address, 29, "Bench_09", BUDGET),
+        );
+        assert_eq!(result.unwrap_err().kind(), expected);
+    }
+}
+
+#[test]
+fn login_alone_does_not_claim_a_keep_alive() {
+    for next in [vec![], vec![0x06, 0, 0, 0, 0, 0]] {
+        let result = fixture(
+            move |mut stream| {
+                check_offline_request(&mut stream, 29);
+                let mut packet = offline_receipt();
+                packet.extend(next);
+                stream.write_all(&packet).unwrap();
+            },
+            |address| legacy::login(address, 29, "Bench_09", BUDGET),
+        )
+        .unwrap();
+        assert_eq!(result.entity_id, 3481);
+        assert_eq!(result.keep_alive, None);
+    }
+}
+
+#[test]
+fn unsupported_logins_and_invalid_names_do_not_connect() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let address = listener.local_addr().unwrap();
+    for n in [22, 23, 39, 47, 78, 778] {
+        assert_eq!(
+            legacy::login(address, n, "Bench_09", BUDGET)
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Unsupported
+        );
+    }
+    for name in [
+        "",
+        "bad;host",
+        "two words",
+        "12345678901234567",
+        "nonascii🦀",
+    ] {
+        assert_eq!(
+            legacy::login(address, 29, name, BUDGET).unwrap_err().kind(),
+            ErrorKind::InvalidInput
+        );
+    }
+    assert_eq!(listener.accept().unwrap_err().kind(), ErrorKind::WouldBlock);
+}
+
+#[test]
+fn receipt_stays_distinct_from_a_missing_follow_up() {
+    let result = fixture(
+        |mut stream| {
+            check_offline_request(&mut stream, 29);
+            stream.write_all(&offline_receipt()).unwrap();
+            // Do not supply any post-login control packet. The bounded probe
+            // must close the connection when the original budget expires.
+            let mut byte = [0];
+            assert_eq!(stream.read(&mut byte).unwrap(), 0);
+        },
+        |address| legacy::login(address, 29, "Bench_09", Duration::from_millis(400)),
+    )
+    .unwrap();
+    assert_eq!(result.entity_id, 3481);
+    assert_eq!(result.keep_alive, None);
+}
+
 #[test]
 fn legacy_single_byte_ping_with_formatted_message() {
     for n in [22, 23, 28, 29, 39] {

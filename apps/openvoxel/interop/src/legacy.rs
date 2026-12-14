@@ -295,6 +295,120 @@ pub fn status(address: SocketAddr, protocol: i32, timeout: Duration) -> io::Resu
     parse_status(&text, exchange.elapsed()?)
 }
 
+/// Evidence for a single pre-encryption, offline-only login exchange.
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct LegacyLogin {
+    /// Identifier from a complete server Login response.
+    pub entity_id: i32,
+    /// Set only after the server sent a keep-alive and we wrote its exact echo.
+    pub keep_alive: Option<i32>,
+    /// Time to the complete Login packet, excluding the optional echo.
+    pub elapsed: Duration,
+}
+
+fn require_login_packet(exchange: &mut Exchange, expected: u8) -> io::Result<()> {
+    match exchange.read_bytes::<1>()?[0] {
+        id if id == expected => Ok(()),
+        0xff => Err(io::Error::new(
+            ErrorKind::ConnectionAborted,
+            "legacy peer rejected login",
+        )),
+        0xfc | 0xfd => Err(io::Error::new(
+            ErrorKind::Unsupported,
+            "legacy key exchange unsupported",
+        )),
+        _ => Err(invalid("unexpected legacy login packet ID")),
+    }
+}
+
+/// Probe one explicit offline loopback peer on protocol 28 or 29.
+///
+/// Never answers an authentication challenge. After accepting a full Login
+/// packet, echo at most one immediately following keep-alive. Stop at the
+/// first other unframed packet rather than scanning its body for control IDs.
+pub fn login(
+    address: SocketAddr,
+    protocol: i32,
+    username: &str,
+    timeout: Duration,
+) -> io::Result<LegacyLogin> {
+    if !matches!(protocol, 28 | 29) {
+        return Err(io::Error::new(
+            ErrorKind::Unsupported,
+            "legacy login requires protocol 28 or 29",
+        ));
+    }
+    if !(1..=16).contains(&username.len())
+        || !username
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "use a 1–16 character local name with ASCII letters, digits or underscores",
+        ));
+    }
+    let mut handshake = vec![0x02];
+    put_text(&mut handshake, &format!("{username};{address}"))?;
+    let mut exchange = Exchange::connect(address, timeout)?;
+    exchange.write_all(&handshake)?;
+    require_login_packet(&mut exchange, 0x02)?;
+    if exchange.read_text(64)? != "-" {
+        return Err(io::Error::new(
+            ErrorKind::Unsupported,
+            "legacy peer did not explicitly offer offline login",
+        ));
+    }
+
+    let mut request = vec![0x01];
+    request.extend(protocol.to_be_bytes());
+    put_text(&mut request, username)?;
+    put_text(&mut request, "default")?;
+    // Two i32 fields and three bytes in the common request/reply layout.
+    request.extend([0; 11]);
+    exchange.write_all(&request)?;
+    require_login_packet(&mut exchange, 0x01)?;
+    let entity_id = i32::from_be_bytes(exchange.read_bytes()?);
+    let _name = exchange.read_text(16)?;
+    let _level = exchange.read_text(16)?;
+    // server mode i32, dimension i32, difficulty, height and player limit u8.
+    exchange.read_bytes::<11>()?;
+    let elapsed = exchange.elapsed()?;
+
+    let keep_alive = match exchange.read_bytes::<1>() {
+        Ok([0x00]) => {
+            let id = exchange.read_bytes::<4>()?;
+            let mut echo = [0; 5];
+            echo[1..].copy_from_slice(&id);
+            exchange.write_all(&echo)?;
+            Some(i32::from_be_bytes(id))
+        }
+        Ok([0xff]) => {
+            return Err(io::Error::new(
+                ErrorKind::ConnectionAborted,
+                "legacy peer disconnected after login",
+            ));
+        }
+        Ok([0xfc | 0xfd]) => {
+            return Err(io::Error::new(
+                ErrorKind::Unsupported,
+                "legacy key exchange unsupported",
+            ));
+        }
+        Ok(_) => None,
+        Err(error) if matches!(error.kind(), ErrorKind::UnexpectedEof | ErrorKind::TimedOut) => {
+            None
+        }
+        Err(error) => return Err(error),
+    };
+
+    Ok(LegacyLogin {
+        entity_id,
+        keep_alive,
+        elapsed,
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
