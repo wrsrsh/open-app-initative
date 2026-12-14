@@ -6,6 +6,7 @@ struct PaintChecks {
         try TipChecks.run()
         try BrushChecks.run()
         try PresetChecks.run()
+        PaletteChecks.run()
         ViewportChecks.run()
         ShapeChecks.run()
         FloodChecks.run()
