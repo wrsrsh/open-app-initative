@@ -1,5 +1,5 @@
 import { colors } from "./engine.js";
-import { skyVertex, skyFragment, landVertex, landFragment, depthFragment } from "./shaders.js";
+import { skyVertex, skyFragment, landVertex, landFragment, depthFragment, waterline } from "./shaders.js";
 
 function pipeline(gl, vs, fs) {
   const program = gl.createProgram();
@@ -92,10 +92,72 @@ function quadIndices(gl) {
   return indices;
 }
 
+// Each layer gets its own cell bounds while expanding the encoded faces.
+// A dense forest and the two glass panes in it need very different bounds.
+const emptyBounds = () => [Infinity,Infinity,Infinity,-Infinity,-Infinity,-Infinity];
+function include(box,x,y,z) {
+  box[0] = Math.min(box[0],x); box[3] = Math.max(box[3],x+1);
+  box[1] = Math.min(box[1],y); box[4] = Math.max(box[4],y+1);
+  box[2] = Math.min(box[2],z); box[5] = Math.max(box[5],z+1);
+}
+
+function clipPlanes({eye,across,above,ahead,lens}, rows, height) {
+  const plane = (u,v,depth = 1) => {
+    const [x,y,z] = ahead.map((n,i) => n*depth + across[i]*u + above[i]*v);
+    const d = -(x*eye[0] + y*eye[1] + z*eye[2]);
+    // Reflect the plane instead of transforming every box.
+    return rows ? [x,-y,z,d+2*y*waterline] : [x,y,z,d];
+  };
+  const result = [plane(lens[0],0), plane(-lens[0],0),
+    plane(0,lens[1],rows ? 1-2*rows[0]/height : 1),
+    plane(0,-lens[1],rows ? 2*rows[1]/height-1 : 1)];
+  if (rows) result.push([0,1,0,-waterline+.01]);
+  return result;
+}
+
+function visible(box,planes) {
+  // If even the farthest corner lies behind a clip plane, reject the box.
+  // Leave a margin for float rounding at shared edges.
+  for (const [x,y,z,d] of planes) {
+    const maximum = x*box[x>0?3:0] + y*box[y>0?4:1] + z*box[z>0?5:2] + d;
+    if (maximum < -.002) return false;
+  }
+  return true;
+}
+
+// With no camera roll, the reflection only needs the rows covered by water.
+// Bound each patch by its projected corners. A patch crossing the eye plane
+// extends to the lower edge (or upper, if viewing from below).
+function waterRows(chunks,planes,{eye,ahead,above,lens},height) {
+  let lo = Infinity, hi = -Infinity;
+  const y = waterline - eye[1];
+  for (const chunk of chunks) {
+    const box = chunk.layers[1].waterBounds();
+    if (!box || !visible(box,planes)) continue;
+    for (let i = 0; i < 4; i++) {
+      const x = box[i&1 ? 3 : 0] - eye[0], z = box[i&2 ? 5 : 2] - eye[2];
+      const depth = ahead[0]*x + ahead[1]*y + ahead[2]*z;
+      if (depth < .045) {
+        if (y <= 0) lo = 0;
+        if (y >= 0) hi = 1;
+        continue;
+      }
+      const row = .5 + .5 * lens[1] * (above[0]*x + above[1]*y + above[2]*z) / depth;
+      lo = Math.min(lo,row);
+      hi = Math.max(hi,row);
+    }
+  }
+  if (lo > hi || lo > 1.001 || hi < -.001) return null;
+  // Two sine waves can move the sample by .008 of the mirror height.
+  // Leave two extra rows for filtering and floating point error.
+  return [Math.max(0, Math.floor((lo-.008)*height)-2),
+          Math.min(height, Math.ceil((hi+.008)*height)+2)];
+}
+
 function geometry(gl, indices) {
   const array = gl.createVertexArray();
   const buffer = gl.createBuffer();
-  let count = 0;
+  let count = 0, box, lake;
   gl.bindVertexArray(array);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
@@ -108,10 +170,15 @@ function geometry(gl, indices) {
     upload(bytes) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       count = bytes.length / 12;
+      box = emptyBounds();
+      lake = null;
       const source = new Uint32Array(bytes.buffer, bytes.byteOffset, count * 3);
       const vertices = new Uint32Array(count * 12);
       for (let i = 0; i < source.length; i += 3) {
         const j = 4 * i;
+        const x = bytes[j], y = bytes[j+1], z = bytes[j+2];
+        include(box,x,y,z);
+        if (bytes[j+4] === 20) include(lake ??= emptyBounds(),x,y,z);
         for (let k = 0; k < 12; k += 3) {
           vertices[j + k] = source[i];
           vertices[j + k + 1] = source[i+1];
@@ -120,8 +187,9 @@ function geometry(gl, indices) {
       }
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
     },
-    paint() {
-      if (!count) return;
+    waterBounds() { return lake; },
+    paint(planes) {
+      if (!count || (planes && !visible(box,planes))) return;
       gl.bindVertexArray(array);
       gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_INT, 0);
     }
@@ -186,13 +254,17 @@ export function renderView(canvas, engine) {
   }));
   let shadowHour = -1, axes, hadShadows = false;
 
-  return function render(state, time, { quality = 2, fov = 65, hideAim = false } = {}) {
+  return function render(state, time, { quality = 2, fov = 65, hideAim = false, cull = true } = {}) {
     const w = canvas.width, h = canvas.height;
     const changed = engine.mesh((id, layer, bytes) => chunks[id].layers[layer].upload(bytes));
     const cameraView = camera(state, w, h, fov);
     const light = atmosphere(state.hour);
     const shadows = quality > 0;
-    const reflections = quality > 1 && !state.underwater;
+    const planes = cull ? clipPlanes(cameraView) : null;
+    const mirrorWidth = Math.ceil(w*.52), mirrorHeight = Math.ceil(h*.52);
+    const rows = quality > 1 && !state.underwater &&
+      (cull ? waterRows(chunks,planes,cameraView,mirrorHeight) : [0,mirrorHeight]);
+    const reflections = !!rows;
     const uniforms = {
       ...cameraView, ...light, time, shadows, reflections, shadowPass: false, reflected: false,
       submerged: state.underwater, focus: hideAim ? [-1,-1,-1] : state.focus,
@@ -219,28 +291,23 @@ export function renderView(canvas, engine) {
     uniforms.sunFrame = axes;
     gl.bindTexture(gl.TEXTURE_2D, sunMap.texture);
     gl.activeTexture(gl.TEXTURE1);
-    const chunksVisible = [];
-    for (const chunk of chunks) {
+    const ordered = chunks.slice();
+    for (const chunk of ordered) {
       const dx = chunk.x - state.eye[0], dz = chunk.z - state.eye[2];
       chunk.distance = dx * dx + dz * dz;
-      const side = Math.abs(dx * cameraView.across[0] + dz * cameraView.across[2]);
-      const forward = dx * cameraView.ahead[0] + dz * cameraView.ahead[2];
-      if (forward + 23 + Math.abs(cameraView.ahead[1]) * 58 >= (side - 12) * cameraView.lens[0]) {
-        chunksVisible.push(chunk);
-      }
     }
-    chunksVisible.sort((a,b) => a.distance - b.distance);
+    ordered.sort((a,b) => a.distance - b.distance);
 
-    function opaque() {
+    function opaque(planes) {
       gl.clear(gl.DEPTH_BUFFER_BIT);
       gl.enable(gl.CULL_FACE);
       gl.frontFace(uniforms.reflected ? gl.CW : gl.CCW);
       (uniforms.reflected ? land : solids)(uniforms);
-      for (const chunk of chunksVisible) chunk.layers[0].paint();
+      for (const chunk of ordered) chunk.layers[0].paint(planes);
       gl.disable(gl.CULL_FACE);
       gl.frontFace(gl.CCW);
       if (!uniforms.reflected) land(uniforms);
-      for (const chunk of chunksVisible) chunk.layers[2].paint();
+      for (const chunk of ordered) chunk.layers[2].paint(planes);
       // The backdrop is at the far plane. Let the terrain's depth buffer
       // reject hidden sky fragments before evaluating stars and clouds.
       gl.depthFunc(gl.LEQUAL);
@@ -250,21 +317,26 @@ export function renderView(canvas, engine) {
       gl.depthFunc(gl.LESS);
     }
     if (reflections) {
-      mirror.prepare(Math.ceil(w*.52), Math.ceil(h*.52));
+      mirror.prepare(mirrorWidth, mirrorHeight);
       gl.bindTexture(gl.TEXTURE_2D, empty);
       uniforms.reflected = true;
-      opaque();
+      if (cull) {
+        gl.enable(gl.SCISSOR_TEST);
+        gl.scissor(0,rows[0],mirrorWidth,rows[1]-rows[0]);
+      }
+      opaque(cull ? clipPlanes(cameraView,rows,mirrorHeight) : null);
+      gl.disable(gl.SCISSOR_TEST);
       uniforms.reflected = false;
     }
     gl.bindTexture(gl.TEXTURE_2D, reflections ? mirror.texture : empty);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
-    opaque();
+    opaque(planes);
     land(uniforms);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
-    for (let i = chunksVisible.length - 1; i >= 0; i--) chunksVisible[i].layers[1].paint();
+    for (let i = ordered.length - 1; i >= 0; i--) ordered[i].layers[1].paint(planes);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);

@@ -1,4 +1,5 @@
 // +Y is up. Camera space looks along positive depth, including the mirrored pass.
+export const waterline = 11.9;
 const shared = `
 precision highp float;
 precision highp int;
@@ -8,7 +9,7 @@ uniform vec3 skyHigh, skyLow, sunlight, shadowTone;
 uniform float time, daylight, dusk, night;
 uniform bool reflected, submerged, shadowPass;
 uniform mat3 sunFrame;
-const float waterline = 11.9;
+const float waterline = ${waterline};
 
 vec4 project(vec3 world) {
   if (reflected) world.y = 2.0 * waterline - world.y;
