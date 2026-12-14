@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 struct WriterPreview: View {
     @EnvironmentObject private var store: WriterStore
     @Binding var file: Manuscript
+    @Binding var sourceEdit: WriterSourceEdit?
+    @State private var conflict = false
     let template: WriterTemplate
     var follow: (String, UUID?) -> Void
     private var design: Font.Design {
@@ -14,13 +16,38 @@ struct WriterPreview: View {
         }
     }
 
+    private var assembly: WriterAssembly {
+        var copy = store.library
+        if let sourceEdit { copy.put(sourceEdit.working) }
+        return copy.assemble(file)
+    }
+
     var body: some View {
-        let compiled = store.library.assemble(file)
+        let compiled = assembly
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 14) {
+                if !compiled.includedIDs.isEmpty && sourceEdit == nil {
+                    Menu {
+                        ForEach(compiled.includedIDs, id: \.self) { id in
+                            if let source = store.library.file(id), source.deleted == nil {
+                                Button(store.library.contentPath(source), systemImage: "pencil") {
+                                    sourceEdit = WriterSourceEdit(source)
+                                }.accessibilityIdentifier("writer.editContent." + source.name)
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 7) {
+                            Image(systemName: "doc.on.doc")
+                            Text("Content Blocks")
+                            Text("\(compiled.includedIDs.count)").monospacedDigit()
+                            Image(systemName: "chevron.down").font(.caption2)
+                        }.font(.subheadline)
+                    }.accessibilityIdentifier("writer.contentBlocks")
+                }
                 ForEach(Markdown.blocks(compiled.document.text)) { block in
                     let origin = compiled.origins[block.range.location]
                     row(block, origin: origin)
+                        .allowsHitTesting(sourceEdit == nil)
                         .environment(\.openURL, OpenURLAction { url in
                             if url.scheme != "writer-wiki" {
                                 return ["http", "https", "mailto"].contains(url.scheme ?? "") ? .systemAction : .discarded
@@ -38,6 +65,27 @@ struct WriterPreview: View {
             .lineSpacing(5).padding(.horizontal, 25).padding(.vertical, 27)
             .textSelection(.enabled)
         }.accessibilityIdentifier("writer.previewBody")
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let edit = Binding($sourceEdit) {
+                WriterSourceDock(edit: edit, host: file, library: store.library, problems: compiled.problems,
+                                 cancel: { sourceEdit = nil }, apply: apply)
+            }
+        }
+        .alert("Source Changed", isPresented: $conflict) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The saved document changed while you were editing. Copy your text before closing this edit.")
+        }
+    }
+
+    private func apply() {
+        guard let sourceEdit else { return }
+        guard let current = store.library.file(sourceEdit.original.id),
+              let changed = sourceEdit.saved(over: current) else {
+            conflict = true
+            return
+        }
+        if store.edit({ $0.put(changed) }) { self.sourceEdit = nil }
     }
 
     @ViewBuilder private func row(_ block: MarkdownBlock, origin: WriterAssembly.Origin?) -> some View {

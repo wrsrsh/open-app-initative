@@ -14,6 +14,7 @@ struct DraftEditor: View {
     @State var draft: Manuscript
     @StateObject private var selection = WriterSelection()
     @State private var preview = false
+    @State private var sourceEdit: WriterSourceEdit?
     @State private var panel: WriterPanel?
     @State private var editingName = false
     @State private var insertingURL = false
@@ -36,7 +37,7 @@ struct DraftEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             if preview {
-                WriterPreview(file: $draft, template: options.template, follow: follow)
+                WriterPreview(file: $draft, sourceEdit: $sourceEdit, template: options.template, follow: follow)
             } else {
                 WriterTextView(file: $draft, options: options, selection: selection,
                                focusOnOpen: draft.text.isEmpty)
@@ -55,9 +56,10 @@ struct DraftEditor: View {
                     keyboardBar
                 }
             }
-            else { bottomBar }
+            else if sourceEdit == nil { bottomBar }
         }
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(sourceEdit != nil)
         .toolbar {
             ToolbarItem(placement: .principal) {
                 Button {
@@ -65,7 +67,7 @@ struct DraftEditor: View {
                 } label: {
                     Text(draft.stem).font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.primary).lineLimit(1)
-                }.accessibilityIdentifier("writer.outline")
+                }.disabled(sourceEdit != nil).accessibilityIdentifier("writer.outline")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -83,6 +85,7 @@ struct DraftEditor: View {
                     Button("Settings", systemImage: "gearshape") { show(.settings) }
                     Button("Export", systemImage: "square.and.arrow.up") { show(.export) }
                 } label: { Image(systemName: "ellipsis") }
+                    .disabled(sourceEdit != nil)
                     .accessibilityLabel("Document Options").accessibilityIdentifier("writer.more")
             }
         }
@@ -340,14 +343,7 @@ struct DraftEditor: View {
             TextField("Search Documents", text: $query)
             ForEach(store.library.files.filter { $0.deleted == nil && $0.id != draft.id && $0.matches(query) }) { file in
                 Button(file.name, systemImage: "doc") {
-                    var parent = file.parent
-                    var folders: [String] = []
-                    var seen: Set<UUID> = []
-                    while let id = parent, seen.insert(id).inserted, let folder = store.library.folder(id) {
-                        folders.insert(folder.name, at: 0)
-                        parent = folder.parent
-                    }
-                    let path = "/" + (folders + [file.name]).joined(separator: "/")
+                    let path = store.library.contentPath(file)
                     panel = nil
                     selection.insert("\n\n" + path + "\n\n", replacing: selectedRange)
                 }.accessibilityIdentifier("include." + file.name)
@@ -422,6 +418,27 @@ struct DraftEditor: View {
                             } label: {
                                 Label(target, systemImage: "doc.text").font(.subheadline).lineLimit(1)
                             }.accessibilityIdentifier("writer.suggest." + file.name)
+                        }
+                    }.padding(.horizontal, 14)
+                }
+                .frame(height: 40).background(Color(uiColor: .secondarySystemBackground))
+                Divider()
+            }
+        } else if let pending = WriterLibrary.pendingContent(in: draft.text, caret: selection.range) {
+            let suggestions = store.library.files.filter { file in
+                file.deleted == nil && file.id != draft.id &&
+                (pending.query.isEmpty || store.library.contentPath(file).localizedCaseInsensitiveContains(pending.query))
+            }
+            if !suggestions.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 20) {
+                        ForEach(suggestions.prefix(12)) { file in
+                            let path = store.library.contentPath(file)
+                            Button {
+                                selection.insert(path, replacing: pending.span)
+                            } label: {
+                                Label(path, systemImage: "doc.badge.plus").font(.subheadline).lineLimit(1)
+                            }.accessibilityIdentifier("writer.contentSuggestion." + file.name)
                         }
                     }.padding(.horizontal, 14)
                 }
