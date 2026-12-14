@@ -1,0 +1,391 @@
+import Foundation
+
+enum RoamDate {
+    static func title(_ date: Date, calendar: Calendar = .current) -> String {
+        var calendar = calendar
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let day = calendar.component(.day, from: date)
+        let suffix: String
+        switch day {
+        case 1, 21, 31: suffix = "st"
+        case 2, 22: suffix = "nd"
+        case 3, 23: suffix = "rd"
+        default: suffix = "th"
+        }
+        let month = calendar.component(.month, from: date)
+        let months = calendar.monthSymbols
+        let name = months.indices.contains(month - 1) ? months[month - 1] : "Month \(month)"
+        return "\(name) \(day)\(suffix), \(calendar.component(.year, from: date))"
+    }
+
+    static func time(_ date: Date, calendar: Calendar = .current) -> String {
+        String(format: "%02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
+    }
+}
+
+struct RoamToken: Equatable {
+    enum Kind: Equatable { case page, tag, block }
+    var kind: Kind
+    var text: String
+    var range: NSRange
+
+    static func parse(_ text: String) -> [Self] {
+        let pattern = #"(#?)\[\[([^\[\]\n]+)\]\]|(?<![\p{L}\p{N}])#([\p{L}\p{N}_/-]+)|\(\(([a-zA-Z0-9_-]+)\)\)"#
+        guard let regex = try? NSRegularExpression(pattern: pattern) else { return [] }
+        let source = text as NSString
+        return regex.matches(in: text, range: NSRange(location: 0, length: source.length)).compactMap { match in
+            func value(_ group: Int) -> String? {
+                let range = match.range(at: group)
+                return range.location == NSNotFound ? nil : source.substring(with: range)
+            }
+            if let name = value(2) {
+                let kind: Kind = value(1) == "#" ? .tag : .page
+                return Self(kind: kind, text: name.trimmingCharacters(in: .whitespaces), range: match.range)
+            }
+            if let name = value(3) { return Self(kind: .tag, text: name, range: match.range) }
+            if let id = value(4) { return Self(kind: .block, text: id, range: match.range) }
+            return nil
+        }
+    }
+}
+
+struct OutlineBlock: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var text: String
+    var level = 0
+    var folded = false
+    var heading = 0
+    var starred = false
+    var uid: String { String(id.uuidString.replacingOccurrences(of: "-", with: "").prefix(12)).lowercased() }
+    var reference: String { "((\(uid)))" }
+    var tokens: [RoamToken] { RoamToken.parse(text) }
+    var links: [String] { tokens.filter { $0.kind != .block }.map(\.text) }
+    var checked: Bool? {
+        if text.hasPrefix("{{[[TODO]]}}") { return false }
+        if text.hasPrefix("{{[[DONE]]}}") { return true }
+        return nil
+    }
+    var body: String {
+        if checked != nil {
+            return String(text.dropFirst("{{[[TODO]]}}".count)).trimmingCharacters(in: .whitespaces)
+        }
+        return text
+    }
+    mutating func toggle() { text = (checked == false ? "{{[[DONE]]}} " : "{{[[TODO]]}} ") + body }
+
+    mutating func renameLinks(from old: String, to new: String) {
+        for token in tokens.reversed()
+            where token.kind != .block && token.text.caseInsensitiveCompare(old) == .orderedSame {
+            let prefix = token.kind == .tag ? "#" : ""
+            text = (text as NSString).replacingCharacters(in: token.range, with: prefix + "[[\(new)]]")
+        }
+    }
+}
+
+struct OutlinePage: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var blocks: [OutlineBlock] = []
+    var pinned = false
+    var modified = Date()
+    var trashed: Date?
+    var daily: Date?
+
+    func index(_ id: UUID) -> Int? { blocks.firstIndex { $0.id == id } }
+    func branch(_ index: Int) -> Range<Int> {
+        var limit = index + 1
+        while limit < blocks.count && blocks[limit].level > blocks[index].level { limit += 1 }
+        return index..<limit
+    }
+    func hasChildren(_ id: UUID) -> Bool {
+        guard let i = index(id) else { return false }
+        return i + 1 < blocks.count && blocks[i + 1].level > blocks[i].level
+    }
+
+    func visible(root: UUID? = nil) -> [OutlineBlock] {
+        let range = root.flatMap(index).map(branch) ?? blocks.indices
+        var rows: [OutlineBlock] = []
+        var i = range.lowerBound
+        while i < range.upperBound {
+            rows.append(blocks[i])
+            i = blocks[i].folded ? branch(i).upperBound : i + 1
+        }
+        return rows
+    }
+
+    @discardableResult
+    mutating func append(_ text: String, after source: UUID? = nil, child: Bool = false) -> UUID {
+        var item = OutlineBlock(text: text)
+        if let source, let i = index(source) {
+            item.level = blocks[i].level + (child ? 1 : 0)
+            if child { blocks[i].folded = false }
+            blocks.insert(item, at: branch(i).upperBound)
+        } else { blocks.append(item) }
+        return item.id
+    }
+
+    mutating func adjust(_ id: UUID, indent: Bool) {
+        guard let i = index(id) else { return }
+        let range = branch(i)
+        let level = blocks[i].level
+        if indent {
+            guard i > 0, blocks[i - 1].level >= level,
+                  let sibling = blocks[..<i].lastIndex(where: { $0.level == level }) else { return }
+            blocks[sibling].folded = false
+            for j in range { blocks[j].level += 1 }
+        } else {
+            guard level > 0, let parent = blocks[..<i].lastIndex(where: { $0.level == level - 1 }) else { return }
+            let end = branch(parent).upperBound
+            var moving = Array(blocks[range])
+            for j in moving.indices { moving[j].level -= 1 }
+            blocks.removeSubrange(range)
+            blocks.insert(contentsOf: moving, at: end - moving.count)
+        }
+    }
+
+    mutating func move(_ id: UUID, before target: UUID) {
+        guard let i = index(id), let j = index(target), !branch(i).contains(j) else { return }
+        let moving = take(id)
+        guard let position = index(target) else { return }
+        let depth = blocks[position].level
+        blocks.insert(contentsOf: moving.map { block in
+            var adjusted = block
+            adjusted.level += depth
+            return adjusted
+        }, at: position)
+    }
+
+    mutating func take(_ id: UUID) -> [OutlineBlock] {
+        guard let i = index(id) else { return [] }
+        let depth = blocks[i].level
+        let range = branch(i)
+        var result = Array(blocks[range])
+        blocks.removeSubrange(range)
+        for j in result.indices { result[j].level -= depth }
+        return result
+    }
+
+    var markdown: String {
+        let lines = blocks.map { item in
+            let indent = String(repeating: "  ", count: max(0, item.level))
+            let value = item.text.replacingOccurrences(of: "{{[[TODO]]}}", with: "[ ]")
+                .replacingOccurrences(of: "{{[[DONE]]}}", with: "[x]")
+            return indent + "- " + value
+        }
+        return "# " + title + "\n\n" + lines.joined(separator: "\n")
+    }
+}
+
+struct RoamHit: Identifiable {
+    let page: UUID
+    let title: String
+    let block: OutlineBlock
+    var id: UUID { block.id }
+}
+
+struct CaptureEntry: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var page: UUID
+    var block: UUID
+    var stamp: Date
+}
+
+struct NoteGraph: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var name: String
+    var pages: [OutlinePage] = []
+    var recent: [UUID] = []
+    var captures: [CaptureEntry] = []
+    var visited = Date()
+    var drafts: [String: String] = [:]
+
+    var available: [OutlinePage] { pages.filter { $0.trashed == nil } }
+    func page(_ id: UUID) -> OutlinePage? { pages.first { $0.id == id } }
+    func page(named name: String) -> OutlinePage? {
+        available.first { $0.title.caseInsensitiveCompare(name.trimmingCharacters(in: .whitespacesAndNewlines)) == .orderedSame }
+    }
+
+    @discardableResult
+    mutating func ensure(_ title: String, date: Date? = nil) -> UUID {
+        let clean = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        let value = clean.isEmpty ? "Untitled" : clean
+        if let existing = page(named: value) {
+            if let date, existing.daily == nil { update(existing.id) { $0.daily = date } }
+            return existing.id
+        }
+        let page = OutlinePage(title: value, daily: date)
+        pages.append(page)
+        return page.id
+    }
+
+    mutating func visit(_ id: UUID) {
+        guard let item = page(id), item.trashed == nil else { return }
+        recent.removeAll { $0 == id }
+        recent.insert(id, at: 0)
+        recent = Array(recent.prefix(40))
+        visited = Date()
+    }
+
+    mutating func update(_ id: UUID, _ operation: (inout OutlinePage) -> Void) {
+        guard let i = pages.firstIndex(where: { $0.id == id }) else { return }
+        operation(&pages[i])
+        pages[i].modified = Date()
+    }
+
+    mutating func indexLinks(on id: UUID) {
+        guard let item = page(id) else { return }
+        for target in item.blocks.flatMap(\.links) where !target.isEmpty {
+            if page(named: target) == nil { ensure(target) }
+        }
+    }
+
+    mutating func rename(_ id: UUID, to proposed: String) -> Bool {
+        let newName = proposed.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let old = page(id), !newName.isEmpty, old.daily == nil else { return false }
+        if let existing = page(named: newName), existing.id != id { return false }
+        update(id) { $0.title = newName }
+        for i in pages.indices {
+            for j in pages[i].blocks.indices { pages[i].blocks[j].renameLinks(from: old.title, to: newName) }
+        }
+        return true
+    }
+
+    func search(_ includes: (OutlineBlock) -> Bool) -> [RoamHit] {
+        available.flatMap { page in
+            page.blocks.filter(includes).map { RoamHit(page: page.id, title: page.title, block: $0) }
+        }
+    }
+
+    func backlinks(to id: UUID) -> [RoamHit] {
+        guard let item = page(id) else { return [] }
+        let ids = Set(item.blocks.map(\.uid))
+        return search { block in
+            block.tokens.contains { token in
+                if token.kind == .block { return ids.contains(token.text) }
+                return token.text.caseInsensitiveCompare(item.title) == .orderedSame
+            }
+        }.filter { $0.page != id }
+    }
+
+    func unlinked(to id: UUID) -> [RoamHit] {
+        guard let item = page(id) else { return [] }
+        return search { block in
+            block.text.localizedCaseInsensitiveContains(item.title) &&
+            !block.links.contains { $0.caseInsensitiveCompare(item.title) == .orderedSame }
+        }.filter { $0.page != id }
+    }
+
+    func resolve(_ uid: String) -> RoamHit? {
+        for page in available {
+            if let block = page.blocks.first(where: { $0.uid == uid }) { return .init(page: page.id, title: page.title, block: block) }
+        }
+        return nil
+    }
+
+    mutating func relocate(_ block: UUID, from source: UUID, to target: UUID) {
+        guard source != target, let destination = page(target), destination.trashed == nil else { return }
+        var branch: [OutlineBlock] = []
+        update(source) { branch = $0.take(block) }
+        let ids = Set(branch.map(\.id))
+        update(target) { $0.blocks.append(contentsOf: branch) }
+        for i in captures.indices where ids.contains(captures[i].block) { captures[i].page = target }
+    }
+
+    @discardableResult
+    mutating func capture(_ text: String, into page: UUID, at now: Date = Date()) -> UUID? {
+        let body = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, let destination = self.page(page), destination.trashed == nil else { return nil }
+        var first: UUID?
+        let date = RoamDate.title(now)
+        ensure(date, date: now)
+        update(page) { target in
+            let root = target.append("[[\(date)]] at \(RoamDate.time(now))")
+            for line in body.split(separator: "\n") {
+                let child = target.append(String(line), after: root, child: true)
+                if first == nil { first = child }
+            }
+        }
+        if let first {
+            captures.insert(.init(page: page, block: first, stamp: now), at: 0)
+            captures = Array(captures.prefix(100))
+        }
+        indexLinks(on: page)
+        return first
+    }
+
+    static func example() -> Self {
+        var graph = Self(name: "Serena_Cearra")
+        let seed = graph.ensure("Field Notes")
+        graph.update(seed) { page in
+            let root = page.append("Questions for the [[Reading Group]]")
+            page.append("What changes when we write by hand? #research", after: root, child: true)
+            page.append("{{[[TODO]]}} Bring the library books")
+            page.append("Compare editions with Mira")
+        }
+        graph.indexLinks(on: seed)
+        let reading = graph.ensure("Reading Group")
+        graph.update(reading) { page in
+            page.pinned = true
+            page.append("Review [[Field Notes]] before Thursday.")
+            page.append("Discuss new research on memory.")
+        }
+        graph.visit(seed)
+        return graph
+    }
+}
+
+struct RoamLibrary: Codable, Equatable {
+    var graphs: [NoteGraph]
+    var current: UUID
+    var brackets = true
+    var fontSize = 15.0
+    var appearance = "System"
+
+    init(graph: NoteGraph) {
+        self.graphs = [graph]
+        self.current = graph.id
+    }
+
+    var graph: NoteGraph { graphs.first { $0.id == current } ?? graphs[0] }
+
+    mutating func mutate(_ id: UUID? = nil, _ operation: (inout NoteGraph) -> Void) {
+        guard let index = graphs.firstIndex(where: { $0.id == (id ?? current) }) else { return }
+        operation(&graphs[index])
+    }
+
+    @discardableResult
+    mutating func create(_ input: String) -> UUID? {
+        let name = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty, !graphs.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) else { return nil }
+        let graph = NoteGraph(name: name)
+        graphs.append(graph)
+        current = graph.id
+        return graph.id
+    }
+}
+
+struct RoamDisk {
+    let url: URL
+    static func library(_ sampleID: UUID?) throws -> Self {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: true)
+        let path = sampleID.map { "UITests/" + $0.uuidString } ?? "Local"
+        return Self(url: support.appendingPathComponent("OpenRoam/" + path + "/graphs.json"))
+    }
+
+    func open(sample: Bool) throws -> RoamLibrary {
+        if !FileManager.default.fileExists(atPath: url.path) {
+            let book = RoamLibrary(graph: sample ? .example() : NoteGraph(name: "My Notes"))
+            try save(book)
+            return book
+        }
+        let library = try JSONDecoder().decode(RoamLibrary.self, from: Data(contentsOf: url))
+        guard !library.graphs.isEmpty else { throw CocoaError(.fileReadCorruptFile) }
+        return library
+    }
+
+    func save(_ library: RoamLibrary) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(library).write(to: url, options: .atomic)
+    }
+}
