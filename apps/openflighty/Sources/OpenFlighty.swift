@@ -191,7 +191,7 @@ struct FlightHome: View {
                         FlightDetails(t:selected,open:{sheet=$0},select:present,remove:{deleting=$0}, sharing: $sharing)
                             .id(selected.id)
                     } else {
-                        board
+                        board(restingHeight: h * 0.575)
                     }
                 }
                 .frame(width:geo.size.width-16,height:height-8,alignment:.top)
@@ -421,7 +421,10 @@ struct FlightHome: View {
             .padding(.horizontal,16).padding(.top,13).padding(.bottom,9)
     }
 
-    @ViewBuilder private var board:some View {
+    @ViewBuilder private func board(restingHeight: CGFloat) -> some View {
+        // Keep row height steady during the drag. On a compact phone, reserve
+        // room for the three itinerary rows before allowing larger margins.
+        let spacing = max(6, min(22, (restingHeight - 352) / 6))
         if desk == .airports {
             AirportDirectory(select:{sheet = .airport($0)}, beginSearch:{
                 withAnimation(reducedMotion ? nil : .snappy) { snap = 0.92 }
@@ -461,10 +464,17 @@ struct FlightHome: View {
                         }.padding(.top,12)
                     }
                     if visible.isEmpty { emptyBoard }
+                    if desk == .personal && !visible.isEmpty {
+                        Color.clear.frame(height: 12).accessibilityHidden(true)
+                    }
                     ForEach(visible) { t in
                         Button { present(t) } label: {
                             if desk == .past { PastFlightRow(trip: t) }
-                            else { FlightRow(trip:t,day:library.now,preferences:library.preferences) }
+                            else {
+                                FlightRow(trip: t, day: library.now, preferences: library.preferences, rowSpacing: spacing)
+                                    .accessibilityElement(children: .ignore)
+                                    .accessibilityLabel(FlightDay.boardLabel(for: t, at: library.now, hour24: library.preferences.hour24))
+                            }
                         }.buttonStyle(.plain).accessibilityIdentifier("flight-"+t.flight.replacingOccurrences(of:" ",with:""))
                             .contextMenu {
                                 Button("Edit Flight",systemImage:"pencil"){sheet = .edit(t)}
@@ -491,6 +501,7 @@ struct FlightHome: View {
                                 .foregroundStyle(.white).padding()
                                 .background(LinearGradient(colors:[Color.indigo,Color.purple],startPoint:.topLeading,endPoint:.bottomTrailing),in:.rect(cornerRadius:18))
                         }.accessibilityIdentifier("passport-card").padding(16)
+                            .padding(.top, desk == .personal && !visible.isEmpty ? 20 : 0)
                         if visible.contains(where:{$0.source == .example}) {
                             Text("Sample flights are marked with a dotted circle. Times and routes are examples.")
                                 .font(.footnote).foregroundStyle(.secondary).padding(.horizontal,19)
@@ -643,9 +654,10 @@ struct FlightRow:View {
     var trip:Trip
     var day:Date
     var preferences:TravelSettings
+    let rowSpacing: CGFloat
     var body:some View {
         let status=trip.phase(at:day)
-        let left=max(1,Int(trip.takeoff.timeIntervalSince(day)/60))
+        let countdown = FlightDay.Countdown(until: trip.takeoff, from: day)
         let late=trip.delay>0
         VStack(alignment:.leading,spacing:6) {
             HStack(spacing:12) {
@@ -662,12 +674,12 @@ struct FlightRow:View {
                     } else if status == .aloft {
                         Image(systemName:"airplane").foregroundStyle(Color.flightBlue).font(.system(size:25))
                         Text("IN FLIGHT").font(.system(size:9,weight:.bold)).foregroundStyle(.secondary)
-                    } else if status == .landed || left>=1440 {
+                    } else if let countdown, status != .landed {
+                        Text(countdown.amount).font(.system(size:32,weight:.semibold,design:.rounded))
+                        Text(countdown.caption).font(.system(size:10,weight:.medium))
+                    } else {
                         Text(trip.from.time(trip.takeoff,pattern:"d")).font(.system(size:31,weight:.semibold,design:.rounded))
                         Text(trip.from.time(trip.takeoff,pattern:"MMM yyyy").uppercased()).font(.system(size:10,weight:.medium))
-                    } else {
-                        Text(left >= 60 ? "\(left/60)h" : "\(left)m").font(.system(size:32,weight:.semibold,design:.rounded))
-                        Text(left >= 60 ? "\(left%60) MINUTES" : "TO DEPART").font(.system(size:10,weight:.medium))
                     }
                 }.frame(width:68)
                 VStack(alignment:.leading,spacing:6) {
@@ -678,7 +690,7 @@ struct FlightRow:View {
                         Spacer(minLength:2)
                         if status == .scheduled || status == .late {
                             Text("Departs").foregroundStyle(.secondary)
-                            Text(late ? "\(trip.delay)m late" : "On Time")
+                            Text(trip.delay == 0 ? "On Time" : FlightDay(trip, at: day).departure.changeText)
                                 .foregroundStyle(late ? Color.red : Color.flightGreen).bold()
                         } else {
                             Text(trip.description(at:day)).foregroundStyle(status.color).bold()
@@ -693,7 +705,7 @@ struct FlightRow:View {
                 }
             }
         }
-        .padding(.vertical,trip.isFriend ? 19 : 28).padding(.leading,10).padding(.trailing,16)
+        .padding(.vertical, trip.isFriend ? 19 : rowSpacing).padding(.leading, 10).padding(.trailing, 16)
         .contentShape(Rectangle())
     }
     func ticketTime(_ code:String,_ time:Date,_ airport:Airport,delay:Int,departing:Bool)->some View {

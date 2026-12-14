@@ -1524,8 +1524,26 @@ final class OpenFlightyUITests: XCTestCase {
     }
     func testItinerary() {
         launch("-fresh","-sample")
+        let search = element("search-open")
+        XCTAssertTrue(search.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let rows = [element("flight-JL2"), element("flight-UA215"), element("flight-AA101")]
+        var bottom = search.frame.maxY
+        for row in rows {
+            XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertGreaterThan(row.frame.midY, bottom)
+            XCTAssertLessThan(row.frame.midY, app.frame.maxY - 8)
+            XCTAssertGreaterThanOrEqual(row.frame.minX, app.frame.minX)
+            XCTAssertLessThanOrEqual(row.frame.maxX, app.frame.maxX)
+            bottom = row.frame.maxY
+        }
+        XCTAssertTrue(rows[0].label.contains("In flight") && rows[0].label.contains("Gate 112"))
+        XCTAssertTrue(rows[1].label.contains("Departs in 8h"))
+        XCTAssertTrue(rows[2].label.contains("25m late"))
         shot("flighty-009-home",delay:2.5)
         tap("flight-JL2")
+        XCTAssertTrue(element("day.progress").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("day.progress").value as? String, "205 of 550 minutes elapsed, 345 remaining")
+        XCTAssertEqual(element("day.badge").label, "Baggage belt 6")
         shot("flighty-010-tracking")
         tap("detail-actions")
         shot("flighty-011-actions")
