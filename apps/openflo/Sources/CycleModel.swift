@@ -200,6 +200,77 @@ struct JournalReminder: Codable, Equatable, Identifiable {
         .init(id:"sleep",label:"Sleep journal",hour:8,minute:30,icon:"moon.stars.fill")
     ]
 }
+/// Each locally authored clip gives the same amount of time to each card.
+/// Captions, transcript links and the saved position share this time base.
+struct LessonTimeline {
+    let seconds: Int
+    let sectionCount: Int
+
+    init(seconds: Int, sectionCount: Int) {
+        self.seconds = max(0, seconds)
+        self.sectionCount = max(0, sectionCount)
+    }
+
+    var duration: Double { Double(seconds) }
+
+    func clamp(_ time: Double) -> Double {
+        guard time.isFinite else { return 0 }
+        return min(max(0, time), duration)
+    }
+
+    func start(of section: Int) -> Double? {
+        guard seconds > 0, (0..<sectionCount).contains(section) else { return nil }
+        return Double(section) * duration / Double(sectionCount)
+    }
+
+    func section(at time: Double) -> Int? {
+        guard seconds > 0, sectionCount > 0, time.isFinite else { return nil }
+        let fraction = clamp(time) / duration
+        guard fraction < 1 else { return sectionCount - 1 }
+        return min(sectionCount - 1, Int(fraction * Double(sectionCount)))
+    }
+
+    func clock(_ time: Double) -> String {
+        let clamped = clamp(time)
+        let total = clamped == duration ? seconds : Int(clamped)
+        return String(format: "%02lld:%02lld", Int64(total / 60), Int64(total % 60))
+    }
+}
+
+struct LessonBookmark: Equatable {
+    let position: Double
+    let watched: Bool
+
+    func label(in timeline: LessonTimeline) -> String {
+        if position > 0 {
+            let time = timeline.clock(position)
+            return watched ? "Watched · Resume from \(time)" : "Resume from \(time)"
+        }
+        return watched ? "Watched" : "Not started"
+    }
+}
+
+extension JournalPreferences {
+    func lessonBookmark(_ id: String, in timeline: LessonTimeline) -> LessonBookmark {
+        let saved = timeline.clamp(lessonProgress?[id] ?? 0)
+        let resume = saved >= 1 && saved < timeline.duration - 0.06 ? saved : 0
+        return LessonBookmark(position: resume, watched: finished.contains(id))
+    }
+
+    mutating func rememberLesson(_ id: String, in timeline: LessonTimeline,
+                                 time: Double, completed: Bool) {
+        guard time.isFinite, timeline.seconds > 0 else { return }
+        let position = timeline.clamp(time)
+        if completed { finished.insert(id) }
+        if !completed, position >= 1, position < timeline.duration - 0.06 {
+            if lessonProgress == nil { lessonProgress = [:] }
+            lessonProgress?[id] = position
+        } else {
+            lessonProgress?.removeValue(forKey: id)
+        }
+    }
+}
+
 struct JournalPreferences: Codable {
     var name = ""
     var year: Int?

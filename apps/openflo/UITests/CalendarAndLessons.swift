@@ -128,6 +128,102 @@ extension OpenFloUITests {
         tap("lesson-close");shot(168,"lesson-resume","episode-1")
     }
 
+    private func reopenCourse(missing: Bool = false) {
+        app.terminate()
+        launch(reset: false, mid: true, extra: missing ? ["-missing-lesson"] : [])
+        tap("tab-Insights")
+        tap("lesson-method")
+        need("episode-0")
+    }
+
+    func testLessonTranscriptSeekAndResume() {
+        launch(mid: true)
+        tap("tab-Insights")
+        tap("lesson-method")
+        let episode = visible("episode-1")
+        let originalY = episode.frame.midY
+        XCTAssertEqual(episode.value as? String, "Not started")
+        episode.tap()
+        tap("lesson-toggle")
+        XCTAssertEqual(need("lesson-toggle").label, "Play")
+        tap("lesson-mute")
+        XCTAssertEqual(need("lesson-mute").label, "Unmute")
+        tap("lesson-captions")
+        XCTAssertEqual(need("lesson-captions").value as? String, "Off")
+        XCTAssertTrue(find("lesson-caption").waitForNonExistence(timeout: 3))
+        tap("lesson-captions")
+        tap("lesson-text")
+        let cue = visible("transcript-jump-1")
+        let text = cue.label
+        XCTAssertEqual(cue.value as? String, "00:08")
+        cue.tap()
+        let position = need("lesson-position")
+        XCTAssertTrue(position.wait(for: \.label, toEqual: "00:08 / 00:24", timeout: 4))
+        XCTAssertTrue(text.contains(need("lesson-caption").label))
+        XCTAssertEqual(need("lesson-toggle").label, "Play")
+        XCTAssertEqual(need("lesson-mute").label, "Unmute")
+        proof("transcript-position")
+        tap("lesson-close")
+        let saved = need("episode-1")
+        XCTAssertTrue(saved.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertLessThan(abs(saved.frame.midY - originalY), 64)
+        XCTAssertEqual(saved.value as? String, "Resume from 00:08")
+        XCTAssertEqual(need("episode-0").value as? String, "Not started")
+        proof("lesson-bookmark")
+
+        reopenCourse(missing: true)
+        tap("episode-1")
+        tap("transcript-read")
+        need("transcript-line-1")
+        XCTAssertFalse(find("transcript-jump-1").exists)
+        proof("transcript-without-video")
+        tap("transcript-close")
+        tap("lesson-close")
+        XCTAssertEqual(need("episode-1").value as? String, "Resume from 00:08")
+
+        reopenCourse()
+        tap("episode-1")
+        tap("lesson-toggle")
+        let elapsed = need("lesson-position").label.prefix(5)
+        guard elapsed.hasPrefix("00:"), let seconds = Int(elapsed.suffix(2)) else {
+            return XCTFail("Missing playback time")
+        }
+        XCTAssertTrue((8...15).contains(seconds), "Playback should continue in the bookmarked section")
+        XCTAssertTrue(text.contains(need("lesson-caption").label))
+        proof("lesson-resumed-after-relaunch")
+        tap("lesson-close")
+        XCTAssertEqual(need("episode-0").value as? String, "Not started")
+    }
+
+    func testLessonCompletionAndReplay() {
+        launch(mid: true)
+        tap("tab-Insights")
+        tap("lesson-method")
+        tap("episode-0")
+        tap("lesson-toggle")
+        tap("lesson-text")
+        tap("transcript-jump-2")
+        XCTAssertTrue(need("lesson-position").wait(for: \.label, toEqual: "00:16 / 00:24", timeout: 4))
+        tap("lesson-toggle")
+        let replay = app.buttons.matching(NSPredicate(
+            format: "identifier == %@ AND label == %@", "lesson-toggle", "Replay"
+        )).firstMatch
+        XCTAssertTrue(replay.waitForExistence(timeout: 15))
+        XCTAssertEqual(need("lesson-position").label, "00:24 / 00:24")
+        proof("lesson-complete")
+        tap("lesson-close")
+        XCTAssertEqual(need("episode-0").value as? String, "Watched")
+        XCTAssertEqual(need("episode-1").value as? String, "Not started")
+        reopenCourse()
+        XCTAssertEqual(need("episode-0").value as? String, "Watched")
+        tap("episode-0")
+        tap("lesson-toggle")
+        let elapsed = need("lesson-position").label.prefix(5)
+        XCTAssertTrue(elapsed.hasPrefix("00:0"), "A finished video should open at the beginning")
+        tap("lesson-close")
+        XCTAssertEqual(need("episode-1").value as? String, "Not started")
+    }
+
     func testUnavailableLesson(){
         launch(mid:true,extra:["-missing-lesson"])
         tap("tab-Insights");tap("lesson-method");tap("episode-0")

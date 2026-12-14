@@ -7,8 +7,46 @@ enum JournalChecks {
         history()
         try draftAndPrivacy()
         try conversationVisibility()
+        try lessonTimingAndBookmarks()
+        print("Passed transcript boundaries, independent lesson positions and replay checks")
         print("Passed reply targeting, blocked profiles, filtered counts and restoration")
         print("Passed journal date boundaries, sample history, private previews and local edits")
+    }
+
+    private static func lessonTimingAndBookmarks() throws {
+        let clip = LessonTimeline(seconds: 24, sectionCount: 3)
+        precondition(clip.start(of: 0) == 0 && clip.start(of: 1) == 8 && clip.start(of: 2) == 16)
+        precondition(clip.start(of: -1) == nil && clip.start(of: 3) == nil)
+        precondition(clip.section(at: 7.999) == 0 && clip.section(at: 8) == 1)
+        precondition(clip.section(at: 15.999) == 1 && clip.section(at: 16) == 2)
+        precondition(clip.section(at: 24) == 2 && clip.section(at: 27) == 2)
+        precondition(clip.section(at: -1) == 0 && clip.section(at: .nan) == nil)
+        precondition(clip.clock(8) == "00:08" && clip.clock(24.1) == "00:24")
+        precondition(clip.clock(.infinity) == "00:00")
+        let empty = LessonTimeline(seconds: 0, sectionCount: 0)
+        precondition(empty.section(at: 0) == nil && empty.start(of: 0) == nil)
+
+        var profile = JournalPreferences()
+        precondition(profile.lessonBookmark("A", in: clip).label(in: clip) == "Not started")
+        profile.rememberLesson("A", in: clip, time: 8, completed: false)
+        profile.rememberLesson("B", in: clip, time: 15.75, completed: false)
+        let data = try JSONEncoder().encode(profile)
+        profile = try JSONDecoder().decode(JournalPreferences.self, from: data)
+        let other = profile.lessonBookmark("B", in: clip)
+        precondition(other.position == 15.75 && !other.watched)
+        precondition(profile.lessonBookmark("A", in: clip).label(in: clip) == "Resume from 00:08")
+        profile.rememberLesson("A", in: clip, time: .nan, completed: false)
+        precondition(profile.lessonBookmark("A", in: clip).position == 8)
+        profile.rememberLesson("A", in: clip, time: 24, completed: true)
+        precondition(profile.lessonBookmark("A", in: clip) == LessonBookmark(position: 0, watched: true))
+        precondition(profile.lessonProgress?["A"] == nil && profile.finished == ["A"])
+        profile.rememberLesson("A", in: clip, time: 16, completed: false)
+        precondition(profile.lessonBookmark("A", in: clip).label(in: clip) == "Watched · Resume from 00:16")
+        profile.rememberLesson("A", in: clip, time: 0.25, completed: false)
+        precondition(profile.lessonBookmark("A", in: clip).label(in: clip) == "Watched")
+        precondition(profile.lessonBookmark("B", in: clip) == other)
+        profile.lessonProgress?["A"] = 90
+        precondition(profile.lessonBookmark("A", in: clip).position == 0)
     }
 
     private static func conversationVisibility() throws {

@@ -7,12 +7,12 @@ struct JournalEpisode: Identifiable, Decodable {
     let title:String
     let heads:[String]
     let lines:[String]
-    var duration: Double {Double(seconds)}
+    var timeline: LessonTimeline { LessonTimeline(seconds: seconds, sectionCount: lines.count) }
+    var duration: Double { timeline.duration }
     var video: URL? {Bundle.main.url(forResource:id,withExtension:"mp4")}
     func caption(_ time:Double)->String {
-        guard !lines.isEmpty,seconds>0 else{return ""}
-        let index=Int(max(0,time)/duration*Double(lines.count))
-        return lines[min(lines.count-1,index)]
+        guard let index = timeline.section(at: time) else { return "" }
+        return lines[index]
     }
     static let catalog:[JournalEpisode] = {
         guard let url=Bundle.main.url(forResource:"Lessons",withExtension:"json"),
@@ -27,20 +27,21 @@ struct CourseRow:View {
     let episode:JournalEpisode
     let index:Int
     var body:some View {
-        let fraction=(journal.prefs.lessonProgress?[episode.id] ?? 0)/episode.duration
-        let finished=journal.prefs.finished.contains(episode.id)
+        let saved = journal.prefs.lessonBookmark(episode.id, in: episode.timeline)
+        let finished = saved.watched && saved.position == 0
+        let fraction = finished ? 1 : saved.position / episode.duration
         HStack(spacing:14) {
             ZStack(alignment:.bottomLeading) {
                 JournalCover(item:JournalLesson.all[index%JournalLesson.all.count]).frame(width:66,height:79)
                     .overlay(Color.black.opacity(0.31))
                     .overlay(Image(systemName:finished ? "checkmark.circle.fill":"play.fill").font(.title2).foregroundStyle(.white))
-                Text("00:\(episode.seconds)").font(.system(size:10,weight:.bold)).foregroundStyle(.white)
+                Text(episode.timeline.clock(episode.duration)).font(.system(size:10,weight:.bold)).foregroundStyle(.white)
                     .padding(5).padding(.bottom,3)
-                Rectangle().fill(Color.rose).frame(width:66*min(1,finished ? 1:fraction),height:4)
+                Rectangle().fill(Color.rose).frame(width:66*min(1,fraction),height:4)
             }.clipShape(.rect(cornerRadius:8))
             VStack(alignment:.leading,spacing:5) {
                 Text(index==0 ? episode.title:"Episode \(index). \(episode.title)").font(.headline)
-                Text(finished ? "Watched":fraction>0 ? "Resume from \(Int(fraction*episode.duration)) sec":episode.lines[0])
+                Text(fraction > 0 ? saved.label(in: episode.timeline) : episode.lines[0])
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
             }.multilineTextAlignment(.leading)
             Spacer()
@@ -65,6 +66,64 @@ struct CourseMovie:UIViewRepresentable {
     static func dismantleUIView(_ view:CourseLayer,coordinator:Void) {view.video.player=nil}
 }
 
+private struct EpisodeTranscript: View {
+    let episode: JournalEpisode
+    let position: Double
+    let canSeek: Bool
+    let jump: (Double) -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Text(episode.title).font(.headline)
+                    Text(canSeek
+                         ? "Choose a section to go there. Playback will stay paused."
+                         : "The video is unavailable. You can still read each section.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }
+                ForEach(episode.lines.indices, id: \.self) { index in
+                    let heading = episode.heads.indices.contains(index) ? episode.heads[index] : "Lesson"
+                    let line = episode.lines[index]
+                    if canSeek, let start = episode.timeline.start(of: index) {
+                        let current = episode.timeline.section(at: position) == index
+                        Button { jump(start) } label: {
+                            VStack(alignment: .leading, spacing: 8) {
+                                HStack(alignment: .firstTextBaseline) {
+                                    Text(episode.timeline.clock(start)).monospacedDigit()
+                                    Text(heading).fontWeight(.semibold)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: current ? "waveform" : "arrow.up.right")
+                                        .accessibilityHidden(true)
+                                }.foregroundStyle(Color.journalBlue)
+                                Text(line).foregroundStyle(.primary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .padding(.vertical, 6).contentShape(.rect)
+                        }
+                        .buttonStyle(.plain).selectedTrait(current)
+                        .accessibilityLabel(heading + ". " + line)
+                        .accessibilityValue(episode.timeline.clock(start))
+                        .accessibilityHint("Moves to this section and leaves playback paused")
+                        .accessibilityIdentifier("transcript-jump-\(index)")
+                    } else {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(heading).font(.headline)
+                            Text(line).fixedSize(horizontal: false, vertical: true)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityIdentifier("transcript-line-\(index)")
+                    }
+                }
+            }
+            .navigationTitle("Transcript")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { CloseFlo(id: "transcript-close") } }
+        }
+    }
+}
+
 struct EpisodePlayer:View {
     @EnvironmentObject private var journal:Journal
     @Environment(\.dismiss) private var dismiss
@@ -74,6 +133,7 @@ struct EpisodePlayer:View {
     @State private var observer:Any?
     @State private var stamp=0.0
     @State private var drag:Double?
+    @State private var seekTarget: Double?
     @State private var ready=false
     @State private var failed=false
     @State private var playing=false
@@ -85,24 +145,17 @@ struct EpisodePlayer:View {
     @State private var completed=false
     @State private var transcript=false
     private var position:Double {drag ?? stamp}
-    private func clock(_ seconds:Double)->String {
-        let n=Int(max(0,seconds))
-        return String(format:"%02d:%02d",n/60,n%60)
-    }
+    private func clock(_ seconds: Double) -> String { episode.timeline.clock(seconds) }
     private func save() {
         guard active,ready, !failed, !journal.blocked else{return}
         var profile=journal.prefs
-        var values=profile.lessonProgress ?? [:]
-        if completed {
-            values[episode.id]=0
-            profile.finished.insert(episode.id)
-        } else {values[episode.id]=min(stamp,episode.duration)}
-        profile.lessonProgress=values
+        profile.rememberLesson(episode.id, in: episode.timeline, time: stamp, completed: completed)
         journal.prefs=profile
     }
     private func end() {
         save()
         active=false
+        seekTarget = nil
         if let observer {player.removeTimeObserver(observer);self.observer=nil}
         player.pause()
         player.replaceCurrentItem(with:nil)
@@ -123,37 +176,73 @@ struct EpisodePlayer:View {
             let item=AVPlayerItem(asset:asset)
             player.replaceCurrentItem(with:item)
             player.isMuted=muted
-            let resume=journal.prefs.lessonProgress?[episode.id] ?? 0
-            if resume>0 && resume<episode.duration-0.15 {
-                await player.seek(to:CMTime(seconds:resume,preferredTimescale:600),toleranceBefore:.zero,toleranceAfter:.zero)
-                stamp=resume
+            let resume = journal.prefs.lessonBookmark(episode.id, in: episode.timeline).position
+            if resume > 0 {
+                let restored = await player.seek(to: CMTime(seconds: resume, preferredTimescale: 600),
+                                                 toleranceBefore: .zero, toleranceAfter: .zero)
+                guard !Task.isCancelled, active else { return }
+                guard restored else { failed = true; return }
+                stamp = resume
             }
             guard !Task.isCancelled,active else{return}
             observer=player.addPeriodicTimeObserver(forInterval:CMTime(value:1,timescale:8),queue:.main){ time in
-                guard active, drag==nil, time.seconds.isFinite else{return}
-                stamp=max(0,time.seconds)
-                if player.currentItem?.status == .failed {failed=true;playing=false}
-                if !completed && stamp>=episode.duration-0.06 {
-                    completed=true
-                    playing=false
-                    controls=true
-                    save()
-                }
+                guard active, drag == nil, seekTarget == nil, time.seconds.isFinite else { return }
+                if player.currentItem?.status == .failed { failed = true; playing = false; return }
+                guard playing else { return }
+                stamp = episode.timeline.clamp(time.seconds)
+                if stamp >= episode.duration - 0.06 { finishPlayback() }
             }
             ready=true
             if phase == .active { player.play();playing=true;hiddenToken+=1 }
         } catch {if !Task.isCancelled {failed=true}}
     }
-    private func toggle() {
-        if completed {
-            player.seek(to:.zero)
-            completed=false
-            stamp=0
+    private func finishPlayback() {
+        guard active, ready, !failed, !completed, drag == nil, seekTarget == nil else { return }
+        stamp = episode.duration
+        completed = true
+        playing = false
+        controls = true
+        save()
+    }
+
+    private func move(to time: Double, resume: Bool) {
+        guard active, ready, !failed else { return }
+        player.pause()
+        drag = nil
+        controls = true
+        hiddenToken += 1
+        stamp = episode.timeline.clamp(time)
+        seekTarget = stamp
+        completed = false
+        playing = resume && phase == .active
+    }
+
+    // Slider, replay and transcript share one cancellable seek. Ignore observer
+    // callbacks from the previous position until the requested frame is ready.
+    private func performSeek() async {
+        guard let target = seekTarget, active else { return }
+        let done = await player.seek(to: CMTime(seconds: target, preferredTimescale: 600),
+                                     toleranceBefore: .zero, toleranceAfter: .zero)
+        guard !Task.isCancelled, active, seekTarget == target else { return }
+        seekTarget = nil
+        guard done else { failed = true; playing = false; return }
+        stamp = target
+        if stamp >= episode.duration - 0.06 {
+            finishPlayback()
+            return
+        } else if playing, phase == .active {
+            player.play()
         }
-        if playing {player.pause()} else {player.play()}
+        save()
+    }
+
+    private func toggle() {
+        if completed { move(to: 0, resume: true); return }
         playing.toggle()
-        controls=true
-        hiddenToken+=1
+        if !playing { player.pause(); save() }
+        else if seekTarget == nil { player.play() }
+        controls = true
+        hiddenToken += 1
     }
     var body:some View {
         ZStack {
@@ -166,7 +255,10 @@ struct EpisodePlayer:View {
                 ContentUnavailableView {
                     Label("Lesson unavailable",systemImage:"video.slash")
                 } description: {Text("You can still read the full lesson here.")}
-                actions:{ Button("Read transcript"){transcript=true}.buttonStyle(.borderedProminent) }
+                actions:{
+                    Button("Read transcript"){transcript=true}.buttonStyle(.borderedProminent)
+                        .accessibilityIdentifier("transcript-read")
+                }
                 .accessibilityIdentifier("lesson-unavailable")
             } else if !ready { ProgressView().tint(.white).accessibilityIdentifier("lesson-loading") }
             else if controls {
@@ -181,16 +273,16 @@ struct EpisodePlayer:View {
                 HStack {
                     CircleButton("xmark","Close",id:"lesson-close"){end();dismiss()}
                     Spacer()
-                    if ready {
+                    if !failed {
                         CircleButton(muted ? "speaker.slash.fill":"speaker.wave.2.fill",muted ? "Unmute":"Mute",id:"lesson-mute"){
                             muted.toggle();player.isMuted=muted;hiddenToken+=1
-                        }
+                        }.accessibilityValue(muted ? "Muted" : "Sound on")
                     }
                 }
                 Spacer()
                 if ready && !failed {
                     if captions {
-                        Text(episode.caption(position)).font(.system(size:17,weight:.semibold))
+                        Text(episode.caption(position)).font(.body.weight(.semibold))
                             .multilineTextAlignment(.center).fixedSize(horizontal:false,vertical:true)
                             .padding(8).background(.black.opacity(0.76),in:.rect(cornerRadius:5))
                             .accessibilityIdentifier("lesson-caption").padding(.horizontal,12)
@@ -199,19 +291,18 @@ struct EpisodePlayer:View {
                         Slider(value:Binding(get:{position},set:{drag=$0}),in:0...episode.duration,onEditingChanged:{editing in
                             if editing {player.pause()}
                             else if let drag {
-                                stamp=drag;completed=false
-                                player.seek(to:CMTime(seconds:drag,preferredTimescale:600),toleranceBefore:.zero,toleranceAfter:.zero)
-                                if playing {player.play()}
-                                self.drag=nil;hiddenToken+=1
+                                move(to: drag, resume: playing)
                             }
-                        }).tint(.white).accessibilityLabel("Playback position").accessibilityIdentifier("lesson-slider")
+                        }).tint(.white).accessibilityLabel("Playback position")
+                            .accessibilityValue("\(clock(position)) of \(clock(episode.duration))")
+                            .accessibilityIdentifier("lesson-slider")
                         HStack {
                             Text("\(clock(position)) / \(clock(episode.duration))").font(.footnote.monospacedDigit())
                                 .accessibilityIdentifier("lesson-position")
                             Spacer()
                             CircleButton(captions ? "captions.bubble.fill":"captions.bubble","Captions",id:"lesson-captions"){
                                 captions.toggle();hiddenToken+=1
-                            }
+                            }.accessibilityValue(captions ? "On" : "Off")
                             CircleButton("text.alignleft","Transcript",id:"lesson-text"){
                                 player.pause();playing=false;transcript=true
                             }
@@ -222,6 +313,11 @@ struct EpisodePlayer:View {
         }
         .preferredColorScheme(.dark)
         .task {await start()}
+        .task(id: seekTarget) { await performSeek() }
+        .onReceive(NotificationCenter.default.publisher(for: AVPlayerItem.didPlayToEndTimeNotification)) { note in
+            guard let item = note.object as? AVPlayerItem, item === player.currentItem, playing else { return }
+            finishPlayback()
+        }
         .task(id:hiddenToken) {
             guard playing,controls,!UIAccessibility.isVoiceOverRunning else{return}
             do {try await Task.sleep(for:.seconds(5));if playing && drag==nil { controls=false }} catch {}
@@ -229,10 +325,9 @@ struct EpisodePlayer:View {
         .onChange(of:phase) {_,new in if new != .active {player.pause();playing=false;controls=true;save()} }
         .onDisappear {end()}
         .sheet(isPresented:$transcript) {
-            NavigationStack {
-                List {ForEach(episode.lines.indices,id:\.self){ i in
-                    Section(i<episode.heads.count ? episode.heads[i]:"Lesson"){Text(episode.lines[i])}
-                }}.navigationTitle("Transcript").toolbar {ToolbarItem(placement:.cancellationAction){CloseFlo(id:"transcript-close")}}
+            EpisodeTranscript(episode: episode, position: position, canSeek: ready && !failed) { time in
+                move(to: time, resume: false)
+                transcript = false
             }
         }
     }

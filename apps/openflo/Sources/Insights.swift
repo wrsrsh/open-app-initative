@@ -386,7 +386,11 @@ struct ReadingRoom:View {
         } else {
             ForEach(Array(JournalEpisode.catalog.enumerated()),id:\.element.id){i,entry in
                 Button {playing=entry} label:{CourseRow(episode:entry,index:i)}
-                    .buttonStyle(.plain).accessibilityIdentifier("episode-\(i)")
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(i == 0 ? entry.title : "Episode \(i). \(entry.title)")
+                    .accessibilityValue(journal.prefs.lessonBookmark(entry.id, in: entry.timeline).label(in: entry.timeline))
+                    .accessibilityHint("Opens a \(entry.seconds)-second video with a transcript")
+                    .accessibilityIdentifier("episode-\(i)")
                 if i==0 {
                     Button {related=JournalLesson.get("estimate")} label:{
                         MoreRow(title:"Read before you start",icon:"book.fill",color:.rose)
