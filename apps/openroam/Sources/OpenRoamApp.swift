@@ -1,0 +1,317 @@
+import SwiftUI
+
+@main
+struct OpenRoamApp: App {
+    @StateObject private var store = GraphStore()
+
+    var body: some Scene {
+        WindowGroup {
+            RoamRoot()
+                .environmentObject(store)
+                .tint(RoamPalette.link)
+                .preferredColorScheme(store.appearance)
+                .alert("OpenRoam", isPresented: Binding(get: { store.error != nil }, set: { if !$0 { store.error = nil } })) {
+                    Button("OK", role: .cancel) {}
+                } message: { Text(store.error ?? "") }
+                .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
+                    if store.page.daily != nil { store.daily(Date()) }
+                }
+        }
+    }
+}
+
+enum RoamPalette {
+    static let link = Color(red: 0.04, green: 0.48, blue: 0.75)
+    static let muted = Color(red: 0.48, green: 0.57, blue: 0.63)
+    static let icon = Color(red: 0.34, green: 0.43, blue: 0.50)
+    static let faint = Color(red: 0.73, green: 0.79, blue: 0.83)
+    static let line = Color(uiColor: .separator).opacity(0.53)
+    static let surface = Color(uiColor: .secondarySystemBackground)
+    static let canvas = Color(uiColor: .systemBackground)
+    static let ink = Color(uiColor: UIColor { trait in
+        trait.userInterfaceStyle == .dark ? .white : UIColor(red: 0.13, green: 0.18, blue: 0.21, alpha: 1)
+    })
+}
+
+enum GraphTab { case graphs, notes, capture }
+
+enum GraphPanel: Identifiable {
+    case search, sidebar, calendar, allPages, help, settings, map, trash, tasks
+    case target(UUID), reference(String), link(UUID), blockLink(UUID), dateLink(UUID)
+    var id: String {
+        switch self {
+        case .search: "search"
+        case .sidebar: "sidebar"
+        case .calendar: "calendar"
+        case .allPages: "pages"
+        case .help: "help"
+        case .settings: "settings"
+        case .map: "map"
+        case .trash: "trash"
+        case .tasks: "tasks"
+        case .target(let id): "target" + id.uuidString
+        case .reference(let uid): "reference" + uid
+        case .link(let id): "link" + id.uuidString
+        case .blockLink(let id): "block" + id.uuidString
+        case .dateLink(let id): "date" + id.uuidString
+        }
+    }
+}
+
+@MainActor
+final class GraphStore: ObservableObject {
+    @Published private(set) var library = RoamLibrary(graph: NoteGraph(name: "My Notes"))
+    @Published private(set) var pageID = UUID()
+    @Published private(set) var trail: [UUID] = []
+    @Published var tab = GraphTab.notes
+    @Published var panel: GraphPanel?
+    @Published var error: String?
+    @Published var zoom: UUID?
+    @Published var editing: UUID?
+    @Published var highlight: UUID?
+    @Published private var undoStack: [NoteGraph] = []
+    @Published private var redoStack: [NoteGraph] = []
+    private var disk: RoamDisk?
+    private var coalescing: UUID?
+    var graph: NoteGraph { library.graph }
+    var page: OutlinePage { graph.page(pageID) ?? OutlinePage(id: pageID, title: RoamDate.title(Date())) }
+    var canUndo: Bool { !undoStack.isEmpty }
+    var canRedo: Bool { !redoStack.isEmpty }
+    var appearance: ColorScheme? {
+        switch library.appearance {
+        case "Light": .light
+        case "Dark": .dark
+        default: nil
+        }
+    }
+
+    init() {
+        let args = ProcessInfo.processInfo.arguments
+        let id = args.firstIndex(of: "--sample-library").flatMap { index in
+            args.indices.contains(index + 1) ? UUID(uuidString: args[index + 1]) : nil
+        }
+        do {
+            let disk = try RoamDisk.library(id)
+            library = try disk.open(sample: id != nil)
+            self.disk = disk
+            daily(Date())
+        } catch { self.error = "The original library was preserved. " + error.localizedDescription }
+    }
+
+    @discardableResult
+    func commit(_ operation: (inout RoamLibrary) -> Void) -> Bool {
+        guard let disk else { error = "The library cannot be opened."; return false }
+        var copy = library
+        operation(&copy)
+        guard copy != library else { return true }
+        do {
+            try disk.save(copy)
+            library = copy
+            return true
+        } catch { self.error = "Couldn’t save your changes. " + error.localizedDescription; return false }
+    }
+
+    @discardableResult
+    func modify(coalesce id: UUID? = nil, _ operation: (inout NoteGraph) -> Void) -> Bool {
+        let previous = graph
+        guard commit({ $0.mutate(nil, operation) }) else { return false }
+        if previous != graph {
+            if id == nil || coalescing != id {
+                undoStack.append(previous)
+                if undoStack.count > 60 { undoStack.removeFirst() }
+            }
+            coalescing = id
+            redoStack.removeAll()
+        }
+        return true
+    }
+
+    func undo() {
+        guard let old = undoStack.last else { return }
+        let now = graph
+        if commit({ $0.mutate { $0 = old } }) {
+            coalescing = nil
+            undoStack.removeLast()
+            redoStack.append(now)
+            editing = nil
+            if graph.page(pageID) == nil { daily(Date()) }
+        }
+    }
+
+    func redo() {
+        guard let next = redoStack.last else { return }
+        let now = graph
+        if commit({ $0.mutate { $0 = next } }) {
+            coalescing = nil
+            redoStack.removeLast()
+            undoStack.append(now)
+            editing = nil
+            if graph.page(pageID) == nil || page.trashed != nil { daily(Date()) }
+        }
+    }
+
+    func createGraph(_ name: String) {
+        var created: UUID?
+        guard commit({ created = $0.create(name) }) else { return }
+        guard let created else { error = "Choose a unique graph name."; return }
+        select(created)
+    }
+
+    func select(_ id: UUID) {
+        guard library.graphs.contains(where: { $0.id == id }) else { return }
+        if commit({ $0.current = id }) {
+            editing = nil; zoom = nil; trail = []; undoStack = []; redoStack = []; coalescing = nil
+            daily(Date())
+        }
+    }
+
+    func daily(_ date: Date) { open(RoamDate.title(date), date: date) }
+
+    func open(_ title: String, date: Date? = nil) {
+        var id: UUID?
+        guard commit({ $0.mutate { id = $0.ensure(title, date: date) } }), let id else { return }
+        navigate(id)
+    }
+
+    func navigate(_ id: UUID, block: UUID? = nil, addToTrail: Bool = true) {
+        guard let page = graph.page(id), page.trashed == nil else { return }
+        finishEditing()
+        if addToTrail && id != pageID && graph.page(pageID)?.trashed == nil && graph.page(pageID) != nil {
+            trail.append(pageID)
+        }
+        commit { $0.mutate { $0.visit(id) } }
+        panel = nil
+        zoom = nil
+        pageID = id
+        tab = .notes
+        highlight = block
+        if let block, let i = page.index(block) {
+            commit { book in
+                book.mutate { graph in
+                    graph.update(id) { page in
+                        for j in (0..<i) where page.blocks[j].folded && page.branch(j).contains(i) {
+                            page.blocks[j].folded = false
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    func back() {
+        if zoom != nil { zoom = nil; return }
+        while let id = trail.popLast() {
+            if let page = graph.page(id), page.trashed == nil { navigate(id, addToTrail: false); return }
+        }
+    }
+
+    func editPage(_ change: (inout OutlinePage) -> Void) {
+        modify { $0.update(pageID, change) }
+    }
+
+    func editBlock(_ id: UUID, _ change: (inout OutlineBlock) -> Void) {
+        editPage { current in
+            if let i = current.index(id) { change(&current.blocks[i]) }
+        }
+    }
+
+    func enter(_ id: UUID) {
+        if editing != id { finishEditing() }
+        highlight = nil
+        editing = id
+    }
+
+    func finishEditing() {
+        guard editing != nil else { return }
+        coalescing = nil
+        editing = nil
+        let current = pageID
+        commit { $0.mutate { $0.indexLinks(on: current) } }
+    }
+
+    func setText(_ text: String, for id: UUID) {
+        modify(coalesce: id) { graph in
+            graph.update(pageID) { page in
+                if let i = page.index(id) { page.blocks[i].text = text }
+            }
+        }
+    }
+
+    func add(after parent: UUID? = nil, child: Bool = false) {
+        finishEditing()
+        var id: UUID?
+        editPage { page in id = page.append("", after: parent, child: child) }
+        editing = id
+    }
+
+    func remove(_ block: UUID) {
+        finishEditing()
+        if zoom == block { zoom = nil }
+        editPage { _ = $0.take(block) }
+    }
+
+    func togglePin() { editPage { $0.pinned.toggle() } }
+
+    func removePage() {
+        finishEditing()
+        editPage { $0.trashed = Date() }
+        daily(Date())
+    }
+
+    func insert(_ value: String, into id: UUID, prefix: String = "") {
+        guard let i = page.index(id) else { return }
+        var text = page.blocks[i].text
+        if !prefix.isEmpty, let last = text.range(of: prefix, options: .backwards) {
+            text.removeSubrange(last.lowerBound...)
+        }
+        setText(text + value, for: id)
+        panel = nil
+        editing = id
+    }
+
+    func setting<T>(_ key: WritableKeyPath<RoamLibrary, T>) -> Binding<T> {
+        Binding(get: { self.library[keyPath: key] }, set: { value in self.commit { $0[keyPath: key] = value } })
+    }
+}
+
+struct RoamRoot: View {
+    @EnvironmentObject private var store: GraphStore
+    @Environment(\.scenePhase) private var phase
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Group {
+                switch store.tab {
+                case .graphs: GraphList()
+                case .notes: DailyPage().id(store.pageID)
+                case .capture: QuickCapture()
+                }
+            }.frame(maxWidth: .infinity, maxHeight: .infinity)
+            HStack(spacing: 0) {
+                tab(.graphs, "Graph List", "rectangle.split.2x1", "graphs")
+                tab(.notes, store.graph.name, "network", "notes")
+                tab(.capture, "QuickCapture", "plus.circle", "capture")
+            }
+            .padding(.top, 9).padding(.bottom, 5)
+            .background(Color(uiColor: .secondarySystemBackground).opacity(0.65))
+            .overlay(alignment: .top) { Divider() }
+        }
+        .foregroundStyle(RoamPalette.ink)
+        .sheet(item: $store.panel) { GraphSheet(panel: $0) }
+        .onChange(of: phase) { _, state in if state != .active { store.finishEditing() } }
+    }
+
+    private func tab(_ value: GraphTab, _ name: String, _ glyph: String, _ key: String) -> some View {
+        Button {
+            store.finishEditing()
+            if value == .notes && store.tab == .notes { store.daily(Date()) }
+            store.tab = value
+        } label: {
+            VStack(spacing: 4) {
+                Image(systemName: glyph).font(.system(size: 24, weight: .medium))
+                Text(name).font(.system(size: 12)).lineLimit(1).minimumScaleFactor(0.72)
+            }.foregroundStyle(store.tab == value ? RoamPalette.link : Color.secondary)
+                .frame(maxWidth: .infinity).contentShape(Rectangle())
+        }.buttonStyle(.plain).accessibilityIdentifier("roam." + key)
+    }
+}
