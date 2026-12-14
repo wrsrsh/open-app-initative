@@ -17,6 +17,21 @@ struct ExpandedTodo: View {
                         .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
                     TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(4...)
                         .font(.system(size: 17)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
+                    if draft.start != nil || draft.deadline != nil {
+                        HStack(spacing: 14) {
+                            if let start = draft.start {
+                                Button { panel(.schedule([draft.id], false)) } label: {
+                                    Label(draft.evening ? "This Evening" : start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)),
+                                          systemImage: draft.evening ? "moon.fill" : "calendar")
+                                }.foregroundStyle(ThingsColor.blue).accessibilityIdentifier("expanded.schedule")
+                            }
+                            if let due = draft.deadline {
+                                Button { panel(.schedule([draft.id], true)) } label: {
+                                    Label(due.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated)), systemImage: "flag.fill")
+                                }.foregroundStyle(ThingsColor.flag).accessibilityIdentifier("expanded.due")
+                            }
+                        }.font(.footnote.weight(.medium)).lineLimit(1).minimumScaleFactor(0.78)
+                    }
                     ForEach($draft.checks) { $check in
                         Button { check.checked.toggle() } label: {
                             Label(check.text, systemImage: check.checked ? "checkmark.circle" : "circle")

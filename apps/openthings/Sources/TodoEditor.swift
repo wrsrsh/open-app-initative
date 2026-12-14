@@ -147,6 +147,7 @@ struct TodoEditor: View {
                         if draft.rule != .never { Image(systemName: "repeat"); Text(draft.rule.rawValue) }
                     }
                 }.accessibilityIdentifier("editor.schedule")
+                    .accessibilityValue(date.formatted(.dateTime.weekday(.wide)))
             } else if draft.someday {
                 Button("Someday", systemImage: "archivebox") { panel = .when }
             }
@@ -154,6 +155,8 @@ struct TodoEditor: View {
                 Button { panel = .deadline } label: {
                     Label(due.formatted(date: .abbreviated, time: .omitted), systemImage: "flag.fill")
                 }.foregroundStyle(ThingsColor.flag)
+                    .accessibilityIdentifier("editor.due")
+                    .accessibilityValue(due.formatted(.dateTime.weekday(.wide)))
             }
             if !draft.tags.isEmpty {
                 Button { panel = .tags } label: {

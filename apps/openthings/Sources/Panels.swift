@@ -23,8 +23,11 @@ struct DatePanel: View {
                 Section {
                     TextField("Today, tomorrow, Friday…", text: $input)
                         .autocorrectionDisabled().onSubmit { if let parsed { apply(parsed) } }
+                        .accessibilityIdentifier("when.input")
                     if let parsed {
-                        Button(parsed.formatted(date: .complete, time: .shortened)) { apply(parsed) }
+                        let dateOnly = deadline || Calendar.current.startOfDay(for: parsed) == parsed
+                        Button(parsed.formatted(date: .complete, time: dateOnly ? .omitted : .shortened)) { apply(parsed) }
+                            .accessibilityIdentifier("when.parsed")
                     }
                     Button { apply(planner.today) } label: {
                         Label("Today", systemImage: "star.fill").foregroundStyle(ThingsColor.star)
@@ -94,14 +97,17 @@ struct DatePanel: View {
                 Button("Clear", role: .destructive) {
                     if deadline { value.deadline = nil } else { value.plan() }
                     finish()
-                }
+                }.accessibilityIdentifier("when.clear")
             }
             .navigationTitle(deadline ? "Deadline" : "When")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Done") { apply(selectedDate, evening: !custom && value.evening) }
+                    Button("Done") {
+                        if let parsed { apply(parsed) }
+                        else { apply(selectedDate, evening: !custom && value.evening) }
+                    }
                         .accessibilityIdentifier("when.done")
                 }
             }
@@ -110,11 +116,8 @@ struct DatePanel: View {
 
     private var parsed: Date? {
         let text = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        if text == "today" { return planner.today }
-        if text == "tomorrow" { return planner.tomorrow() }
-        if let index = Calendar.current.weekdaySymbols.firstIndex(where: { $0.lowercased() == text }) {
-            return Calendar.current.nextDate(after: planner.today, matching: DateComponents(weekday: index + 1),
-                                             matchingPolicy: .nextTime)
+        if let day = TaskBook.plannedDay(text, from: planner.today, after: deadline ? value.start : nil) {
+            return day
         }
         guard !text.isEmpty, let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue)
         else { return nil }

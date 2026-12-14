@@ -18,17 +18,23 @@ struct TaskPage: View {
     // must remain valid until SwiftUI releases that row.
     @State private var expandedDraft = Todo()
     @State private var expandedID: UUID?
+    @State private var expandedDay: Date?
     private var expanded: Todo? {
         get { expandedID == nil ? nil : expandedDraft }
         nonmutating set {
             if let newValue { expandedDraft = newValue }
             expandedID = newValue?.id
+            if newValue == nil { expandedDay = nil }
         }
     }
     @State private var selected: Set<UUID> = []
     @State private var deleting = false
-    @State private var bounds: [UUID: CGRect] = [:]
-    @State private var hover: UUID?
+    private struct Placement: Hashable {
+        let id: UUID
+        let day: Date?
+    }
+    @State private var bounds: [Placement: CGRect] = [:]
+    @State private var hover: Placement?
     @State private var dragging = false
     @State private var showUndo = false
     @State private var lastChange = UUID()
@@ -365,18 +371,19 @@ struct TaskPage: View {
 
     @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
         ForEach(items) { item in
-            if expandedID == item.id {
+            let place = Placement(id: item.id, day: day)
+            if expandedID == item.id && expandedDay == day {
                 ExpandedTodo(draft: $expandedDraft, save: { closeExpanded() }, open: {
                     if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
                 }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
                     .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
             } else {
             TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,
-                     open: { open(item) }, toggle: { toggle(item) })
-                .background(hover == item.id ? ThingsColor.blue.opacity(0.14) : .clear,
+                     timelineDay: day, open: { open(item, on: day) }, toggle: { toggle(item) })
+                .background(hover == place ? ThingsColor.blue.opacity(0.14) : .clear,
                             in: RoundedRectangle(cornerRadius: 9))
-                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds[item.id] = $0 }
-                .onDisappear { bounds[item.id] = nil }
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds[place] = $0 }
+                .onDisappear { bounds[place] = nil }
                 .swipeActions(edge: .leading) {
                     if item.active {
                         Button("When", systemImage: "calendar") { sheet = .schedule([item.id], false) }.tint(.orange)
@@ -511,13 +518,13 @@ struct TaskPage: View {
                         dragging = point != nil
                         hover = point.flatMap { p in bounds.first { $0.value.contains(p) }?.key }
                     }, onDrop: { p in
-                        let row = tasks.first { $0.id == hover }
+                        let row = tasks.first { $0.id == hover?.id }
                         if p.x < 72 && p.y > 500 { sheet = .editor(Todo(), nil) }
                         else if let project, p.x < 44 { sheet = .heading(project.id, nil) }
                         else {
-                            var new = planner.newTask(in: list, heading: row?.heading, day: row?.start)
+                            var new = planner.newTask(in: list, heading: row?.heading, day: hover?.day ?? row?.start)
                             if list == .smart(.today) { new.evening = row?.evening ?? false }
-                            sheet = .editor(new, hover)
+                            sheet = .editor(new, hover?.id)
                         }
                     })
                 }
@@ -525,14 +532,19 @@ struct TaskPage: View {
         }
     }
 
-    private func open(_ item: Todo) {
+    private func open(_ item: Todo, on day: Date? = nil) {
         if !selected.isEmpty {
             if selected.contains(item.id) { selected.remove(item.id) } else { selected.insert(item.id) }
         } else if item.deleted != nil {
             selected.insert(item.id)
         } else if item.active {
-            closeExpanded()
-            expanded = item
+            // The same to-do can appear once at its start and again at its
+            // deadline. Carry edits across those rows without duplicating it.
+            if expandedID != item.id {
+                closeExpanded()
+                expanded = item
+            }
+            expandedDay = day
         } else {
             sheet = .editor(item, nil)
         }
@@ -540,6 +552,7 @@ struct TaskPage: View {
 
     private func toggle(_ item: Todo) {
         if !selected.isEmpty { open(item); return }
+        if expandedID == item.id { closeExpanded() }
         withAnimation(.snappy) {
             if item.deleted != nil { planner.update([item.id]) { $0.deleted = nil } }
             else { planner.edit { $0.complete(item.id) } }
@@ -578,10 +591,20 @@ struct TaskLine: View {
     let list: TaskList
     var selected = false
     var selecting = false
+    var timelineDay: Date? = nil
     var open: () -> Void
     var toggle: () -> Void
 
     private var completedChecks: Int { item.checks.filter(\.checked).count }
+    private var dateRole: TaskDateRole? { timelineDay.flatMap { item.role(on: $0) } }
+    private var details: String {
+        var values = [String]()
+        if let dateRole { values.append(dateRole.rawValue) }
+        if !item.checks.isEmpty {
+            values.append("\(completedChecks) of \(item.checks.count) checklist items complete")
+        }
+        return values.joined(separator: ", ")
+    }
     private var showParent: Bool {
         switch list {
         case .smart(.today), .smart(.tomorrow), .smart(.upcoming), .smart(.deadlines), .smart(.logbook), .tag:
@@ -638,7 +661,9 @@ struct TaskLine: View {
                     }
                     Spacer(minLength: 0)
                     if let due = item.deadline {
-                        let label = Calendar.current.isDateInToday(due) ? "today" : due.formatted(.dateTime.day().month(.abbreviated))
+                        let isDeadline = dateRole == .deadline || dateRole == .both
+                        let label = isDeadline ? "Deadline" : Calendar.current.isDateInToday(due)
+                            ? "today" : due.formatted(.dateTime.day().month(.abbreviated))
                         HStack(spacing: 3) {
                             Image(systemName: "flag.fill")
                             Text(label)
@@ -652,7 +677,7 @@ struct TaskLine: View {
                 .frame(maxWidth: .infinity, minHeight: showParent ? 46 : 44)
                 .contentShape(Rectangle())
             }
-            .accessibilityValue(item.checks.isEmpty ? "" : "\(completedChecks) of \(item.checks.count) checklist items complete")
+            .accessibilityValue(details)
             .accessibilityIdentifier("task." + item.title)
         }
         .buttonStyle(.plain)
