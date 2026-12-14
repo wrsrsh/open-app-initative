@@ -14,6 +14,7 @@ struct SetCourse: View {
     @State private var requesting = false
     @State private var check = false
     @Environment(\.accessibilityReduceMotion) private var reduce
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     init(academy: Academy, version: SetupAnswers.Version) {
         self.academy = academy
@@ -49,7 +50,7 @@ struct SetCourse: View {
         case .source: "How did you hear about us?"
         case .level: "How much \(course) do you know?"
         case .response: (profile.knowledge ?? 0) == 0 ? "Let’s start at the beginning!" : "We’ll build on what you know."
-        case .why: "Why are you learning \(course)?"
+        case .why: profile.version == .journey ? profile.focus?.response ?? "Why are you learning \(course)?" : "Why are you learning \(course)?"
         case .ready: "Let’s make it part of your day!"
         case .overview: quick ? "Course overview" : "Here’s what we can work on!"
         case .routine: "Let’s set up a learning routine!"
@@ -214,14 +215,20 @@ struct SetCourse: View {
                         Text(heading).font(.system(.title2, design: .rounded, weight: .black))
                             .accessibilityIdentifier("page." + page.rawValue).padding(.top, 15).padding(.bottom, 13)
                     } else {
-                        HStack(spacing: 11) {
-                            Pip(bright: page == .commitment).frame(width: 87)
-                            TalkBox(text: heading).accessibilityIdentifier("page." + page.rawValue)
-                        }.padding(.vertical, 9)
+                        HStack(spacing: 14) {
+                            if !typeSize.isAccessibilitySize {
+                                Pip(bright: page == .commitment || (page == .why && !profile.reasons.isEmpty))
+                                    .frame(width: 96).accessibilityHidden(true)
+                            }
+                            TalkBox(text: heading)
+                                .accessibilityIdentifier("page." + page.rawValue)
+                                .accessibilityAddTraits(.isHeader)
+                        }.padding(.vertical, 14)
                     }
                     choices
                 }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 17).padding(.bottom, 14)
             }.id(page)
+            Divider()
             VStack(spacing: 4) {
                 if page == .reminders {
                     Button("Remind me to practice") {
@@ -253,9 +260,9 @@ struct SetCourse: View {
     private func option(_ icon: String, _ title: String, _ selected: Bool, _ id: String,
                         detail: String = "", end: String = "", multiple: Bool = false, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            HStack(spacing: 13) {
+            HStack(spacing: 12) {
                 if !icon.isEmpty {
-                    Text(icon).font(.system(size: 27)).frame(width: 37).accessibilityHidden(true)
+                    Text(icon).font(.system(size: 32)).frame(width: 42).accessibilityHidden(true)
                 }
                 VStack(alignment: .leading, spacing: 3) {
                     Text(title).fixedSize(horizontal: false, vertical: true)
@@ -267,22 +274,53 @@ struct SetCourse: View {
                 Spacer(minLength: 1)
                 if !end.isEmpty { Text(end).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
                 if multiple {
-                    Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .font(.title2).foregroundStyle(selected ? Color.pool : Color.outline)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 8)
+                            .fill(selected ? Color.pool : .white)
+                            .overlay {
+                                if !selected {
+                                    RoundedRectangle(cornerRadius: 8).strokeBorder(Color.outline, lineWidth: 2.5)
+                                }
+                            }
+                        if selected {
+                            Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(.white)
+                        }
+                    }.frame(width: 29, height: 29).accessibilityHidden(true)
                 }
-            }.multilineTextAlignment(.leading)
-        }.buttonStyle(ChoiceStyle(selected: selected)).accessibilityIdentifier(id)
+            }
+            .frame(minHeight: 37)
+            .multilineTextAlignment(.leading)
+        }
+        .buttonStyle(IntroductionRow(selected: selected, grouped: grouped))
+        .accessibilityHint(multiple ? "Select as many reasons as you like." : "")
+        .accessibilityIdentifier(id)
     }
 
-    private var sources: [String] { ["App Store", "Friends or family", "Online video", "News or article", "School", "Podcast", "Other"] }
-    private let sourceIcons = ["📱", "👋", "🎥", "🗞️", "🎓", "🎙️", "🌎"]
+    private var grouped: Bool { quick && [.why, .source, .language].contains(page) }
+
+    @ViewBuilder private func stack<Rows: View>(@ViewBuilder _ rows: () -> Rows) -> some View {
+        if grouped {
+            VStack(spacing: 0, content: rows)
+                .clipShape(RoundedRectangle(cornerRadius: 15))
+                .overlay(RoundedRectangle(cornerRadius: 15).strokeBorder(Color.outline, lineWidth: 2).allowsHitTesting(false))
+        } else {
+            VStack(spacing: 13, content: rows)
+        }
+    }
+
+    private var sources: [String] {
+        if quick {
+            return ["Friends or family", "Web search", "App Store", "News or article",
+                    "Social media", "Online video", "TV or streaming", "Short videos", "School", "Other"]
+        }
+        return ["TV or streaming", "Friends or family", "App Store", "Short videos",
+                "Online video", "Web search", "News or article", "School", "Podcast", "Other"]
+    }
     private var levels: [String] {
         if quick { return ["I know a few words at most", "I can make simple sentences", "I can have a conversation"] }
         let list = ["I’m new to " + course, "I know a few words", "I can use simple sentences", "I can have everyday conversations", "I can discuss most topics"]
         return Array(list.prefix(profile.version == .classic ? 4 : 5))
     }
-    private let purposes = ["Just for fun", "Prepare for travel", "Support my education", "Boost my career", "Keep my mind sharp", "Connect with people", "Other"]
-    private let illustrations = ["🥳", "✈️", "📚", "💼", "🧠", "💬", "✨"]
     private let goals = ["Casual", "Regular", "Serious", "Intense"]
     private let minutes = [5, 10, 15, 20]
 
@@ -292,15 +330,19 @@ struct SetCourse: View {
             if profile.version == .journey {
                 Text("For English speakers").font(.footnote.bold()).foregroundStyle(.secondary).padding(.vertical, 6)
             }
-            ForEach(StudyLanguage.allCases) { item in
-                option(item.flag, item.rawValue, profile.language == item, "language." + item.rawValue) {
-                    profile.choose(item)
+            stack {
+                ForEach(StudyLanguage.allCases) { item in
+                    option(item.flag, item.rawValue, profile.language == item, "language." + item.rawValue) {
+                        profile.choose(item)
+                    }
                 }
             }
         case .source:
-            ForEach(sources.indices, id: \.self) { i in
-                option(sourceIcons[i], sources[i], profile.discovery == sources[i], "source.\(i)") {
-                    profile.discovery = sources[i]
+            stack {
+                ForEach(sources.indices, id: \.self) { i in
+                    option("", sources[i], profile.discovery == sources[i], "source.\(i)") {
+                        profile.discovery = sources[i]
+                    }
                 }
             }
         case .level:
@@ -319,12 +361,15 @@ struct SetCourse: View {
                 }.buttonStyle(ChoiceStyle(selected: profile.knowledge == i)).accessibilityIdentifier("level.\(i)")
             }
         case .why:
-            if profile.version == .journey {
-                Text("Choose all that apply").font(.footnote.bold()).foregroundStyle(.secondary)
-            }
-            ForEach(purposes.indices, id: \.self) { i in
-                option(illustrations[i], purposes[i], profile.reasons.contains(purposes[i]), "reason.\(i)",
-                       multiple: profile.version == .journey) { profile.toggle(purposes[i]) }
+            stack {
+                ForEach(profile.focusOptions.indices, id: \.self) { i in
+                    let focus = profile.focusOptions[i]
+                    option(focus.icon, quick ? focus.shortTitle : focus.rawValue,
+                           profile.reasons.contains(focus.rawValue), "reason.\(i)",
+                           multiple: profile.version == .journey) {
+                        profile.toggle(focus.rawValue)
+                    }
+                }
             }
         case .time:
             ForEach(minutes.indices, id: \.self) { i in
@@ -347,6 +392,18 @@ struct SetCourse: View {
                     counter("6", "Lessons", .grass)
                     counter("42", "Prompts", .pool)
                 }.padding(.vertical)
+            }
+            if let focus = profile.focus {
+                HStack(alignment: .top, spacing: 13) {
+                    Text(focus.icon).font(.title).accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Try this first").font(.headline)
+                        Text(focus.tip).font(.callout).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("study.tip")
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color.shallows, in: RoundedRectangle(cornerRadius: 15))
             }
             fact("💬", "Speak in everyday situations", "Order food and make plans with a friend.")
             fact("🎧", "Listen closely", "Slow down new words or read along.")
@@ -414,5 +471,31 @@ struct SetCourse: View {
                 Text(subtitle).font(.subheadline).foregroundStyle(.secondary)
             }
         }.padding(.vertical, 13)
+    }
+}
+
+private struct IntroductionRow: ButtonStyle {
+    let selected: Bool
+    let grouped: Bool
+
+    @ViewBuilder func makeBody(configuration: Configuration) -> some View {
+        if grouped {
+            configuration.label
+                .font(.system(.body, design: .rounded, weight: .bold))
+                .foregroundStyle(selected ? Color(red: 0.03, green: 0.42, blue: 0.66) : Color.pencil)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, minHeight: 66, alignment: .leading)
+                .background(selected ? Color.shallows : configuration.isPressed ? Color.outline.opacity(0.4) : .white)
+                .overlay(alignment: .bottom) { Rectangle().fill(Color.outline).frame(height: 1.5) }
+                .overlay {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 10).strokeBorder(Color.pool, lineWidth: 2)
+                    }
+                }
+                .contentShape(Rectangle())
+                .accessibilityAddTraits(selected ? .isSelected : [])
+        } else {
+            ChoiceStyle(selected: selected).makeBody(configuration: configuration)
+        }
     }
 }

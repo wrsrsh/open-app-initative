@@ -149,7 +149,7 @@ struct TalkBox: View {
     var centered = false
     var body: some View {
         Text(text)
-            .font(.system(size: 19, weight: .semibold, design: .rounded))
+            .font(.system(.title3, design: .rounded, weight: .semibold))
             .foregroundStyle(Color.pencil)
             .multilineTextAlignment(centered ? .center : .leading)
             .fixedSize(horizontal: false, vertical: true).padding(16)
