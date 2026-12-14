@@ -164,6 +164,8 @@ struct ReadingRoom:View {
     @EnvironmentObject private var journal:Journal
     let articleID:String
     @State private var focusIndex:Int?
+    @State private var compactTitle = false
+    private var planning: Bool { articleID == "plans" }
     @State private var query=""
     @State private var related:JournalLesson?
     @State private var playing:JournalEpisode?
@@ -199,7 +201,7 @@ struct ReadingRoom:View {
                             .font(.caption).foregroundStyle(.secondary)
                         Text("Explore more").floHeading(20)
                         ReadingRail(ids:["diary","cycle","patterns","visit","privacy"].filter{$0 != articleID}) {related=JournalLesson.get($0)}
-                    }.padding(.horizontal,17).padding(.bottom,22).padding(.top,topic ? -58 : 22)
+                    }.padding(.horizontal,17).padding(.bottom,22).padding(.top, planning ? -59 : topic ? 0 : 22)
                 } else {ContentUnavailableView("Article unavailable",systemImage:"book.closed")}
             }
         }.scrollDismissesKeyboard(.interactively)
@@ -218,10 +220,17 @@ struct ReadingRoom:View {
                 }
             }
             .background(topic ? Color.cloud:Color.paper)
-            .navigationTitle(topic ? "" : content.title).navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(topic ? topicColor : Color.paper, for: .navigationBar)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                let offset = geometry.contentOffset.y + geometry.contentInsets.top
+                return offset > (planning ? 107 : 185)
+            } action: { _, compact in
+                compactTitle = compact
+            }
+            .navigationTitle(topic && !compactTitle ? "" : content.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(topic && !compactTitle ? topicColor : Color.paper, for: .navigationBar)
             .toolbarBackground(topic ? .visible : .automatic, for: .navigationBar)
-            .toolbarColorScheme(topic ? .dark : nil, for: .navigationBar)
+            .toolbarColorScheme(topic && !compactTitle ? (planning ? .dark : .light) : nil, for: .navigationBar)
             .toolbar {ToolbarItem(placement:.primaryAction){
                 Button {
                     if saved {journal.book.profile.saved.remove(articleID)}
@@ -251,18 +260,22 @@ struct ReadingRoom:View {
     }
     @ViewBuilder private var hero:some View {
         if topic {
-            VStack(alignment: .leading, spacing: 11) {
-                TopicIllustration(planning: articleID == "plans").frame(height: 75)
+            VStack(alignment: .leading, spacing: 9) {
+                TopicIllustration(planning: planning)
+                    .frame(height: planning ? 44 : 107)
                     .padding(.horizontal, -17).accessibilityHidden(true)
-                Text(content.title).floHeading(32).foregroundStyle(.white)
-                    .accessibilityAddTraits(.isHeader)
-                Text(content.summary).font(.callout).lineSpacing(3).foregroundStyle(.white)
-                    .fixedSize(horizontal: false, vertical: true)
-                InlineSearch(query:$query, id:"topic-query")
-                    .background(Color.paper, in: Capsule())
-                    .padding(.top, 3)
+                Text(content.title).floHeading(31).accessibilityAddTraits(.isHeader)
+                if planning {
+                    Text("Keep your questions, dates and reading in one place.")
+                        .font(.callout).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
+                    InlineSearch(query:$query, id:"topic-query")
+                        .foregroundStyle(Color.primary).background(Color.paper, in: Capsule())
+                        .padding(.top, 6)
+                }
             }
-            .padding(.horizontal, 17).padding(.bottom, 76)
+            .foregroundStyle(planning ? Color.white : .black)
+            .padding(.horizontal, 17).padding(.bottom, planning ? 74 : 25)
+            .frame(maxWidth: .infinity, alignment: .leading)
             .background(topicColor)
             .accessibilityIdentifier("reading-hero")
         } else {
@@ -277,42 +290,89 @@ struct ReadingRoom:View {
         }
     }
     private var topicColor: Color {
-        Color(rose: articleID == "plans" ? 0x34728b : 0x905478)
+        Color(rose: planning ? 0x497d9b : 0xefd5ec)
     }
     @ViewBuilder private var topicContents:some View {
-        ScrollView(.horizontal) {
-            HStack(alignment:.top,spacing:9) {
-                ForEach(["cycle","estimate","testing","visit","diary"],id:\.self) {name in
-                    let detail=JournalLesson.get(name)
-                    Button {related=detail} label:{
-                        VStack(alignment:.leading,spacing:10) {
-                            Image(systemName:detail.icon).font(.title2)
-                            Text(detail.title).font(.callout.bold()).multilineTextAlignment(.leading).lineLimit(3)
-                        }.frame(width:124,alignment:.topLeading)
-                            .frame(minHeight:94,alignment:.topLeading).padding(11)
-                            .background(Color.raisedPaper,in:.rect(cornerRadius:12))
-                    }.buttonStyle(.plain).accessibilityIdentifier("related-"+name)
+        if planning {
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 10) {
+                    ForEach(["cycle","estimate","testing","visit","diary"], id: \.self) { name in
+                        let detail = JournalLesson.get(name)
+                        Button { related = detail } label: {
+                            VStack(alignment: .leading, spacing: 7) {
+                                Image(systemName: detail.icon).font(.title2)
+                                HStack(spacing: 3) {
+                                    Text(detail.title).font(.subheadline.bold())
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Spacer(minLength: 1)
+                                    Image(systemName: "chevron.right").font(.caption.bold())
+                                }
+                            }
+                            .frame(width: 135, alignment: .leading)
+                            .frame(minHeight: 92, alignment: .topLeading).padding(11)
+                            .background(Color.raisedPaper, in: .rect(cornerRadius: 12))
+                            .multilineTextAlignment(.leading)
+                        }.buttonStyle(.plain).accessibilityIdentifier("related-"+name)
+                    }
                 }
-            }
-        }.scrollIndicators(.hidden)
+            }.scrollIndicators(.hidden)
+        } else {
+            VStack(alignment: .leading, spacing: 16) {
+                Label("OpenFlo reading guide", systemImage: "books.vertical.fill")
+                    .font(.subheadline.bold()).foregroundStyle(Color.rose)
+                Text(content.summary).lineSpacing(4)
+                Button { article = true } label: { LessonLine(item: content) }
+                    .buttonStyle(.plain).accessibilityIdentifier("read-article")
+                ForEach(["cycle", "patterns", "visit"], id: \.self) { name in
+                    Divider()
+                    let detail = JournalLesson.get(name)
+                    Button { related = detail } label: { LessonLine(item: detail) }
+                        .buttonStyle(.plain).accessibilityIdentifier("related-"+name)
+                }
+            }.padding(.top, 16)
+            InlineSearch(query:$query, id:"topic-query")
+        }
         JournalCard {
             Text("Common questions answered").font(.headline)
-            if matches.isEmpty {Text("No matching questions.").foregroundStyle(.secondary)}
-            ForEach(matches,id:\.self){i in
+            if matches.isEmpty { Text("No matching questions.").foregroundStyle(.secondary) }
+            ForEach(matches, id: \.self) { i in
                 Divider()
-                DisclosureGroup(isExpanded:Binding(get:{focusIndex==i},set:{active in withAnimation{focusIndex=active ? i:nil}})) {
-                    Text(content.sections[i].1).lineSpacing(4).padding(.vertical,12)
+                DisclosureGroup(isExpanded: Binding(get: { focusIndex == i }, set: { active in
+                    withAnimation { focusIndex = active ? i : nil }
+                })) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Label("OpenFlo reading guide", systemImage: "book.pages")
+                            .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                        Text(content.sections[i].1).lineSpacing(5)
+                        if let source = content.source, let url = URL(string: source) {
+                            Link("View the NHS reference", destination: url).font(.subheadline.bold())
+                        }
+                    }.frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 10).accessibilityIdentifier("answer-\(i)")
                 } label: {
-                    Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical,7)
+                    Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical, 7)
                 }.tint(.primary).accessibilityIdentifier("question-\(i)")
             }
         }
-        Button {article=true} label:{LessonLine(item:content)}.buttonStyle(.plain).accessibilityIdentifier("read-article")
-        ForEach(["Understanding your cycle","Before your visit","Think about your goals"],id:\.self){name in
-            Text(name).floHeading(20)
-            ReadingRail(ids:name=="Before your visit" ? ["visit","privacy","patterns"]:["testing","estimate","diary"]){related=JournalLesson.get($0)}
+        .onChange(of: query) { _, _ in
+            if let focusIndex, !matches.contains(focusIndex) { self.focusIndex = nil }
+        }
+        if planning {
+            lessonGroup("Understanding your cycle", ["cycle", "estimate", "testing"])
+            lessonGroup("Before your visit", ["visit", "privacy", "patterns"])
+            lessonGroup("Rest and reflection", ["sleep", "rest", "diary"])
+            Button { article = true } label: { LessonLine(item:content) }
+                .buttonStyle(.plain).accessibilityIdentifier("read-article")
         }
     }
+
+    private func lessonGroup(_ heading: String, _ lessons: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 11) {
+            Text(heading).floHeading(20).accessibilityAddTraits(.isHeader)
+            ReadingRail(ids: lessons) { related = JournalLesson.get($0) }
+        }
+    }
+
     @ViewBuilder private var longRead:some View {
         ForEach(content.sections.indices,id:\.self){i in
             Text(content.sections[i].0).floHeading(21)
