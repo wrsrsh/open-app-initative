@@ -7,6 +7,8 @@ struct Passport:View {
     @EnvironmentObject var library:FlightLibrary
     @Environment(\.dismiss) var dismiss
     var onSelect:(Trip)->Void
+    let onNavigate: (PassportDestination) -> Void
+    @State private var nextDestination: PassportDestination?
     @State private var period="ALL TIME"
     @State private var detail=false
     @State private var sharing=false
@@ -15,9 +17,8 @@ struct Passport:View {
     private var periods: [String] { archive.periods }
     private var active: [Trip] { archive.trips(in: period) }
     private var stats:TripSummary { TripSummary(trips:active) }
-    private var summary:String {
-        "My Flighty Passport · \(period)\n\(active.count) flights · \(library.preferences.distance(stats.miles)) · \(duration(stats.minutes))\n\(stats.airports.count) airports in \(stats.countries.count) countries and territories" +
-        (active.contains(where:{$0.source == .example}) ? "\nIncludes example flights." : "")
+    private var summary: String {
+        stats.passportSummary(period: period) { library.preferences.distance($0) }
     }
     var body:some View {
         VStack(spacing:0) {
@@ -66,7 +67,12 @@ struct Passport:View {
         .background(LinearGradient(colors:[ink,indigo,ink],startPoint:.top,endPoint:.bottom).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented:$detail){TravelGraphs(stats:stats)}
-        .sheet(isPresented: $reports) { PassportReports(period: $period, archive: archive) }
+        .fullScreenCover(isPresented: $reports, onDismiss: finishReports) {
+            PassportReports(period: $period, archive: archive) { action in
+                nextDestination = action
+                reports = false
+            }
+        }
         .onChange(of: library.history, initial: true) { _, history in
             archive = PassportArchive(history: history)
         }
@@ -86,6 +92,12 @@ struct Passport:View {
             if library.history.isEmpty { sharing = false; detail = false; reports = false }
         }
     }
+    private func finishReports() {
+        guard let destination = nextDestination else { return }
+        nextDestination = nil
+        if destination != .passport { onNavigate(destination) }
+    }
+
     private var top:some View {
         HStack {
             Button {dismiss()} label:{ Image(systemName:"xmark").frame(width:43,height:43).background(.white.opacity(0.11),in:Circle()) }

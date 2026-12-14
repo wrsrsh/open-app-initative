@@ -63,6 +63,7 @@ struct FlightHome: View {
     @State private var selectedID:UUID?
     @State private var sheet:FlightSheet?
     @State private var passportVisible = false
+    @State private var passportExit: PassportDestination?
     @State private var sharing: FlightBrief?
     @State private var snap:CGFloat=0.575
     @GestureState private var displacement:CGFloat=0
@@ -124,6 +125,20 @@ struct FlightHome: View {
             friend=nil;filter="";desk=next;selectedID=nil;snap=0.575
         }
     }
+    /// Wait for the cover to finish dismissing before opening another
+    /// sheet. This keeps the destination independent of animation timing.
+    private func finishPassport() {
+        guard let next = passportExit else { return }
+        passportExit = nil
+        switch next {
+        case .personal: change(.personal)
+        case .friends: change(.friends)
+        case .search: sheet = .search
+        case .profile: sheet = .settings
+        case .passport: break
+        }
+    }
+
     private var restingStop: CGFloat {
         guard let selected else { return 0.575 }
         return restingHeight(for: selected)
@@ -242,11 +257,14 @@ struct FlightHome: View {
         }
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
-        .fullScreenCover(isPresented: $passportVisible) {
-            Passport { trip in
+        .fullScreenCover(isPresented: $passportVisible, onDismiss: finishPassport) {
+            Passport(onSelect: { trip in
                 passportVisible = false
                 present(trip)
-            }
+            }, onNavigate: { next in
+                passportExit = next
+                passportVisible = false
+            })
         }
         .onChange(of: selectedID) { _, _ in framing = .automatic }
         .onChange(of: library.preferences.atlas) { _, _ in framing = .automatic }
@@ -266,6 +284,7 @@ struct FlightHome: View {
         .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas.hasDarkWater) }
         .onOpenURL { url in
             guard let id = FlightGlance.tripID(url), let trip = library.trip(id) else { return }
+            passportExit = nil
             passportVisible = false
             sheet = nil
             sharing = nil
@@ -668,6 +687,7 @@ struct FlightRow:View {
         let status=trip.phase(at:day)
         let countdown = FlightDay.Countdown(until: trip.takeoff, from: day)
         let late=trip.delay>0
+        let original = status == .cancelled || status == .diverted
         VStack(alignment:.leading,spacing:6) {
             HStack(spacing:12) {
                 VStack(spacing:1) {
@@ -708,8 +728,10 @@ struct FlightRow:View {
                     Text(trip.route).font(.system(size:16.5,weight:.semibold,design:.rounded)).lineLimit(1).minimumScaleFactor(0.7)
                         .strikethrough(status == .cancelled)
                     HStack(spacing:13) {
-                        ticketTime(trip.origin,trip.takeoff,trip.from,delay:trip.delay,departing:true)
-                        ticketTime(trip.destination,trip.touchdown,trip.to,delay:trip.arrivalDelay,departing:false)
+                        ticketTime(trip.origin, original ? trip.departure : trip.takeoff,
+                                   trip.from, delay: trip.delay, departing: true)
+                        ticketTime(trip.destination, original ? trip.arrival : trip.touchdown,
+                                   trip.to, delay: trip.arrivalDelay, departing: false)
                     }.font(.system(size:14,weight:.medium)).lineLimit(1).minimumScaleFactor(0.73)
                 }
             }

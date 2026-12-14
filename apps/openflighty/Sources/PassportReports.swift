@@ -53,6 +53,7 @@ struct PassportReports: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Binding var period: String
     let archive: PassportArchive
+    let navigate: (PassportDestination) -> Void
     @State private var destination: Report?
     @State private var showingAircraft = false
     private enum Report: String, Identifiable {
@@ -64,16 +65,7 @@ struct PassportReports: View {
         let stats = TripSummary(trips: archive.trips(in: period))
         let report = PassportMetrics(trips: stats.trips)
         VStack(spacing: 8) {
-            HStack {
-                Text("Passport").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.65)
-                Spacer()
-                Button { dismiss() } label: {
-                    Image(systemName: "xmark").font(.headline).frame(width: 42, height: 42)
-                        .background(.secondary.opacity(0.1), in: Circle())
-                }
-                .accessibilityLabel("Close reports").accessibilityIdentifier("reports.close")
-            }
-            .padding(.horizontal, 18).padding(.top, 18)
+            overviewHeader(stats)
             PassportPeriodStrip(periods: archive.periods, selection: $period, prefix: "reports.period.", dark: false)
             ScrollView {
                 VStack(spacing: 10) {
@@ -88,6 +80,9 @@ struct PassportReports: View {
                 .padding(.horizontal, 15).padding(.vertical, 6)
             }
             .scrollIndicators(.hidden)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                PassportDestinations(select: navigate)
+            }
         }
         .background(Color(uiColor: .systemBackground))
         .foregroundStyle(.primary)
@@ -102,6 +97,32 @@ struct PassportReports: View {
         .fullScreenCover(isPresented: $showingAircraft) {
             AircraftReport(archive: archive, period: $period)
         }
+    }
+
+    private func overviewHeader(_ stats: TripSummary) -> some View {
+        let summary = stats.passportSummary(period: period) { library.preferences.distance($0) }
+        return HStack(spacing: 6) {
+            Button { dismiss() } label: {
+                HStack(spacing: 8) {
+                    Text("Passport").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.65)
+                    Image(systemName: "chevron.down").font(.subheadline.weight(.bold))
+                }.frame(minHeight: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Close reports").accessibilityHint("Return to the Passport cover")
+            .accessibilityIdentifier("reports.close")
+            Spacer(minLength: 1)
+            ShareLink(item: summary) {
+                Image(systemName: "square.and.arrow.up").font(.title3.weight(.medium))
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Share Passport totals").accessibilityIdentifier("reports.share.overview")
+            Button { navigate(.profile) } label: {
+                ProfileBadge(name: library.preferences.shortName)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Profile and settings").accessibilityIdentifier("reports.go.profile")
+        }
+        .padding(.horizontal, 16).padding(.top, 8)
     }
 
     private func share(_ caption: String, id: String, text: String, sample: Bool) -> some View {
