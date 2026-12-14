@@ -135,3 +135,103 @@ struct IdeaBoards: Codable, Equatable, Sendable {
         Set(boards.map(\.id)).count == boards.count && boards.allSatisfy { $0.valid(allowed:allowed) }
     }
 }
+
+/// A review is bound to these exact two boards. A later edit to either board
+/// must be reviewed before moving pins or changing their local visibility.
+struct BoardTransfer: Equatable, Sendable {
+    enum Kind: String, Sendable { case move = "Move", copy = "Copy" }
+
+    enum Problem: LocalizedError, Equatable {
+        case empty, sameBoardCopy, stale, privacy
+        var errorDescription: String? {
+            switch self {
+            case .empty: "Select at least one pin."
+            case .sameBoardCopy: "A pin can appear only once on a board. Move it to a section instead."
+            case .stale: "The boards have changed. Close Organize and check your selection."
+            case .privacy: "Review the destination’s privacy before continuing."
+            }
+        }
+    }
+
+    let kind: Kind
+    let source: IdeaBoard
+    let destination: IdeaBoard
+    let section: IdeaSection?
+    let selected: [String]
+    let additions: [String]
+
+    init(_ kind: Kind, from source: IdeaBoard, to destination: IdeaBoard,
+         section: UUID? = nil, selected: Set<String>) throws {
+        guard !selected.isEmpty else { throw Problem.empty }
+        let same = source.id == destination.id
+        guard !same || kind == .move else { throw Problem.sameBoardCopy }
+        guard !same || source == destination else { throw Problem.stale }
+        let target = destination.sections.first { $0.id == section }
+        guard section == nil || target != nil else { throw LibraryProblem.invalidPlacement }
+        let ordered = source.items.lazy.map(\.id).filter { selected.contains($0) }
+        let pins = Array(ordered)
+        guard pins.count == selected.count else { throw LibraryProblem.missing }
+
+        self.kind = kind
+        self.source = source
+        self.destination = destination
+        self.section = target
+        self.selected = pins
+        if same {
+            // Within a board, changing a section never changes the saved date or order.
+            additions = source.items.filter { selected.contains($0.id) && $0.section != section }.map(\.id)
+        } else {
+            // Across boards an existing placement wins, including its cover and section.
+            let existing = Set(destination.items.map(\.id))
+            additions = pins.filter { !existing.contains($0) }
+        }
+    }
+
+    var sameBoard: Bool { source.id == destination.id }
+    var removesOriginals: Bool { kind == .move && !sameBoard }
+    var unchanged: Int { selected.count - additions.count }
+    var changed: Int { removesOriginals ? selected.count : additions.count }
+    var needsReview: Bool { source.secret && !destination.secret && !additions.isEmpty }
+    var sourceCount: Int { source.items.count - (removesOriginals ? selected.count : 0) }
+    var destinationCount: Int { destination.items.count + (sameBoard ? 0 : additions.count) }
+    var action: String { "\(kind.rawValue) \(changed) \(changed == 1 ? "pin" : "pins")" }
+    var message: String {
+        let verb = kind == .move ? "Moved" : "Copied"
+        return "\(verb) \(changed) \(changed == 1 ? "pin" : "pins") to \(section?.name ?? destination.title)"
+    }
+
+    func apply(to boards: inout IdeaBoards, privacyAccepted: Bool, now: Date = Date()) throws {
+        guard boards.board(source.id) == source, boards.board(destination.id) == destination else {
+            throw Problem.stale
+        }
+        guard !needsReview || privacyAccepted else { throw Problem.privacy }
+        guard changed > 0 else { return }
+        var next = boards
+        if sameBoard {
+            let movable = Set(additions)
+            try next.update(source.id) { board in
+                for index in board.items.indices where movable.contains(board.items[index].id) {
+                    board.items[index].section = section?.id
+                }
+                board.updated = now
+            }
+        } else {
+            if !additions.isEmpty {
+                let incoming = additions.map { SavedIdea(id: $0, section: section?.id, date: now) }
+                try next.update(destination.id) { board in
+                    board.items.insert(contentsOf: incoming, at: 0)
+                    board.updated = now
+                }
+            }
+            if removesOriginals {
+                let moved = Set(selected)
+                try next.update(source.id) { board in
+                    board.items.removeAll { moved.contains($0.id) }
+                    if let cover = board.cover, moved.contains(cover) { board.cover = nil }
+                    board.updated = now
+                }
+            }
+        }
+        boards = next
+    }
+}

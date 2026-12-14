@@ -73,6 +73,31 @@ struct DiscoveryArchive: Codable, Equatable, Sendable {
         undoTitle = nil
     }
 
+    /// Publish the reviewed board edit and its one-step undo together, only
+    /// after a validated library has been written successfully.
+    func savingBoards(_ title: String, to file: URL, shelf: IdeaShelf,
+                      edit: (inout IdeaBoards) throws -> Void) throws -> Self {
+        var next = self
+        try next.editBoards(title, edit: edit)
+        guard next.collections != collections else { return self }
+        return try next.writingBoardState(to: file, shelf: shelf)
+    }
+
+    func undoingBoards(to file: URL, shelf: IdeaShelf) throws -> Self {
+        guard undoBoards != nil else { return self }
+        var next = self
+        next.undo()
+        return try next.writingBoardState(to: file, shelf: shelf)
+    }
+
+    private func writingBoardState(to file: URL, shelf: IdeaShelf) throws -> Self {
+        var snapshot = self
+        snapshot.setup = setup.draft
+        guard snapshot.valid(for: shelf) else { throw CocoaError(.coderInvalidValue) }
+        try snapshot.write(file)
+        return self
+    }
+
     mutating func savePage(_ draft: ScrapbookPage) {
         var page = draft
         page.updated = Date()

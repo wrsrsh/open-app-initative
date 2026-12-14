@@ -198,16 +198,23 @@ final class DiscoveryDesk {
     }
 
     func editBoards(_ message:String,_ edit: (inout IdeaBoards) throws -> Void) throws {
-        let previous = archive.collections
-        try archive.editBoards(message,edit:edit)
-        guard previous != archive.collections else { announce("Already saved here"); return }
-        persist()
+        guard !readOnly else { throw CocoaError(.fileWriteNoPermission) }
+        guard !savingAddress else { throw CocoaError(.fileWriteUnknown) }
+        let next = try archive.savingBoards(message, to: file, shelf: shelf, edit: edit)
+        guard next.collections != archive.collections else { announce("Already saved here"); return }
+        archive = next
         announce(message,undo:true)
     }
 
     func undoBoardEdit() {
-        guard archive.undoBoards != nil else { return }
-        update { $0.undo() }
+        guard archive.undoBoards != nil, !savingAddress else { return }
+        do {
+            guard !readOnly else { throw CocoaError(.fileWriteNoPermission) }
+            archive = try archive.undoingBoards(to: file, shelf: shelf)
+        } catch {
+            self.error = "Couldn’t undo the board change. " + error.localizedDescription
+            return
+        }
         if case .board(let id) = path.last, archive.collections.board(id) == nil { path.removeLast() }
         announce("Change undone")
     }
