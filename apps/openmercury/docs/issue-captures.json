@@ -1,7 +1,12 @@
 {
   "Inspect the welcome pages and enter a safe example": [
     "mercury-001-start",
-    "mercury-002-grow"
+    "mercury-002-grow",
+    "mercury-035-spending",
+    "mercury-036-transfers",
+    "mercury-037-requests",
+    "mercury-038-spaces",
+    "mercury-039-demo-boundary"
   ],
   "Switch organizations and reconcile visible balances": [
     "mercury-003-overview",

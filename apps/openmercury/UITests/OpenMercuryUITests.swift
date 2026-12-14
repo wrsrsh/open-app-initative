@@ -42,6 +42,26 @@ final class OpenMercuryUITests: XCTestCase {
         add(shot)
     }
 
+    func testWelcomePagesAndDemoBoundary() {
+        launch(welcome: true)
+        let names = ["035-spending", "036-transfers", "037-requests", "038-spaces"]
+        for (i, name) in names.enumerated() {
+            tap("intro.page.\(i + 2)")
+            let heading = item("intro.\(i + 2)")
+            XCTAssertTrue(heading.wait(for: \.isHittable, toEqual: true, timeout: 4))
+            shot(name)
+        }
+        tap("intro.page.0")
+        item("intro.0")
+        tap("demo.info")
+        item("Explore the example")
+        shot("039-demo-boundary")
+        tap("Return to introduction")
+        XCTAssertFalse(app.tabBars.firstMatch.exists)
+        tap("demo.start")
+        XCTAssertEqual(item("balance.amount").label, "$1,999.45")
+    }
+
     func testOverviewAndWorkspaceIsolation() {
         launch(welcome: true)
         item("intro.0")
