@@ -58,6 +58,49 @@ struct ProjectUpdate: Identifiable, Codable, Equatable {
     var health: Health
     var text: String
     var created = Date()
+    var notes: [IssueEvent]?
+    var commentDraft: String?
+    var reactions: [String: Set<String>]?
+
+    var comments: [IssueEvent] { notes ?? [] }
+    var symbols: [String] { (reactions ?? [:]).keys.sorted() }
+
+    enum Action {
+        case draft(String), post(String), edit(UUID, String), remove(UUID), react(String)
+    }
+
+    fileprivate mutating func change(_ action: Action, as user: String, at time: Date) -> Bool {
+        switch action {
+        case .draft(let value):
+            commentDraft = value.isEmpty ? nil : value
+        case .post(let input):
+            let body = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !body.isEmpty, commentDraft == input else { return false }
+            var entries = comments
+            entries.append(.init(author: user, text: body, comment: true, created: time))
+            notes = entries
+            commentDraft = nil
+        case let .edit(id, input):
+            let body = input.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !body.isEmpty, let index = comments.firstIndex(where: { $0.id == id && $0.author == user }) else {
+                return false
+            }
+            notes?[index].text = body
+            notes?[index].edited = time
+        case .remove(let id):
+            guard comments.contains(where: { $0.id == id && $0.author == user }) else { return false }
+            notes?.removeAll { $0.id == id }
+            if notes?.isEmpty == true { notes = nil }
+        case .react(let symbol):
+            guard !symbol.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+            var counts = reactions ?? [:]
+            var people = counts[symbol] ?? []
+            if !people.insert(user).inserted { people.remove(user) }
+            counts[symbol] = people.isEmpty ? nil : people
+            reactions = counts.isEmpty ? nil : counts
+        }
+        return true
+    }
 }
 
 struct LinearProject: Identifiable, Codable, Equatable {
@@ -313,6 +356,18 @@ struct LinearWorkspace: Codable, Equatable {
     func project(_ id: UUID?) -> LinearProject? { activeProjects.first { $0.id == id } }
     func issue(_ id: UUID?) -> LinearIssue? { activeIssues.first { $0.id == id } }
     func member(_ id: String?) -> Person? { members.first { $0.id == id } }
+
+    func update(_ id: UUID, in parent: UUID) -> ProjectUpdate? {
+        project(parent)?.updates.first { $0.id == id }
+    }
+
+    @discardableResult
+    mutating func changeUpdate(_ id: UUID, in parent: UUID, _ action: ProjectUpdate.Action, now: Date = Date()) -> Bool {
+        guard let p = projects.firstIndex(where: { $0.id == parent && $0.deleted == nil }),
+              let u = projects[p].updates.firstIndex(where: { $0.id == id }) else { return false }
+        let author = me
+        return projects[p].updates[u].change(action, as: author, at: now)
+    }
     func team(_ key: String) -> LocalTeam? { teams.first { $0.id == key } }
 
     func progress(_ project: UUID, milestone: UUID? = nil) -> ProjectProgress {
