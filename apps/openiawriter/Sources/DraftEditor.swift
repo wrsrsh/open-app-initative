@@ -16,6 +16,9 @@ struct DraftEditor: View {
     @State private var preview = false
     @State private var panel: WriterPanel?
     @State private var editingName = false
+    @State private var insertingURL = false
+    @State private var address = ""
+    @State private var linkLabel = ""
     @State private var missing: String?
     @State private var missingParent: UUID?
     @State private var candidates: [Manuscript] = []
@@ -37,6 +40,12 @@ struct DraftEditor: View {
             } else {
                 WriterTextView(file: $draft, options: options, selection: selection,
                                focusOnOpen: draft.text.isEmpty)
+                    .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+                        Task { @MainActor in
+                            await Task.yield()
+                            selection.adaptToSizeChange()
+                        }
+                    }
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -76,6 +85,15 @@ struct DraftEditor: View {
                 } label: { Image(systemName: "ellipsis") }
                     .accessibilityLabel("Document Options").accessibilityIdentifier("writer.more")
             }
+        }
+        .alert("Insert Link", isPresented: $insertingURL) {
+            TextField("Link Text", text: $linkLabel)
+            TextField("https://", text: $address).keyboardType(.URL)
+                .textInputAutocapitalization(.never).autocorrectionDisabled()
+            Button("Insert") { if let linkEdit { selection.apply(linkEdit) } }.disabled(linkEdit == nil)
+            Button("Cancel", role: .cancel) { selection.reveal(selectedRange) }
+        } message: {
+            Text("Use a web address starting with https:// or http://, or an email link starting with mailto:.")
         }
         .alert("Rename", isPresented: $editingName) {
             TextField("Filename", text: $name)
@@ -144,20 +162,60 @@ struct DraftEditor: View {
         }.padding(.horizontal, 24).frame(height: 50).background(.bar)
     }
 
+    private var linkEdit: WriterTextEdit? {
+        WriterTextEdit.link(draft.text, selection: selectedRange, label: linkLabel, address: address)
+    }
+
+    private func addWebLink() {
+        selectedRange = selection.range
+        address = ""
+        if let match = Range(selectedRange, in: draft.text) { linkLabel = String(draft.text[match]) }
+        else { linkLabel = "" }
+        insertingURL = true
+    }
+
+    private var selectionActions: some View {
+        Menu {
+            Button("Undo", systemImage: "arrow.uturn.backward") { selection.view?.undoManager?.undo() }
+                .disabled(selection.view?.undoManager?.canUndo != true).accessibilityIdentifier("writer.undo")
+            Button("Redo", systemImage: "arrow.uturn.forward") { selection.view?.undoManager?.redo() }
+                .disabled(selection.view?.undoManager?.canRedo != true).accessibilityIdentifier("writer.redo")
+            Divider()
+            Button("Previous Paragraph", systemImage: "chevron.up") { selection.adjacentParagraph(next: false) }
+                .accessibilityIdentifier("writer.previousParagraph")
+            Button("Next Paragraph", systemImage: "chevron.down") { selection.adjacentParagraph(next: true) }
+                .accessibilityIdentifier("writer.nextParagraph")
+            Button("Select Paragraph", systemImage: "paragraphsign") { selection.paragraph() }
+                .accessibilityIdentifier("writer.selectParagraph")
+            Button("End of Paragraph", systemImage: "arrow.right.to.line") { selection.paragraph(end: true) }
+                .accessibilityIdentifier("writer.endParagraph")
+            Divider()
+            Button("Insert Link", systemImage: "link") { addWebLink() }
+                .keyboardShortcut("k", modifiers: .command).accessibilityIdentifier("writer.webLink")
+            Button("Task List", systemImage: "checklist") { selection.prefix("- [ ] ") }
+                .accessibilityIdentifier("writer.taskList")
+        } label: {
+            Image(systemName: "text.cursor").foregroundStyle(.primary).frame(width: 31, height: 40)
+        }.accessibilityLabel("Editing Actions").accessibilityIdentifier("writer.editingActions")
+    }
+
     private var keyboardBar: some View {
         HStack(spacing: 10) {
             Button { show(.commands) } label: {
                 Image(systemName: "bolt.fill").foregroundStyle(.white).frame(width: 34, height: 34)
                     .background(Color.accentColor, in: Circle())
             }.accessibilityLabel("Command Palette").accessibilityIdentifier("writer.commands")
+            selectionActions
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 21) {
                     Button { selection.prefix("# ") } label: { Image(systemName: "number") }
                         .accessibilityLabel("Heading").accessibilityIdentifier("writer.heading")
                     Button { selection.insert("**", closing: "**") } label: { Image(systemName: "bold") }
-                        .accessibilityLabel("Bold")
+                        .accessibilityLabel("Bold").accessibilityIdentifier("writer.bold")
+                        .keyboardShortcut("b", modifiers: .command)
                     Button { selection.insert("*", closing: "*") } label: { Image(systemName: "italic") }
-                        .accessibilityLabel("Italic")
+                        .accessibilityLabel("Italic").accessibilityIdentifier("writer.italic")
+                        .keyboardShortcut("i", modifiers: .command)
                     Button { selection.prefix("- ") } label: { Image(systemName: "list.bullet") }
                         .accessibilityLabel("Bullet List")
                     Button { selection.prefix("- [ ] ") } label: { Image(systemName: "checklist") }

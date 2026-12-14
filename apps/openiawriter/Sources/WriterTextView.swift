@@ -19,24 +19,60 @@ final class WriterSelection: ObservableObject {
     func insert(_ text: String, closing: String = "", replacing span: NSRange? = nil) {
         guard let view else { return }
         let selection = span ?? view.selectedRange
-        guard let actual = Range(selection, in: view.text) else { return }
-        let current = closing.isEmpty ? "" : String(view.text[actual])
+        if !closing.isEmpty {
+            if let change = WriterTextEdit.wrap(view.text, selection: selection, start: text, end: closing) {
+                apply(change)
+            }
+            return
+        }
+        guard Range(selection, in: view.text) != nil else { return }
         view.selectedRange = selection
-        view.insertText(text + current + closing)
-        reveal(NSRange(location: selection.location + text.utf16.count, length: current.utf16.count))
+        view.insertText(text)
+        reveal(NSRange(location: selection.location + text.utf16.count, length: 0))
     }
 
     func prefix(_ marker: String) {
+        guard let view, let edit = WriterTextEdit.prefix(view.text, selection: view.selectedRange, marker: marker) else { return }
+        apply(edit)
+    }
+
+    func apply(_ edit: WriterTextEdit) {
+        guard let view, view.markedTextRange == nil, edit.applying(to: view.text) != nil,
+              let coordinator = view.delegate as? WriterTextView.Coordinator else { return }
+        view.becomeFirstResponder()
+        view.undoManager?.registerUndo(withTarget: self) { selection in selection.apply(edit.inverse) }
+        view.undoManager?.setActionName("Format")
+        coordinator.painting = true
+        view.textStorage.replaceCharacters(in: edit.range, with: edit.replacement)
+        view.selectedRange = edit.after
+        coordinator.painting = false
+        coordinator.textViewDidChange(view)
+        reveal(edit.after)
+    }
+
+    func paragraph(end: Bool = false) {
         guard let view else { return }
-        let source = view.text as NSString
-        let line = source.lineRange(for: view.selectedRange)
-        let value = source.substring(with: line)
-        let remove = value.hasPrefix(marker)
-        let start = NSRange(location: line.location, length: remove ? marker.utf16.count : 0)
-        let old = view.selectedRange
-        insert(remove ? "" : marker, replacing: start)
-        let offset = remove ? -marker.utf16.count : marker.utf16.count
-        reveal(NSRange(location: max(start.location, old.location + offset), length: 0))
+        let span = WriterPassage(view.text, selection: view.selectedRange).paragraph
+        reveal(end ? NSRange(location: NSMaxRange(span), length: 0) : span)
+    }
+
+    func adjacentParagraph(next: Bool) {
+        guard let view else { return }
+        let text = view.text as NSString
+        let caret = NSRange(location: view.selectedRange.location, length: 0)
+        let current = text.paragraphRange(for: caret)
+        let offset = next ? NSMaxRange(current) : max(0, current.location - 1)
+        let target = WriterPassage(view.text, selection: NSRange(location: offset, length: 0))
+        reveal(NSRange(location: target.paragraph.location, length: 0))
+    }
+
+    func adaptToSizeChange() {
+        guard let view, view.markedTextRange == nil,
+              let coordinator = view.delegate as? WriterTextView.Coordinator else { return }
+        let mode = coordinator.parent.options.focus
+        guard mode != .off || view.isFirstResponder else { return }
+        coordinator.paint(view)
+        if mode != .typewriter { view.scrollRangeToVisible(view.selectedRange) }
     }
 
     func find(_ query: String, after selection: NSRange) {
@@ -214,14 +250,16 @@ struct WriterTextView: UIViewRepresentable {
                 }
             }
             if (options.focus == .sentence || options.focus == .paragraph), !source.isEmpty {
-                let cursor = min(view.selectedRange.location, max(0, storage.length - 1))
-                let caret = NSRange(location: cursor, length: 0)
-                var span = (source as NSString).paragraphRange(for: caret)
-                if options.focus == .sentence {
+                let passage = WriterPassage(source, selection: view.selectedRange)
+                var span = passage.paragraph
+                if options.focus == .sentence && span.length > 0 {
+                    let paragraph = (source as NSString).substring(with: span)
                     let tokenizer = NLTokenizer(unit: .sentence)
-                    tokenizer.string = source
-                    let index = String.Index(utf16Offset: cursor, in: source)
-                    span = NSRange(tokenizer.tokenRange(at: index), in: source)
+                    tokenizer.string = paragraph
+                    let offset = passage.cursor - span.location
+                    let index = String.Index(utf16Offset: offset, in: paragraph)
+                    let token = NSRange(tokenizer.tokenRange(at: index), in: paragraph)
+                    if token.length > 0 { span = NSRange(location: span.location + token.location, length: token.length) }
                 }
                 if span.location > 0 {
                     storage.addAttribute(.foregroundColor, value: UIColor.tertiaryLabel,
@@ -237,7 +275,7 @@ struct WriterTextView: UIViewRepresentable {
             let centered = options.focus == .typewriter
             let inset: CGFloat = centered ? max(60, view.bounds.height * 0.35) : 34
             view.textContainerInset = UIEdgeInsets(top: inset, left: 25, bottom: centered ? inset : 130, right: 25)
-            if centered, view.isFirstResponder, let position = view.selectedTextRange?.end {
+            if centered, let position = view.selectedTextRange?.end {
                 let y = max(0, view.caretRect(for: position).minY - inset)
                 view.setContentOffset(CGPoint(x: 0, y: y), animated: false)
             }
