@@ -22,6 +22,14 @@ struct LibraryViewport: Equatable {
         (width + Self.gap(density)) / Double(max(1,density))
     }
 
+    /// The date scale appears well before the exact end. Using that wider
+    /// threshold to anchor selection would also scroll a short library away
+    /// from its first row whenever the bottom toolbar changes height.
+    func followsEnd(remaining: Double) -> Bool {
+        guard count > 0, offset.isFinite, remaining.isFinite else { return false }
+        return offset > 1 && remaining <= 12 && offset > remaining
+    }
+
     var leadingRow: Int {
         guard count > 0,columns > 0,width > 0,offset.isFinite else { return 0 }
         let row = max(0,(offset + 0.46 * stride(columns)) / stride(columns))

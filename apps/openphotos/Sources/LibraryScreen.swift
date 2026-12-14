@@ -15,10 +15,11 @@ struct LibraryScreen: View {
     @State private var collapsed = false
     @State private var overMedia = false
     @State private var rowIndex = 0
+    @State private var revealStart = 0
     @State private var lastTarget: String?
     private final class ViewportCache {
         var geometry: LibraryViewport?
-        var nearEnd = true
+        var followsEnd = false
     }
 
     private struct ZoomRequest {
@@ -94,7 +95,8 @@ struct LibraryScreen: View {
 
     private func grid(_ items: [Photo], width: CGFloat, safeTop: CGFloat) -> some View {
         let columns = library.state.columns
-        let bottom: CGFloat = actions.selectionMode ? 33 : 81
+        // Reserve space beneath the last thumbnail for either bottom toolbar.
+        let bottom: CGFloat = 90
         return ScrollViewReader { proxy in
             ScrollView {
                 GridContent(rows: items, actions: actions, namespace: namespace,
@@ -112,10 +114,11 @@ struct LibraryScreen: View {
                 let distance = geo.contentSize.height - offset - geo.containerSize.height
                 let snapshot = LibraryViewport(width: width, height: geo.containerSize.height, offset: offset,
                                                header: safeTop + 74, columns: columns, count: items.count)
-                return Position(isOverMedia: offset > 82, away: distance > 72, geometry: snapshot)
+                return Position(isOverMedia: offset > 82, away: distance > 72,
+                                followsEnd: snapshot.followsEnd(remaining: distance), geometry: snapshot)
             } action: { _, next in
                 viewport.geometry = next.geometry
-                viewport.nearEnd = !next.away
+                viewport.followsEnd = next.followsEnd
                 if overMedia != next.isOverMedia { overMedia = next.isOverMedia }
                 if rowIndex != next.geometry.leadingRow { rowIndex = next.geometry.leadingRow }
                 // A programmatic return from Months first lays out at the
@@ -139,11 +142,14 @@ struct LibraryScreen: View {
                     }
                 }
             }
+            .onChange(of: revealStart) { _, _ in
+                withAnimation(.snappy) { proxy.scrollTo("begin", anchor: .top) }
+            }
             .onChange(of: resetScroll) { _, _ in
                 withAnimation { proxy.scrollTo("end", anchor: .bottom); collapsed = false }
             }
             .onChange(of: actions.selectionMode) { _, _ in
-                if viewport.nearEnd { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
+                if viewport.followsEnd { withAnimation { proxy.scrollTo("end", anchor: .bottom) } }
             }
             .onChange(of: columns) { _, updated in
                 guard let request = pendingZoom, request.columns == updated else { return }
@@ -178,13 +184,22 @@ struct LibraryScreen: View {
     private struct Position: Equatable {
         let isOverMedia: Bool
         let away: Bool
+        let followsEnd: Bool
         let geometry: LibraryViewport
     }
 
     private func header(items: [Photo], top: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 0) {
-                Text("Library").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.68)
+                Button { revealStart += 1 } label: {
+                    Text("Library").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.68)
+                        .frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("library.start")
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityHint("Scrolls to the first row")
+                .disabled(items.isEmpty)
                 Spacer(minLength: 4)
                 if !items.isEmpty || !filters.isEmpty {
                     SelectButtons(actions: actions, rows: items, filter: $filters,

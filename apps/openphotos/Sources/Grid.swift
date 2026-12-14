@@ -163,13 +163,15 @@ struct SelectionControls: View {
                         actions.showSelected = true
                     }
                 } label: {
-                    Text(selected.isEmpty ? "Select Items" : "Show Selected (\(selected.count))")
+                    Text(selected.isEmpty ? "Select Items" : "\(selected.summary) Selected")
                         .font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.75)
                         .padding(.horizontal, 15).frame(height: 48)
                         .glassEffect(.regular.interactive(), in: .capsule)
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("selection.show")
+                .accessibilityHint(selected.isEmpty ? "Tap a photo or video to select it" : "Reviews selected items")
+                .disabled(selected.isEmpty)
                 Spacer()
                 TrashButton(items: selected) { actions.clear() }
             }

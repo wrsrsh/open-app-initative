@@ -28,22 +28,29 @@ extension OpenPhotosUITests {
     func testPhotoStudioRemovalAndRelaunch() {
         open(portrait: true, studio: true)
         require("photo.Study18")
+        tap("library.start")
+        let selected = ["photo.Portrait", "photo.Ribbon", "photo.Noon"]
+        func assertExposed(_ cell: String, below control: String) {
+            let tile = require(cell)
+            XCTAssertTrue(tile.isHittable)
+            XCTAssertGreaterThanOrEqual(tile.frame.minY, require(control).frame.maxY)
+        }
+        assertExposed(selected[0], below: "grid.select")
         snap(3,"studio-before-removal","grid.select")
         tap("grid.select")
-        require("selection.show")
-        app.swipeDown()
-        let selected = ["photo.Portrait", "photo.Ribbon", "photo.Noon"]
-        for cell in selected { XCTAssertTrue(require(cell).isHittable) }
+        XCTAssertFalse(require("selection.show").isEnabled)
+        for cell in selected { assertExposed(cell, below: "selection.cancel") }
         snap(85,"start-removal","selection.show")
         for cell in selected {
             tap(cell)
             XCTAssertTrue(require(cell).isSelected)
         }
+        XCTAssertEqual(require("selection.show").label, "3 Photos Selected")
         snap(86,"selected-items")
         tap("action.delete")
         snap(87,"confirm-removal","Delete 3 Photos")
         tap("Delete 3 Photos")
-        require("grid.select")
+        assertExposed("photo.Study04", below: "grid.select")
         snap(88,"removed-items")
         for cell in selected { XCTAssertFalse(element(cell).exists) }
         app.terminate()

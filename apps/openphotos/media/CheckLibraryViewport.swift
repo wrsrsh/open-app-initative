@@ -4,6 +4,17 @@ import Foundation
 struct CheckLibraryViewport {
     static func main() {
         let sizes = [(320.0,568.0),(392.0,852.0),(402.0,874.0),(744.0,1133.0),(1024.0,768.0)]
+        for count in [1, 15, 18, 609] {
+            func followsEnd(_ offset: Double, _ remaining: Double) -> Bool {
+                LibraryViewport(width: 393, height: 852, offset: offset, header: 133, columns: 3,
+                                count: count).followsEnd(remaining: remaining)
+            }
+            precondition(!followsEnd(0,0) && !followsEnd(0,48))
+            precondition(!followsEnd(0.7,-10) && !followsEnd(-10,0))
+            precondition(!followsEnd(2,6) && !followsEnd(760,35))
+            precondition(followsEnd(95,0) && followsEnd(41,-8))
+            precondition(followsEnd(15,4) && !followsEnd(.nan,0))
+        }
         var cases = 0
         for (w,h) in sizes {
             for source in LibraryViewport.densities {
