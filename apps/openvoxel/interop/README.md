@@ -1,0 +1,76 @@
+# Voxel Link
+
+A standalone, non-game Rust client for testing Java Edition protocol exchanges with an isolated local peer. The client links no JVM, sends no account credentials and uses no game assets. Authentication requests end the session. The command needs a numeric loopback address and a nonzero port.
+
+## First run
+
+From this directory with Rust 1.89 or later and Cargo, run the commands below. Use `--offline` if you have already populated the local crate cache. The client itself requires no other programming language.
+
+```sh
+cargo build --release --locked
+cargo run --release --locked --quiet --example local_peer
+target/release/voxel-link versions
+```
+
+The [local demonstration](docs/local-demo.md) hosts its own synthetic listener on a private port and verifies three exchanges in one command. It uses Rust at both ends and exits. The expected JSON includes eight position replies and eight keepalive echoes across the sessions, with 26 ordered event names. For a live demonstration, start the one-use listener in one session and use the command it prints in the other before the 30-second accept deadline.
+
+```sh
+target/release/examples/local_peer --listen 26.4
+```
+
+## What each check establishes
+
+| Command | Positive evidence | Important boundary |
+| --- | --- | --- |
+| `versions` | The compiled release catalog | A catalog entry alone verifies no server. |
+| `legacy-status` | A well-formed earlier server-list response | Specify a legacy release explicitly. |
+| `legacy-login` | An explicit offline exchange and a complete login response | An immediate signed echo is optional. No Play claim. |
+| `status` | Player counts, the reported version and an exact ping echo | A display name can disagree with a protocol number. |
+| `join --until join` | A full decoded Play entry, including configuration where required | This does not load a world. |
+| `join --until keepalive` | A keepalive reply after Play entry | Use the peer's independent receipt to prove delivery. |
+| `join --until disconnect` | The server closed with a valid disconnect message | A broken connection or malformed response is an error. |
+
+Use `--json` for machine-readable results. The modern join also supports [live progress records](docs/session-events.md) with `--stream`. Match a final success record and the process exit code, since a peer may fail after a valid intermediate checkpoint. The [Rust terminal monitor](native-addon/MONITOR.md) consumes those records. For an early label choose the legacy command first. The number 47 identifies two incompatible wire formats in 1.4.2 and 1.8.x.
+
+## Measured coverage
+
+Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
+
+| Furthest successful exchange in build `82828cb` | Stable names | Protocol groups |
+| --- | ---: | ---: |
+| Play entry with verified control replies | 84 | 53 |
+| Early offline login | 7 | 4 |
+| Earlier server-list status | 13 | 9 |
+
+The 971 cases include expected refusals, malformed input and interruptions. All passed. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. The table counts release names and groups, not independent installations.
+
+The measured release took 407–834 µs at the median for local Play entry in five sampled groups, with a maximum of 1,491 µs across those entries. The startup control took 3.554 ms at the median. The summary contains all 20 protocol and operation groups with 40 samples each. Across the 800 sessions the highest per-process resident memory was 3,144 KiB. In a separate comparison on protocol 47, emitting progress to a memory file took 27.0–27.9% less median session time after buffer reuse. Neither measurement predicts performance over the internet.
+
+Seven overlapping paced connections on the same executable verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
+
+## Review evidence
+
+- [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
+- [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
+- [Second implementation for protocols 776–778](harness/secondary/README.md) and [paced concurrent sessions](harness/endurance/README.md)
+- [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)
+- [Coverage validation](harness/report/README.md) for the private inputs to the public summary
+
+Each release label is tested by name. Several labels share a packet layout. A loopback exchange verifies only the observed control messages. There are no signed-in sessions, public servers, world simulation, movement input, client rendering, snapshots, beta versions or third-party distribution tests in the result.
+
+## Native extensions and JVM archives
+
+[Native event consumers](native-addon/README.md) can be written against the standalone observer. [The Rust archive inspector](mod-report/README.md) identifies loader declarations, dependencies and transformation requirements without executing code. The [published artifact check](mod-report/published-artifacts.md) covers Fabric Loader, Sodium and OptiFine. None of those unmodified JVM artifacts runs here. Native implementations, source ports and metadata recognition are different outcomes.
+
+## Local verification
+
+```sh
+cargo fmt --all -- --check
+cargo test --locked --all-targets
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --release --locked --test local_demo --test stream_parity
+(cd native-addon && cargo test --locked --all-targets)
+(cd mod-report && cargo test --locked --all-targets)
+```
+
+The independent test tools have their own dependencies and instructions. They are not shipped with the client. Use the repository’s Python environment with Playwright and Chromium to run `python3 harness/report/check_page.py` from this directory. The test works offline. Pass `--source` and the private aggregate path to check the embedded report byte for byte. Keep raw reports and local test inputs outside Git.
