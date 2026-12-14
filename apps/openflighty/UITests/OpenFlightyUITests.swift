@@ -393,6 +393,51 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-086-import-options")
     }
 
+    func testConnectionAndOverlappingTimes() {
+        launch("-fresh", "-sample")
+        tap("flight-JL2")
+        if !element("connection").isHittable { app.swipeUp() }
+        tap("connection")
+        XCTAssertTrue(element("connect.gap").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("connect.gap").label, "2h 15m between flights")
+        shot("flighty-087-connection-sfo")
+        button("+1h 45m")
+        XCTAssertEqual(element("connect.gap").label, "30m between flights")
+        shot("flighty-088-short-transfer")
+        button("+2h 30m")
+        XCTAssertEqual(element("connect.gap").label, "15m overlap")
+        shot("flighty-089-overlap")
+        button("Saved")
+        tap("connect.open")
+        XCTAssertTrue(element("airport-JFK").waitForExistence(timeout: 6))
+        shot("flighty-090-next-flight")
+    }
+
+    func testHistoryFilterAndMapKey() {
+        launch("-fresh", "-sample")
+        desk("Past Flights")
+        tap("map.key")
+        XCTAssertTrue(element("map.key.close").waitForExistence(timeout: 5))
+        shot("flighty-091-map-key")
+        tap("map.key.close")
+        tap("filter").typeText("San Francisco")
+        XCTAssertTrue(element("flight-AS331").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("flight-AA121").exists)
+        shot("flighty-092-city-history")
+        tap("Clear")
+        tap("filter").typeText("SEA")
+        XCTAssertTrue(element("flight-AS331").waitForExistence(timeout: 5))
+        shot("flighty-093-airport-history")
+        tap("Clear")
+        tap("filter").typeText("Emirates")
+        XCTAssertTrue(element("flight-EK568").waitForExistence(timeout: 5))
+        shot("flighty-094-carrier-history")
+        tap("Clear")
+        tap("map.key")
+        shot("flighty-095-frequency-summary")
+        tap("map.key.close")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)

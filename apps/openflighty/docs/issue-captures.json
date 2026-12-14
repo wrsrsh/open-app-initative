@@ -61,7 +61,11 @@
   ],
   "Follow a transfer and test missed-connection boundaries": [
     "flighty-010-tracking",
-    "flighty-013-expanded"
+    "flighty-013-expanded",
+    "flighty-087-connection-sfo",
+    "flighty-088-short-transfer",
+    "flighty-089-overlap",
+    "flighty-090-next-flight"
   ],
   "Model a departure plan with independently adjustable steps": [
     "flighty-044-plan-before",
@@ -109,7 +113,12 @@
   "Build a chronological history with repeat-frequency maps": [
     "flighty-021-filter",
     "flighty-022-history",
-    "flighty-023-passport"
+    "flighty-023-passport",
+    "flighty-091-map-key",
+    "flighty-092-city-history",
+    "flighty-093-airport-history",
+    "flighty-094-carrier-history",
+    "flighty-095-frequency-summary"
   ],
   "Calibrate the all-time and annual Passport": [
     "flighty-022-history",
