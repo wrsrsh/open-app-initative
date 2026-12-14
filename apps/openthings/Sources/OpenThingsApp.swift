@@ -108,6 +108,7 @@ final class Planner: ObservableObject {
     @Published var path: [TaskList] = []
     @Published var error: String?
     @Published var linkedTask: Todo?
+    @Published private(set) var copiedTaskLink: URL?
     @Published var widgetEnabled = false {
         didSet {
             guard !sample else { return }
@@ -297,6 +298,13 @@ final class Planner: ObservableObject {
         }
     }
 
+    func copyLink(for id: UUID) {
+        guard book.linkedTodo(id) != nil else { return }
+        let url = ThingsWidgetData.Route.item(id).url
+        copiedTaskLink = url
+        UIPasteboard.general.url = url
+    }
+
     func follow(_ route: ThingsWidgetData.Route) {
         guard !onboarding else { return }
         switch route {
@@ -308,7 +316,8 @@ final class Planner: ObservableObject {
         case .item(let id):
             guard let item = book.linkedTodo(id) else {
                 linkedTask = nil
-                error = "This to-do is no longer available."
+                path = [.smart(.today)]
+                error = "This to-do is no longer available. You can restore deleted to-dos from Trash."
                 return
             }
             linkedTask = item

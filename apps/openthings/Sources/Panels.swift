@@ -151,8 +151,9 @@ struct TagPanel: View {
             List {
                 TextField("Find or create a tag", text: $input).onSubmit { create() }
                     .accessibilityIdentifier("tags.input")
-                if !clean.isEmpty && !tags.contains(clean) {
+                if !clean.isEmpty && !tags.contains(where: { $0.caseInsensitiveCompare(clean) == .orderedSame }) {
                     Button("Create “\(clean)”", systemImage: "plus") { create() }
+                        .accessibilityIdentifier("tags.create")
                 }
                 ForEach(tags, id: \.self) { tag in
                     Button {
@@ -177,7 +178,8 @@ struct TagPanel: View {
 
     private func create() {
         guard !clean.isEmpty else { return }
-        if !selected.contains(clean) { selected.append(clean) }
+        let tag = tags.first { $0.caseInsensitiveCompare(clean) == .orderedSame } ?? clean
+        if !selected.contains(tag) { selected.append(tag) }
         input = ""
     }
 }
@@ -428,39 +430,110 @@ struct QuickFind: View {
     @Binding var sheet: PlannerSheet?
     @State private var query = ""
     @State private var deep = false
+    @State private var tag: String?
     @FocusState private var focus: Bool
+    private var clean: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
     private var lists: [TaskList] {
+        guard tag == nil else { return [] }
         let book = planner.book
         let named = book.projects.map { TaskList.project($0.id) } + book.areas.map { TaskList.area($0.id) }
         return (Bucket.allCases.map(TaskList.smart) + named + book.tags.map(TaskList.tag))
-            .filter { query.isEmpty || book.title($0).localizedCaseInsensitiveContains(query) }
+            .filter { clean.isEmpty || book.title($0).localizedCaseInsensitiveContains(clean) }
     }
 
     var body: some View {
         NavigationStack {
             List {
-                TextField("Quick Find", text: $query).focused($focus).autocorrectionDisabled()
-                    .accessibilityIdentifier("find.input")
+                searchBar
+                if let tag {
+                    Button {
+                        self.tag = nil
+                    } label: {
+                        Label(tag, systemImage: "xmark.circle.fill").font(.subheadline.weight(.medium))
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .foregroundStyle(ThingsColor.tag).background(ThingsColor.tag.opacity(0.14), in: Capsule())
+                    }.buttonStyle(.plain).accessibilityLabel("Remove " + tag)
+                        .accessibilityIdentifier("find.removeFilter")
+                }
+                if let route {
+                    Button(clean.isEmpty ? "Open Copied To-Do Link" : "Open Link", systemImage: "link") {
+                        open(route)
+                    }.accessibilityIdentifier("find.openLink")
+                }
                 ForEach(lists, id: \.self) { item in
                     ListButton(list: item) { sheet = nil; planner.path = [item] }
                 }
-                if !query.isEmpty {
+                if !clean.isEmpty && tag == nil {
                     ForEach(planner.book.projects) { project in
-                        ForEach(project.headings.filter { $0.title.localizedCaseInsensitiveContains(query) }) { heading in
+                        ForEach(project.headings.filter { $0.title.localizedCaseInsensitiveContains(clean) }) { heading in
                             Button("\(project.title) › \(heading.title)") { sheet = nil; planner.path = [.project(project.id)] }
                         }
                     }
-                    if !deep { Button("Continue Search in Notes and Checklists") { deep = true } }
-                    let tasks = planner.book.todos.filter { $0.deleted == nil && $0.search(query, deep: deep) }
-                    ForEach(tasks) { item in
-                        TaskLine(item: item, list: .smart(.deadlines),
-                                 open: { sheet = .editor(item, nil) }, toggle: { planner.edit { $0.complete(item.id) } })
-                    }
-                    if lists.isEmpty && tasks.isEmpty && deep { Text("No Matches").foregroundStyle(.secondary) }
                 }
+                if !clean.isEmpty || tag != nil { results }
             }
             .listStyle(.plain).navigationTitle("Quick Find").navigationBarTitleDisplayMode(.inline)
+            .scrollDismissesKeyboard(.interactively)
             .toolbar { Button("Cancel") { sheet = nil } }
         }.onAppear { focus = true }
+    }
+
+    private var searchBar: some View {
+        HStack(spacing: 12) {
+            Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+            TextField("Quick Find", text: $query).focused($focus).autocorrectionDisabled()
+                .textInputAutocapitalization(.never).accessibilityIdentifier("find.input")
+                .onSubmit { if !clean.isEmpty, let route { open(route) } else { focus = false } }
+            if !query.isEmpty {
+                Button { query = ""; deep = false } label: {
+                    Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                }.buttonStyle(.plain).accessibilityLabel("Clear Search").accessibilityIdentifier("find.clear")
+            }
+            Menu {
+                Button("All Tags") { tag = nil }
+                ForEach(planner.book.tags, id: \.self) { option in
+                    Button {
+                        tag = option
+                        focus = false
+                    } label: {
+                        if option == tag { Label(option, systemImage: "checkmark") } else { Text(option) }
+                    }.accessibilityIdentifier("find.filter." + option)
+                }
+            } label: {
+                Image(systemName: tag == nil ? "tag" : "tag.fill").foregroundStyle(ThingsColor.tag)
+                    .frame(width: 29, height: 35)
+            }.buttonStyle(.plain).accessibilityLabel("Filter by Tag").accessibilityIdentifier("find.filter")
+        }
+    }
+
+    @ViewBuilder private var results: some View {
+        let tasks = planner.book.matching(clean, deep: deep, tag: tag)
+        if !clean.isEmpty && !deep && route == nil {
+            Button("Continue Search in Notes and Checklists") { deep = true }
+        }
+        ForEach(tasks) { item in
+            TaskLine(item: item, list: .smart(.deadlines),
+                     open: { sheet = .editor(item, nil) }, toggle: { planner.edit { $0.complete(item.id) } })
+        }
+        if lists.isEmpty && tasks.isEmpty && (deep || tag != nil) && route == nil {
+            ContentUnavailableView.search(text: clean.isEmpty ? (tag ?? "") : clean)
+        }
+    }
+
+    private var route: ThingsWidgetData.Route? {
+        if clean.isEmpty && tag == nil, let url = planner.copiedTaskLink {
+            return ThingsWidgetData.Route(url: url)
+        }
+        guard !clean.isEmpty, let url = URL(string: clean) else { return nil }
+        return ThingsWidgetData.Route(url: url)
+    }
+
+    private func open(_ link: ThingsWidgetData.Route) {
+        sheet = nil
+        Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(450))
+            guard !Task.isCancelled else { return }
+            planner.follow(link)
+        }
     }
 }

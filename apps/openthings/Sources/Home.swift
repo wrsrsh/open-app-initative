@@ -166,8 +166,8 @@ struct PlannerModal: View {
                 }
             }
         case .tags(let ids):
-            TagPanel(selected: planner.book.todos.first { ids.contains($0.id) }?.tags ?? []) { tags in
-                planner.update(ids) { $0.tags = tags }
+            TagPanel(selected: planner.book.sharedTags(in: ids)) { tags in
+                planner.edit { $0.setTags(tags, for: ids) }
             }
         case .move(let ids):
             MovePanel(selection: planner.book.todos.filter { ids.contains($0.id) }) { list, heading in

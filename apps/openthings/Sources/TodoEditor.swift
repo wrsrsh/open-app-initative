@@ -44,7 +44,7 @@ struct TodoEditor: View {
             HStack(spacing: 22) {
                 if existing {
                     Button {
-                        UIPasteboard.general.url = ThingsWidgetData.Route.item(draft.id).url
+                        planner.copyLink(for: draft.id)
                     } label: { Image(systemName: "link") }.accessibilityLabel("Copy To-Do Link")
                     Button { deleting = true } label: { Image(systemName: "trash") }.accessibilityLabel("Delete")
                 }
@@ -75,11 +75,12 @@ struct TodoEditor: View {
         .presentationDetents([.fraction(0.51), .large])
         .presentationCornerRadius(26)
         .interactiveDismissDisabled(draft != planner.book.todos.first { $0.id == draft.id } && valid)
-        .confirmationDialog("Delete this to-do?", isPresented: $deleting) {
+        .alert("Delete this to-do?", isPresented: $deleting) {
             Button("Move to Trash", role: .destructive) {
                 planner.update([draft.id]) { $0.deleted = Date() }
                 dismiss()
             }
+            Button("Cancel", role: .cancel) {}
         }
         .sheet(item: $panel) { panel in
             switch panel {
