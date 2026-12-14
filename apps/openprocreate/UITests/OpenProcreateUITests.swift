@@ -588,6 +588,92 @@ final class OpenProcreateUITests: XCTestCase {
         shot("017-persisted-copy")
     }
 
+    func testSelectionAdjustmentCompareUndoAndBranch() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Square")
+        verifyCanvas("0 strokes, brush")
+        let canvas = element("paint-canvas")
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate {
+            canvas.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y))
+        }
+        func sample(_ x: Double, _ y: Double) -> String {
+            tap("rail-sample")
+            verifyCanvas("0 strokes, sample")
+            at(x, y).tap()
+            verifyCanvas("0 strokes, brush")
+            let hex = (canvas.value as? String)?.split(separator: " ").last.map(String.init) ?? ""
+            XCTAssertEqual(hex.count, 6)
+            return hex
+        }
+        func beginAdjustment() {
+            tap("desk-selection")
+            stroke(CGVector(dx: 0.31, dy: 0.40), CGVector(dx: 0.66, dy: 0.52))
+            XCTAssertTrue(element("Copy").isEnabled)
+            tap("desk-adjustments")
+            tap("adjust-Monochrome")
+            let scope = element("tone-scope")
+            XCTAssertTrue(scope.waitForExistence(timeout: 5))
+            XCTAssertEqual(scope.label, "Selection")
+            verifyCanvas("0 strokes, select")
+        }
+
+        tap("desk-colors")
+        tap("swatch-008375")
+        tap("color-drop")
+        verifyCanvas("0 strokes, drop")
+        at(0.5, 0.47).tap()
+        verifyCanvas("0 strokes, brush")
+        let original = sample(0.5, 0.47)
+        XCTAssertNotEqual(original, "FFFFFF")
+        beginAdjustment()
+        // Trying to draw while comparing must leave the pending mask alone.
+        stroke(CGVector(dx: 0.35, dy: 0.44), CGVector(dx: 0.71, dy: 0.49))
+        verifyCanvas("0 strokes, select")
+        shot("059-selected-monochrome")
+        tap("tone-compare")
+        XCTAssertEqual(element("tone-compare").label, "Show preview")
+        shot("060-before-adjusting")
+        tap("tone-compare")
+        tap("tone-reset")
+        XCTAssertFalse(element("tone-compare").isEnabled)
+        tap("Light")
+        let brightness = element("studio-slider-Brightness")
+        XCTAssertTrue(brightness.waitForExistence(timeout: 5))
+        brightness.adjust(toNormalizedSliderPosition: 0.74)
+        XCTAssertTrue(element("tone-compare").isEnabled)
+        shot("061-light-preview")
+        tap("tone-cancel")
+        verifyCanvas("0 strokes, brush")
+        XCTAssertEqual(sample(0.5, 0.47), original)
+        XCTAssertFalse(element("rail-redo").isEnabled)
+
+        beginAdjustment()
+        tap("tone-apply")
+        verifyCanvas("0 strokes, brush")
+        let gray = sample(0.5, 0.47)
+        XCTAssertNotEqual(gray, original)
+        let rgb = Int(gray, radix: 16) ?? 0
+        let channels = [rgb >> 16, (rgb >> 8) & 255, rgb & 255]
+        XCTAssertLessThanOrEqual((channels.max() ?? 255) - (channels.min() ?? 0), 5)
+        XCTAssertEqual(sample(0.73, 0.47), original)
+        XCTAssertEqual(sample(0.5, 0.58), original)
+        shot("062-applied-inside")
+        tap("rail-undo")
+        XCTAssertEqual(sample(0.5, 0.47), original)
+        tap("rail-undo")
+        XCTAssertEqual(sample(0.5, 0.47), "FFFFFF")
+        tap("rail-redo")
+        tap("rail-redo")
+        XCTAssertEqual(sample(0.5, 0.47), gray)
+        shot("063-repeated-correction")
+        tap("rail-undo")
+        stroke(CGVector(dx: 0.31, dy: 0.43), CGVector(dx: 0.69, dy: 0.52))
+        verifyCanvas("1 strokes, brush")
+        XCTAssertFalse(element("rail-redo").isEnabled)
+        shot("064-new-branch")
+    }
+
     func testSelectionAndColorDrop() {
         launch()
         tap("gallery-add")

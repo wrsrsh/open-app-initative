@@ -62,7 +62,13 @@
     "procreate-040-rotate-handle",
     "procreate-041-cancel-turn",
     "procreate-042-corner-scale",
-    "procreate-043-commit-resize"
+    "procreate-043-commit-resize",
+    "procreate-059-selected-monochrome",
+    "procreate-060-before-adjusting",
+    "procreate-061-light-preview",
+    "procreate-062-applied-inside",
+    "procreate-063-repeated-correction",
+    "procreate-064-new-branch"
   ],
   "Reopen layered work and share a flattened copy": [
     "procreate-010-relaunch",
