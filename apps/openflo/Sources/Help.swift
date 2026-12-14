@@ -127,7 +127,7 @@ struct AboutJournal:View {
     @EnvironmentObject var journal:Journal
     private static let items:[(String,String,Int,String)]=[
         ("Our mission & values","Make it easier to notice patterns and ask good questions.",0xe9dcd9,"person.2.fill"),
-        ("Our source material","Where our background reading comes from and how to check it.",0x106e70,"books.vertical.fill"),
+        ("Sources & research","See how to check the information in your journal.",0x106e70,"books.vertical.fill"),
         ("Privacy & security","Your choices about the data kept on this device.",0xffd9ba,"lock.shield.fill"),
         ("Plan preview","Explore an example membership without starting a subscription.",0xff5577,"gift.fill")
     ]
@@ -160,9 +160,10 @@ struct AboutJournal:View {
                     Bloom(shade:i==3 ? .white:.rose,petals:7).frame(width:115,height:115).offset(x:34,y:20)
                     Image(systemName:entry.3).symbolRenderingMode(.palette).foregroundStyle(.white,Color.night)
                         .font(.system(size:75,weight:.semibold)).shadow(color:.black.opacity(0.16),radius:5,y:2)
-                }.frame(width:142,height:90)
+                }.frame(width:142,height:96)
             }
-        }.padding(17).foregroundStyle(i.isMultiple(of:2) ? Color.black:.white)
+        }.padding(17).frame(maxWidth:.infinity,minHeight:224,alignment:.topLeading)
+            .foregroundStyle(i.isMultiple(of:2) ? Color.black:.white)
             .background(Color(rose:entry.2),in:.rect(cornerRadius:15)).clipShape(.rect(cornerRadius:15))
     }
 }
