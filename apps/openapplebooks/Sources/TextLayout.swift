@@ -229,7 +229,7 @@ struct PageSurface: UIViewRepresentable {
         if let selection {
             let range = NSIntersectionRange(selection, span)
             if range.length > 0 {
-                content.addAttribute(.backgroundColor, value: UIColor.systemYellow.withAlphaComponent(0.5),
+                content.addAttribute(.backgroundColor, value: UIColor.systemBlue.withAlphaComponent(dark ? 0.52 : 0.28),
                                      range: NSRange(location: range.location - page.start, length: range.length))
             }
         }

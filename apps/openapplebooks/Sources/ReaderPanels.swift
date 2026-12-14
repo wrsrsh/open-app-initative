@@ -199,7 +199,8 @@ struct ContentsPanel: View {
                                             Spacer()
                                             Text(String(pages.pages[target].text.prefix(38))).lineLimit(1).foregroundStyle(.secondary)
                                         }
-                                    }.swipeActions { Button("Delete", role: .destructive) { shelf.bookmark(book, at: location) } }
+                                    }.accessibilityIdentifier("contents.bookmark.\(target)")
+                                        .swipeActions { Button("Delete", role: .destructive) { shelf.bookmark(book, at: location) } }
                                 }
                             }
                         }
@@ -322,12 +323,14 @@ struct BookSearch: View {
                         Section {
                             ForEach(history, id: \.self) { term in
                                 Button { query = term } label: { Label(term, systemImage: "magnifyingglass") }
+                                    .accessibilityIdentifier("reader.history.\(term)")
                             }
                         } header: {
                             HStack {
                                 Text("Recent Searches").bookHeading()
                                 Spacer()
                                 Button("Clear") { shelf.data.reads[book.id, default: ReadingState()].searchHistory = nil }
+                                    .accessibilityIdentifier("reader.historyClear")
                             }
                         }
                     }

@@ -67,6 +67,7 @@ struct ReaderView: View {
     @State private var chapterProgress = false
     @State private var guideHelp = false
     @State private var titleMessage: String?
+    @State private var messageID = 0
     @State private var seekPreview: Double?
     @State private var dimScreen: Bool?
     @State private var jacket = false
@@ -118,7 +119,10 @@ struct ReaderView: View {
                                 Text("Move the Line Guide").font(.headline)
                                 Text("Drag the reading band to follow a line. Use the lower-left menu to adjust dimming.").font(.subheadline)
                             }
-                            Button("Dismiss", systemImage: "xmark.circle.fill") { guideHelp = false }.labelStyle(.iconOnly)
+                            Button("Dismiss", systemImage: "xmark.circle.fill") {
+                                guideHelp = false
+                                flash("Line Guide On")
+                            }.labelStyle(.iconOnly)
                                 .accessibilityIdentifier("reader.guideHelp")
                         }
                         .padding(16).glassEffect(in: .rect(cornerRadius: 20))
@@ -402,11 +406,16 @@ struct ReaderView: View {
                 HStack {
                     if guide {
                         Menu {
-                            ForEach([85, 60, 35, 0], id: \.self) { amount in
-                                Button(["High", "Medium", "Low", "None"][[85, 60, 35, 0].firstIndex(of: amount) ?? 0]) {
-                                    shelf.data.preferences.guideDimming = Double(amount) / 100
-                                }
-                            }
+                            Picker("Dimming", selection: Binding(
+                                get: { Int((settings.guideDimming * 100).rounded()) },
+                                set: { shelf.data.preferences.guideDimming = Double($0) / 100 }
+                            )) {
+                                Text("High").tag(85)
+                                Text("Medium").tag(60)
+                                Text("Low").tag(35)
+                                Text("None").tag(0)
+                            }.pickerStyle(.inline)
+                            Divider()
                             Button("Turn Off Line Guide") { toggleGuide() }
                         } label: { Image(systemName: "text.aligncenter").frame(width: 42, height: 42) }
                             .accessibilityIdentifier("reader.dimming").accessibilityLabel("Line Guide Dimming")
@@ -420,6 +429,7 @@ struct ReaderView: View {
                                     if bookmark != nil { Image(systemName: "bookmark.fill").font(.caption).foregroundStyle(.red) }
                                 }
                         }.accessibilityLabel("Menu").accessibilityIdentifier("reader.menu")
+                            .accessibilityValue(bookmark == nil ? "" : "Bookmarked")
                     } else if turn == .curl && index + 1 < pages.pages.count {
                         Button { peeking = true } label: {
                             Image(systemName: "doc.on.doc").font(.footnote)
@@ -477,7 +487,7 @@ struct ReaderView: View {
                 .frame(height: band).padding(.horizontal, 18).contentShape(Rectangle())
                 .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .named("lineGuide"))
                     .onChanged { guideHelp = false; guidePosition = $0.location.y - band / 2 })
-                .accessibilityElement().accessibilityLabel("Reading line")
+                .accessibilityElement().accessibilityLabel("Reading line").accessibilityIdentifier("reader.line")
                 .accessibilityAdjustableAction { direction in
                     guideHelp = false
                     guidePosition = min(height - band, max(0, pos + (direction == .increment ? 1 : -1) * settings.points * 1.25))
@@ -578,15 +588,18 @@ struct ReaderView: View {
         flash(orientationLocked ? "Portrait Orientation Lock On" : "Portrait Orientation Lock Off")
     }
     private func flash(_ message: String, duration: Duration = .seconds(2)) {
+        messageID += 1
+        let token = messageID
         titleMessage = message
         Task {
             try? await Task.sleep(for: duration)
-            if titleMessage == message { titleMessage = nil }
+            if token == messageID { titleMessage = nil }
         }
     }
 }
 
 private struct ReaderMenu: View {
+    @Environment(\.colorScheme) private var scheme
     let progress: Int
     let bookmarked: Bool
     let entries: Int
@@ -605,15 +618,18 @@ private struct ReaderMenu: View {
                 }.padding(.horizontal, 14).frame(height: 47).foregroundStyle(.white)
                     .background(.black.opacity(0.82), in: Capsule())
             }.accessibilityIdentifier("reader.contents")
-            if entries > 0 { row("Bookmarks & Highlights", icon: "bookmark", id: "reader.notes", action: notes) }
+            if entries > 0 { row("Bookmarks & Highlights · \(entries)", icon: "bookmark", id: "reader.notes", action: notes) }
             row("Search Book", icon: "magnifyingglass", id: "reader.search", action: search)
             row("Themes & Settings", icon: "textformat.size", id: "reader.themes", action: themes)
             HStack(spacing: 5) {
                 ShareLink(item: credit) { icon("square.and.arrow.up") }
-                Button(action: lockPage) { icon(lock ? "lock.rotation" : "lock.open.rotation") }.accessibilityLabel("Orientation Lock")
-                    .accessibilityIdentifier("reader.rotation")
-                Button(action: lineGuide) { icon("text.aligncenter") }.accessibilityLabel("Line Guide").accessibilityIdentifier("reader.guide")
-                Button(action: bookmark) { icon(bookmarked ? "bookmark.fill" : "bookmark").foregroundStyle(bookmarked ? Color.red : .primary) }
+                Button(action: lockPage) { icon(lock ? "lock.rotation" : "lock.open.rotation", active: lock) }
+                    .accessibilityLabel("Orientation Lock").accessibilityIdentifier("reader.rotation")
+                    .accessibilityAddTraits(lock ? .isSelected : [])
+                Button(action: lineGuide) { icon("text.aligncenter", active: guide) }
+                    .accessibilityLabel("Line Guide").accessibilityIdentifier("reader.guide")
+                    .accessibilityAddTraits(guide ? .isSelected : [])
+                Button(action: bookmark) { icon(bookmarked ? "bookmark.fill" : "bookmark", marked: bookmarked) }
                     .accessibilityLabel(bookmarked ? "Remove Bookmark" : "Add Bookmark").accessibilityIdentifier("reader.bookmark")
             }
         }.buttonStyle(.plain).frame(width: 273).shadow(color: .black.opacity(0.16), radius: 21)
@@ -626,8 +642,12 @@ private struct ReaderMenu: View {
                 .background(.thickMaterial, in: Capsule()).contentShape(Capsule())
         }.accessibilityIdentifier(id)
     }
-    private func icon(_ image: String) -> some View {
-        Image(systemName: image).font(.title3).frame(maxWidth: .infinity).frame(height: 46)
+    private func icon(_ image: String, active: Bool = false, marked: Bool = false) -> some View {
+        let ink = scheme == .dark ? Color.white : Color.black
+        return Image(systemName: image).font(.title3)
+            .foregroundStyle(marked ? Color.red : active ? (scheme == .dark ? Color.black : Color.white) : ink)
+            .frame(maxWidth: .infinity).frame(height: 46)
+            .background(active ? ink : Color.clear, in: Capsule())
             .background(.thickMaterial, in: Capsule())
     }
 }
