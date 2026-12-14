@@ -38,7 +38,14 @@
     "things-040-later-projects",
     "things-041-revealed-projects",
     "things-042-upcoming-project",
-    "things-043-reactivated-project"
+    "things-043-reactivated-project",
+    "things-081-weekend-deadline",
+    "things-082-weekend-plan",
+    "things-083-evening-with-deadline",
+    "things-084-deferred-from-today",
+    "things-085-friday-start",
+    "things-086-monday-deadline",
+    "things-087-weekend-plan-restored"
   ],
   "Finish a heading and inspect progress in a project": [
     "things-020-project",

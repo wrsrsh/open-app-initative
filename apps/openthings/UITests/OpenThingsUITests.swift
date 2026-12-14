@@ -581,6 +581,87 @@ final class OpenThingsUITests: XCTestCase {
         capture("080-returned-in-dark")
     }
 
+    func testSeparateWeekendStartAndDeadline() {
+        let app = library("--practice")
+        let name = "Book the studio"
+        let item = "task." + name
+
+        func choose(_ day: String, from source: String, captureDue: Bool = false) {
+            tap(app, source)
+            let input = visible(app.textFields["when.input"])
+            input.tap()
+            input.typeText(day)
+            let suggestion = visible(app.buttons["when.parsed"])
+            XCTAssertTrue(suggestion.label.contains(day))
+            if captureDue { capture("081-weekend-deadline") }
+            suggestion.tap()
+        }
+
+        func scrollTo(_ element: XCUIElement) {
+            for _ in 0..<6 {
+                if element.exists && element.isHittable && element.frame.midY < app.frame.maxY - 105 { return }
+                let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.61, dy: 0.77))
+                let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.61, dy: 0.43))
+                start.press(forDuration: 0.04, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+            XCTAssertTrue(element.isHittable, element.debugDescription)
+        }
+
+        tap(app, "list.Inbox")
+        tap(app, "things.plus")
+        let title = visible(app.descendants(matching: .any)["editor.title"].firstMatch)
+        title.tap()
+        title.typeText(name)
+        choose("Friday", from: "editor.when")
+        XCTAssertEqual(visible(app.buttons["editor.schedule"]).value as? String, "Friday")
+        choose("Monday", from: "editor.deadline", captureDue: true)
+        let flag = visible(app.buttons["editor.due"])
+        XCTAssertEqual(flag.value as? String, "Monday")
+        let monday = flag.label
+        capture("082-weekend-plan")
+        tap(app, "editor.when")
+        tap(app, "when.evening")
+        tap(app, "editor.save")
+        visible(app.buttons["things.plus"])
+        home(app)
+        tap(app, "list.Today")
+        let tonight = app.buttons[item]
+        visible(app.buttons["things.plus"])
+        scrollTo(tonight)
+        tonight.tap()
+        XCTAssertTrue(visible(app.buttons["expanded.schedule"]).label.contains("This Evening"))
+        visible(app.buttons["expanded.due"])
+        capture("083-evening-with-deadline")
+        tap(app, "expanded.details")
+        XCTAssertEqual(visible(flag).label, monday)
+        choose("Friday", from: "editor.schedule")
+        XCTAssertEqual(visible(app.buttons["editor.schedule"]).value as? String, "Friday")
+        XCTAssertEqual(visible(flag).label, monday)
+        tap(app, "editor.save")
+        visible(app.buttons["things.plus"])
+        XCTAssertTrue(tonight.waitForNonExistence(timeout: 5))
+        capture("084-deferred-from-today")
+
+        app.terminate()
+        app.launch()
+        tap(app, "list.Upcoming")
+        visible(app.buttons["things.plus"])
+        for role in ["Start date", "Deadline"] {
+            let occurrence = app.buttons.matching(NSPredicate(format: "identifier == %@ AND value == %@", item, role)).firstMatch
+            scrollTo(occurrence)
+            if role == "Start date" { capture("085-friday-start") }
+            else { capture("086-monday-deadline") }
+            occurrence.tap()
+            visible(app.buttons["expanded.done"])
+            XCTAssertEqual(app.buttons.matching(identifier: "expanded.done").count, 1)
+            if role == "Start date" { tap(app, "expanded.done") }
+        }
+        tap(app, "expanded.details")
+        XCTAssertEqual(visible(app.buttons["editor.schedule"]).value as? String, "Friday")
+        XCTAssertEqual(visible(flag).label, monday)
+        capture("087-weekend-plan-restored")
+    }
+
     func testPlanAndSearch() {
         let app = library()
         tap(app, "list.Upcoming")
