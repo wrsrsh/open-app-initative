@@ -5,7 +5,14 @@
     "muse-004-writing",
     "muse-005-delivered",
     "muse-006-inbox",
-    "muse-007-placed-card"
+    "muse-007-placed-card",
+    "muse-051-attach-image",
+    "muse-052-illustrated-note",
+    "muse-053-destination",
+    "muse-054-image-delivery",
+    "muse-055-delivery-history",
+    "muse-056-located-illustration",
+    "muse-057-illustration-reader"
   ],
   "Bring an image, URL or file into a board": [
     "muse-031-import-sources",
@@ -14,7 +21,10 @@
     "muse-034-measurement-page",
     "muse-035-document-and-link",
     "muse-036-reopened-page-link",
-    "muse-037-reopened-url"
+    "muse-037-reopened-url",
+    "muse-051-attach-image",
+    "muse-056-located-illustration",
+    "muse-057-illustration-reader"
   ],
   "Handle an audio thought and its transcript": [
     "muse-017-before-permission",
