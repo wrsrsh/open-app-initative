@@ -11,7 +11,7 @@ struct CardFace: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(alignment: .top) {
                     HStack(spacing: 5) {
-                        Circle().fill(card.frozen ? Color.iris : .gain).frame(width: 7)
+                        Circle().fill(card.frozen ? Color.iris : Color.gain).frame(width: 7)
                         Text(card.frozen ? "FROZEN" : "ACTIVE").font(.caption2).tracking(1)
                     }
                     Spacer()
@@ -45,7 +45,7 @@ struct CardRow: View {
     var body: some View {
         HStack(spacing: 12) {
             ZStack(alignment: .topLeading) {
-                RoundedRectangle(cornerRadius: 4).fill(.panel).frame(width: 36, height: 23)
+                RoundedRectangle(cornerRadius: 4).fill(Color.panel).frame(width: 36, height: 23)
                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(.quaternary))
                 Image(systemName: card.frozen ? "snowflake" : "rectangle.roundedtop")
                     .font(.system(size: 8)).padding(4)
@@ -120,7 +120,7 @@ struct CardView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(Cash.string(spent) + " spent today").font(.subheadline)
                         ProgressView(value: Double(min(card.limit, spent + pending)), total: Double(card.limit))
-                            .tint(.iris).scaleEffect(x: 1, y: 2.3).padding(.vertical, 7)
+                            .tint(Color.iris).scaleEffect(x: 1, y: 2.3).padding(.vertical, 7)
                         VStack(alignment: .leading, spacing: 9) {
                             Button {
                                 limit = true
@@ -133,11 +133,11 @@ struct CardView: View {
                                 }
                             }.accessibilityIdentifier("card.limit")
                             Divider()
-                            line("Posted", spent, .iris)
-                            line("Pending", pending, .iris.opacity(0.55))
+                            line("Posted", spent, Color.iris)
+                            line("Pending", pending, Color.iris.opacity(0.55))
                             line("Unavailable", excluded, .gray.opacity(0.32))
-                            line("Available to spend", room, .gain)
-                        }.font(.subheadline).padding(12).background(.panel, in: .rect(cornerRadius: 10))
+                            line("Available to spend", room, Color.gain)
+                        }.font(.subheadline).padding(12).background(Color.panel, in: .rect(cornerRadius: 10))
                     }
                     Text(card.frozen ? "Frozen cards have no available spend." : "The smaller of the available account balance and unused limit determines what’s available.")
                         .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier(card.frozen ? "frozen" : "active")

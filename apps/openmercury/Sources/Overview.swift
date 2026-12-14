@@ -28,12 +28,12 @@ struct BalanceGraph: View {
                     fill.addLine(to: CGPoint(x: 0, y: height))
                     fill.closeSubpath()
                 }
-                .fill(.linearGradient(colors: [.iris.opacity(0.24), .iris.opacity(0.02)], startPoint: .top, endPoint: .bottom))
+                .fill(.linearGradient(colors: [Color.iris.opacity(0.24), Color.iris.opacity(0.02)], startPoint: .top, endPoint: .bottom))
                 stroke.stroke(Color.iris.opacity(0.67), lineWidth: 1)
                 if let selected, points.indices.contains(selected) {
                     let point = points[selected]
-                    Rectangle().fill(.iris.opacity(0.3)).frame(width: 1, height: height).offset(x: point.x)
-                    Circle().fill(.iris).frame(width: 10, height: 10)
+                    Rectangle().fill(Color.iris.opacity(0.3)).frame(width: 1, height: height).offset(x: point.x)
+                    Circle().fill(Color.iris).frame(width: 10, height: 10)
                         .overlay(Circle().stroke(.background, lineWidth: 1.5)).position(point)
                 }
             }
@@ -194,7 +194,7 @@ struct ActivityRow: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: record.symbol).foregroundStyle(.secondary)
-                .frame(width: 38, height: 38).background(.panel, in: Circle())
+                .frame(width: 38, height: 38).background(Color.panel, in: Circle())
             VStack(alignment: .leading, spacing: 4) {
                 Text(record.name).font(.body.weight(.medium)).lineLimit(1)
                 Text(record.pending ? "Pending" : record.category)

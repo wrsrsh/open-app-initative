@@ -57,8 +57,8 @@ struct Receipt: View {
             Form {
                 Section {
                     VStack(spacing: 10) {
-                        Image(systemName: entry.symbol).font(.title2).foregroundStyle(.iris)
-                            .frame(width: 60, height: 60).background(.iris.opacity(0.12), in: .circle)
+                        Image(systemName: entry.symbol).font(.title2).foregroundStyle(Color.iris)
+                            .frame(width: 60, height: 60).background(Color.iris.opacity(0.12), in: .circle)
                         Text(entry.name).font(.headline)
                         Text(Cash.string(entry.cents, signed: true)).font(.largeTitle.weight(.medium)).monospacedDigit()
                         Text(entry.pending ? "Pending" : "Posted").font(.subheadline)
@@ -158,7 +158,7 @@ struct Accounts: View {
 
 struct AllocationBar: View {
     let space: Workspace
-    static let colors: [Color] = [.iris, .teal, .orange]
+    static let colors: [Color] = [Color.iris, .teal, .orange]
     var body: some View {
         GeometryReader { proxy in
             HStack(spacing: 0) {

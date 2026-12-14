@@ -20,7 +20,7 @@ struct OpenMercury: App {
                 if book.welcomed { BankShell(book: $book) }
                 else { Introduction(book: $book) }
             }
-            .tint(.iris)
+            .tint(Color.iris)
             .preferredColorScheme(book.theme == .auto ? nil : book.theme == .dark ? .dark : .light)
             .onChange(of: book) {
                 if let value = try? JSONEncoder().encode(book) { storage.set(value, forKey: "ledger") }
@@ -169,7 +169,7 @@ struct DemoArtwork: View {
                 } else {
                     Image(systemName: symbols[page]).font(.system(size: 76, weight: .light)).foregroundStyle(Color.iris.gradient)
                         .frame(width: 178, height: 178).background(.white, in: .rect(cornerRadius: 44))
-                        .shadow(color: .iris.opacity(0.22), radius: 16, y: 15).rotationEffect(.degrees(-8)).scaleEffect(fit)
+                        .shadow(color: Color.iris.opacity(0.22), radius: 16, y: 15).rotationEffect(.degrees(-8)).scaleEffect(fit)
                 }
             }.frame(width: proxy.size.width, height: proxy.size.height).clipped().allowsHitTesting(false)
         }.accessibilityHidden(true)
@@ -224,7 +224,7 @@ struct BankShell: View {
                     Button { overlay = .spaces } label: {
                         HStack(spacing: 9) {
                             Text(String(book.current.title.prefix(1))).font(.caption.bold())
-                                .frame(width: 30, height: 30).background(.iris.opacity(0.14), in: .rect(cornerRadius: 8))
+                                .frame(width: 30, height: 30).background(Color.iris.opacity(0.14), in: .rect(cornerRadius: 8))
                             Text(book.current.title).font(.subheadline.weight(.medium))
                             Image(systemName: "chevron.down").font(.caption2)
                         }
