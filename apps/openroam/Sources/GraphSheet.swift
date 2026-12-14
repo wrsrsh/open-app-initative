@@ -58,14 +58,7 @@ struct GraphSheet: View {
                 }
             }
         }
-        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { selection in
-            do {
-                let url = try selection.get()
-                let scoped = url.startAccessingSecurityScopedResource()
-                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                try store.restoreGraph(from: Data(contentsOf: url))
-            } catch { result = error.localizedDescription }
-        }
+        .sheet(isPresented: $importing) { GraphImportSheet() }
         .confirmationDialog("Replace the previous local backup?", isPresented: $replacing, titleVisibility: .visible) {
             Button("Replace Backup", role: .destructive) { backup() }
         }

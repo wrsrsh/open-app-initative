@@ -182,12 +182,23 @@ final class GraphStore: ObservableObject {
         try disk.backup(graph)
     }
 
-    func restoreGraph(from data: Data? = nil) throws {
+    func backupReview() throws -> GraphImportReview {
         guard let disk else { throw CocoaError(.fileReadUnknown) }
-        let bytes = try data ?? Data(contentsOf: disk.backupURL)
+        return try library.reviewCopy(Data(contentsOf: disk.backupURL))
+    }
+
+    func restoreGraph() throws {
+        try restoreGraph(backupReview())
+    }
+
+    func restoreGraph(_ review: GraphImportReview) throws {
         var copy = library
-        let id = try copy.importCopy(bytes)
-        if commit({ $0 = copy }) { panel = nil; select(id) }
+        let id = copy.importCopy(review)
+        guard commit({ $0 = copy }) else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        panel = nil
+        select(id)
     }
 
     func daily(_ date: Date) { open(RoamDate.title(date), date: date) }
