@@ -265,6 +265,7 @@ struct ReadingRoom:View {
                     .frame(height: planning ? 44 : 107)
                     .padding(.horizontal, -17).accessibilityHidden(true)
                 Text(content.title).floHeading(31).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("reading-hero")
                 if planning {
                     Text("Keep your questions, dates and reading in one place.")
                         .font(.callout).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
@@ -277,7 +278,6 @@ struct ReadingRoom:View {
             .padding(.horizontal, 17).padding(.bottom, planning ? 74 : 25)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(topicColor)
-            .accessibilityIdentifier("reading-hero")
         } else {
             VStack(alignment: .leading, spacing: 12) {
                 JournalCover(item:content).frame(height:course ? 209:148)

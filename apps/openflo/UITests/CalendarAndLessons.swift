@@ -86,7 +86,10 @@ extension OpenFloUITests {
         launch(mid: true)
         tap("tab-Insights")
         tap("shortcut-plans")
-        need("topic-query")
+        need("reading-hero")
+        let search = app.textFields["topic-query"].firstMatch
+        XCTAssertTrue(search.waitForExistence(timeout: 7))
+        XCTAssertTrue(search.isHittable)
         tap("question-0")
         let firstAnswer = app.staticTexts.matching(
             NSPredicate(format: "label BEGINSWITH %@", "A clinician can help you review")
@@ -96,7 +99,7 @@ extension OpenFloUITests {
         XCTAssertTrue(find("question-0").waitForNonExistence(timeout: 5))
         need("question-1")
         XCTAssertTrue(firstAnswer.waitForNonExistence(timeout: 5))
-        find("topic-query").typeText("xyz")
+        search.typeText("xyz")
         XCTAssertTrue(app.staticTexts["No matching questions."].waitForExistence(timeout: 5))
         let clear = app.buttons["Clear"].firstMatch
         XCTAssertTrue(clear.waitForExistence(timeout: 5))
