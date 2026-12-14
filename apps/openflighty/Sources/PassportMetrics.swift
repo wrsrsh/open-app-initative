@@ -20,6 +20,24 @@ struct TripSummary: Sendable {
     var compactDuration: String {
         minutes < 1440 ? duration(minutes) : "\(minutes / 1440)d \((minutes % 1440) / 60)h"
     }
+    /// The cover and the reports toolbar export the same period. The
+    /// overview contains aggregate figures only, even in a one-flight month.
+    func passportSummary(period: String, distance: (Int) -> String) -> String {
+        let count = trips.count
+        let places = airports.count
+        let regions = countries.count
+        let flights = count == 1 ? "1 flight" : "\(count) flights"
+        let stations = places == 1 ? "1 airport" : "\(places) airports"
+        let nations = regions == 1 ? "1 country or territory" : "\(regions) countries and territories"
+        var lines = [
+            "My Flighty Passport · " + period,
+            flights + " · " + distance(miles) + " · " + duration(minutes),
+            stations + " in " + nations
+        ]
+        if trips.contains(where: { $0.source == .example }) { lines.append("Includes example flights.") }
+        return lines.joined(separator: "\n")
+    }
+
     func ranked(by key: (Trip) -> String) -> [(String, Int)] {
         Dictionary(grouping: trips, by: key)
             .compactMap { $0.key.isEmpty ? nil : ($0.key, $0.value.count) }

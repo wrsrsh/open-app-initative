@@ -21,6 +21,11 @@ import Foundation
         precondition(dec.compactDuration == "6h 53m" && dec.minutes == 413)
         precondition(dec.carriers == 2 && dec.airports.count == 3 && dec.countries.count == 1)
         precondition(dec.lateMinutes == 0 && whole.lateMinutes == 37)
+        let decemberText = dec.passportSummary(period: "DEC 26") { "\($0) mi" }
+        precondition(decemberText.contains("DEC 26") && decemberText.contains("2 flights · "))
+        precondition(decemberText.contains("3 airports in 1 country or territory"))
+        precondition(decemberText.contains("6h 53m") && decemberText.contains("Includes example flights."))
+        precondition(!decemberText.contains("ALL TIME") && !decemberText.contains("9 flights"))
         precondition(report.arrivalLoss == ("37", "minutes lost to delays"))
         precondition(PassportMetrics(trips: dec.trips).arrivalLoss == ("0", "minutes lost to delays"))
         var flight = history[0]
@@ -81,6 +86,15 @@ import Foundation
         latest.note = "Sample note"
         latest.aircraft = "Airbus A320"
         latest.cabin = "Example Business"
+        var privateTrip = latest
+        privateTrip.source = .manual
+        let privateText = TripSummary(trips: [privateTrip]).passportSummary(period: "OCT 26") { "\($0) km" }
+        precondition(privateText.contains("1 flight · ") && privateText.contains(" km"))
+        precondition(!privateText.contains("example flights"))
+        for value in [latest.booking, latest.seat, latest.cabin, latest.note, latest.tail,
+                      latest.flight, latest.airline, latest.origin, latest.destination] {
+            precondition(!privateText.contains(value))
+        }
         var prior = latest
         prior.id = UUID()
         prior.airline = "Example North"
