@@ -461,36 +461,66 @@ final class OpenFlightyUITests: XCTestCase {
         tap("reminder.edit")
         XCTAssertTrue(element("reminder.body.0").label.contains("B16"))
         shot("flighty-100-replaced-preview")
+        reveal("reminder.remove")
         tap("reminder.remove")
+        XCTAssertTrue(element("reminder.count").waitForExistence(timeout: 5))
         XCTAssertEqual(element("reminder.count").label, "0 pending")
+        XCTAssertFalse(element("reminder.body.0").exists)
         shot("flighty-101-cleared-preview")
+    }
+
+    /// The lower half of a Form is created lazily. Move only part of one
+    /// viewport so the adjacent seat, cabin and booking fields stay in reach.
+    private func revealBookingField(_ name: String, file: StaticString = #filePath, line: UInt = #line) {
+        XCTAssertTrue(element("save-edit").waitForExistence(timeout: 6), file: file, line: line)
+        let field = element(name)
+        let height = app.frame.height
+        for _ in 0..<5 {
+            if field.exists && field.isHittable &&
+                field.frame.midY > height * 0.18 && field.frame.midY < height * 0.89 { return }
+            let above = field.exists && field.frame.midY < height * 0.18
+            let point = app.coordinate(withNormalizedOffset: CGVector(dx: 0.36, dy: above ? 0.33 : 0.78))
+            point.press(forDuration: 0.1, thenDragTo:
+                app.coordinate(withNormalizedOffset: CGVector(dx: 0.36, dy: 0.55)))
+        }
+        XCTAssertTrue(field.exists && field.isHittable, "Missing booking field " + name, file: file, line: line)
     }
 
     func testReplaceSeatRevealBookingAndOmitPrivateFields() {
         launch("-fresh", "-sample")
         tap("flight-JL2")
-        tap("detail-actions")
-        button("Edit flight")
+        func openEditor() {
+            XCTAssertTrue(element("detail-close").waitForExistence(timeout: 6))
+            tap("detail-actions")
+            button("Edit flight")
+            XCTAssertTrue(element("save-edit").waitForExistence(timeout: 6))
+        }
+        openEditor()
+        revealBookingField("entry-cabin")
         tap("entry-cabin")
         button("Business")
+        revealBookingField("clear.Seat")
         tap("clear.Seat")
-        tap("entry-Seat").typeText("12B")
-        tap("entry-Booking code").typeText("DEMO77")
+        tap("entry-Seat").typeText("12B\n")
+        revealBookingField("entry-Booking code")
+        tap("entry-Booking code").typeText("DEMO77\n")
+        revealBookingField("note")
         tap("note").typeText("Example passenger note")
         shot("flighty-102-passenger-edit")
         tap("save-edit")
-        tap("detail-actions")
-        button("Edit flight")
-        XCTAssertTrue(element("entry-Seat").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("save-edit").waitForNonExistence(timeout: 6))
+        openEditor()
+        revealBookingField("entry-Seat")
         XCTAssertEqual(element("entry-Seat").value as? String, "12B")
         shot("flighty-103-saved-seat")
         tap("clear.Seat")
         tap("cancel-edit")
-        tap("detail-actions")
-        button("Edit flight")
-        XCTAssertTrue(element("entry-Seat").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("save-edit").waitForNonExistence(timeout: 6))
+        openEditor()
+        revealBookingField("entry-Seat")
         XCTAssertEqual(element("entry-Seat").value as? String, "12B")
         tap("cancel-edit")
+        XCTAssertTrue(element("save-edit").waitForNonExistence(timeout: 6))
         reveal("booking.reveal")
         tap("booking.reveal")
         XCTAssertTrue(element("booking.reveal").label.contains("DEMO77"))

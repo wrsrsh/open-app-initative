@@ -6,10 +6,12 @@ struct ReminderPreview: View {
     @State private var permission = true
     @State private var lead = 90
     @State private var changed = false
+    @State private var sampleID = UUID()
     @State private var removed = false
 
     private var trip: Trip {
         var example = RouteExample.samples(library.now)[1]
+        example.id = sampleID
         example.alertLevel = tier
         if changed {
             example.gate = "B16"
@@ -42,6 +44,16 @@ struct ReminderPreview: View {
             }
             Section {
                 Text("\(rows.count) pending").font(.headline).accessibilityIdentifier("reminder.count")
+                HStack(spacing: 12) {
+                    Button(changed ? "Reset sample" : "Change gate, time and traveler") {
+                        changed.toggle()
+                    }
+                    .disabled(removed).accessibilityIdentifier("reminder.edit")
+                    Spacer(minLength: 0)
+                    Button(removed ? "Restore" : "Remove") { removed.toggle() }
+                        .accessibilityLabel(removed ? "Restore sample" : "Remove sample from preview")
+                        .accessibilityIdentifier("reminder.remove")
+                }.buttonStyle(.bordered).font(.subheadline.weight(.medium))
                 if !permission {
                     Text("Notifications are disabled in this preview. On a device, enable alerts in Settings, then retry.")
                         .accessibilityIdentifier("reminder.denied")
@@ -54,15 +66,7 @@ struct ReminderPreview: View {
                             .font(.caption).foregroundStyle(.secondary)
                     }
                 }
-            } header: { Text("Proposed reminders") }
-            Section {
-                Button(changed ? "Reset sample changes" : "Change gate, time and traveler") {
-                    changed.toggle()
-                }.disabled(removed).accessibilityIdentifier("reminder.edit")
-                Button(removed ? "Restore sample" : "Remove sample from preview") {
-                    removed.toggle()
-                }.accessibilityIdentifier("reminder.remove")
-            } footer: {
+            } header: { Text("Proposed reminders") } footer: {
                 Text("Device reminders follow saved departure and arrival estimates. They do not receive operational push updates from an airline.")
             }
         }
