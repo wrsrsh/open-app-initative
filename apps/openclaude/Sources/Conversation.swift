@@ -29,6 +29,7 @@ struct ConversationRoot: View {
         .sheet(item: $desk.panel) { panel in
             switch panel {
             case .models: EnginePanel()
+            case .prompt(let id): ExpandedPrompt(threadID: id)
             case .attachments: AttachmentPanel()
             case .file(let file): FilePreview(file: file)
             case .project: MoveChatPanel()
@@ -62,6 +63,7 @@ private struct ConversationPage: View {
     @State private var title = ""
     @FocusState private var typing: Bool
     @State private var follow = true
+    @State private var cursor: TextSelection?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -227,13 +229,31 @@ private struct ConversationPage: View {
                     }
                 }
             }
-            TextField(thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude",
-                      text: Binding(get: { thread.draft.text }, set: { text in
-                guard desk.book.selected == thread.id else { return }
-                desk.edit({ $0.draft.text = text }, immediate: false)
-            }), axis: .vertical)
-                .font(.system(size: 18)).lineLimit(1...7).focused($typing).autocorrectionDisabled()
-                .accessibilityIdentifier("chat.prompt").padding(.horizontal, 7)
+            HStack(alignment: .top, spacing: 6) {
+                TextField(thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude",
+                          text: desk.promptText(thread.id), selection: $cursor, axis: .vertical)
+                    .font(.system(size: 18)).lineLimit(1...7).focused($typing).autocorrectionDisabled()
+                    .accessibilityIdentifier("chat.prompt").padding(.horizontal, 7)
+                    .onAppear { cursor = thread.draft.textSelection }
+                    .onChange(of: cursor) { _, next in
+                        if typing && desk.panel == nil { desk.remember(next, for: thread.id) }
+                    }
+                    .onChange(of: thread.draft.selection) { _, _ in
+                        if !typing { cursor = thread.draft.textSelection }
+                    }
+                if !thread.draft.text.isEmpty {
+                    Button {
+                        typing = false
+                        desk.flush()
+                        desk.panel = .prompt(thread.id)
+                    } label: {
+                        Image(systemName: "arrow.up.left.and.arrow.down.right")
+                            .font(.system(size: 14, weight: .medium)).foregroundStyle(Clay.quiet)
+                            .frame(width: 32, height: 30).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Expand prompt").accessibilityIdentifier("chat.expand")
+                }
+            }
             HStack(spacing: 9) {
                 Button { typing = false; desk.panel = .attachments } label: {
                     Image(systemName: "plus").font(.system(size: 20)).frame(width: 38, height: 38)

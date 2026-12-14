@@ -29,10 +29,11 @@ struct OpenClaudeApp: App {
 
 enum ChatPanel: Identifiable {
     case models, attachments, file(ChatAttachment), project, tools, voice, settings
-    case artifact(UUID), proposal(String), link(URL), sources(UUID)
+    case artifact(UUID), proposal(String), link(URL), sources(UUID), prompt(UUID)
     var id: String {
         switch self {
         case .models: "models"
+        case .prompt(let id): "prompt-" + id.uuidString
         case .attachments: "files"
         case .file(let item): item.id.uuidString
         case .project: "project"
@@ -113,7 +114,7 @@ final class ChatDesk: ObservableObject {
         book.change(id) { thread in
             let before = thread.draft
             change(&thread)
-            if before != thread.draft { thread.modified = Date() }
+            if before.text != thread.draft.text || before.files != thread.draft.files { thread.modified = Date() }
         }
         if immediate { flush() }
         else {
