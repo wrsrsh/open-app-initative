@@ -149,7 +149,7 @@ struct CardView: View {
                     space.cards[i].favorite.toggle()
                 }
             }
-            .confirmationDialog(card.frozen ? "Unfreeze this demo card?" : "Freeze this demo card?", isPresented: $checkingFreeze, titleVisibility: .visible) {
+            .alert(card.frozen ? "Unfreeze this demo card?" : "Freeze this demo card?", isPresented: $checkingFreeze) {
                 Button(card.frozen ? "Unfreeze card" : "Freeze card") { space.cards[i].frozen.toggle() }
                 Button("Cancel", role: .cancel) {}
             }

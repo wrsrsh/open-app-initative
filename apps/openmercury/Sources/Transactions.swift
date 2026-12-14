@@ -51,6 +51,20 @@ struct Receipt: View {
     let id: UUID
     @State private var preview = false
     @FocusState private var editing: Bool
+    @Environment(\.scenePhase) private var phase
+    @State private var memo: String
+
+    init(space: Binding<Workspace>, id: UUID) {
+        self._space = space
+        self.id = id
+        _memo = State(initialValue: space.wrappedValue.activity.first(where: { $0.id == id })?.note ?? "")
+    }
+
+    private func saveMemo() {
+        guard let i = space.activity.firstIndex(where: { $0.id == id }),
+              space.activity[i].note != memo else { return }
+        space.activity[i].note = memo
+    }
     var body: some View {
         if let i = space.activity.firstIndex(where: { $0.id == id }) {
             let entry = space.activity[i]
@@ -77,7 +91,8 @@ struct Receipt: View {
                     }.disabled(entry.link != nil)
                 }
                 Section {
-                    TextField("Add a memo", text: $space.activity[i].note, axis: .vertical)
+                    TextField("Add a memo", text: $memo, axis: .vertical)
+                        .autocorrectionDisabled()
                         .lineLimit(1...4).focused($editing).accessibilityIdentifier("memo")
                     if entry.hasReceipt {
                         Button("View receipt", systemImage: "doc.plaintext") { preview = true }
@@ -94,6 +109,15 @@ struct Receipt: View {
                 } header: { Text("Notes and receipts") } footer: { Text("Keep only fictional notes in the demo.") }
             }
             .navigationTitle("Transaction").navigationBarTitleDisplayMode(.inline)
+            .onChange(of: editing) { _, editing in if !editing { saveMemo() } }
+            .onChange(of: phase) { _, next in if next != .active { saveMemo() } }
+            .onDisappear { saveMemo() }
+            .task(id: memo) {
+                do {
+                    try await Task.sleep(for: .milliseconds(450))
+                    if !Task.isCancelled { saveMemo() }
+                } catch {}
+            }
             .toolbar {
                 if editing {
                     ToolbarItem(placement: .topBarTrailing) {
