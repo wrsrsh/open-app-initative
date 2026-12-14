@@ -2,6 +2,52 @@ import Foundation
 
 @main
 struct CaptureChecks {
+    static func checkDraftHistory(at now: Date) throws {
+        var original = NoteGraph(name: "Example")
+        let page = original.ensure("Field Notes")
+        let target = CaptureDestination.page(page)
+        original.setCaptureDraft("First idea", for: .today)
+        var sent = original
+        precondition(sent.sendCapture("First idea", to: .today, at: now) != nil)
+        let undo = GraphHistoryFrame(restoring: original, replacing: sent)
+        precondition(undo.applying(to: sent).captureDraft == "First idea")
+        let otherGraph = NoteGraph(name: "Separate")
+        precondition(undo.applying(to: otherGraph) == otherGraph)
+        sent.name = "Renamed"
+        sent.setCaptureDraft("Second idea", for: .today)
+        precondition(sent.selectCapture(target, carryDraft: false))
+        sent.setCaptureDraft("Page note", for: target)
+        let restored = undo.applying(to: sent)
+        precondition(restored.name == "Renamed" && restored.captureDraft == "Page note")
+        precondition(restored.captures.isEmpty && restored.drafts["today"] == "Second idea")
+        precondition(restored.savedCaptureDrafts.count == 3)
+        let recovered = restored.savedCaptureDrafts.first { $0.title == "Recovered draft" }!
+        precondition(recovered.text == "First idea" && recovered.target == nil)
+        let redo = GraphHistoryFrame(restoring: sent, replacing: restored)
+        let redone = redo.applying(to: restored)
+        precondition(redone.captures.count == 1 && redone.drafts == sent.drafts)
+        var exchanged = try JSONDecoder().decode(NoteGraph.self, from: JSONEncoder().encode(restored))
+        precondition(!exchanged.resumeCapture(recovered.id, recoverToToday: true))
+        precondition(!exchanged.exchangeWithToday(target.key))
+        precondition(exchanged.exchangeWithToday(recovered.id))
+        precondition(exchanged.captureDraft == "First idea" && exchanged.drafts[recovered.id] == "Second idea")
+        precondition(redo.applying(to: exchanged).drafts == exchanged.drafts)
+        var clean = sent
+        clean.setCaptureDraft("", for: target)
+        clean.drafts["today"] = nil
+        let unsent = undo.applying(to: clean)
+        precondition(unsent.captureTarget == target && unsent.drafts["today"] == "First idea")
+        let restoreSent = GraphHistoryFrame(restoring: clean, replacing: unsent)
+        var edited = unsent
+        edited.drafts["today"] = "Revised after undo"
+        precondition(restoreSent.applying(to: edited).drafts == edited.drafts)
+        var outline = sent
+        outline.update(page) { $0.append("New block") }
+        let pageUndo = GraphHistoryFrame(restoring: sent, replacing: outline)
+        outline.setCaptureDraft("Unrelated note", for: target)
+        precondition(pageUndo.applying(to: outline).captureDraft == "Unrelated note")
+    }
+
     static func main() throws {
         let calendar = Calendar.current
         let now = calendar.date(from: .init(year: 2026, month: 12, day: 31, hour: 23, minute: 58))!
@@ -86,6 +132,7 @@ struct CaptureChecks {
             precondition(otherGraph.captureDraft.isEmpty && otherGraph.captures.isEmpty)
         }
         precondition(library.graphs.first == graph)
+        try checkDraftHistory(at: now)
         print("Captures passed across time zones, year rollover, nesting, double send, draft recovery and graph boundaries")
     }
 }

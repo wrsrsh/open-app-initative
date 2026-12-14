@@ -552,6 +552,9 @@ struct NoteGraph: Identifiable, Codable, Equatable {
             } else if key.hasPrefix("daily."), let date = RoamDate.date(named: String(key.dropFirst(6))) {
                 title = RoamDate.title(date)
                 destination = .day(date)
+            } else if key.hasPrefix("recovered.") {
+                title = "Recovered draft"
+                destination = nil
             } else if let page = pagesByID[key] {
                 title = page.trashed == nil ? page.title : page.title + " (Trash)"
                 destination = page.trashed == nil ? .page(page.id) : nil
@@ -576,6 +579,17 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         guard recoverToToday, drafts["today", default: ""].isEmpty else { return false }
         drafts[key] = nil
         drafts["today"] = item.text
+        return selectCapture(.today, carryDraft: false)
+    }
+
+    /// An undo collision leaves the newer text untouched. Exchanging the two
+    /// drafts is explicit and preserves a recovery slot for the outgoing text.
+    @discardableResult
+    mutating func exchangeWithToday(_ key: String) -> Bool {
+        guard key.hasPrefix("recovered."), let other = drafts[key], !other.isEmpty,
+              let today = drafts["today"], !today.isEmpty else { return false }
+        drafts[key] = today
+        drafts["today"] = other
         return selectCapture(.today, carryDraft: false)
     }
 
@@ -664,6 +678,46 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         }
         graph.visit(seed)
         return graph
+    }
+}
+
+/// Outline changes are undoable. Navigation, graph renames and typing a
+/// Quick Capture draft can happen between those changes, outside page history.
+struct GraphHistoryFrame {
+    private let snapshot: NoteGraph
+    private let expected: [String: String]
+    private let draftKeys: Set<String>
+
+    init(restoring snapshot: NoteGraph, replacing graph: NoteGraph) {
+        self.snapshot = snapshot
+        expected = graph.drafts
+        draftKeys = Set(snapshot.drafts.keys).union(graph.drafts.keys).filter {
+            snapshot.drafts[$0] != graph.drafts[$0]
+        }
+    }
+
+    func applying(to graph: NoteGraph) -> NoteGraph {
+        guard snapshot.id == graph.id else { return graph }
+        var restored = snapshot
+        restored.name = graph.name
+        restored.visited = graph.visited
+        restored.recent = graph.recent.filter { snapshot.page($0) != nil }
+        restored.captureDestination = graph.captureDestination
+        restored.captureDayName = graph.captureDayName
+        if case .page(let id) = graph.captureDestination, restored.page(id) == nil {
+            restored.captureDestination = nil
+            restored.captureDayName = nil
+        }
+        restored.drafts = graph.drafts
+        for key in draftKeys {
+            if graph.drafts[key] == expected[key] {
+                restored.drafts[key] = snapshot.drafts[key]
+            } else if let text = snapshot.drafts[key], !text.isEmpty, text != graph.drafts[key] {
+                // Undoing Send cannot overwrite a new note at that destination.
+                restored.drafts["recovered." + UUID().uuidString] = text
+            }
+        }
+        return restored
     }
 }
 
