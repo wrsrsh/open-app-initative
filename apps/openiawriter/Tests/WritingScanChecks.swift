@@ -3,6 +3,19 @@ import Foundation
 @main enum WritingScanChecks {
     static func main() throws {
         let old = WriterOptions()
+        func summary(_ options: WriterOptions, available: Bool = true, words: Int = 0) -> String {
+            options.editorLabel(syntaxAvailable: available, words: words, warnings: 2, attributions: 1)
+        }
+        var decorated = old
+        precondition(summary(decorated, words: 5) == "Document")
+        decorated.syntax = true
+        precondition(summary(decorated, available: false) == "Document, Syntax unavailable")
+        precondition(summary(decorated) == "Document, No syntax matches")
+        precondition(summary(decorated, words: 1) == "Document, 1 syntax highlight")
+        decorated.authors = true
+        decorated.style = true
+        precondition(summary(decorated, words: 3) ==
+            "Document, 3 syntax highlights, 2 style suggestions, 1 marked passage")
         let saved = try JSONEncoder().encode(old)
         let initial = try JSONDecoder().decode(WriterOptions.self, from: saved)
         precondition(initial.enabledParts == nil && initial.parts.count == 5 && initial.checks.count == 6)

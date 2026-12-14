@@ -59,6 +59,24 @@ struct WriterOptions: Codable, Equatable {
         get { enabledChecks ?? Set(WriterWarning.allCases) }
         set { enabledChecks = newValue }
     }
+
+    /// VoiceOver gets the counts represented by the editor decorations.
+    /// This summary is never appended to the editable or exported text.
+    func editorLabel(syntaxAvailable: Bool, words: Int, warnings: Int, attributions: Int) -> String {
+        var items = ["Document"]
+        if syntax {
+            if !syntaxAvailable { items.append("Syntax unavailable") }
+            else if words == 0 { items.append("No syntax matches") }
+            else { items.append(words == 1 ? "1 syntax highlight" : "\(words) syntax highlights") }
+        }
+        if style, warnings > 0 {
+            items.append(warnings == 1 ? "1 style suggestion" : "\(warnings) style suggestions")
+        }
+        if authors, attributions > 0 {
+            items.append(attributions == 1 ? "1 marked passage" : "\(attributions) marked passages")
+        }
+        return items.joined(separator: ", ")
+    }
 }
 
 struct Attribution: Codable, Equatable {
