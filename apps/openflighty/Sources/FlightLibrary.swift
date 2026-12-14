@@ -17,6 +17,7 @@ struct TravelSettings: Codable {
     var friendReminders: String?
     var friendDefault: String { friendReminders ?? "Basics" }
     var sampleMode = false
+    var dismissedShareTip: Bool?
     var glanceID: UUID?
     var shortName: String { name.split(separator:" ").prefix(2).map{String($0.prefix(1))}.joined().uppercased() }
     var colorScheme: ColorScheme? { theme == "System" ? nil : (theme == "Light" ? .light : .dark) }

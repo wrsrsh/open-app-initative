@@ -142,8 +142,18 @@ struct Trip: Identifiable, Codable, Hashable {
     var miles: Int { Int((from.meters(to:to)/1609.344).rounded()) }
     var isValid: Bool { Airport.byCode[origin] != nil && Airport.byCode[destination] != nil && origin != destination && arrival > departure && arrival.timeIntervalSince(departure) <= 36 * 3600 && touchdown > takeoff }
     var shareText: String {
-        let label = source == .example ? "Sample itinerary\n" : ""
-        return "\(label)\(airline) \(flight) · \(compact)\n\(from.time(takeoff,pattern:"EEE, MMM d · h:mm a z")) to \(to.time(touchdown,pattern:"EEE, MMM d · h:mm a z"))\n\(route)"
+        var lines = source == .example ? ["Sample itinerary"] : []
+        lines.append("\(airline) \(flight) · \(compact)")
+        let original = reportedPhase == .cancelled || reportedPhase == .diverted
+        if reportedPhase == .cancelled { lines.append("Cancelled · Original schedule") }
+        else if reportedPhase == .diverted { lines.append("Diverted · Original route and schedule") }
+        else if delay != 0 || arrivalDelay != 0 { lines.append("Updated gate times") }
+        let pattern = "EEE, MMM d · h:mm a z"
+        let start = from.time(original ? departure : takeoff, pattern: pattern)
+        let end = to.time(original ? arrival : touchdown, pattern: pattern)
+        lines.append(start + " to " + end)
+        lines.append(route)
+        return lines.joined(separator: "\n")
     }
     func portion(_ now: Date) -> Double {
         min(1, max(0,now.timeIntervalSince(takeoff)/max(1, touchdown.timeIntervalSince(takeoff))))

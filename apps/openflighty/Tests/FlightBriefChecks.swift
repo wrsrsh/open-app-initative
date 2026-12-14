@@ -26,6 +26,32 @@ import Foundation
         let history = FlightBrief(visible: past, title: "Past Flights")!
         precondition(history.count == 9 && !history.text.contains("JL 2") && history.text.contains("AS 331"))
         precondition(FlightBrief(visible: [], title: "Airports") == nil)
-        print("Flight brief privacy checks passed")
+        var scheduled = personal.first { $0.flight == "UA 215" }!
+        let focus = scheduled.from
+        precondition(FlightBrief.offersTip(for: scheduled, at: now, focus: focus, dismissed: false))
+        precondition(!FlightBrief.offersTip(for: scheduled, at: now, focus: scheduled.to, dismissed: false))
+        precondition(!FlightBrief.offersTip(for: scheduled, at: now, focus: nil, dismissed: false))
+        precondition(!FlightBrief.offersTip(for: scheduled, at: now, focus: focus, dismissed: true))
+        scheduled.friend = "Maya"
+        precondition(!FlightBrief.offersTip(for: scheduled, at: now, focus: focus, dismissed: false))
+        scheduled.friend = ""
+        scheduled.delay = 25
+        scheduled.arrivalDelay = 18
+        let updated = FlightBrief(visible: [scheduled], title: scheduled.flight)!
+        precondition(updated.text.contains("Updated gate times"))
+        let format = "EEE, MMM d · h:mm a z"
+        precondition(updated.text.contains(focus.time(scheduled.takeoff, pattern: format)))
+        for phase in [FlightPhase.cancelled, .diverted] {
+            scheduled.reportedPhase = phase
+            precondition(!FlightBrief.offersTip(for: scheduled, at: now, focus: focus, dismissed: false))
+            let revised = FlightBrief(visible: [scheduled], title: scheduled.flight)!
+            precondition(revised.text.hasPrefix("Sample itinerary"))
+            precondition(revised.text.contains(phase.rawValue + " · Original"))
+            precondition(revised.text.contains(focus.time(scheduled.departure, pattern: format)))
+            precondition(revised.text.contains(scheduled.to.time(scheduled.arrival, pattern: format)))
+            precondition(!revised.text.contains(focus.time(scheduled.takeoff, pattern: format)))
+            precondition(!revised.text.contains("XX7777") && !revised.text.contains("97F"))
+        }
+        print("Flight brief status, privacy, original dates and departure tips passed")
     }
 }
