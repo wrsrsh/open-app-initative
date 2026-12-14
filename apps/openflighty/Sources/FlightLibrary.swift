@@ -159,6 +159,24 @@ final class FlightLibrary: ObservableObject {
             syncSurfaces()
         } catch { self.error="Save failed. Keep OpenFlighty open and check available space." }
     }
+    /// Commit only the gate fields, keeping the last readable archive intact
+    /// if a write fails and leaving the editor open for a retry.
+    func saveGateDetails(_ draft: FlightGateDraft) throws {
+        guard writingEnabled, let index = archive.trips.firstIndex(where: { $0.id == draft.id }) else {
+            throw FlightGateDraft.Issue.unavailable
+        }
+        var next = archive
+        next.trips[index] = try draft.applying(to: next.trips[index])
+        let data = try JSONEncoder().encode(next)
+        try data.write(to: store, options: [.atomic, .completeFileProtection])
+        // The new snapshot is already on disk. Avoid a second write in didSet.
+        writingEnabled = false
+        archive = next
+        writingEnabled = true
+        syncSurfaces(force: true)
+        if preferences.notifications { Task { await updateNotifications() } }
+    }
+
     @discardableResult func save(_ submitted: Trip) -> Bool {
         var t = submitted
         t.friend = FlightRoster.canonical(t.friend)
