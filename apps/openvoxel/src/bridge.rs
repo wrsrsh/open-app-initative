@@ -2,6 +2,7 @@
 //! allocates. JavaScript copies snapshots and hands mesh bytes straight to GL.
 use crate::plans::{PROJECTS, Plan, Receipt, Status};
 use crate::trail::Trail;
+use crate::wildlife::{Frame, Habitats, habitats};
 use crate::{game::*, material::*, math::*, mesh::Mesh, player::*, save::LIMIT, terrain::*};
 use std::cell::RefCell;
 
@@ -15,6 +16,7 @@ struct Session {
     trail: Option<Trail>,
     planning: Vec<f32>,
     receipt: Option<Receipt>,
+    animals: Option<(u32, Habitats)>,
 }
 
 thread_local! {
@@ -38,6 +40,7 @@ pub extern "C" fn start(seed: u32, creative: u32) {
             trail: None,
             planning: Vec::new(),
             receipt: None,
+            animals: None,
         })
     });
 }
@@ -130,6 +133,7 @@ pub extern "C" fn snapshot() -> *const f32 {
         a[115] = g.objective() as u8 as f32;
         a[116] = s.trail.as_ref().is_some_and(Trail::at_end) as u8 as f32;
         a[117..120].copy_from_slice(&p.speed.array());
+        a[120] = g.observed() as f32;
         a[123] = g.world.get(g.changed) as f32;
         let sky = g.weather();
         a[124..128].copy_from_slice(&[
@@ -185,6 +189,71 @@ pub extern "C" fn waypoint() -> *const f32 {
         };
         s.snapshot[120..123].copy_from_slice(&trail.target.array());
         s.snapshot[120..].as_ptr()
+    })
+}
+
+impl Session {
+    fn habitats(&mut self) -> Habitats {
+        let revision = self.game.revision;
+        if let Some((when, animals)) = self.animals
+            && when == revision
+        {
+            return animals;
+        }
+        let animals = habitats(&self.game.world);
+        self.animals = Some((revision, animals));
+        animals
+    }
+}
+
+/// Each row holds current focus coordinates, followed by the first sighting.
+#[unsafe(no_mangle)]
+pub extern "C" fn wildlife() -> *const f32 {
+    with(|s| {
+        s.planning.clear();
+        for (id, animal) in s.habitats().into_iter().enumerate() {
+            let center = animal.map_or(Vec3(-1., -1., -1.), |a| a.center(s.game.hour));
+            s.planning.extend(center.array());
+            let note = s.game.notes[id];
+            s.planning
+                .extend(note.map_or([0.; 3], |n| [n.day as f32, n.minute as f32, n.sky as f32]));
+        }
+        s.planning.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn watch_animal(id: usize, revisit: u32) -> u32 {
+    with(|s| {
+        let Some(&Some(animal)) = s.habitats().get(id) else {
+            return 0;
+        };
+        if revisit != 0 {
+            s.trail = None;
+            s.game.revisit(animal) as u32
+        } else {
+            s.trail = Trail::photograph(&s.game, animal);
+            s.trail.is_some() as u32
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sighting(yaw: f32, pitch: f32, degrees: f32, aspect: f32, record: u32) -> i32 {
+    with(|s| {
+        let animals = s.habitats();
+        s.game
+            .sighting(
+                animals,
+                Frame {
+                    yaw,
+                    pitch,
+                    degrees,
+                    aspect,
+                },
+                record != 0,
+            )
+            .map_or(-1, |v| v as i32)
     })
 }
 
@@ -462,6 +531,7 @@ pub extern "C" fn restore() -> u32 {
             s.game = g;
             s.trail = None;
             s.receipt = None;
+            s.animals = None;
             1
         } else {
             0

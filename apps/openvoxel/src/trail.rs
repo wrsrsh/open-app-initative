@@ -266,6 +266,25 @@ impl Trail {
         })
     }
 
+    /// A lookout is a clear vantage point, never the animal's cell.
+    pub fn photograph(game: &Game, animal: crate::wildlife::Habitat) -> Option<Self> {
+        if game.player.flying {
+            return None;
+        }
+        let first = Self::here(game)?;
+        let target = animal.center(game.hour);
+        let path = search(&game.world, first, target.cell(), 154, false, |p| {
+            animal.lookout(&game.world, feet(p) + Vec3(0., EYE, 0.))
+        })?;
+        Some(Self {
+            target,
+            goal: game.objective(),
+            path,
+            cursor: 0,
+            pin: false,
+        })
+    }
+
     pub fn steps(&self) -> &[Cell] {
         &self.path
     }

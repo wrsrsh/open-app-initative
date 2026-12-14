@@ -13,3 +13,4 @@ pub mod save;
 pub mod terrain;
 pub mod trail;
 pub mod weather;
+pub mod wildlife;

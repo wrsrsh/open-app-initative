@@ -1,11 +1,11 @@
 //! Versioned, little-endian save stream. Terrain and water are regenerated
-//! from the seed. Pin-free saves keep their v2 layout. A v3 save includes
-//! its named places between the inventory and the terrain edits.
+//! from the seed. Without observations the v2 and v3 layouts stay intact.
+//! A v4 save adds a sightings mask and notes before any named places.
 use crate::{game::Game, material::*, math::*, player::blocked, terrain::*};
 use std::collections::BTreeSet;
 
 const MAGIC: &[u8] = b"DUSK";
-const VERSION: u8 = 3;
+const VERSION: u8 = 4;
 pub const LIMIT: usize = VOLUME * 5 + 256 + crate::pins::MAX_PINS * (4 + 4 * crate::pins::MAX_NAME);
 
 fn checksum(bytes: &[u8]) -> u32 {
@@ -37,7 +37,14 @@ impl Game {
     pub fn save(&self) -> Vec<u8> {
         let mut bytes = MAGIC.to_vec();
         let places = !self.pins.entries().is_empty();
-        bytes.push(if places { VERSION } else { 2 });
+        let seen = self.observed();
+        bytes.push(if seen != 0 {
+            VERSION
+        } else if places {
+            3
+        } else {
+            2
+        });
         for n in [self.world.seed, self.day, self.mined, self.built] {
             bytes.extend(n.to_le_bytes());
         }
@@ -54,6 +61,14 @@ impl Game {
         }
         for n in self.inventory {
             bytes.extend(n.to_le_bytes());
+        }
+        if seen != 0 {
+            bytes.push(seen | ((places as u8) << 4));
+            for note in self.notes.iter().flatten() {
+                bytes.extend(note.day.to_le_bytes());
+                bytes.extend(note.minute.to_le_bytes());
+                bytes.push(note.sky);
+            }
         }
         if places {
             self.pins.encode(&mut bytes);
@@ -140,7 +155,31 @@ impl Game {
         game.hour = hour;
         game.mined = mined;
         game.built = built;
-        if version >= 3 {
+        let mut places = version == 3;
+        if version >= 4 {
+            let mask = r.byte()?;
+            if mask & 15 == 0 || mask & !31 != 0 {
+                return None;
+            }
+            places = mask & 16 != 0;
+            for (i, item) in game.notes.iter_mut().enumerate() {
+                if mask & (1 << i) == 0 {
+                    continue;
+                }
+                let observed = r.u32()?;
+                let minute = u16::from_le_bytes(r.read()?);
+                let sky = r.byte()?;
+                if observed == 0 || observed > day || minute >= 1440 || sky > 2 {
+                    return None;
+                }
+                *item = Some(crate::wildlife::Note {
+                    day: observed,
+                    minute,
+                    sky,
+                });
+            }
+        }
+        if places {
             game.pins = crate::pins::Pins::decode(&mut r.0)?;
         }
         let mut seen = BTreeSet::new();
