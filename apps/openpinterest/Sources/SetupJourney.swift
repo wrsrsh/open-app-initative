@@ -6,6 +6,7 @@ struct SetupJourney: View {
     @State private var nicknamePreview = false
     @State private var reminders = false
     @State private var phase = 0
+    @State private var saveFailed = false
     @FocusState private var field: SetupStep?
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var setup: DiscoverySetup { desk.archive.setup }
@@ -21,13 +22,19 @@ struct SetupJourney: View {
             case .arranging: preparing
             case .preferences:
                 IdeaHome(desk:desk).allowsHitTesting(false).accessibilityHidden(true)
-            default: form
+            default: form.allowsHitTesting(!desk.savingAddress)
             }
         }
         .foregroundStyle(Color.pinText)
         .buttonStyle(.plain)
         .sheet(isPresented:$countryPicker) {
             CountrySelector(desk:desk)
+        }
+        .alert("Profile not saved", isPresented: $saveFailed) {
+            Button("OK", role: .cancel) { field = .address }
+        } message: {
+            Text(desk.readOnly ? "Your saved library could not be opened. It has been left untouched." :
+                "We couldn’t save this example on your device. Check available storage and try again.")
         }
         .alert("Local reminders",isPresented:$reminders) {
             Button("Skip",role:.cancel) { desk.edit { $0.includeReminders = false } }
@@ -149,6 +156,17 @@ struct SetupJourney: View {
                             Capsule().fill(Color.pinGray)
                             Capsule().fill(.black).frame(width:geo.size.width*CGFloat(step.order)/3)
                         }.frame(height:9)
+                        .overlay {
+                            if desk.savingAddress {
+                                ProgressView()
+                                    .tint(.white)
+                                    .frame(width: 59, height: 59)
+                                    .background(.gray, in: Circle())
+                                    .accessibilityLabel("Saving example profile")
+                                    .accessibilityIdentifier("profile-saving")
+                            }
+                        }
+                        .zIndex(1)
                     }
                     Button("Next") { proceed() }.buttonStyle(.actionPin)
                         .disabled(!setup.canContinue)
@@ -222,6 +240,7 @@ struct SetupJourney: View {
         Binding(get:{
             step == .address ? setup.address : step == .handle ? setup.handle : setup.age
         },set:{ fresh in
+            guard !desk.savingAddress else { return }
             let current = step
             desk.edit {
                 switch current {
@@ -235,7 +254,14 @@ struct SetupJourney: View {
     }
 
     private func proceed() {
-        guard setup.canContinue else { return }
+        guard setup.canContinue, !desk.savingAddress else { return }
+        if step == .address {
+            Task {
+                do { try await desk.continueFromAddress() }
+                catch { saveFailed = true }
+            }
+            return
+        }
         let prior = step
         field = nil
         desk.edit { $0.next() }

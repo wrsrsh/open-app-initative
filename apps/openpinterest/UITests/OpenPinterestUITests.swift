@@ -80,7 +80,7 @@ final class OpenPinterestUITests: XCTestCase {
     }
 
     func test1CreateProfileAndChooseTopics() {
-        launch(feed:false)
+        launch(feed:false,args:["-slow-profile-save"])
         wait("signup",timeout:20)
         shot("001-welcome-mosaic")
         tap("signup")
@@ -91,6 +91,9 @@ final class OpenPinterestUITests: XCTestCase {
         XCTAssertTrue(element("setup-next").isEnabled)
         shot("003-sample-email")
         tap("setup-next")
+        wait("profile-saving")
+        shot("004-saving-profile",delay:0.04)
+        wait("preview-name")
         shot("005-profile-name")
         tap("preview-name")
         shot("006-name-preview")
@@ -159,10 +162,12 @@ final class OpenPinterestUITests: XCTestCase {
         tap("setup-clear")
         tap("example-address")
         tap("setup-next")
+        wait("preview-name")
         fill("setup-field","Hazel Lee")
         tap("setup-back")
         XCTAssertTrue(element("setup-next").isEnabled)
         tap("setup-next")
+        wait("preview-name")
         app.terminate()
         launch(fresh:false,feed:false)
         let field = wait("setup-field",timeout:14)
