@@ -94,7 +94,7 @@ struct MemoryMixer: View {
             deck
             footer
         }
-        .padding(.vertical, 6)
+        .padding(.vertical, 4)
         .background(Color.black.ignoresSafeArea())
         .environment(\.colorScheme, .dark)
         .sheet(isPresented: $music, onDismiss: { audition = nil }) {
@@ -135,7 +135,7 @@ struct MemoryMixer: View {
 
     private var deck: some View {
         GeometryReader { pageFrame in
-            let width = max(1, pageFrame.size.width - 52)
+            let width = max(1, pageFrame.size.width - min(62, pageFrame.size.width * 0.16))
             let stride = width + 10
             let neighbors = max(page - 1, 0)...min(page + 1, cards.count - 1)
             ZStack {
@@ -214,7 +214,7 @@ struct MemoryMixer: View {
                     .padding(.bottom, 47).accessibilityIdentifier("mix.custom")
             }
         }
-        .clipShape(.rect(cornerRadius: 18))
+        .clipShape(.rect(cornerRadius: 13))
     }
 
     private var footer: some View {
@@ -300,7 +300,7 @@ struct MemoryLooks: View {
                         .accessibilityIdentifier("look.\(style.rawValue)")
                         .accessibilityAddTraits(draft == style ? .isSelected : [])
                     }
-                }.padding(.horizontal, 20).padding(.vertical, 8)
+                }.padding(.horizontal, 20).padding(.vertical, 5)
             }
             .navigationTitle("Memory Looks").navigationBarTitleDisplayMode(.large)
             .toolbar {

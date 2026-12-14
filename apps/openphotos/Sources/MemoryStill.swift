@@ -18,7 +18,7 @@ struct MemoryStill: View {
             ZStack {
                 Color.black
                 if let image {
-                    let size = MemoryTimeline.frame(image.size, in: viewport, closeUp: closeUp, card: card).size
+                    let frame = MemoryTimeline.frame(image.size, in: viewport, closeUp: closeUp, card: card)
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: viewport.width, height: viewport.height)
                         .scaleEffect(1.25).saturation(MemoryGrade.backdropSaturation)
@@ -26,7 +26,8 @@ struct MemoryStill: View {
                         .overlay(Color.black.opacity(MemoryGrade.backdropShade))
                         .accessibilityHidden(true)
                     Image(uiImage: image).resizable()
-                        .frame(width: size.width, height: size.height)
+                        .frame(width: frame.width, height: frame.height)
+                        .offset(y: frame.midY - viewport.height / 2)
                         .accessibilityLabel(item.accessibilityText.isEmpty ? item.title : item.accessibilityText)
                 } else if failed {
                     Label("Unable to load photo", systemImage: "exclamationmark.triangle")

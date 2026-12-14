@@ -56,10 +56,14 @@ struct MemoryTimeline: Sendable {
     static func frame(_ image: CGSize, in viewport: CGSize, closeUp: Bool, card: Bool = false) -> CGRect {
         guard image.width > 0, image.height > 0, viewport.width > 0, viewport.height > 0 else { return .zero }
         let fit = min(viewport.width / image.width, viewport.height / image.height)
-        let expanded = min(fit * (card ? 1.57 : 1.36), viewport.height * 0.84 / image.height)
+        let expanded = min(fit * (card ? 1.72 : 1.36), viewport.height * (card ? 0.90 : 0.84) / image.height)
         let factor = closeUp ? max(fit, expanded) : fit
         let width = image.width * factor, height = image.height * factor
-        return CGRect(x: (viewport.width - width) / 2, y: (viewport.height - height) / 2,
+        // Keep the page dots on the soft backdrop when the close-up has
+        // room. Playback, fitted photos and exported movies stay centered.
+        let space = max(0, viewport.height - height)
+        let footer = card && closeUp ? min(space, viewport.height * 0.10) : 0
+        return CGRect(x: (viewport.width - width) / 2, y: (space - footer) / 2,
                       width: width, height: height)
     }
 
