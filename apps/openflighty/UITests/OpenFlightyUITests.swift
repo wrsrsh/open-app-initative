@@ -830,14 +830,21 @@ final class OpenFlightyUITests: XCTestCase {
     private func checkClockActions(scheduled: Bool, file: StaticString = #filePath, line: UInt = #line) {
         let header = element("detail-close"), status = element("day.status")
         XCTAssertTrue(status.waitForExistence(timeout: 5), file: file, line: line)
-        let actions = ["flight.share", "alert-options", "detail-actions"]
         let shortcuts = ["flight.traveler", "alternatives"]
-        for id in actions + (scheduled ? shortcuts : []) {
+        let ordered = scheduled ? ["flight.share"] + shortcuts + ["alert-options", "detail-actions"]
+                                : ["flight.share", "detail-actions", "alert-options"]
+        var previous = app.frame.minX
+        for id in ordered {
             let action = element(id)
             XCTAssertTrue(action.waitForExistence(timeout: 5), id, file: file, line: line)
             XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 4), id, file: file, line: line)
             XCTAssertGreaterThan(action.frame.midY, header.frame.midY, id, file: file, line: line)
             XCTAssertLessThan(action.frame.midY, status.frame.midY, id, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(action.frame.width, 43, id, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(action.frame.height, 43, id, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(action.frame.minX, previous - 1, id, file: file, line: line)
+            XCTAssertLessThanOrEqual(action.frame.maxX, app.frame.maxX, id, file: file, line: line)
+            previous = action.frame.maxX
         }
         XCTAssertEqual(app.buttons.matching(identifier: "flight.share").count, 1, file: file, line: line)
         if !scheduled {
@@ -917,6 +924,53 @@ final class OpenFlightyUITests: XCTestCase {
         }
     }
 
+    func testClockComparisonAndOriginalSchedule() {
+        launch("-fresh", "-sample")
+
+        func check(_ id: String, clock: String, context: String, file: StaticString = #filePath, line: UInt = #line) {
+            let query = NSPredicate(format: "identifier == %@ AND label CONTAINS %@ AND label CONTAINS %@",
+                                    "clock." + id, clock, context)
+            let reading = app.descendants(matching: .any).matching(query).firstMatch
+            XCTAssertTrue(reading.waitForExistence(timeout: 6), id + " " + clock + " " + context, file: file, line: line)
+        }
+
+        tap("flight-JL2")
+        tap("day.departure")
+        check("departure", clock: "16:35", context: "HND")
+        check("arrival", clock: "23:35", context: "Previous day")
+        check("utc", clock: "07:35", context: "UTC")
+        XCTAssertTrue(element("clock.device").exists)
+        XCTAssertFalse(element("clock.original").exists)
+        shot("flighty-221-tokyo-departure-zones")
+        button("Arrival")
+        check("arrival", clock: "08:45", context: "SFO")
+        check("departure", clock: "01:45", context: "Next day")
+        check("utc", clock: "16:45", context: "UTC")
+        shot("flighty-222-san-francisco-arrival-zones")
+        tap("clock.close")
+        tap("detail-close")
+
+        tap("flight-AA101")
+        tap("panel.handle")
+        let arrival = element("day.arrival")
+        XCTAssertTrue(arrival.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        arrival.tap()
+        check("arrival", clock: "13:47", context: "LAX")
+        check("departure", clock: "16:47", context: "JFK")
+        shot("flighty-223-updated-arrival-zones")
+        let original = element("clock.original")
+        XCTAssertTrue(original.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        original.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        check("arrival", clock: "13:29", context: "LAX")
+        check("departure", clock: "16:29", context: "JFK")
+        shot("flighty-224-original-arrival-zones")
+        button("Departure")
+        check("departure", clock: "10:35", context: "JFK")
+        tap("clock.close")
+        XCTAssertTrue(arrival.waitForExistence(timeout: 5))
+        XCTAssertTrue(arrival.label.contains("13:47") && arrival.label.contains("Scheduled 13:29"))
+    }
+
     func testChangedClocksAndTerminalStates() {
         launch("-fresh", "-sample")
         func record(_ state: String) {
@@ -938,6 +992,15 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-147-cancelled")
         XCTAssertTrue(element("day.status").label.contains("cancelled"))
         XCTAssertFalse(element("day.badge").exists)
+        XCTAssertTrue(from.label.contains("Original time") && from.label.contains("10:10"))
+        XCTAssertTrue(to.label.contains("Original time") && to.label.contains("13:29"))
+        XCTAssertFalse(from.label.contains("Gate") || from.label.contains("10:35") || to.label.contains("13:47"))
+        tap("day.departure")
+        XCTAssertTrue(element("clock.interrupted").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("clock.interrupted").label.contains("Cancelled"))
+        XCTAssertFalse(element("clock.original").exists)
+        XCTAssertTrue(element("clock.departure").label.contains("10:10"))
+        tap("clock.close")
         tap("flight.share")
         let shared = element("share.content")
         XCTAssertTrue(shared.waitForExistence(timeout: 6))

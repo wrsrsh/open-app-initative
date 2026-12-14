@@ -76,7 +76,9 @@
     "flighty-013-expanded",
     "flighty-143-jl2-24-hour",
     "flighty-144-jl2-12-hour",
-    "flighty-145-scheduled-gate"
+    "flighty-145-scheduled-gate",
+    "flighty-221-tokyo-departure-zones",
+    "flighty-222-san-francisco-arrival-zones"
   ],
   "Separate delay, cancellation, diversion and landing states": [
     "flighty-017-timeline",
@@ -86,7 +88,9 @@
     "flighty-148-diverted",
     "flighty-149-landed",
     "flighty-150-landed-history",
-    "flighty-205-updated-gate-times"
+    "flighty-205-updated-gate-times",
+    "flighty-223-updated-arrival-zones",
+    "flighty-224-original-arrival-zones"
   ],
   "Validate data freshness and offline recovery": [
     "flighty-037-report",
