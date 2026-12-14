@@ -186,85 +186,179 @@ struct CreditText: View {
 struct FullImage: View {
     let desk: DiscoveryDesk
     let pin: PhotoIdea
+    @State private var image: UIImage?
+    @State private var failed = false
+    @State private var palette: PhotoPalette?
+    @State private var spots = [PhotoPalette.Swatch]()
     @State private var zoom: CGFloat = 1
-    @GestureState private var stretch: CGFloat = 1
     @State private var center: CGSize = .zero
+    @GestureState private var pinch: MagnifyGesture.Value?
     @GestureState private var drag: CGSize = .zero
     @State private var markers = false
     @State private var save = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        GeometryReader { geo in
-            ZStack {
-                Color.black.ignoresSafeArea()
-                PinPicture(desk:desk,pin:pin,full:true,fit:true)
-                    .frame(width:min(geo.size.width,geo.size.height*pin.aspect),height:min(geo.size.height,geo.size.width/pin.aspect))
-                    .overlay { if markers { swatches } }
-                    .scaleEffect(max(1,min(5,zoom*stretch)))
-                    .offset(x:center.width+drag.width,y:center.height+drag.height)
-                    .gesture(MagnifyGesture().updating($stretch) { value,state,_ in state = value.magnification }
-                        .onEnded { value in
-                            zoom = max(1,min(5,zoom*value.magnification))
-                            if zoom <= 1.01 { center = .zero }
-                        })
-                    .simultaneousGesture(DragGesture().updating($drag) { value,state,_ in
-                        if zoom > 1 { state = value.translation }
-                    }.onEnded { value in
-                        if zoom == 1 {
-                            if abs(value.translation.height) > 95 { dismiss() }
-                        } else {
-                            let maxX = geo.size.width*(zoom-1)/2
-                            let maxY = geo.size.width*(zoom-1)/(2*pin.aspect)
-                            center.width = min(maxX,max(-maxX,center.width+value.translation.width))
-                            center.height = min(maxY,max(-maxY,center.height+value.translation.height))
-                        }
-                    })
-                    .onTapGesture(count:2) {
-                        zoom = zoom > 1 ? 1 : 2.3
-                        center = .zero
-                    }
-                VStack {
-                    HStack {
-                        Button { dismiss() } label: {
-                            Image(systemName:"xmark").font(.system(size:18,weight:.bold))
-                                .frame(width:43,height:43).background(.black.opacity(0.44),in:Circle())
-                        }.accessibilityLabel("Close image").accessibilityIdentifier("viewer-close")
-                        Spacer()
-                        Button(desk.savedIDs.contains(pin.id) ? "Saved" : "Save") { save = true }
-                            .buttonStyle(.savePin).accessibilityIdentifier("viewer-save")
-                    }.padding(.horizontal,15)
-                    Spacer()
-                    Button { markers.toggle() } label: {
-                        Label(markers ? "Hide colors" : "Find colors",systemImage:"eyedropper")
-                    }
-                    .buttonStyle(PinCapsuleStyle(ink:.black,color:.white,height:43))
-                    .accessibilityIdentifier("viewer-colors")
-                    .padding(.bottom,10)
-                }
-            }
+        ZStack {
+            Color.black.ignoresSafeArea()
+            if let image {
+                GeometryReader { geo in
+                    let viewport = PinViewport(bounds: geo.size, aspect: pin.aspect, zoom: zoom, offset: center)
+                    content(image, viewport: viewport)
+                }.ignoresSafeArea()
+            } else if failed {
+                ContentUnavailableView("Photo unavailable", systemImage: "photo.badge.exclamationmark")
+            } else { ProgressView().tint(.white) }
+            controls
         }
+        .statusBarHidden(true)
         .foregroundStyle(.white).buttonStyle(.plain)
-        .sheet(isPresented:$save) { SavePicker(desk:desk,pin:pin.id,previous:nil) }
+        .sheet(isPresented: $save) { SavePicker(desk: desk, pin: pin.id, previous: nil) }
+        .task(id: pin.id) {
+            let loaded = await IdeaImages.image(pin, desk: desk, full: true)
+            guard !Task.isCancelled else { return }
+            guard let loaded else { failed = true; return }
+            let sampler = PhotoPalette.raster(loaded)
+            palette = sampler
+            spots = sampler?.representativeSpots() ?? []
+            image = loaded
+        }
     }
 
-    private var swatches: some View {
-        GeometryReader { geo in
-            ForEach(pin.samples.indices,id:\.self) { index in
-                let color = pin.samples[index]
-                Button {
-                    dismiss()
-                    desk.path.append(.query(IdeaQuery(nearby:color,origin:pin.id)))
-                } label: {
-                    Circle().fill(Color(pin:color)).frame(width:26,height:26)
-                        .overlay(Circle().stroke(.white,lineWidth:2))
-                        .shadow(color:.black.opacity(0.31),radius:4)
-                        .frame(width:44,height:44)
+    private var controls: some View {
+        VStack {
+            HStack {
+                Button { dismiss() } label: {
+                    Image(systemName: "xmark").font(.system(size: 17, weight: .semibold))
+                        .frame(width: 44, height: 44).background(.black.opacity(0.35), in: Circle())
+                }.accessibilityLabel("Close image").accessibilityIdentifier("viewer-close")
+                Spacer()
+                Button(desk.savedIDs.contains(pin.id) ? "Saved" : "Save") { save = true }
+                    .buttonStyle(.savePin).accessibilityIdentifier("viewer-save")
+            }.padding(.horizontal, 15)
+            Spacer()
+            HStack(spacing: 10) {
+                if zoom > 1 {
+                    Button { move(to: nil, animated: true) } label: {
+                        Label("\(Int((zoom * 100).rounded()))%", systemImage: "arrow.down.right.and.arrow.up.left")
+                            .font(.subheadline.bold()).monospacedDigit()
+                            .padding(.horizontal, 15).frame(height: 44)
+                            .background(.black.opacity(0.52), in: Capsule())
+                    }.accessibilityLabel("Reset zoom").accessibilityIdentifier("viewer-reset")
                 }
-                .position(x:geo.size.width*(CGFloat(index%3)+0.5)/3,y:geo.size.height*(CGFloat(index/3)+0.5)/3)
-                .accessibilityLabel("Search this color")
-                .accessibilityIdentifier("viewer-swab-\(index)")
+                if !spots.isEmpty {
+                    Button { markers.toggle() } label: {
+                        Label(markers ? "Hide colors" : "Find colors", systemImage: "eyedropper")
+                    }
+                    .buttonStyle(PinCapsuleStyle(ink: .black, color: .white, height: 44))
+                    .accessibilityIdentifier("viewer-colors")
+                    .accessibilityAddTraits(markers ? .isSelected : [])
+                }
             }
+            .padding(.bottom, 10)
+        }
+    }
+
+    private func move(to target: PinViewport?, animated: Bool = false) {
+        withAnimation(animated && !reduceMotion ? .easeOut(duration: 0.22) : nil) {
+            zoom = target?.zoom ?? 1
+            center = target?.offset ?? .zero
+        }
+    }
+
+    private func zoomed(_ view: PinViewport, _ gesture: MagnifyGesture.Value) -> PinViewport {
+        let anchor = CGPoint(x: gesture.startAnchor.x * view.bounds.width, y: gesture.startAnchor.y * view.bounds.height)
+        return view.zoomed(by: gesture.magnification, around: anchor)
+    }
+
+    private func content(_ photo: UIImage, viewport: PinViewport) -> some View {
+        let display = pinch.map { zoomed(viewport, $0) } ?? viewport.panned(drag)
+        let frame = display.pictureFrame
+        let bounds = display.bounds
+        return ZStack {
+            Image(uiImage: photo).resizable().scaledToFill()
+                .frame(width: bounds.width, height: bounds.height)
+                .clipped().blur(radius: 24, opaque: true)
+                .overlay(.black.opacity(0.35))
+                .allowsHitTesting(false).accessibilityHidden(true)
+            ZStack {
+                Color.clear
+                Image(uiImage: photo).resizable().interpolation(.high)
+                    .frame(width: frame.width, height: frame.height)
+                    .position(x: frame.midX, y: frame.midY)
+            }
+            .frame(width: bounds.width, height: bounds.height)
+            .contentShape(Rectangle())
+            .gesture(MagnifyGesture()
+                .updating($pinch) { value, state, _ in state = value }
+                .onEnded { value in move(to: zoomed(viewport, value)) })
+            .simultaneousGesture(DragGesture()
+                .updating($drag) { value, state, _ in
+                    if zoom > 1 && pinch == nil { state = value.translation }
+                }
+                .onEnded { value in
+                    guard pinch == nil else { return }
+                    if zoom == 1 {
+                        if abs(value.translation.height) > max(95, abs(value.translation.width)) { dismiss() }
+                    } else {
+                        move(to: viewport.panned(value.translation))
+                    }
+                })
+            .onTapGesture(count: 2) { location in
+                move(to: zoom > 1 ? nil : viewport.zoomed(by: 2.3, around: location), animated: true)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(pin.title)
+            .accessibilityValue("\(Int((zoom * 100).rounded()))%")
+            .accessibilityIdentifier("viewer-image")
+            .accessibilityAdjustableAction { direction in
+                let midpoint = CGPoint(x: bounds.width / 2, y: bounds.height / 2)
+                let factor: CGFloat = direction == .increment ? 1.5 : 1 / 1.5
+                move(to: viewport.zoomed(by: factor, around: midpoint), animated: true)
+            }
+            if markers { swatches(in: display) }
+        }
+        .frame(width: bounds.width, height: bounds.height)
+        .clipped()
+    }
+
+    private func visibleSpots(in view: PinViewport) -> [PhotoPalette.Swatch] {
+        let bounds = view.bounds
+        let safe = CGRect(origin: .zero, size: bounds).insetBy(dx: 24, dy: min(110, bounds.height * 0.20))
+        var visible = [PhotoPalette.Swatch]()
+        for spot in spots {
+            let location = view.screen(spot.unit)
+            guard safe.contains(location) else { continue }
+            let collision = visible.contains { other in
+                let point = view.screen(other.unit)
+                return hypot(location.x - point.x, location.y - point.y) < 46
+            }
+            if !collision { visible.append(spot) }
+        }
+        // At high magnification the entire palette can be outside the view.
+        let center = CGPoint(x: safe.midX, y: safe.midY)
+        if visible.isEmpty, let fallback = palette?.sample(at: view.unit(at: center)) { return [fallback] }
+        return visible
+    }
+
+    private func swatches(in view: PinViewport) -> some View {
+        let choices = visibleSpots(in: view)
+        return ForEach(choices.indices, id: \.self) { index in
+            let spot = choices[index]
+            Button {
+                dismiss()
+                desk.path.append(.query(IdeaQuery(nearby: spot.rgb, origin: pin.id)))
+            } label: {
+                Circle().fill(Color(pin: spot.rgb)).frame(width: 30, height: 30)
+                    .overlay(Circle().stroke(.white.opacity(0.85), lineWidth: 2))
+                    .shadow(color: .black.opacity(0.42), radius: 5)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Search this color")
+            .accessibilityValue(String(format: "#%06X", spot.rgb))
+            .accessibilityIdentifier("viewer-swab-\(index)")
+            .position(view.screen(spot.unit))
         }
     }
 }

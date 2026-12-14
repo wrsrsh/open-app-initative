@@ -101,7 +101,8 @@ struct DiscoverySearch: View {
                             Text(String(format:"#%06X",color))
                             Image(systemName:"xmark")
                         }
-                    }.accessibilityIdentifier("clear-visual")
+                    }.accessibilityLabel(String(format:"Remove color #%06X",color))
+                        .accessibilityIdentifier("clear-visual")
                 }
                 if let subject = query.category { chip(subject) { query.category = nil } }
                 if let hue = query.hue { chip(hue) { query.hue = nil } }
@@ -237,13 +238,13 @@ struct ColorFinder: View {
     let desk: DiscoveryDesk
     let pin: PhotoIdea
     @State private var selected = 4
-    private var color:Int { pin.samples[selected] }
+    @State private var custom: PhotoPalette.Swatch?
+    private var color:Int { custom?.rgb ?? pin.samples[selected] }
     var body: some View {
         ScrollView {
             VStack(spacing:13) {
-                PinPicture(desk:desk,pin:pin,full:true)
+                PalettePicker(desk:desk,pin:pin,selected:$selected,custom:$custom)
                     .aspectRatio(pin.aspect,contentMode:.fit)
-                    .overlay { choices }
                     .clipShape(.rect(cornerRadius:21))
                     .frame(maxWidth:300,maxHeight:410)
                 HStack(spacing:10) {
@@ -254,7 +255,7 @@ struct ColorFinder: View {
                         desk.path.append(.query(IdeaQuery(nearby:color,origin:pin.id)))
                     }.buttonStyle(PinCapsuleStyle(height:40)).accessibilityIdentifier("refine-color")
                 }
-                Text("Tap a spot to compare its average color with nine regions in each local image. Search by name to find an object.")
+                Text("Drag across the photo to pick a shade, or tap a dot for a region’s average. Matches use nine color samples from each image.")
                     .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                     .frame(maxWidth:450).padding(.horizontal,15)
                 IdeaGrid(desk:desk,items:Array(desk.results(IdeaQuery(nearby:color,origin:pin.id)).prefix(18)),prefix:"similar")
@@ -265,24 +266,4 @@ struct ColorFinder: View {
         .toolbar(.visible,for:.navigationBar)
     }
 
-    private var choices: some View {
-        GeometryReader { geo in
-            ForEach(pin.samples.indices,id:\.self) { i in
-                Button {
-                    selected = i
-                } label: {
-                    Circle().fill(Color(pin:pin.samples[i])).frame(width:29,height:29)
-                        .overlay(Circle().stroke(.white,lineWidth:2))
-                        .overlay {
-                            if selected == i { Circle().stroke(.black,lineWidth:3).padding(-4) }
-                        }
-                        .shadow(color:.black.opacity(0.45),radius:4)
-                        .frame(width:44,height:44)
-                }
-                .accessibilityLabel("Color \(i+1)").accessibilityIdentifier("sample-\(i)")
-                .accessibilityAddTraits(selected == i ? .isSelected : [])
-                .position(x:geo.size.width*CGFloat((i%3)*2+1)/6,y:geo.size.height*CGFloat((i/3)*2+1)/6)
-            }
-        }
-    }
 }
