@@ -17,9 +17,15 @@ import sys
 import time
 
 
-PINS = {
-    "voxel-link": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
-    "local_peer": "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da",
+PAIRS = {
+    "Original": {
+        "voxel-link": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
+        "local_peer": "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da",
+    },
+    "Field kit 2": {
+        "voxel-link": "8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68",
+        "local_peer": "c5ef985e1b1b30f748f23978bad37ae3bc17f5005d101d868a394e330629c19b",
+    },
 }
 HELP_DIGEST = "4be043a801c1ba637388ba4dfcdf535bc6af8618aba40d36bf8ce691c55e180c"
 # Protocol, frames in and out at the client, response style, decoded bytes.
@@ -62,11 +68,16 @@ def digest(data):
 def check_binaries(kit):
     directory = kit / "bin"
     require(directory.is_dir() and not directory.is_symlink(), "expected the extracted kit root")
-    for name, pin in PINS.items():
+    pair = {}
+    for name in ("voxel-link", "local_peer"):
         path = directory / name
         require(not path.is_symlink() and path.is_file() and os.access(path, os.X_OK)
                 and path.stat().st_size <= 4_000_000, "invalid kit executable")
-        require(digest(path.read_bytes()) == pin, "SHA-256 mismatch for " + name)
+        pair[name] = digest(path.read_bytes())
+        require(any(pair[name] == approved[name] for approved in PAIRS.values()),
+                "SHA-256 mismatch for " + name)
+    require(pair in PAIRS.values(), "mismatched client and peer releases")
+    return pair
 
 
 def canonical(obj):
@@ -294,7 +305,7 @@ def order(index):
 
 
 def study(kit, count, warmup, memory, rehearse=False):
-    check_binaries(kit)
+    selected = check_binaries(kit)
     start = time.monotonic()
     deadline = start + STUDY_BUDGET
     phases = [("first", 1), ("warmup", warmup), ("direct", count)]
@@ -316,9 +327,9 @@ def study(kit, count, warmup, memory, rehearse=False):
                 else:
                     row.update(data)
                 rows.append(row)
-    check_binaries(kit)
+    require(check_binaries(kit) == selected, "executable pair changed during the study")
     result = {"kind": "kit-rehearsal" if rehearse else "kit-benchmark", "schema": 1,
-              "executable_sha256": PINS, "rows": rows,
+              "executable_sha256": selected, "rows": rows,
               "validated_by_phase": dict(Counter(r["phase"] for r in rows)),
               "verified_sessions": sum(r["job"] != "help" for r in rows)}
     if not rehearse:
@@ -333,6 +344,9 @@ def study(kit, count, warmup, memory, rehearse=False):
 
 
 def print_summary(doc):
+    release = next(name for name, pair in PAIRS.items() if pair == doc["executable_sha256"])
+    print(f"{release}   {doc['executable_sha256']['voxel-link'][:12]} / "
+          f"{doc['executable_sha256']['local_peer'][:12]}")
     if doc["kind"] == "kit-rehearsal":
         print("Rehearsal completed. Check the socket trace separately.")
         return

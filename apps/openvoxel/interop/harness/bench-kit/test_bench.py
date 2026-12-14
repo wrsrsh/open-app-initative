@@ -101,11 +101,14 @@ class Measurement(unittest.TestCase):
                 data["first_join_us"] = 60
             return data, None
 
-        with patch.object(bench, "check_binaries"), patch.object(bench, "sample", one_sample):
+        selected = bench.PAIRS["Field kit 2"]
+        with patch.object(bench, "check_binaries", return_value=selected), \
+                patch.object(bench, "sample", one_sample):
             doc = bench.study(None, 10, 2, True)
             short = bench.study(None, 10, 2, False)
         self.assertEqual(doc["validated_by_phase"], {"first": 7, "warmup": 14, "direct": 70,
                                                      "rss_warmup": 14, "rss": 70})
+        self.assertEqual(doc["executable_sha256"], selected)
         self.assertEqual(doc["verified_sessions"], 150)
         self.assertEqual(short["verified_sessions"], 78)
         self.assertEqual(doc["summary"]["26.4/stream"]["rss_kib"]["n"], 10)
@@ -131,6 +134,34 @@ class Measurement(unittest.TestCase):
 
 
 class FilesAndTrace(unittest.TestCase):
+    def test_exact_executable_pairs_only(self):
+        self.assertEqual(bench.PAIRS, audit.PAIRS)
+        self.assertEqual(len(bench.PAIRS), 2)
+        with tempfile.TemporaryDirectory(prefix="two kits ") as d:
+            root = Path(d)
+            (root / "bin").mkdir()
+            for name in ("voxel-link", "local_peer"):
+                fake = root / "bin" / name
+                fake.write_bytes(b"placeholder")
+                fake.chmod(0o700)
+            for a in bench.PAIRS.values():
+                for b in bench.PAIRS.values():
+                    pair = (a["voxel-link"], b["local_peer"])
+                    with patch.object(bench, "digest", side_effect=pair), \
+                            patch.object(bench, "running") as child:
+                        if a == b:
+                            self.assertEqual(bench.check_binaries(root), a)
+                        else:
+                            with self.assertRaisesRegex(bench.Invalid, "mismatched"):
+                                bench.study(root, 1, 1, False)
+                        child.assert_not_called()
+
+    def test_postcheck_cannot_switch_to_another_approved_pair(self):
+        with patch.object(bench, "check_binaries", side_effect=bench.PAIRS.values()), \
+                patch.object(bench, "sample", return_value=({}, None)):
+            with self.assertRaisesRegex(bench.Invalid, "pair changed"):
+                bench.study(None, 1, 1, False, True)
+
     def test_unknown_executable_never_started(self):
         with tempfile.TemporaryDirectory(prefix="kit path ") as d:
             root = Path(d)
@@ -177,11 +208,21 @@ class FilesAndTrace(unittest.TestCase):
             lines.extend([f"{a} {sock}", f"{a} bind(3, {address % 0}) = 0",
                           f"{a} listen(3, 128) = 0", f"{b} {sock}",
                           f"{b} connect(3, {address % port}) = 0"])
-        data = json.dumps({"kind": "kit-rehearsal", "schema": 1, "executable_sha256": bench.PINS,
+        data = json.dumps({"kind": "kit-rehearsal", "schema": 1, "executable_sha256": bench.PAIRS["Original"],
                            "rows": rows, "validated_by_phase": {"rehearsal": 7},
                            "verified_sessions": 6}).encode()
         log = "\n".join(lines).encode()
         self.assertEqual(audit.audit(data, log)["verified_sessions"], 6)
+        for name, pins in bench.PAIRS.items():
+            plan = json.loads(data)
+            plan["executable_sha256"] = pins
+            self.assertEqual(audit.audit(bench.canonical(plan), log)["release"], name)
+            for other in bench.PAIRS.values():
+                if pins == other:
+                    continue
+                plan["executable_sha256"] = pins | {"local_peer": other["local_peer"]}
+                with self.assertRaises(ValueError):
+                    audit.audit(bench.canonical(plan), log)
         for bad in (log.split(b"\n", 1)[1], log + b"\n" + lines[0].encode(),
                     log.replace(b"127.0.0.1", b"127.0.0.2"), log.replace(b"40006", b"40123"),
                     log.replace(b"SOCK_STREAM", b"SOCK_DGRAM")):

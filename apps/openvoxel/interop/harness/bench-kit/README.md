@@ -12,7 +12,14 @@ A successful run prints a table and creates a new owner-only JSON report. Use a 
 
 Use Linux x86_64 with IPv4 loopback, Python 3.9+ with [pidfd and memfd support](https://docs.python.org/3/library/os.html#os.pidfd_open) and GNU `/usr/bin/time` for memory measurements. For systems without GNU time, add `--timing-only`. To shorten a trial use `--samples 10 --warmup 2`. The maximum is 300 samples and 20 warmup cycles per pass. A run uses up to two logical CPUs from the current affinity mask. To choose them yourself, prefix the command with `taskset -c` and two allowed CPU indices.
 
-The runner targets one reviewed release. The archive SHA-256 is `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456`. Verify the archive against an independently trusted source and extract it to a private folder before use. The runner checks the two executable hashes before and after each study. Keep that directory unchanged. It never accepts an address, a server name, a caller-provided command or an alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
+Verify the archive digest against an independently trusted source and extract to a private folder. Two exact client and peer pairs are supported.
+
+| Release | Archive SHA-256 | Client / peer SHA-256 prefixes |
+| --- | --- | --- |
+| Original | `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456` | `a3a4135dfab7` / `0ca3f5b756fc` |
+| Field kit 2 | `7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88` | `8f684c8342a0` / `c5ef985e1b1b` |
+
+The runner and independent trace checker both require the complete pair of SHA-256 values. The runner prints the selected release, records both digests in `executable_sha256` and checks them again at the end. Keep the extraction unchanged throughout the run. Mixing a client from one release with the other peer stops the study. The runner accepts no address, server name, caller-provided command or alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
 
 ## Workload and validation
 
@@ -24,7 +31,7 @@ The network cases use `join` with an explicit release and `--until disconnect`. 
 | 1.20.4 | 765 | 10 | 3 | 3 | 2 |
 | 26.4 | 778 | 10 | 3 | 3 | 2 |
 
-Every sample requires a valid numeric loopback readiness record, successful process exits, the peer's exact response counts and the final client disconnect. The client record count, sequence, final flags, progression of the session clock, decoded bytes and inbound and outbound frame counts are checked. Fixed SHA-256 fixtures cover the complete JSON object sequence after removing only `session_us` and canonicalizing the JSON. This also checks movement, configuration resets and compression state. These are regression expectations for this specific Rust pair. The [peer and client share some protocol code](../../docs/local-demo.md). For independently encoded packet fixtures across a wider protocol set, see the [schema-based benchmark](../performance/README.md).
+Every sample requires a valid numeric loopback readiness record, successful process exits, the peer's exact response counts and the final client disconnect. The client record count, sequence, final flags, progression of the session clock, decoded bytes and inbound and outbound frame counts are checked. Fixed SHA-256 fixtures cover the complete JSON object sequence after removing only `session_us` and canonicalizing the JSON. This also checks movement, configuration resets and compression state. Both approved pairs produced the same help output and the same six normalized exchange fixtures. The [peer and client share some protocol code](../../docs/local-demo.md). For independently encoded packet fixtures across a wider protocol set, see the [schema-based benchmark](../performance/README.md).
 
 The client has a 2.8-second session deadline. The harness budgets six seconds per process group and 240 seconds overall. Child output goes to memory, with the listener's short handshake and confirmation read over a pipe. Each child has its own process group. A deadline or orderly interruption stops outstanding work and reaps direct children. A failed or truncated exchange invalidates the study.
 
@@ -46,6 +53,23 @@ There are seven groups, comprising six network cases and one process control. Th
 
 Quantiles use the one-based nearest rank `ceil(p × N)`, with no interpolation or trimming. At N = 100 the ranks are 50, 95 and 99. With fewer than 100 samples, P99 equals the maximum. The [supplied listener](../../examples/local_peer.rs) requests a two-millisecond sleep when a nonblocking accept would block. Reported session times include this scheduling effect and wait time on the local peer. They measure these short synthetic sessions on the current machine. Background load, frequency scaling and the operating system can change the results.
 
+## Compare both releases
+
+Use the same runner, CPU affinity, sample counts and host for both kits. Keep runs sequential. Repeat in the opposite order to expose changes in background load. For example, set `original` and `field` to the two separately extracted directories and run
+
+```sh
+set -eu
+umask 077
+out=$(mktemp -d)
+printf 'Comparison reports in %s\n' "$out"
+python3 -IB bench.py "$original" --report "$out/original-first.json"
+python3 -IB bench.py "$field"    --report "$out/field-second.json"
+python3 -IB bench.py "$field"    --report "$out/field-first.json"
+python3 -IB bench.py "$original" --report "$out/original-second.json"
+```
+
+Compare the same release selector, output mode and metric across reports. The two client builds run against their corresponding peer builds. A timing difference belongs to the whole pair and the host conditions. A difference in a single high percentile at 100 samples can reflect just one or two scheduling delays. Keep each run's distribution separate.
+
 ## Optional separate trace
 
 Use a fresh output directory. These commands trace a seven-job rehearsal and then verify the trace independently. No traced samples enter the timing table.
@@ -63,7 +87,7 @@ python3 -IB audit.py "$out/plan.json" "$out/network.log" > "$out/audit.json"
 cat "$out/audit.json"
 ```
 
-The independent checker expects exactly six listener socket, bind and listen sequences, six client sockets and six connects to the recorded loopback ports. It checks process and descriptor consistency, rejects added calls and records both file hashes. It expects Linux strace's single-line numeric descriptor format. No packet payloads are traced. This check applies to the rehearsal only.
+The independent checker expects exactly six listener socket, bind and listen sequences, six client sockets and six connects to the recorded loopback ports. It checks process and descriptor consistency, rejects added calls and records the release and both file hashes. It expects Linux strace's single-line numeric descriptor format. No packet payloads are traced. This check applies to the rehearsal only.
 
 ## Runner tests
 
@@ -71,4 +95,4 @@ The independent checker expects exactly six listener socket, bind and listen seq
 python3 -B -m unittest discover -s . -v
 ```
 
-The suite covers malformed receipts, invalid timing and ordering, changed response fields, untrusted executable paths, exclusive reports, interrupted child cleanup, percentile ranks, sample separation and altered traces. It runs independently of any extracted kit.
+The suite covers mixed client and peer releases, pair changes during a study, malformed receipts, invalid timing and ordering, changed response fields, untrusted executable paths, exclusive reports, interrupted child cleanup, percentile ranks, sample separation and altered traces. It runs independently of any extracted kit.

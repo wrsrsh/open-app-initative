@@ -11,9 +11,15 @@ import sys
 
 JOBS = ("help", "1.8.8/json", "1.8.8/stream", "1.20.4/json", "1.20.4/stream",
         "26.4/json", "26.4/stream")
-PINS = {
-    "voxel-link": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
-    "local_peer": "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da",
+PAIRS = {
+    "Original": {
+        "voxel-link": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
+        "local_peer": "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da",
+    },
+    "Field kit 2": {
+        "voxel-link": "8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68",
+        "local_peer": "c5ef985e1b1b30f748f23978bad37ae3bc17f5005d101d868a394e330629c19b",
+    },
 }
 SOCKET = (r"(\d+)\s+socket\(AF_INET, SOCK_STREAM(?:\|SOCK_CLOEXEC)?, "
           r"IPPROTO_(?:IP|TCP)\)\s+= (\d+)")
@@ -65,11 +71,14 @@ def audit(report, trace):
               r"(?:0|-1 EINPROGRESS \(Operation now in progress\))", connect)
         processes.update((server, client))
     check(len(processes) == 12)
-    wanted = {"kind": "kit-rehearsal", "schema": 1, "executable_sha256": PINS,
+    pair = plan["executable_sha256"]
+    check(pair in PAIRS.values())
+    wanted = {"kind": "kit-rehearsal", "schema": 1, "executable_sha256": pair,
               "rows": expected_rows, "validated_by_phase": {"rehearsal": 7},
               "verified_sessions": 6}
     check(json.dumps(plan, sort_keys=True) == json.dumps(wanted, sort_keys=True))
     return {"verified_sessions": 6, "endpoint": "127.0.0.1", "network_calls": 30,
+            "release": next(name for name, approved in PAIRS.items() if pair == approved),
             "trace_sha256": hashlib.sha256(trace).hexdigest(),
             "plan_sha256": hashlib.sha256(report).hexdigest()}
 
