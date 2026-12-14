@@ -288,7 +288,7 @@ final class Library {
                     } else if inputs.contains("-selection-fixtures"), let portrait = state.photos.last {
                         state.photos = try StudioExamples.make(in: root, portrait: portrait)
                     } else if inputs.contains("-memory-fixtures"), let portrait = state.photos.last {
-                        state.photos = try MemoryExamples.make(in: root, portrait: portrait, samples: state.photos)
+                        state.photos = try StudioExamples.make(in: root, portrait: portrait, memorySequence: true)
                     }
                     #endif
                     if inputs.contains("-small-fixtures"),

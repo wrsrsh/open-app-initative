@@ -117,7 +117,10 @@ struct LibraryScreen: View {
                 viewport.nearEnd = !next.away
                 if overMedia != next.isOverMedia { overMedia = next.isOverMedia }
                 if rowIndex != next.geometry.leadingRow { rowIndex = next.geometry.leadingRow }
-                if !actions.selectionMode && (browsingGrid || !next.away) && next.away != collapsed {
+                // A programmatic return from Months first lays out at the
+                // newest row, then scrolls to the chosen day. Keep the scale
+                // selector available throughout that two-step transition.
+                if !actions.selectionMode && browsingGrid && next.away != collapsed {
                     withAnimation(.snappy(duration: 0.23)) { collapsed = next.away }
                 }
             }
@@ -126,6 +129,7 @@ struct LibraryScreen: View {
                 else if phase == .idle { browsingGrid = false }
             }
             .onAppear {
+                browsingGrid = false
                 if let lastTarget {
                     Task { @MainActor in
                         await Task.yield()
