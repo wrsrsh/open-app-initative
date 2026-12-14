@@ -11,6 +11,7 @@ struct GrovePose: Sendable {
     var clock = 0.0
     var enabled = 15
     var prologue = false
+    var seating = GroveSeating()
 }
 
 struct GroveSpot {
@@ -26,6 +27,43 @@ struct GroveSpot {
         case .rill: Self(x:229,y:632,radius:108)
         case .pip: Self(x:108,y:755,radius:63)
         }
+    }
+}
+
+
+/// The camera fills the display while only the singers move above an open
+/// keyboard or transport. The pads and vector score use the same transform.
+struct GroveSeating: Sendable {
+    let scale: Double
+    let offset: CGPoint
+    let compression: Double
+
+    init(size: CGSize = CGSize(width:414,height:896), controlsTop: Double? = nil) {
+        let fit = min(size.width / 414, size.height / 896)
+        scale = fit
+        offset = CGPoint(x:(size.width - 414 * fit) / 2, y:(size.height - 896 * fit) / 2)
+        if let edge = controlsTop, edge.isFinite, edge > 0, fit > 0 {
+            let baseline = (edge - offset.y - 10) / fit
+            compression = min(1, max(0.39, (baseline - 88) / (822 - 88)))
+        } else {
+            compression = 1
+        }
+    }
+
+    func spot(_ singer: Singer) -> GroveSpot {
+        let original = GroveSpot.location(singer)
+        return GroveSpot(x:207 + (original.x - 207) * (0.95 + 0.05 * compression),
+                         y:88 + (original.y - 88) * compression,
+                         radius:original.radius * compression)
+    }
+
+    func pad(_ singer: Singer) -> CGRect {
+        let location = spot(singer)
+        let x = offset.x + location.x * scale
+        let y = offset.y + location.y * scale
+        let fraction = singer == .rill || singer == .pip ? 0.68 : 0.89
+        let half = max(22, location.radius * scale * fraction)
+        return CGRect(x:x - half, y:y - half, width:half * 2, height:half * 2)
     }
 }
 
@@ -166,7 +204,7 @@ final class MoonGrove {
         seed = 141
         for i in 0..<13 {
             let x = Double(i)*49-86
-            let length = random(112,187)+(pose.prologue ? 30 : 0)
+            let length = (random(112,187)+(pose.prologue ? 30 : 0)) * (0.44+0.56*pose.seating.compression)
             let angle = .pi/2+(210-x)*0.001+random(-0.37,0.37)
             leaf(x,-22,length,random(34,63),angle,0x413D15,0x211A09,detail:i%4 == 1)
             leaf(x,915,length*0.59,random(42,62),-angle,0x2D310B,0x130F03)
@@ -197,7 +235,7 @@ final class MoonGrove {
     }
 
     private func singer(_ singer: Singer) {
-        let placement = GroveSpot.location(singer)
+        let placement = pose.seating.spot(singer)
         let i = singer.rawValue
         let energy = max(0,min(1,singer == .pip ? pose.beat : pose.energy[i]))
         let enabled = singer == .pip || (pose.enabled & singer.mask) != 0

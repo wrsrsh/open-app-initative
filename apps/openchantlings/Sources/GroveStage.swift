@@ -115,12 +115,12 @@ struct GroveStage: View {
     var reduced: Bool
     var intro: Bool
     var closeUp = false
+    var controlsY: CGFloat?
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
-            let scale = min(size.width/GroveRenderer.size.width,size.height/GroveRenderer.size.height)
-            let left = (size.width-414*scale)/2
-            let top = (size.height-896*scale)/2
+            let limit = controlsY.map { $0 - geo.frame(in:.global).minY }
+            let seating = GroveSeating(size:size,controlsTop:closeUp || intro ? nil : limit)
             ZStack(alignment:.topLeading) {
                 let replay = conductor.current
                 let paused = intro || (replay != nil && !conductor.playing)
@@ -131,7 +131,7 @@ struct GroveStage: View {
                     let clock = replay == nil ? timeline.date.timeIntervalSinceReferenceDate : playhead
                     let expression = GrovePose(energy:sound.gain,pitch:sound.pitch,vowel:sound.vowel,
                                                beat:beat,reduced:reduced,clock:clock,
-                                               enabled:replay == nil ? conductor.settings.enabled : 15,prologue:intro)
+                                               enabled:replay == nil ? conductor.settings.enabled : 15,prologue:intro,seating:seating)
                     let focused = closeUp
                     Canvas(opaque:true,rendersAsynchronously:true) { canvas, target in
                         canvas.withCGContext { context in
@@ -143,16 +143,15 @@ struct GroveStage: View {
                 .frame(width:size.width,height:size.height)
                 if !intro && conductor.current == nil {
                     ForEach(Singer.allCases) { singer in
-                        let spot = GroveSpot.location(singer)
-                        let diameter = spot.radius*scale*1.78
+                        let pad = seating.pad(singer)
                         let enabled = singer == .pip || conductor.settings.enabled(singer)
                         PlayPad(name:singer.name+", "+singer.description,identifier:"sing-"+singer.name,
                                 value:enabled ? (conductor.active(singer) ? "Singing" : "Ready") : "Muted") { down in
                             if enabled { conductor.press(singer,down:down) }
                             else if down { conductor.preference { $0.toggle(singer) }; conductor.press(singer,down:true) }
                         }
-                        .frame(width:diameter,height:diameter)
-                        .position(x:left+spot.x*scale,y:top+spot.y*scale)
+                        .frame(width:pad.width,height:pad.height)
+                        .position(x:pad.midX,y:pad.midY)
                     }
                 }
             }

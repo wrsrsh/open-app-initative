@@ -1,7 +1,43 @@
 import Foundation
 
 extension MoonGrove {
+    static func checkSeating() {
+        var states = 0
+        for (w,h) in [(320.0,568.0),(375,667),(375,812),(393,852),(414,896),
+                      (430,932),(440,956),(768,1024),(834,1194)] {
+            let screen = CGSize(width:w,height:h)
+            let heights: [Double?] = [nil, h-174, h-203, h-239, h-266]
+            for top in heights {
+                let cast = GroveSeating(size:screen,controlsTop:top)
+                for singer in Singer.allCases {
+                    let pad = cast.pad(singer)
+                    precondition(pad.width >= 44 && pad.height >= 44)
+                    precondition(pad.minX >= 0 && pad.maxX <= w)
+                    precondition(pad.minY >= 44 && pad.maxY <= (top ?? h))
+                    for peer in Singer.allCases where peer != singer {
+                        precondition(!pad.intersects(cast.pad(peer)),
+                                     "\(w) × \(h) \(singer) overlaps \(peer) with controls at \(top ?? h)")
+                    }
+                    let location = cast.spot(singer)
+                    precondition(abs(pad.midX - (cast.offset.x + location.x * cast.scale)) < 0.001)
+                    precondition(abs(pad.midY - (cast.offset.y + location.y * cast.scale)) < 0.001)
+                    if top == nil {
+                        let original = GroveSpot.location(singer)
+                        precondition(original.x == location.x && original.y == location.y)
+                    }
+                    states += 1
+                }
+            }
+        }
+        let se = GroveSeating(size:CGSize(width:375,height:667))
+        let pip = se.pad(.pip)
+        precondition(abs(pip.midX - 113.8025) < 0.001)
+        precondition(abs(pip.midY - 562.04) < 0.01)
+        print("Checked \(states) voice pads and positions with open and closed controls.")
+    }
+
     static func check(_ directory: String?) throws {
+        checkSeating()
         for singer in Singer.allCases {
             let spot = GroveSpot.location(singer)
             for other in Singer.allCases where other != singer {

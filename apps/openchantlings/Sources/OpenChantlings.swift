@@ -19,6 +19,7 @@ struct Clearing: View {
     @State private var intro = true
     @State private var discard = false
     @State private var focused = false
+    @State private var controlsY: CGFloat?
     @State private var folded = false
     private var closeUp: Bool { focused && conductor.current != nil }
     private var compactControls: Bool {
@@ -31,7 +32,8 @@ struct Clearing: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            GroveStage(conductor:conductor,reduced:reduced,intro:intro,closeUp:closeUp)
+            GroveStage(conductor:conductor,reduced:reduced,intro:intro,closeUp:closeUp,
+                       controlsY:conductor.keyboard || conductor.current != nil ? controlsY : nil)
                 .ignoresSafeArea()
             if intro {
                 StageIntro {
@@ -50,9 +52,13 @@ struct Clearing: View {
                             .padding(10).background(.ultraThinMaterial,in:Capsule()).allowsHitTesting(false)
                     }
                     Spacer()
-                    if let take = conductor.current { ReplayBar(conductor:conductor,take:take) }
-                    else {
-                        if conductor.keyboard { keyboard }
+                    if let take = conductor.current {
+                        ReplayBar(conductor:conductor,take:take)
+                            .onGeometryChange(for:CGFloat.self) { $0.frame(in:.global).minY } action: { controlsY = $0 }
+                    } else {
+                        if conductor.keyboard {
+                            keyboard.onGeometryChange(for:CGFloat.self) { $0.frame(in:.global).minY } action: { controlsY = $0 }
+                        }
                         if compactControls {
                             icon("chevron.up","Show controls") { setFolded(false) }
                         } else { transport }
