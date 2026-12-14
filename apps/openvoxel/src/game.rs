@@ -19,6 +19,7 @@ pub enum Event {
     NeedLens,
     NeedParts,
     NeedSignal,
+    Haven,
 }
 
 pub struct Game {

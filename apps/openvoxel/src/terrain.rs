@@ -100,7 +100,7 @@ impl World {
         self.set(cell, block);
         self.edits.insert(index(cell), block);
         self.mark(cell);
-        if previous == LANTERN {
+        if previous == LANTERN && block != LANTERN {
             self.lights.retain(|&p| p != cell);
         }
         if block == LANTERN && previous != block {

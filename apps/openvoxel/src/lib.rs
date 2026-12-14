@@ -6,6 +6,7 @@ pub mod guide;
 pub mod material;
 pub mod math;
 pub mod mesh;
+pub mod plans;
 pub mod player;
 pub mod save;
 pub mod terrain;
