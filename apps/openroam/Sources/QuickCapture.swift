@@ -78,13 +78,15 @@ struct GraphList: View {
 struct QuickCapture: View {
     @EnvironmentObject private var store: GraphStore
     @State private var graphID: UUID?
-    @State private var pageID: UUID?
+    @State private var selected = Date()
+    @State private var choosing = false
+    @State private var discarding = false
+    @State private var conflict: CaptureDestination?
+    @State private var selection: TextSelection?
     @State private var stamp = Date()
     @FocusState private var active: Bool
     private var graph: NoteGraph { store.library.graphs.first { $0.id == graphID } ?? store.graph }
-    private var page: OutlinePage? { pageID.flatMap(graph.page) }
-    private var key: String { pageID?.uuidString ?? "today" }
-    private var text: String { graph.drafts[key] ?? "" }
+    private var text: String { graph.captureDraft }
 
     var body: some View {
         GeometryReader { geo in
@@ -92,18 +94,11 @@ struct QuickCapture: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Menu {
                         ForEach(store.library.graphs) { item in
-                            Button(item.name) { graphID = item.id; pageID = nil; stamp = Date() }
+                            Button(item.name) { active = false; selection = nil; graphID = item.id; stamp = Date() }
                         }
                     } label: { menuRow("Graph", name: graph.name) }
                         .accessibilityIdentifier("capture.graph")
-                    Menu {
-                        Button("Today", systemImage: "calendar") { pageID = nil; stamp = Date() }
-                        ForEach(graph.available.sorted { $0.modified > $1.modified }) { item in
-                            Button(item.title) { pageID = item.id; stamp = Date() }
-                        }
-                    } label: {
-                        menuRow("Page", name: page?.title ?? "Today", hint: page == nil ? RoamDate.title(stamp) : "")
-                    }.accessibilityIdentifier("capture.page")
+                    destinationPicker
                     HStack(spacing: 4) {
                         Text("•").foregroundStyle(RoamPalette.icon).padding(.trailing, 6)
                         let open = Text("[[").foregroundStyle(RoamPalette.faint)
@@ -114,18 +109,11 @@ struct QuickCapture: View {
                     HStack(alignment: .top, spacing: 10) {
                         Rectangle().fill(RoamPalette.faint).frame(width: 1)
                         Text("•").foregroundStyle(RoamPalette.icon).padding(.leading, 12)
-                        TextField("", text: Binding(get: { text }, set: { changed in
-                            let id = graph.id
-                            let current = key
-                            store.commit { library in
-                                library.mutate(id) { graph in graph.drafts[current] = changed.isEmpty ? nil : changed }
-                            }
-                        }), axis: .vertical)
-                        .focused($active).lineLimit(1...9)
-                        .accessibilityLabel("Capture text").accessibilityIdentifier("capture.input")
+                        entry
                     }.fixedSize(horizontal: false, vertical: true).padding(.leading, 23)
                         .frame(minHeight: 24, alignment: .topLeading)
                     HStack {
+                        if !text.isEmpty { draftControls }
                         Spacer()
                         Button("Send") { send() }
                             .font(.system(size: 14)).foregroundStyle(.white)
@@ -159,6 +147,21 @@ struct QuickCapture: View {
                 .font(.system(size: 14))
             }.scrollDismissesKeyboard(.interactively)
         }
+        .sheet(isPresented: $choosing) { calendar }
+        .alert("Discard this draft?", isPresented: $discarding) {
+            Button("Cancel", role: .cancel) {}
+            Button("Discard", role: .destructive) { selection = nil; discard() }
+        } message: {
+            Text("Saved entries stay in the graph.")
+        }
+        .alert("Another draft is saved here", isPresented: Binding(
+            get: { conflict != nil }, set: { if !$0 { conflict = nil } }
+        ), presenting: conflict) { target in
+            Button("Stay Here", role: .cancel) {}
+            Button("Open Saved Draft") { change(target, carry: false) }
+        } message: { _ in
+            Text("Your current draft will stay on its original page.")
+        }
     }
 
     private func menuRow(_ title: String, name: String, hint: String = "") -> some View {
@@ -174,20 +177,137 @@ struct QuickCapture: View {
         .contentShape(Rectangle())
     }
 
+    private var pageLabel: String {
+        switch graph.captureTarget {
+        case .today: "Today"
+        case .day(let date): RoamDate.title(date)
+        case .page(let id): graph.available.first { $0.id == id }?.title ?? "Unavailable Page"
+        }
+    }
+
+    private var destinationPicker: some View {
+        Menu {
+            Button("Today", systemImage: "calendar") { change(.today) }
+            Button("Tomorrow", systemImage: "sunrise") { change(.day(offset(1))) }
+                .accessibilityIdentifier("capture.tomorrow")
+            Button("Choose Date…", systemImage: "calendar.badge.plus") {
+                active = false
+                if case .day(let day) = graph.captureTarget { selected = day }
+                else { selected = Date() }
+                choosing = true
+            }.accessibilityIdentifier("capture.calendar")
+            Section("Pages") {
+                ForEach(graph.available.sorted { $0.modified > $1.modified }) { item in
+                    Button(item.title) { change(.page(item.id)) }
+                        .accessibilityIdentifier("capture.destination." + item.title)
+                }
+            }
+        } label: {
+            menuRow("Page", name: pageLabel, hint: graph.captureTarget == .today ? RoamDate.title(stamp) : "")
+        }.accessibilityIdentifier("capture.page")
+    }
+
+    private var calendar: some View {
+        NavigationStack {
+            List {
+                DatePicker("Daily note", selection: $selected, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                Button("Yesterday") { selected = offset(-1) }
+                Button("Today") { selected = Date() }
+                Button("Tomorrow") { selected = offset(1) }.accessibilityIdentifier("capture.nextDay")
+            }
+            .navigationTitle("Daily Note")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { choosing = false } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Choose") {
+                        choosing = false
+                        change(.day(Calendar.current.startOfDay(for: selected)))
+                    }.accessibilityIdentifier("capture.choose")
+                }
+            }
+        }
+    }
+
+    private func offset(_ days: Int) -> Date {
+        let day = Calendar.current.startOfDay(for: Date())
+        return Calendar.current.date(byAdding: .day, value: days, to: day) ?? day
+    }
+
+    private var entry: some View {
+        let id = graph.id
+        let destination = graph.captureTarget
+        let input = Binding<String>(
+            get: { store.library.graphs.first { $0.id == id }?.drafts[destination.key] ?? "" },
+            set: { changed in
+                store.commit { book in
+                    book.mutate(id) { $0.setCaptureDraft(changed, for: destination) }
+                }
+            })
+        return TextField("", text: input, selection: $selection, axis: .vertical)
+            .focused($active).lineLimit(1...9)
+            .id(id.uuidString + destination.key)
+            .accessibilityLabel("Capture text").accessibilityIdentifier("capture.input")
+    }
+
+    private var draftControls: some View {
+        HStack(spacing: 19) {
+            Button {
+                active = false
+                discarding = true
+            } label: { Image(systemName: "trash") }
+                .accessibilityLabel("Discard Draft").accessibilityIdentifier("capture.discard")
+            Button {
+                let margin = text.components(separatedBy: "\n").last?.prefix { $0 == " " || $0 == "\t" } ?? ""
+                let value = text + "\n" + String(margin) + "  "
+                let id = graph.id
+                let target = graph.captureTarget
+                if store.commit({ $0.mutate(id) { $0.setCaptureDraft(value, for: target) } }) {
+                    selection = TextSelection(insertionPoint: value.endIndex)
+                    active = true
+                }
+            } label: { Label("Child", systemImage: "increase.indent") }
+                .accessibilityIdentifier("capture.child")
+        }.foregroundStyle(RoamPalette.link).frame(minHeight: 36)
+    }
+
+    private func change(_ destination: CaptureDestination, carry: Bool = true) {
+        active = false
+        selection = nil
+        let id = graph.id
+        var success = false
+        guard store.commit({ book in
+            book.mutate(id) { success = $0.selectCapture(destination, carryDraft: carry) }
+        }) else { return }
+        if success { stamp = Date() }
+        else if carry { conflict = destination }
+        else { store.error = "Choose another page. The selected page is no longer available." }
+    }
+
+    private func discard() {
+        let id = graph.id
+        let target = graph.captureTarget
+        store.commit { $0.mutate(id) { $0.setCaptureDraft("", for: target) } }
+    }
+
     private func send() {
         let value = text
         guard !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { active = true; return }
         let now = Date()
-        let target = graph.id
-        let chosen = pageID
-        let draftKey = key
+        let id = graph.id
+        let destination = graph.captureTarget
+        var inserted: UUID?
         let insert: (inout NoteGraph) -> Void = { graph in
-            let page = chosen ?? graph.ensure(RoamDate.title(now), date: now)
-            if graph.capture(value, into: page, at: now) != nil { graph.drafts[draftKey] = nil }
+            inserted = graph.sendCapture(value, to: destination, at: now)
         }
         let saved: Bool
-        if target == store.graph.id { saved = store.modify(insert) }
-        else { saved = store.commit { $0.mutate(target, insert) } }
-        if saved { active = false; stamp = Date() }
+        if id == store.graph.id { saved = store.modify(insert) }
+        else { saved = store.commit { $0.mutate(id, insert) } }
+        guard saved else { return }
+        if inserted != nil { active = false; selection = nil; stamp = now }
+        else if !graph.captureDraft.isEmpty {
+            store.error = "The destination changed. Choose an available page to send this draft."
+        }
     }
 }
