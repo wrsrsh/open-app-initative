@@ -558,6 +558,7 @@ struct TaskLine: View {
     var open: () -> Void
     var toggle: () -> Void
 
+    private var completedChecks: Int { item.checks.filter(\.checked).count }
     private var showParent: Bool {
         switch list {
         case .smart(.today), .smart(.tomorrow), .smart(.upcoming), .smart(.deadlines), .smart(.logbook), .tag:
@@ -597,7 +598,13 @@ struct TaskLine: View {
                                 .foregroundStyle(item.completed == nil ? Color.primary : Color.secondary)
                                 .layoutPriority(1)
                             if !item.notes.isEmpty { Image(systemName: "doc").foregroundStyle(.tertiary) }
-                            if !item.checks.isEmpty { Image(systemName: "checklist").foregroundStyle(.tertiary) }
+                            if !item.checks.isEmpty {
+                                HStack(spacing: 2) {
+                                    Image(systemName: "checklist")
+                                    Text("\(completedChecks)/\(item.checks.count)").monospacedDigit()
+                                }
+                                .foregroundStyle(.secondary).fixedSize()
+                            }
                             if !item.tags.isEmpty { Image(systemName: "tag").foregroundStyle(.tertiary) }
                             if item.reminder != nil { Image(systemName: "bell").foregroundStyle(.tertiary) }
                         }.font(.caption2)
@@ -622,6 +629,7 @@ struct TaskLine: View {
                 .frame(maxWidth: .infinity, minHeight: showParent ? 46 : 44)
                 .contentShape(Rectangle())
             }
+            .accessibilityValue(item.checks.isEmpty ? "" : "\(completedChecks) of \(item.checks.count) checklist items complete")
             .accessibilityIdentifier("task." + item.title)
         }
         .buttonStyle(.plain)

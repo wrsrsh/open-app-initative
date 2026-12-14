@@ -5,11 +5,21 @@
     "things-004-dates",
     "things-005-logbook",
     "things-006-projects",
-    "things-007-tutorial-home"
+    "things-007-tutorial-home",
+    "things-044-replay-introduction",
+    "things-045-replayed-dates",
+    "things-046-exit-midway",
+    "things-047-existing-tutorial"
   ],
   "Catch a new task without leaving the current list": [
     "things-014-inbox",
-    "things-015-quick-entry"
+    "things-015-quick-entry",
+    "things-048-project-blank",
+    "things-049-project-canceled",
+    "things-050-project-checklist",
+    "things-051-zero-of-two",
+    "things-052-one-of-two",
+    "things-053-saved-project-checklist"
   ],
   "Expose the expanded task and destination chooser": [
     "things-008-expanded-task",
