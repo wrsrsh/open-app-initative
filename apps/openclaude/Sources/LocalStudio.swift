@@ -1,0 +1,232 @@
+import Foundation
+
+struct LocalAnswer: Sendable {
+    let text: String
+    var artifact: ChatArtifact?
+}
+
+/// Extracts material directly from the user's text. The non-generative engine
+/// works in the simulator and on devices without Apple Intelligence.
+enum LocalStudio {
+    static func reply(to input: Generation) -> LocalAnswer {
+        let prompt = input.prompt.text
+        let lower = prompt.lowercased()
+        let brief = input.engine == .brief || lower.contains("shorter")
+        let files = input.prompt.files
+        let previous = input.history.last { $0.author == .assistant && $0.state == .ready }
+        let previousFiles = input.history.last { $0.author == .user && !$0.files.isEmpty }?.files ?? []
+        let continuation = ["these", "that", "those", "shorter", "longer", "again", "above", "it ", "them", "the file", "the notes"].contains { lower.contains($0) }
+        let material = files.isEmpty && continuation ? previousFiles : files
+        var source = material.map { String($0.body.prefix(45_000)) }.joined(separator: "\n")
+        let pieces = prompt.split(maxSplits: 1, whereSeparator: { $0.isNewline || $0 == ":" })
+        let instruction = pieces.first.map(String.init) ?? ""
+        if source.isEmpty && pieces.count == 2 { source = String(pieces[1]).trimmed }
+        if source.isEmpty && continuation { source = previous?.artifact?.content ?? previous?.text ?? "" }
+        if let answer = calculate(prompt) { return answer }
+        let lines = sentences(source)
+        func asks(_ words: [String]) -> Bool { words.contains { lower.contains($0) } }
+
+        if asks(["make a table", "analyze", "analyse", "total", "csv", "statistics", "sum"]) || material.first?.name.lowercased().hasSuffix(".csv") == true,
+           let table = LocalTable(source) {
+            return result("Table summary", body: table.summary)
+        }
+        if asks(["word count", "how many words", "count words", "reading time"]) {
+            let count = source.split(whereSeparator: \.isWhitespace).count
+            let terms = frequent(source)
+            let text = """
+            ## Text statistics
+
+            - **Words**  \(count)
+            - **Characters**  \(source.count)
+            - **Reading time**  \(max(1, Int(ceil(Double(count) / 225)))) min at 225 words per minute
+
+            **Frequent terms**  \(terms.prefix(6).map { "\($0.key) (\($0.value))" }.joined(separator: ", "))
+            """
+            return source.isEmpty ? needText("count") : LocalAnswer(text: text)
+        }
+        if asks(["flashcard", "quiz me", "study cards"]) {
+            let cards = lines.compactMap { sentence -> String? in
+                for divider in [" — ", " – ", " - ", " is ", " means ", ": "] {
+                    if let range = sentence.range(of: divider),
+                       range.lowerBound != sentence.startIndex, range.upperBound != sentence.endIndex {
+                        return "### \(sentence[..<range.lowerBound])\n\n\(sentence[range.upperBound...])"
+                    }
+                }
+                return nil
+            }
+            guard !cards.isEmpty else {
+                return LocalAnswer(text: "Give me term–definition pairs, one per line. For example, **Kerning — the space between a pair of letters.**")
+            }
+            let deck = cards.prefix(brief ? 4 : 25).joined(separator: "\n\n")
+            return result("Study cards", body: "## Study cards\n\n" + deck)
+        }
+        if asks(["json", "python", "swift code", "code sample", "code example"]) {
+            let values = source.isEmpty ? ["First review", "Check the draft", "Share the final copy"] : Array(lines.prefix(24))
+            let encoder = JSONEncoder()
+            encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
+            let json = (try? encoder.encode(values)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+            let lang = lower.contains("python") ? "python" : lower.contains("swift") ? "swift" : "json"
+            let code = switch lang {
+            case "python": "items = \(json)\nfor number, item in enumerate(items, 1):\n    print(f\"{number}. {item}\")"
+            case "swift": "let items = \(json)\nfor (index, item) in items.enumerated() {\n    print(\"\\(index + 1). \\(item)\")\n}"
+            default: json
+            }
+            let fence = String(repeating: "~", count: 3)
+            let text = """
+            ## \(lang == "json" ? "JSON list" : "Numbered list")
+
+            \(source.isEmpty ? "Here is a small example." : "I extracted \(values.count) items from your text.")
+
+            \(fence)\(lang)
+            \(code)
+            \(fence)
+
+            - The order matches the source.
+            - Strings that contain quotation marks are escaped.
+
+            [JSON reference](https://www.json.org/json-en.html)
+            """
+            return LocalAnswer(text: text, artifact: .init(title: "List · \(lang)", revisions: [code]))
+        }
+        if asks(["email", "write to", "write a note", "send a message", "follow up", "follow-up"]) {
+            let subject = topic(instruction, markers: ["about ", "regarding ", "for ", "on "])
+            let bullets = lines.prefix(brief ? 2 : 6).map { "- " + $0 }.joined(separator: "\n")
+            let title = subject.isEmpty ? "A quick follow-up" : String(subject.prefix(75))
+            let body = """
+            **Subject**  \(title)
+
+            Hi there,
+
+            \(subject.isEmpty ? "Thanks for taking the time to connect. I wanted to share a quick update." : "I’m following up about \(subject).")
+
+            \(bullets.isEmpty ? "Could you let me know what would work best on your side?" : "Here’s what I have so far.\n\n" + bullets + "\n\nDoes this reflect what we discussed?")
+
+            Thanks,
+            """
+            return result("Email draft", body: body)
+        }
+        if asks(["plan", "checklist", "action items", "to-do", "todo", "next steps", "agenda"]) {
+            let title = topic(instruction, markers: ["plan for ", "plan to ", "plan a ", "plan ", "checklist for ", "agenda for ", "to-do list for "])
+            let heading = title.isEmpty ? "Next steps" : String(title.prefix(72))
+            let actions = lines.filter { line in
+                ["will ", "need ", "must ", "agreed", "should ", "todo", "by ", "action "].contains { line.lowercased().contains($0) }
+            }
+            let content: [String]
+            if !lines.isEmpty { content = actions.isEmpty ? lines : actions }
+            else {
+                content = [
+                    "Write down what a successful \(heading) looks like and set a deadline.",
+                    "List the people, materials and budget needed for \(heading).",
+                    "Choose one small part to test today. Give it a time limit.",
+                    "Ask one person to review the first result and flag anything missing.",
+                    "Set a date to finish the work and share the outcome.",
+                    "Record what worked and one change for next time."
+                ]
+            }
+            let steps = content.prefix(brief ? 3 : 10).enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
+            return result(heading, body: "## \(heading)\n\n" + steps)
+        }
+        if !source.isEmpty {
+            let question = instruction.contains("?") || ["what ", "when ", "who ", "where ", "why "].contains { lower.hasPrefix($0) }
+            let maxLines = brief || question ? 2 : 5
+            let highlights = ranked(lines, query: question ? instruction : "", limit: maxLines)
+            guard !highlights.isEmpty else {
+                return LocalAnswer(text: "I couldn’t find matching words in the selected text. Try a name or a phrase from the document.")
+            }
+            let header = question ? "Matching passages" : "Key points"
+            let citations = material.isEmpty ? "" : "\n\n**Source**  " + material.map(\.name).joined(separator: " · ")
+            let body = "## \(header)\n\n" + highlights.map { "- " + $0 }.joined(separator: "\n\n") + citations
+            return result(header, body: body)
+        }
+        if asks(["summari", "rewrite", "shorter", "extract", "proofread", "clean up"]) { return needText("work with") }
+        return LocalAnswer(text: """
+        ## What I can do offline
+
+        I can work with text you provide, create structured drafts and calculate results. Try one of these prompts.
+
+        - **Summarize** a document or find action items in your notes.
+        - **Make flashcards** from a list of terms and definitions.
+        - **Analyze** a CSV to see totals, averages and ranges.
+        - **Calculate** (12 × 4) + 15% × 48.
+        - **Write an email** about an upcoming event.
+
+        Attach a file with the plus button or paste your notes on the next line.
+        """)
+    }
+
+    private static func result(_ title: String, body: String) -> LocalAnswer {
+        .init(text: body, artifact: ChatArtifact(title: title, revisions: [body]))
+    }
+
+    private static func needText(_ task: String) -> LocalAnswer {
+        LocalAnswer(text: "Please add the text you’d like me to \(task). Attach a file or paste it on the next line.")
+    }
+
+    private static func topic(_ text: String, markers: [String]) -> String {
+        for marker in markers {
+            if let range = text.range(of: marker, options: .caseInsensitive) {
+                return String(text[range.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: " .?!"))
+            }
+        }
+        return ""
+    }
+
+    private static func calculate(_ prompt: String) -> LocalAnswer? {
+        var source = prompt.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: " ?="))
+        let explicitly = source.hasPrefix("calculate ")
+        for leader in ["calculate ", "what is ", "what's ", "evaluate "] where source.hasPrefix(leader) {
+            source.removeFirst(leader.count)
+            break
+        }
+        source = source.replacingOccurrences(of: "% of ", with: "% * ")
+        guard !source.isEmpty,
+              explicitly || (source.contains(where: \.isNumber) &&
+                  source.allSatisfy({ $0.isNumber || $0.isWhitespace || "().+-*/^%×÷−".contains($0) })) else { return nil }
+        var parser = Arithmetic(source)
+        do {
+            let value = try parser.evaluate()
+            return LocalAnswer(text: "## \(value.compactNumber)\n\n\(source) = **\(value.compactNumber)**")
+        } catch { return LocalAnswer(text: error.localizedDescription) }
+    }
+
+    private static func sentences(_ text: String) -> [String] {
+        var output: [String] = []
+        var line = ""
+        for char in text.prefix(50_000) {
+            if char.isNewline || (char.isWhitespace && ".!?".contains(line.last ?? " ")) {
+                if !line.trimmed.isEmpty { output.append(line.trimmed) }
+                line = ""
+            } else { line.append(char) }
+        }
+        if !line.trimmed.isEmpty { output.append(line.trimmed) }
+        return output
+    }
+
+    private static func words(_ source: String) -> [String] {
+        let excluded: Set<String> = ["the", "this", "for", "did", "will", "that", "are", "and", "you", "have", "has", "what", "was", "who", "why", "where", "when", "from", "with", "its", "can", "how", "about", "should", "our", "they", "their"]
+        return source.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+            .filter { $0.count >= 3 && !excluded.contains($0) }
+    }
+
+    private static func frequent(_ text: String) -> [(key: String, value: Int)] {
+        var count: [String: Int] = [:]
+        for word in words(text) { count[word, default: 0] += 1 }
+        return count.sorted { $0.value == $1.value ? $0.key < $1.key : $0.value > $1.value }
+    }
+
+    private static func ranked(_ lines: [String], query: String, limit: Int) -> [String] {
+        guard !lines.isEmpty else { return [] }
+        let targets = Set(words(query))
+        let weights = Dictionary(uniqueKeysWithValues: frequent(lines.joined(separator: " ")).prefix(25).map { ($0.key, $0.value) })
+        let scores = lines.enumerated().map { index, line -> (Int, Double) in
+            let terms = Set(words(line))
+            let score = terms.reduce(0) { $0 + (weights[$1] ?? 0) }
+            let value = targets.isEmpty ? Double(score) / sqrt(Double(max(1, terms.count))) : Double(terms.intersection(targets).count)
+            return (index, value)
+        }
+        let chosen = scores.filter { targets.isEmpty || $0.1 > 0 }.sorted {
+            $0.1 == $1.1 ? $0.0 < $1.0 : $0.1 > $1.1
+        }.prefix(limit).map { $0.0 }.sorted()
+        return chosen.map { String(lines[$0].prefix(800)) }
+    }
+}
