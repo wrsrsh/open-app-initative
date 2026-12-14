@@ -5,6 +5,7 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+from awards import wardrobe
 from play import APP, Session, host
 from routes import Routes
 
@@ -74,10 +75,7 @@ class Gallery(Session):
 class Races(Routes):
     def wardrobe(self, allowed):
         self.act("outfit")
-        assert self.page.locator(".livery").count() == 10
-        for i in range(4, 10):
-            node = self.page.locator(f'.livery[data-v="{i}"]')
-            assert node.is_enabled() == (7 <= i < 9 and allowed), i
+        wardrobe(self.page, (7, 8) if allowed else ())
 
     def after_flag(self, index, state):
         if index < 2:

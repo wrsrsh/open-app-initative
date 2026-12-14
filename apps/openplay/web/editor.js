@@ -1,5 +1,5 @@
 import { ink, paints, kinds, themes, errors } from "./engine.js";
-import { icon, stamp, kitColors, button, esc } from "./art.js";
+import { icon, stamp, kitColors, button, esc, plural } from "./art.js";
 import { camera, add, mul } from "./view.js";
 import { brief } from "./repairs.js";
 
@@ -74,7 +74,14 @@ export function createEditor(engine, canvas, api) {
     focus=target;
   }
   function currentRig(){
-    if(!overview)return rig;
+    if(!overview){
+      // Clear the repair tray and its second line of text on short phones.
+      const h=canvas.clientHeight;
+      if(!api.job()||canvas.clientWidth>=h||h>=780)return rig;
+      const {above,lens}=camera(rig,aspect());
+      const pixels=Math.min(36,(780-h)*.2);
+      return {...rig,target:add(rig.target,mul(above,-2*pixels/h*rig.radius/lens[1]))};
+    }
     const {across,above,lens}=camera(rig,aspect());
     const offsetY=(horizontal.matches?17:panelHeight+18-76)/canvas.clientHeight;
     const offsetX=(horizontal.matches?-242:40)/canvas.clientWidth;
@@ -136,8 +143,9 @@ export function createEditor(engine, canvas, api) {
     const state=api.state();
     const selected=selection();
     const p=tool==="place"?brush:selected;
-    plane=p?p.h/2:0;
     const job=api.job();
+    // Keep lower decks legible after installing a high hoop.
+    plane=p&&(!job||tool==="place")?p.h/2:0;
     $("builder").classList.toggle("repair",!!job);
     $("edit-name").dataset.act=job?"file":"rename";
     $("edit-name").innerHTML='<span>'+esc(engine.name())+'</span>'+icon(job?"spanner":"brush");
@@ -161,11 +169,8 @@ export function createEditor(engine, canvas, api) {
       // With the kit empty, each part in the tray selects an installed piece.
       $("palette").innerHTML=api.pads().slice(job.fixed).map(({kind},i)=>
         '<button data-act="pick-part" data-v="'+(job.fixed+i)+'" class="'+
-        (state.selected===job.fixed+i?"selected":"")+'">'+stamp(kind)+kinds[kind]+'</button>').join("");
+        (state.selected===job.fixed+i?"selected":"")+'">'+stamp(kind)+kinds[kind]+(job.budget>1?" "+(i+1):"")+'</button>').join("");
     }
-    fitTray();
-    $("palette").scrollLeft=scroll;
-    trayDirection();
     const inspector=$("inspector");
     const previousScroll=inspector.scrollTop;
     if(job&&(!p||(tool!=="place"&&fixed(state.selected)))){
@@ -175,9 +180,10 @@ export function createEditor(engine, canvas, api) {
     }else if (!p) {
       const props=api.pads().filter(p=>prop(p.kind)).length;
       const hoops=api.pads().filter(p=>p.kind===12).length;
-      const airborne=hoops?' · '+hoops+(hoops===1?' hoop':' hoops'):'';
-      inspector.innerHTML='<h3>Course</h3><p>'+(state.length-props-hoops)+' platforms · '+props+' props'+airborne+'<br>'+
-        state.flags+' flags · '+state.ribbons+' ribbons</p><label>Sky theme<select id="theme">'+
+      const airborne=hoops?' · '+plural(hoops,"hoop"):'';
+      inspector.innerHTML='<h3>Course</h3><p>'+plural(state.length-props-hoops,"platform")+
+        ' · '+plural(props,"prop")+airborne+'<br>'+
+        plural(state.flags,"flag")+' · '+plural(state.ribbons,"ribbon")+'</p><label>Sky theme<select id="theme">'+
         themes.map((v,i)=>'<option value="'+i+'" '+(state.theme===i?"selected":"")+'>'+v+'</option>').join("")+
         '</select></label><p>'+(state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
           "Select a piece to move it or change its size and paint.")+'</p>'+
@@ -214,7 +220,12 @@ export function createEditor(engine, canvas, api) {
       $("hint").textContent=fixed(state.selected)?"Original course · fixed":
         job.remaining?"Choose a part or try Hint":"Test your repair. Use every part.";
     }
+    // Measure only after Hint, Place and Test have settled. A hidden
+    // button's old width could otherwise leave a redundant browse arrow.
     gridStatus();
+    fitTray();
+    $("palette").scrollLeft=scroll;
+    trayDirection();
     canvas.style.cursor=tool==="orbit"||tool==="pan"?"grab":tool==="select"?"default":"crosshair";
   }
   function setTool(next){

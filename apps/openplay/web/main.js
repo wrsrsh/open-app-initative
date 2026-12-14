@@ -18,7 +18,7 @@ const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed,log,job;
-let pendingJob=0,meet=null,lab=null,lastPair=null;
+let pendingJob=0,chapter=0,meet=null,lab=null,lastPair=null;
 const lastCard=[0,4];
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
@@ -57,7 +57,7 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob,meet,lab});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob,chapter,meet,lab});
   if(page==="lab")lab.change();
 }
 function dismiss(){
@@ -244,6 +244,13 @@ function action(id,v){
     case "pause": return present("pause",true);
     case "outfit":case "logbook":
       return pages.at(-2)===id?close():present(id);
+    case "chapter":
+      if(pages.at(-1)==="club"&&(n===0||n===1)){
+        chapter=n;
+        present("club",true);
+        dialog.querySelector('[data-act="chapter"][data-v="'+chapter+'"]').focus();
+      }
+      return;
     case "job":
       if(job&&!saved)return present("unsaved");
       return openJob(n);

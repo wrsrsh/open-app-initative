@@ -476,8 +476,16 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #time{font-size:1rem;padding-right:5px}
   #lap .icon{width:15px}
 }
+@media(max-width:380px){
+  #lap{padding:9px 6px;gap:4px;font-size:.82rem;white-space:nowrap}
+  #lap .icon{width:13px;height:15px}
+  #flags,#ribbons{gap:2px}
+  #time{font-size:.9rem}
+  #back-edit{width:36px;height:38px;font-size:0;gap:0;padding:0}
+  #back-edit .icon{display:block;width:19px;height:19px}
+}
 @media(max-width:355px){
-  #lap .icon,#school .icon,#booklet span{display:none}
+  #school .icon,#booklet span{display:none}
   #content .livery{gap:5px;padding:8px}
   .livery b{width:22px;height:22px}
   .livery .icon{width:14px}
@@ -571,11 +579,18 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   border-radius:11px;background:linear-gradient(#94ebe7,#ddffec);overflow:hidden;
 }
 .job-mark .stamp{width:86%;filter:drop-shadow(0 4px 0 #24355922)}
-[data-v="1"] .job-mark{background:linear-gradient(#ffac9c,#fff0c3)}
-[data-v="2"] .job-mark{background:linear-gradient(#fbd968,#e8ffca)}
-[data-v="3"] .job-mark{background:linear-gradient(#434488,#9886d4)}
-[data-v="3"] .job-mark .stamp{position:absolute;left:-7px;top:29%;width:69%}
-[data-v="3"] .job-mark .stamp+.stamp{left:auto;right:-3px;top:3%}
+[data-v="1"] .job-mark,[data-v="5"] .job-mark{background:linear-gradient(#ffac9c,#fff0c3)}
+[data-v="2"] .job-mark,[data-v="6"] .job-mark{background:linear-gradient(#fbd968,#e8ffca)}
+[data-v="3"] .job-mark,[data-v="7"] .job-mark{background:linear-gradient(#434488,#9886d4)}
+.job-mark[data-size="2"] .stamp{position:absolute;left:-7px;top:29%;width:69%}
+.job-mark[data-size="2"] .stamp+.stamp{left:auto;right:-3px;top:3%}
+.job-mark[data-size="3"] .stamp{position:absolute;width:60%;left:-6px;top:15%}
+.job-mark[data-size="3"] .stamp:nth-child(2){left:19%;top:46%}
+.job-mark[data-size="3"] .stamp:nth-child(3){left:48%;top:6%}
+#chapters{display:grid;grid-template-columns:1fr 1fr;gap:5px;background:var(--mist);border-radius:16px;padding:4px}
+#chapters button{box-shadow:none;padding:11px 7px;background:none;font-size:.94rem;gap:8px}
+#chapters button[aria-pressed="true"]{background:var(--ink);color:white}
+#chapters button[aria-pressed="true"] .icon{color:var(--gold)}
 #content .job-score b{font-size:1.85rem;margin-top:5px}
 #repair-kit{display:flex;align-items:center;gap:7px;padding-right:7px;border-right:2px solid var(--line)}
 #repair-tally{font-size:.86rem;font-weight:800}
@@ -598,6 +613,14 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #collections button{font-size:.85rem;padding:9px 8px}
   #collections .icon{width:17px;height:17px}
   .job-mark{width:58px;height:55px}
+}
+@media(max-width:420px){
+  /* Keep the complete four-piece Harbor kit within one thumb sweep. */
+  .repair #tray:has(#palette :nth-child(4)) #palette{gap:2px}
+  .repair #tray #palette:has(:nth-child(4)) button{
+    min-width:44px;min-height:56px;padding:4px 2px;font-size:.74rem;
+  }
+  .repair #tray #palette:has(:nth-child(4)) .stamp{width:34px}
 }
 @media(max-width:335px){
   #collections button{gap:4px;padding:10px 7px}

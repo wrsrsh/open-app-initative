@@ -45,13 +45,24 @@ def records(browser, url):
     return data
 
 
+def wardrobe(page, rewards):
+    names = page.locator(".livery span").evaluate_all(
+        "labels => labels.map(node => node.firstChild.nodeValue)"
+    )
+    assert names == [
+        "Coral", "Mint", "Orchid", "Marigold", "Bluebird", "Firefly",
+        "Starlight", "Pinwheel", "Moonbeam", "Clockwork", "Beacon",
+    ], names
+    assert page.locator(".livery").count() == len(names)
+    active = {0, 1, 2, 3, *rewards}
+    for i, name in enumerate(names):
+        node = page.locator(f'.livery[data-v="{i}"]')
+        assert node.is_enabled() == (i in active), name
+
+
 class Awards(School, Routes):
     def rewards(self, available):
-        assert self.page.locator(".livery").count() == 10
-        enabled = self.page.locator(".livery:enabled").count()
-        assert enabled == 4 + available, enabled
-        for i in range(4, 10):
-            assert self.page.locator(f'.livery[data-v="{i}"]').is_disabled() == (i >= 4 + available)
+        wardrobe(self.page, range(4, 4+available))
 
     def reload(self, outfit):
         self.page.reload()

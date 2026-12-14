@@ -94,7 +94,7 @@ ${shared}
 layout(location=0) in vec3 pos;
 layout(location=1) in vec4 normalStyle;
 layout(location=2) in vec4 color;
-uniform bool shadowPass;
+uniform bool shadowPass, overview;
 out vec3 world, normal, paint;
 flat out int style;
 void main(){
@@ -102,7 +102,10 @@ void main(){
   normal=normalStyle.xyz/127.;
   style=int(normalStyle.w);
   paint=color.rgb;
-  gl_Position=shadowPass?(style>=2 ? vec4(3.,3.,3.,1.):vec4(lightAt(pos),1.)):clipAt(pos);
+  // Clouds can pass between an overhead camera and the placement grid.
+  // Leave them out of the editor and lab, including the shadow pass.
+  if((shadowPass&&style>=2)||(overview&&style==2))gl_Position=vec4(3.,3.,3.,1.);
+  else gl_Position=shadowPass?vec4(lightAt(pos),1.):clipAt(pos);
 }
 `;
 export const depth = `#version 300 es

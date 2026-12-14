@@ -14,7 +14,7 @@ export const errors = ["","Outside the build area","Leave space between pieces",
   "Select a piece first","No more changes in this direction","Use a name with 1–28 characters",
   "Invalid platform or course","Damaged or unrecognized .kite file",
   "Choose one of your own parts. The original course is fixed.",
-  "Use one of each part in the kit.","Choose a part from this repair kit."];
+  "Use only the parts left in your kit.","Choose a part from this repair kit."];
 export const edits = {undo:0,redo:1,delete:2,duplicate:3,rotate:4,earlier:5,later:6,theme:7};
 export async function createEngine(){
   const response = await fetch("./kiteyard.wasm");

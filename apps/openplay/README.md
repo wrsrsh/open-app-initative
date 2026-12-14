@@ -67,11 +67,15 @@ Restart to try a turn again or retire from the pause menu to pass without a time
 
 ## Repair Club
 
-Choose **Repairs** in the gallery for four short building challenges. Connect the missing span at Pier Post, reach a high flag at Orchard Lift, glide across Citrus Strait and repair two crossings on Night Shift.
+Choose **Repairs** in the gallery for eight building challenges. Both chapters are open from the start.
 
-Pick from the available parts and tap the grid to place one. **Hint** shows one possible solution for your chosen part. Move the preview with the arrow keys or direction pad and adjust the size or paint before you place it. Enter or A can preview a suggested part, then confirm it. Undo works just as in the regular editor. The starting islands and scenery stay fixed.
+**Workshop** introduces four kinds of repair. Connect the missing span at Pier Post, reach a high flag at Orchard Lift, glide across Citrus Strait and repair two crossings on Night Shift.
 
-Choose **Test**, Space or Y to fly. Land on your new platform or pass through your hoop, touch the flag and reach the arch. The counter shows how many new parts you used. Each job earns a badge. Complete all four for the Clockwork cap with its turning brass gear.
+**Harbor** takes the Tide lift out to sea. At Bell Pier, board the lift and wait for the gauge to turn gold. Jump and glide up to the flag. At Seaglass Bend, catch a sideways shuttle before the lift. Twin Locks needs two lifts at different heights. Moonlight Freight needs a bridge, lift and wind hoop to deliver the last mail. Land on both flags along the way.
+
+Pick from the available parts and tap the grid to place one. Fit them in any order. **Hint** shows one possible solution for your chosen part. Move the preview with the arrow keys or direction pad and adjust the size or paint before you place it. Enter or A can preview a suggested part, then confirm it. Undo works just as in the regular editor. The starting islands and scenery stay fixed.
+
+Choose **Test**, Space or Y to fly. Land on each new platform, pass through any new hoop, visit the flags and reach the arch. The counter shows how many new parts you used. Each job earns a badge. Finish all four Workshop jobs for the Clockwork cap with its turning brass gear. Finish all four Harbor jobs for the Beacon cap with a spinning lighthouse.
 
 Each job keeps a separate draft in this browser. Open the folder to start over, export a course, or use **Copy to My worlds** for a freely editable version. Copies, imported files and ordinary test flights cannot earn repair badges. Repair flights leave race times and replays intact.
 
@@ -148,6 +152,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
 .venv/bin/python tests/repairs.py --record
+.venv/bin/python tests/harbor.py --record
 .venv/bin/python tests/meet.py --record
 ```
 
@@ -174,6 +179,8 @@ Use `--out DIRECTORY` to choose a destination for screenshots and per-device `jo
 `tests/meet.py` runs a three-pilot match on a custom course and two back-to-back touch races on Pinwheel Bay. It checks the leading ghost, timed splits, retirement, cancellation, rematches, unchanged local records and compact screen controls. A simulated standard controller starts a four-player setup. Rust tests drive both lines through one course to show when a ribbon detour can change the winner.
 
 `tests/repairs.py` checks alternate parts, hint selection, immutable scenery, undo, a branched edit, an independent copy, cancellation and recovery of a damaged draft, export and reimport. It checks high contrast at six sizes and uses a simulated standard controller in the editor. Four touch flights use every new part, earn Clockwork, and verify the reward after a reload.
+
+`tests/harbor.py` installs the high lift first at Twin Locks and reloads a partial draft. It checks the low berth hint, an editable export, chapter focus and the three-part kit on a compact screen. Four touch flights test the gold jump cue and earn Beacon without requiring Workshop progress. Native repair tests fly two solutions per job at six rates and all six installation orders for Moonlight Freight.
 
 `tests/scenarios.py` covers resizing and rotating a platform from three angles, duplicating two pieces and branching edit history, falling before and after a flag, skipping a required flag, improving a recorded time, and opening an exported course on a new touch profile. Select a group with `--case editor`, `--case checkpoint`, `--case records` or `--case library`. The default output is `../../checkpoints/openplay-scenarios/`.
 

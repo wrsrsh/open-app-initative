@@ -3,7 +3,7 @@
 import { trails, courseId } from "./engine.js";
 import * as store from "./storage.js";
 
-const colors = ["Coral","Mint","Orchid","Marigold","Bluebird","Firefly","Starlight","Pinwheel","Moonbeam","Clockwork"];
+const colors = ["Coral","Mint","Orchid","Marigold","Bluebird","Firefly","Starlight","Pinwheel","Moonbeam","Clockwork","Beacon"];
 
 // Only retain the fields needed for the log. Load a replay when starting a race.
 function summary(record,total){
@@ -21,7 +21,7 @@ export function pilotLog(engine){
     return {name,key,total,result:summary(store.record(key),total)};
   });
   let school=store.graduated();
-  const badges=Array.from({length:4},(_,id)=>store.repaired(id));
+  const badges=Array.from({length:8},(_,id)=>store.repaired(id));
   const tour=(n=0)=>routes.slice(n*4,n*4+4);
   const finished=n=>tour(n).filter(r=>r.result).length;
   const clean=n=>tour(n).filter(r=>r.result?.clean).length;
@@ -31,7 +31,8 @@ export function pilotLog(engine){
     if(i===6&&clean()<4)return "Fly all four Sky trails clean";
     if(i===7&&finished(1)<4)return "Finish the Wind Tour";
     if(i===8&&clean(1)<4)return "Fly the Wind Tour clean";
-    if(i===9&&!badges.every(Boolean))return "Finish all four repairs";
+    if(i===9&&!badges.slice(0,4).every(Boolean))return "Finish the four Workshop jobs";
+    if(i===10&&!badges.slice(4).every(Boolean))return "Finish the four Harbor jobs";
     return "";
   }
   function unlocked(i){

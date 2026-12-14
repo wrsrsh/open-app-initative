@@ -1,6 +1,7 @@
 import { ink, trails } from "./engine.js";
 
 const paths = {
+  wave:"M3 11V5m-2 2 2-2 2 2m5 1 3-4 3 4m-3-4v6m6-1V3M2 14q3-3 5 0t5 0 5 0 5 0M2 20q3-3 5 0t5 0 5 0 5 0",
   arc:"M2 19h5m10 0h5M4 16Q11 -7 20 15m-5-2 5 2 1-5",
   group:"M12 8A4 4 0 1 1 4 8a4 4 0 1 1 8 0ZM1 20v-2q.5-4 7-4t7 4v2Zm14-16a4 4 0 0 1 0 8m2 2q5 0 5 5v1h-4",
   spanner: "m4 17 8-8a6 6 0 0 1 7-7l-4 4 3 3 4-4a6 6 0 0 1-7 7l-8 8q-3 3-5 0-1-1 2-3ZM6 17l.1.1",
@@ -45,6 +46,7 @@ export const icon = (id) => '<svg class="icon" viewBox="0 0 24 24" fill="' +
   (id==="play"?"currentColor":"none") + '" stroke="currentColor" stroke-width="' +
   (id==="pause"?4:2.15) + '" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="' + paths[id] + '"/></svg>';
 
+export const plural=(n,name)=>n+" "+name+(n===1?"":"s");
 export const esc = value => String(value).replace(/[&<>"']/g, c => ({
   "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
 })[c]);

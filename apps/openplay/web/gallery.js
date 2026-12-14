@@ -1,10 +1,9 @@
-import { button, card, clock, esc, icon, postcard } from "./art.js";
+import { button, card, clock, esc, icon, plural, postcard } from "./art.js";
 import { partySetup, results, confirmPartyAction } from "./meet.js";
 import { themes, trails, tours } from "./engine.js";
-import { board, confirmReset, jobMenu, finishJob } from "./repairs.js";
+import { board, confirmReset, jobMenu, finishJob, advice } from "./repairs.js";
 
 const $=id=>document.getElementById(id);
-const plural=(n,name)=>n+" "+name+(n===1?"":"s");
 
 export function decorate(){
   document.querySelectorAll("[data-icon]").forEach(node=>node.innerHTML=icon(node.dataset.icon));
@@ -19,8 +18,8 @@ export function cover(name,state,index,best,log){
     list.innerHTML=log.tour(tour).map((_,i)=>card(i+tour*4)).join("");
     list.scrollLeft=0;
   }
-  $("club").title="Repair Club · "+log.badges.filter(Boolean).length+"/4";
-  $("club").classList.toggle("passed",log.unlocked(9));
+  $("club").title="Repair Club · "+log.badges.filter(Boolean).length+"/"+log.badges.length;
+  $("club").classList.toggle("passed",log.unlocked(9)||log.unlocked(10));
   [...$("collections").querySelectorAll("[data-act=tour]")].forEach((button,i)=>{
     button.setAttribute("aria-pressed",String(i===tour&&index>=0));
     button.title=tours[i]+" · "+log.finished(i)+"/4";
@@ -108,6 +107,7 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
     const back=$("back-edit");
     const text=lab?"Lab":"Editor";
     if(back.lastChild.nodeValue!==text)back.lastChild.nodeValue=text;
+    back.title=lab?"Back to Flight Lab":"Back to editor";
     $("route").title=face+" (F)";
     const restart=$("race").querySelector('[data-act="reset"]');
     restart.setAttribute("aria-label",reset);
@@ -130,7 +130,7 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
     const key=pad?"A":options.touch?"↑":"Space";
     const cue=(options.tapGlide?"Tap ":"Hold ")+key+" at each edge.";
     prompt.textContent=(job.remaining?"Parts missing. You can still practice.":
-      job.id>=2?"Glide through the hoop.":"Land on your repair.")+" "+cue;
+      advice(job.id))+" "+cue;
   }else if(!prompt.hidden&&options.tapGlide){
     prompt.textContent=(wind?"Jump at the edge. ":"")+"Tap "+(pad?"A":options.touch?"↑":"Space")+" to jump and glide. Tap again to fold.";
   }else if(!prompt.hidden&&pad){
@@ -194,7 +194,7 @@ function passport(log,tour){
 }
 
 export function modal(page,context){
-  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob,meet,lab}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob,chapter,meet,lab}=context;
   const prize=result?.earned?.length?
     button("outfit","New colors · "+result.earned.join(" and "),"prize","helmet"):"";
   const dismiss=button("close","Resume","primary","play");
@@ -232,7 +232,7 @@ export function modal(page,context){
   }else if(page==="leave-meet"||page==="retire"){
     body=confirmPartyAction(page==="retire",meet,log);
   }else if(page==="club"){
-    body=board(log);
+    body=board(log,chapter);
   }else if(page==="file"&&job){
     body=jobMenu(job);
   }else if(page==="finish"&&job){
@@ -254,8 +254,8 @@ export function modal(page,context){
       (result?.saved===false?"<small>Your colors are available until you leave this page.</small>":"");
   }else if(page==="finish"){
     body='<div class="score"><small>'+(test?"Playtest":result?.faster?"New personal best":"Finish time")+
-      '</small><b>'+clock(state.seconds)+'</b></div><div class="line"><span>'+state.collected+'/'+state.ribbons+
-      ' ribbons</span><span>'+state.passed+'/'+state.flags+' flags</span><span>'+plural(state.falls,"return")+'</span></div>'+
+      '</small><b>'+clock(state.seconds)+'</b></div><div class="line"><span>'+state.collected+'/'+plural(state.ribbons,"ribbon")+
+      '</span><span>'+state.passed+'/'+plural(state.flags,"flag")+'</span><span>'+plural(state.falls,"return")+'</span></div>'+
       prize+(test?button("back-edit","Return to editor","primary","brush"):
         index>=0&&index%4<3?button("next","Next course","primary","arrow"):"")+
       (!test&&index>=0?button("logbook","Flight log","outline","book"):"")+
