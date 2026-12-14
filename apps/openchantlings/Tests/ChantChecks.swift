@@ -62,6 +62,7 @@ struct ChantChecks {
         let replay = phrase.finish(at:0.84,name:"Bass")!
         precondition(abs(replay.pulse(at:0.17)-(1-0.12/0.27)) < 0.0001)
         precondition(replay.pulse(at:0.4) == 0)
+        GroveMoviePlan.check(take)
         let data = take.wave()
         precondition(data.count == 44+44100*3)
         precondition(String(data:data.prefix(4),encoding:.ascii) == "RIFF")
