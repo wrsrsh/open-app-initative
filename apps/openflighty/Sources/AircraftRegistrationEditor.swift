@@ -64,42 +64,34 @@ struct AircraftRegistrationEditor: View {
 struct AircraftMatchSummary: View {
     let assignment: AircraftAssignment
     @EnvironmentObject private var library: FlightLibrary
-    private var trip: Trip { assignment.current }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Where’s My Plane?").font(.title3.bold())
-            if trip.tail.isEmpty {
-                Text("No aircraft registration is saved for this flight.")
-                    .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.unassigned")
-            } else if assignment.matches.isEmpty {
-                Text("No other flight in your library has this registration.")
-                    .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.none")
-            } else {
-                Text("Same registration in your library").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                ForEach(assignment.matches) { flight in
-                    NavigationLink {
-                        ScrollView {
-                            VStack(alignment: .leading, spacing: 16) {
-                                Label(flight.flight + "   ·   " + flight.compact, systemImage: "airplane")
-                                    .font(.headline)
-                                LabeledContent("Registration", value: flight.tail)
-                                FlightTimetable(trip: flight)
-                            }.padding(18)
-                        }
-                        .background(Color.flightBackground.ignoresSafeArea())
-                        .navigationTitle(flight.route).navigationBarTitleDisplayMode(.inline)
-                    } label: {
-                        match(flight)
-                    }.buttonStyle(.plain)
-                        .accessibilityIdentifier("aircraft.match." + flight.flight)
-                }
+            Text("Same registration in your library").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+            ForEach(assignment.matches) { flight in
+                NavigationLink {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 16) {
+                            Label(flight.flight + "   ·   " + flight.compact, systemImage: "airplane")
+                                .font(.headline)
+                            LabeledContent("Registration", value: flight.tail)
+                            FlightTimetable(trip: flight)
+                        }.padding(18)
+                    }
+                    .background(Color.flightBackground.ignoresSafeArea())
+                    .navigationTitle(flight.route).navigationBarTitleDisplayMode(.inline)
+                } label: {
+                    match(flight)
+                }.buttonStyle(.plain)
+                    .accessibilityIdentifier("aircraft.match." + flight.flight)
             }
             Divider()
             Text("These library records can’t confirm an inbound flight or its delay. Assignments may change.")
                 .font(.footnote).foregroundStyle(.secondary)
-        }.font(.subheadline).padding(18).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+        }.font(.subheadline).padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Color.surface, in: RoundedRectangle(cornerRadius: 15))
+            .overlay { RoundedRectangle(cornerRadius: 15).stroke(Color.secondary.opacity(0.2), lineWidth: 0.75) }
     }
 
     private func match(_ item: Trip) -> some View {

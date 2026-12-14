@@ -348,6 +348,7 @@ struct Chronology: View {
 
 struct AircraftPage: View {
     @Environment(\.dismiss) var dismiss
+    @Environment(\.dynamicTypeSize) private var typeSize
     @EnvironmentObject var library: FlightLibrary
     private let original: Trip
     @State private var editing = false
@@ -356,41 +357,75 @@ struct AircraftPage: View {
     init(trip: Trip) { original = trip }
 
     var body: some View {
+        let assignment = AircraftAssignment(trip: trip, library: library.archive.trips)
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 17) {
-                    VStack(alignment: .leading, spacing: 11) {
-                        Text(trip.aircraft.isEmpty ? "Aircraft unknown" : trip.aircraft)
-                            .font(.title2.weight(.bold)).accessibilityIdentifier("aircraft.model")
-                        AirframeIllustration(type: trip.aircraft)
-                        HStack {
-                            field("Registration", value: trip.tail.isEmpty ? "Unavailable" : trip.tail)
-                                .accessibilityElement(children: .combine).accessibilityIdentifier("aircraft.tail")
-                            Spacer()
-                            field("Service", value: trip.flight)
-                            Spacer()
-                            field("Source", value: source)
-                        }
-                        Divider()
-                        HStack(spacing: 8) {
-                            if let previous = trip.previousTail {
-                                Text("Previously " + previous).font(.footnote).foregroundStyle(.secondary)
-                                    .accessibilityIdentifier("aircraft.previous")
-                            }
-                            Spacer(minLength: 0)
-                            Button("Edit registration", systemImage: "pencil") { editing = true }
-                                .font(.subheadline.weight(.medium)).accessibilityIdentifier("aircraft.edit-tail")
-                        }
-                    }.padding(18).background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
-                    AircraftMatchSummary(assignment: AircraftAssignment(trip: trip, library: library.archive.trips))
+                VStack(alignment: .leading, spacing: 16) {
+                    profile(assignment)
+                    if !assignment.matches.isEmpty { AircraftMatchSummary(assignment: assignment) }
                     FlightTimetable(trip: trip)
-                }.padding(18)
+                }.padding(.horizontal, 16).padding(.vertical, 12)
             }
-            .background(Color.flightBackground.ignoresSafeArea())
-            .navigationTitle(trip.compact).navigationBarTitleDisplayMode(.inline)
+            .background(Color.surface.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(isPresented: $editing) { AircraftRegistrationEditor(trip: trip) }
-            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
+            .toolbar {
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 9) {
+                        AirlineMark(flight: trip.flight)
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(trip.flight + "  ·  " + trip.from.time(trip.departure, pattern: "EEE, d MMM").uppercased())
+                                .font(.caption.weight(.bold)).foregroundStyle(.secondary)
+                            Text(trip.route).font(.headline)
+                        }
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.7)
+                    .accessibilityElement(children: .combine)
+                    .accessibilityIdentifier("aircraft.route")
+                }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+            }
         }
+    }
+
+    private func profile(_ assignment: AircraftAssignment) -> some View {
+        let count = typeSize.isAccessibilitySize ? 1 : typeSize > .xLarge ? 2 : 3
+        let columns = Array(repeating: GridItem(.flexible(), alignment: .leading), count: count)
+        return VStack(alignment: .leading, spacing: 11) {
+            HStack(spacing: 5) {
+                Text(trip.aircraft.isEmpty ? "Aircraft unknown" : trip.aircraft)
+                    .font(.title3.bold()).accessibilityIdentifier("aircraft.model")
+                Spacer(minLength: 0)
+                Button { editing = true } label: {
+                    Image(systemName: "pencil").font(.callout.weight(.semibold))
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Edit registration").accessibilityIdentifier("aircraft.edit-tail")
+            }
+            AirframeIllustration(type: trip.aircraft, neutral: true)
+                .padding(.top, -13)
+            LazyVGrid(columns: columns, alignment: .leading, spacing: 13) {
+                field("Registration", trip.tail.isEmpty ? "Unavailable" : trip.tail, "tail")
+                field("Service", trip.flight, "service")
+                field("Source", source, "source")
+                field("Airline", trip.airline.isEmpty ? "Unavailable" : trip.airline, "airline")
+                field("Scheduled", duration(trip.scheduledMinutes), "duration")
+                field("Distance", library.preferences.distance(trip.miles), "distance")
+            }
+            if let previous = trip.previousTail {
+                Text("Previously " + previous).font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("aircraft.previous")
+            }
+            if trip.tail.isEmpty {
+                Text("No aircraft registration is saved.").font(.footnote)
+                    .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.unassigned")
+            } else if assignment.matches.isEmpty {
+                Text("No other saved flights use this registration.").font(.footnote)
+                    .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.none")
+            }
+        }
+        .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 14)
+        .overlay { RoundedRectangle(cornerRadius: 15).stroke(Color.secondary.opacity(0.2), lineWidth: 0.75) }
     }
 
     private var source: String {
@@ -402,10 +437,13 @@ struct AircraftPage: View {
         }
     }
 
-    private func field(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.caption).foregroundStyle(.secondary)
-            Text(value).font(.subheadline.weight(.medium))
-        }.lineLimit(1).minimumScaleFactor(0.72)
+    private func field(_ title: String, _ value: String, _ id: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+            Text(value).font(.subheadline)
+        }
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
+        .minimumScaleFactor(0.75)
+        .accessibilityElement(children: .combine).accessibilityIdentifier("aircraft." + id)
     }
 }
