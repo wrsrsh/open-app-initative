@@ -230,6 +230,7 @@ struct BoardDetail: View {
     let desk: DiscoveryDesk
     let id: UUID
     @State private var category: UUID?
+    @State private var organizing: IdeaBoard?
     @State private var requested = false
     @State private var title = ""
     @State private var issue: String?
@@ -262,11 +263,20 @@ struct BoardDetail: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar(.visible,for:.navigationBar)
         .toolbar {
+            if let board, board.items.contains(where: { category == nil || $0.section == category }) {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("Organize") { organizing = board }
+                        .accessibilityIdentifier("board-organize")
+                }
+            }
             ToolbarItem(placement:.topBarTrailing) {
                 Button { desk.overlay = .board(id) } label: {
                     Image(systemName:"ellipsis")
                 }.accessibilityLabel("Edit board").accessibilityIdentifier("board-edit")
             }
+        }
+        .sheet(item: $organizing) { startingBoard in
+            BoardOrganizer(desk: desk, source: startingBoard, category: category)
         }
         .alert("Add section",isPresented:$requested) {
             TextField("Name",text:$title)
