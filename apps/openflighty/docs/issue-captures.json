@@ -147,5 +147,15 @@
   "Check optional station weather, caching and missing reports": [
     "flighty-002-map",
     "flighty-003-weather"
+  ],
+  "Review calendar imports, edits and duplicate prevention": [
+    "flighty-073-calendar-denial",
+    "flighty-074-calendar-matches",
+    "flighty-075-calendar-candidate",
+    "flighty-076-calendar-existing",
+    "flighty-077-calendar-export",
+    "flighty-078-calendar-saved",
+    "flighty-079-calendar-cancel",
+    "flighty-080-calendar-rescan"
   ]
 }
