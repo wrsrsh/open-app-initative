@@ -152,14 +152,32 @@ struct Performance: Identifiable, Codable, Equatable, Sendable {
     var events: [NoteChange]
     static let maxLength = 120.0
 
-    func frame(at time: Double) -> ChoirFrame {
-        guard time >= 0, time < duration, !events.isEmpty, time >= events[0].at else { return ChoirFrame() }
+    private func eventIndex(at time: Double) -> Int? {
+        guard time >= 0, time < duration, !events.isEmpty, time >= events[0].at else { return nil }
         var left = 0, right = events.count
         while left < right {
             let middle = (left+right)/2
             if events[middle].at <= time { left = middle+1 } else { right = middle }
         }
-        return events[max(0,left-1)].frame
+        return max(0,left-1)
+    }
+
+    func frame(at time: Double) -> ChoirFrame {
+        guard let index = eventIndex(at:time) else { return ChoirFrame() }
+        return events[index].frame
+    }
+
+    /// Recover the percussion envelope from recorded event time. Seeking
+    /// through a held chord must not start another beat at the new position.
+    func pulse(at time: Double) -> Double {
+        guard var index = eventIndex(at:time) else { return 0 }
+        let beat = events[index].frame.beat
+        guard beat != 0 else { return 0 }
+        while index > 0, events[index-1].frame.beat == beat {
+            index -= 1
+            if time-events[index].at >= 0.27 { return 0 }
+        }
+        return max(0,1-(time-events[index].at)/0.27)
     }
 
     var valid: Bool {

@@ -18,6 +18,12 @@ struct Clearing: View {
     @Bindable var conductor: Conductor
     @State private var intro = true
     @State private var discard = false
+    @State private var focused = false
+    @State private var folded = false
+    private var closeUp: Bool { focused && conductor.current != nil }
+    private var compactControls: Bool {
+        folded && !conductor.recording && !conductor.keyboard && !conductor.listening
+    }
     @Environment(\.accessibilityReduceMotion) private var systemReduced
     @Environment(\.scenePhase) private var phase
     private var reduced: Bool { systemReduced || conductor.settings.reduced }
@@ -25,12 +31,14 @@ struct Clearing: View {
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
-            GroveStage(conductor:conductor,reduced:reduced,intro:intro)
+            GroveStage(conductor:conductor,reduced:reduced,intro:intro,closeUp:closeUp)
                 .ignoresSafeArea()
             if intro {
                 StageIntro {
                     withAnimation(reduced ? nil : .easeOut(duration:0.62)) { intro = false }
                 }.ignoresSafeArea().transition(.opacity)
+            } else if closeUp, let take = conductor.current {
+                stagePlayback(take)
             } else {
                 VStack(spacing:8) {
                     header
@@ -45,7 +53,9 @@ struct Clearing: View {
                     if let take = conductor.current { ReplayBar(conductor:conductor,take:take) }
                     else {
                         if conductor.keyboard { keyboard }
-                        transport
+                        if compactControls {
+                            icon("chevron.up","Show controls") { setFolded(false) }
+                        } else { transport }
                     }
                 }
                 .frame(maxWidth:580)
@@ -75,6 +85,7 @@ struct Clearing: View {
                 do { try await Task.sleep(for:.milliseconds(24)) } catch { return }
             }
         }
+        .onChange(of:conductor.current?.id) { _,_ in focused = false }
         .onChange(of:phase) { _,value in
             if value == .background { conductor.suspend(background:true) }
             if value == .active { conductor.resume() }
@@ -91,6 +102,51 @@ struct Clearing: View {
         }
     }
 
+    private func setFolded(_ value: Bool) {
+        withAnimation(reduced ? nil : .easeOut(duration:0.22)) { folded = value }
+    }
+
+    private func stagePlayback(_ take: Performance) -> some View {
+        VStack {
+            HStack {
+                Button { focused = false } label: {
+                    ZStack {
+                        Circle().stroke(.white.opacity(0.34),lineWidth:1.5)
+                        Circle().trim(from:0,to:min(1,conductor.elapsed/take.duration))
+                            .stroke(.white,style:StrokeStyle(lineWidth:2,lineCap:.round))
+                            .rotationEffect(.degrees(-90))
+                        Image(systemName:"arrow.down.right.and.arrow.up.left")
+                            .font(.system(size:11,weight:.bold))
+                    }
+                    .frame(width:24,height:24).frame(width:45,height:45)
+                    .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Exit full screen")
+                .accessibilityIdentifier("replay-exit")
+                Spacer()
+            }
+            Spacer()
+            HStack {
+                Spacer()
+                Button {
+                    if conductor.playing { conductor.pause() } else { conductor.play() }
+                } label: {
+                    Image(systemName:conductor.playing ? "pause.fill" : "play.fill")
+                        .font(.system(size:17,weight:.semibold)).frame(width:48,height:48)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(conductor.playing ? "Pause" : "Play")
+                .accessibilityIdentifier("replay-full-toggle")
+            }
+        }
+        .buttonStyle(.plain).foregroundStyle(.white)
+        .padding(.horizontal,11).padding(.vertical,4)
+        .contentShape(Rectangle())
+        .gesture(DragGesture(minimumDistance:38).onEnded { movement in
+            if movement.translation.height > 90 { focused = false }
+        })
+    }
+
     private var header: some View {
         HStack {
             if conductor.current != nil {
@@ -100,6 +156,7 @@ struct Clearing: View {
                 Spacer()
                 Text(conductor.current?.title ?? "").font(.system(.headline,design:.serif)).lineLimit(1)
                 Spacer()
+                icon("arrow.up.left.and.arrow.down.right","Full screen") { focused = true }
                 icon(conductor.playing ? "pause" : "play","Playback") {
                     if conductor.playing { conductor.pause() } else { conductor.play() }
                 }
@@ -141,7 +198,7 @@ struct Clearing: View {
     }
 
     private var transport: some View {
-        HStack(spacing:19) {
+        HStack(spacing:10) {
             icon("music.note.list","Takes") { conductor.panel = .library }
                 .disabled(conductor.recording)
             icon("pianokeys","Keyboard",color:conductor.keyboard ? .orange : .white) {
@@ -153,6 +210,9 @@ struct Clearing: View {
             }.disabled(conductor.requesting)
             icon(conductor.settings.latch ? "lock.fill" : "lock.open","Hold",color:conductor.settings.latch ? .orange : .white) {
                 conductor.preference { $0.latch.toggle() }
+            }
+            if !conductor.recording && !conductor.keyboard && !conductor.listening {
+                icon("chevron.down","Hide controls") { setFolded(true) }
             }
         }
         .padding(.horizontal,10)

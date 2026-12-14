@@ -21,8 +21,8 @@ enum GroveRenderer {
                 blue:CGFloat(rgb & 255)/255,alpha:alpha)
     }
 
-    static func draw(_ pose: GrovePose, context: CGContext, target: CGSize) {
-        let scale = min(target.width/size.width,target.height/size.height)
+    static func draw(_ pose: GrovePose, context: CGContext, target: CGSize, closeUp: Bool = false) {
+        let scale = min(target.width/size.width,target.height/size.height) * (closeUp ? 1.225 : 1)
         context.saveGState()
         context.setFillColor(color(0x050308))
         context.fill(CGRect(origin:.zero,size:target))
@@ -114,6 +114,7 @@ struct GroveStage: View {
     let conductor: Conductor
     var reduced: Bool
     var intro: Bool
+    var closeUp = false
     var body: some View {
         GeometryReader { geo in
             let size = geo.size
@@ -121,14 +122,21 @@ struct GroveStage: View {
             let left = (size.width-414*scale)/2
             let top = (size.height-896*scale)/2
             ZStack(alignment:.topLeading) {
-                TimelineView(.animation(minimumInterval:reduced ? 1/12 : 1/30,paused:intro)) { timeline in
-                    let now = conductor.now
-                    let beat = max(0,1-(now-conductor.beatAt)/0.27)
-                    let expression = GrovePose(energy:conductor.frame.gain,pitch:conductor.frame.pitch,vowel:conductor.frame.vowel,
-                                               beat:beat,reduced:reduced,clock:timeline.date.timeIntervalSinceReferenceDate,
-                                               enabled:conductor.settings.enabled)
+                let replay = conductor.current
+                let paused = intro || (replay != nil && !conductor.playing)
+                TimelineView(.animation(minimumInterval:reduced ? 1/12 : 1/30,paused:paused)) { timeline in
+                    let playhead = conductor.elapsed
+                    let sound = replay?.frame(at:playhead) ?? conductor.frame
+                    let beat = replay?.pulse(at:playhead) ?? max(0,1-(conductor.now-conductor.beatAt)/0.27)
+                    let clock = replay == nil ? timeline.date.timeIntervalSinceReferenceDate : playhead
+                    let expression = GrovePose(energy:sound.gain,pitch:sound.pitch,vowel:sound.vowel,
+                                               beat:beat,reduced:reduced,clock:clock,
+                                               enabled:replay == nil ? conductor.settings.enabled : 15,prologue:intro)
+                    let focused = closeUp
                     Canvas(opaque:true,rendersAsynchronously:true) { canvas, target in
-                        canvas.withCGContext { context in GroveRenderer.draw(expression,context:context,target:target) }
+                        canvas.withCGContext { context in
+                            GroveRenderer.draw(expression,context:context,target:target,closeUp:focused)
+                        }
                     }
                     .allowsHitTesting(false)
                 }
@@ -158,22 +166,28 @@ struct StageIntro: View {
     var body: some View {
         Button(action:enter) {
             ZStack {
-                Color.black.opacity(0.66)
-                VStack(spacing:12) {
-                    filigree.frame(width:149,height:41)
+                LinearGradient(stops:[
+                    .init(color:.black.opacity(0.70),location:0),
+                    .init(color:.black.opacity(0.24),location:0.17),
+                    .init(color:.black.opacity(0.72),location:0.46),
+                    .init(color:.black.opacity(0.63),location:0.74),
+                    .init(color:.black.opacity(0.85),location:1)
+                ],startPoint:.top,endPoint:.bottom)
+                VStack(spacing:7) {
+                    filigree.frame(width:161,height:41)
                     Text("OpenChantlings")
-                        .font(.system(size:47,weight:.regular,design:.serif))
+                        .font(.system(size:41,weight:.regular,design:.serif))
                         .tracking(-1.5)
                         .minimumScaleFactor(0.61)
                         .lineLimit(1)
                         .foregroundStyle(Color(red:1,green:0.96,blue:0.84))
                         .shadow(color:.orange.opacity(0.31),radius:11)
-                    filigree.rotationEffect(.degrees(180)).frame(width:149,height:41)
+                    filigree.rotationEffect(.degrees(180)).frame(width:161,height:41)
                 }.padding(.horizontal,26)
                 VStack {
                     Spacer()
                     Text("Touch to begin").font(.system(.subheadline,design:.serif).italic())
-                        .tracking(1).foregroundStyle(.white.opacity(0.74)).padding(.bottom,74)
+                        .tracking(1.2).foregroundStyle(.white.opacity(0.61)).padding(.bottom,60)
                 }
             }
             .contentShape(Rectangle())
@@ -193,7 +207,10 @@ struct StageIntro: View {
             branch.addLine(to:CGPoint(x:mid,y:2))
             branch.addLine(to:CGPoint(x:mid+8,y:13))
             branch.closeSubpath()
-            context.stroke(branch,with:.color(Color(red:1,green:0.90,blue:0.68)),lineWidth:1.6)
+            context.stroke(branch,with:.color(Color(red:1,green:0.96,blue:0.84)),
+                           style:StrokeStyle(lineWidth:2.3,lineCap:.round,lineJoin:.round))
+            let flourish = CGRect(x:mid-3,y:9,width:6,height:6)
+            context.fill(Path(ellipseIn:flourish),with:.color(.white.opacity(0.7)))
             for x in [30.0,119] {
                 context.fill(Path(ellipseIn:CGRect(x:x-2,y:28,width:4,height:4)),with:.color(.white))
             }

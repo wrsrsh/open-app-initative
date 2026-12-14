@@ -50,6 +50,18 @@ struct ChantChecks {
         let take = recording.finish(at:1.2,name:"Thirds")!
         precondition(take.valid && take.frame(at:0).silent && take.frame(at:0.4) == chord)
         precondition(take.frame(at:1) == beat && take.frame(at:2).silent)
+        precondition(take.pulse(at:0.59) == 0 && take.pulse(at:0.6) == 1)
+        precondition(abs(take.pulse(at:0.735)-0.5) < 0.0001)
+        precondition(take.pulse(at:0.88) == 0 && take.pulse(at:take.duration) == 0)
+        var changedPitch = chord
+        changedPitch.beat = beat.beat
+        changedPitch.pitch[0] = 330
+        var phrase = TakeBuilder()
+        phrase.update(beat,at:0.05)
+        phrase.update(changedPitch,at:0.16)
+        let replay = phrase.finish(at:0.84,name:"Bass")!
+        precondition(abs(replay.pulse(at:0.17)-(1-0.12/0.27)) < 0.0001)
+        precondition(replay.pulse(at:0.4) == 0)
         let data = take.wave()
         precondition(data.count == 44+44100*3)
         precondition(String(data:data.prefix(4),encoding:.ascii) == "RIFF")
