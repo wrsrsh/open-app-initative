@@ -275,6 +275,9 @@ final class OpenHeadspaceUITests: XCTestCase {
         shot("headspace-064-care-card", awaiting: "intro-care-close")
         tap("intro-care-close")
         shot("headspace-065-flower", awaiting: "player-breath")
+        let count = required("player-breath-count")
+        XCTAssertTrue(count.label.hasSuffix("breaths left") || count.label == "Last breath", count.label)
+        XCTAssertFalse(count.label.hasPrefix("0 "))
         let favorite = required("breath-favorite")
         let previous = favorite.isSelected
         favorite.tap()

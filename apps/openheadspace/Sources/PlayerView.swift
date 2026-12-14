@@ -142,10 +142,9 @@ struct PlayerView: View {
         let showSkips = video || breathing || item.kind == .podcast
         let fg = (video || breathing) ? Color.white : Color.ink
         let guiding = GuideChoice(guided: player.guided, alternate: player.alternate)
-        let period = item.id == "reset" ? max(1, player.duration / 5) : 8
-        let inhaling = player.position.truncatingRemainder(dividingBy: period) < period / 2
-        let breaths = max(0, Int(ceil((player.duration - player.position) / period)) - (inhaling ? 0 : 1))
-        let phase = reduceMotion ? 0 : -cos(player.position / period * .pi * 2)
+        let cue = BreathingCue(position: player.position, duration: player.duration,
+                               fiveBreaths: item.id == "reset", reduceMotion: reduceMotion)
+        let phase = breathing ? cue.phase : (reduceMotion ? 0 : -cos(player.position / 8 * .pi * 2))
         return ZStack {
             Group {
                 if breathing {
@@ -197,7 +196,7 @@ struct PlayerView: View {
                     Text(item.title).font(.display(31)).tracking(-0.7).lineLimit(2).minimumScaleFactor(0.72)
                         .padding(.top, 8).accessibilityIdentifier("player-title").padding(.horizontal, 24)
                     if breathing {
-                        breathPrompt(inhaling: inhaling, count: breaths)
+                        breathPrompt(cue)
                     } else if !video {
                         HStack(spacing: 10) {
                             Button { presented = .guide } label: {
@@ -224,7 +223,7 @@ struct PlayerView: View {
             }
             if hideOverlays && breathing {
                 VStack {
-                    breathPrompt(inhaling: inhaling, count: breaths)
+                    breathPrompt(cue)
                     Spacer()
                 }.padding(.top, 57).allowsHitTesting(false)
             }
@@ -299,11 +298,12 @@ struct PlayerView: View {
         }
     }
 
-    private func breathPrompt(inhaling: Bool, count: Int) -> some View {
+    private func breathPrompt(_ cue: BreathingCue) -> some View {
         VStack(spacing: 7) {
-            Text(inhaling ? "Breathe in" : "Breathe out")
+            Text(cue.inhaling ? "Breathe in" : "Breathe out")
                 .font(.display(hideOverlays ? 32 : 23)).accessibilityIdentifier("player-breath")
-            Text(count == 1 ? "1 breath left" : "\(count) breaths left").font(.display(16, weight: .medium))
+            Text(cue.label).font(.display(16, weight: .medium))
+                .accessibilityIdentifier("player-breath-count")
         }.padding(.top, 15)
     }
 
