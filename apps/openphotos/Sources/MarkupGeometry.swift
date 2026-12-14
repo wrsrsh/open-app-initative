@@ -70,6 +70,9 @@ extension AnnotationMark {
 }
 
 struct SignatureDraft:View {
+    @Environment(Library.self) private var library
+    @State private var reusable = false
+    @State private var failed = false
     @Environment(\.dismiss) private var dismiss
     @State private var strokes=[[CGPoint]]()
     @State private var active=[CGPoint]()
@@ -96,7 +99,7 @@ struct SignatureDraft:View {
                         if active.isEmpty {active.append(value.startLocation)}
                         active.append(value.location)
                     }.onEnded{_ in
-                        if active.count>1 {strokes.append(active)}
+                        if let first = active.first, active.contains(where: { $0 != first }) { strokes.append(active) }
                         active.removeAll(keepingCapacity:true)
                     })
                 HStack {
@@ -107,16 +110,38 @@ struct SignatureDraft:View {
                     Spacer()
                     Button("Clear") {strokes.removeAll()}.disabled(strokes.isEmpty)
                 }.padding(.horizontal,8)
-                Text("This signature is saved only in the edit you apply.").font(.footnote).foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 5) {
+                    Toggle("Save for reuse on this device", isOn: $reusable)
+                        .accessibilityIdentifier("signature.keep")
+                    Text(reusable ? "Saved separately in OpenPhotos when you tap Done. Remove it from Add Signature."
+                                  : "This signature stays in the edit you apply.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 8)
                 Spacer(minLength:0)
             }
             .padding().background(Color(uiColor:.systemGroupedBackground))
             .navigationTitle("Add Signature").navigationBarTitleDisplayMode(.inline)
+            .alert("Couldn’t save the signature", isPresented: $failed) {
+                Button("OK") {}
+            } message: {
+                Text("Check available storage or turn off reuse to apply only to this photo.")
+            }
             .toolbar {
-                ToolbarItem(placement:.cancellationAction){Button(role:.cancel){dismiss()}}
+                ToolbarItem(placement:.cancellationAction) {
+                    Button(role:.cancel){dismiss()}.accessibilityIdentifier("signature.cancel")
+                }
                 ToolbarItem(placement:.confirmationAction) {
-                    Button(role:.confirm) {commit(strokes);dismiss()}
-                        .disabled(strokes.isEmpty).accessibilityIdentifier("signature.done")
+                    Button(role:.confirm) {
+                        if reusable, let sample = SavedSignature(strokes: strokes) {
+                            guard library.change({ state in
+                                state.savedSignatures = [sample] + (state.savedSignatures ?? [])
+                            }) else { failed = true; return }
+                        }
+                        commit(strokes)
+                        dismiss()
+                    }
+                    .disabled(strokes.isEmpty).accessibilityIdentifier("signature.done")
                 }
             }
         }

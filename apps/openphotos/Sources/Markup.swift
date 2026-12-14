@@ -127,6 +127,7 @@ struct AnnotationMark: Codable, Hashable, Sendable, Identifiable {
 
 struct MarkupScreen: View {
     typealias Mark=AnnotationMark
+    @Environment(Library.self) private var library
     @Environment(\.dismiss) private var dismiss
     let image:UIImage
     let adjustment:Adjustment
@@ -152,6 +153,7 @@ struct MarkupScreen: View {
     @State private var descriptionSheet=false
     @State private var draft=""
     @State private var signature=false
+    @State private var signatureShelf=false
     @State private var stickers=false
     @State private var options=false
     @State private var area=CGSize(width:390,height:390)
@@ -307,7 +309,10 @@ struct MarkupScreen: View {
                 }
                 Button("Add Sticker",systemImage:"face.smiling"){stickers=true}
                 Button("Add Text",systemImage:"textformat"){text="";input=true}
-                Button("Add Signature",systemImage:"signature"){signature=true}
+                Button("Add Signature",systemImage:"signature") {
+                    if library.state.savedSignatures?.isEmpty != false { signature = true }
+                    else { signatureShelf = true }
+                }
                 Menu("Add Shape",systemImage:"square.on.circle") {
                     ForEach([Mark.Kind.rectangle,.oval,.arrow]) { shape in
                         Button(shape.rawValue,systemImage:shape.symbol){placeShape(shape)}
@@ -319,7 +324,12 @@ struct MarkupScreen: View {
                 Image(systemName:"plus").font(.headline)
                     .frame(width:30,height:30).background(.quaternary,in:.circle)
                     .frame(maxWidth:.infinity,minHeight:48)
-            }.accessibilityLabel("Add").accessibilityIdentifier("markup.add")
+            }
+            .menuOrder(.fixed)
+            .accessibilityLabel("Add").accessibilityIdentifier("markup.add")
+            .popover(isPresented: $signatureShelf, arrowEdge: .bottom) {
+                SignatureShelf(use: placeSignature)
+            }
         }
         .buttonStyle(.plain).padding(5).glassEffect(.regular,in:.capsule).padding(.horizontal,22)
     }
