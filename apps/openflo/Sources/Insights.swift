@@ -199,7 +199,7 @@ struct ReadingRoom:View {
                             .font(.caption).foregroundStyle(.secondary)
                         Text("Explore more").floHeading(20)
                         ReadingRail(ids:["diary","cycle","patterns","visit","privacy"].filter{$0 != articleID}) {related=JournalLesson.get($0)}
-                    }.padding(.horizontal,17).padding(.vertical,22)
+                    }.padding(.horizontal,17).padding(.bottom,22).padding(.top,topic ? -58 : 22)
                 } else {ContentUnavailableView("Article unavailable",systemImage:"book.closed")}
             }
         }.scrollDismissesKeyboard(.interactively)
@@ -218,7 +218,10 @@ struct ReadingRoom:View {
                 }
             }
             .background(topic ? Color.cloud:Color.paper)
-            .navigationTitle(content.title).navigationBarTitleDisplayMode(.inline)
+            .navigationTitle(topic ? "" : content.title).navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(topic ? topicColor : Color.paper, for: .navigationBar)
+            .toolbarBackground(topic ? .visible : .automatic, for: .navigationBar)
+            .toolbarColorScheme(topic ? .dark : nil, for: .navigationBar)
             .toolbar {ToolbarItem(placement:.primaryAction){
                 Button {
                     if saved {journal.book.profile.saved.remove(articleID)}
@@ -246,18 +249,35 @@ struct ReadingRoom:View {
                 }.padding()}.navigationTitle("Insights")
             }
     }
-    private var hero:some View {
-        VStack(alignment:.leading,spacing:12) {
-            JournalCover(item:content).frame(height:course ? 209:148)
-            VStack(alignment:.leading,spacing:10) {
-                Text(content.title).floHeading(32)
-                Text(content.summary).font(.callout).lineSpacing(4)
-                if topic {
-                    InlineSearch(query:$query,id:"topic-query").background(Color.paper,in:.capsule)
-                }
-            }.padding(.horizontal,17).padding(.bottom,20)
-        }.foregroundStyle(.black).background(Color(rose:content.palette[0]))
+    @ViewBuilder private var hero:some View {
+        if topic {
+            VStack(alignment: .leading, spacing: 11) {
+                TopicIllustration(planning: articleID == "plans").frame(height: 75)
+                    .padding(.horizontal, -17).accessibilityHidden(true)
+                Text(content.title).floHeading(32).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
+                Text(content.summary).font(.callout).lineSpacing(3).foregroundStyle(.white)
+                    .fixedSize(horizontal: false, vertical: true)
+                InlineSearch(query:$query, id:"topic-query")
+                    .background(Color.paper, in: Capsule())
+                    .padding(.top, 3)
+            }
+            .padding(.horizontal, 17).padding(.bottom, 76)
+            .background(topicColor)
             .accessibilityIdentifier("reading-hero")
+        } else {
+            VStack(alignment: .leading, spacing: 12) {
+                JournalCover(item:content).frame(height:course ? 209:148)
+                VStack(alignment:.leading,spacing:10) {
+                    Text(content.title).floHeading(32)
+                    Text(content.summary).font(.callout).lineSpacing(4)
+                }.padding(.horizontal,17).padding(.bottom,20)
+            }.foregroundStyle(.black).background(Color(rose:content.palette[0]))
+                .accessibilityIdentifier("reading-hero")
+        }
+    }
+    private var topicColor: Color {
+        Color(rose: articleID == "plans" ? 0x34728b : 0x905478)
     }
     @ViewBuilder private var topicContents:some View {
         ScrollView(.horizontal) {
@@ -268,7 +288,8 @@ struct ReadingRoom:View {
                         VStack(alignment:.leading,spacing:10) {
                             Image(systemName:detail.icon).font(.title2)
                             Text(detail.title).font(.callout.bold()).multilineTextAlignment(.leading).lineLimit(3)
-                        }.frame(width:126,height:106,alignment:.topLeading).padding(11)
+                        }.frame(width:124,alignment:.topLeading)
+                            .frame(minHeight:94,alignment:.topLeading).padding(11)
                             .background(Color.raisedPaper,in:.rect(cornerRadius:12))
                     }.buttonStyle(.plain).accessibilityIdentifier("related-"+name)
                 }
