@@ -361,7 +361,15 @@ struct FlightSettings:View {
                 Section {
                     HStack(spacing:14) {
                         ProfileBadge(name:library.preferences.shortName,size:55)
-                        TextField("Your name",text:$library.archive.settings.name).font(.headline).textContentType(.name)
+                        TextField("Your name",text:$library.archive.settings.name)
+                            .font(.headline).textInputAutocapitalization(.words).autocorrectionDisabled()
+                            .submitLabel(.done).accessibilityIdentifier("profile.name")
+                        if !library.preferences.name.isEmpty {
+                            Button("Clear name", systemImage: "xmark.circle.fill") {
+                                library.preferences.name = ""
+                            }.buttonStyle(.plain).labelStyle(.iconOnly).foregroundStyle(.tertiary)
+                                .accessibilityIdentifier("profile.clear-name")
+                        }
                     }
                     LabeledContent("My flights",value:"\(library.own.count)")
                     LabeledContent("Friends’ flights",value:"\(library.friends.count)")
@@ -369,7 +377,7 @@ struct FlightSettings:View {
                 Section("Preferences") {
                     Picker("Appearance",selection:$library.archive.settings.theme) {
                         ForEach(["System","Light","Dark"],id:\.self){Text($0)}
-                    }
+                    }.accessibilityIdentifier("profile.appearance")
                     Picker("Map",selection:$library.archive.settings.atlas) {
                         ForEach(AtlasStyle.allCases,id:\.self){Text($0.rawValue).tag($0)}
                     }
@@ -423,7 +431,15 @@ struct FlightSettings:View {
                         Label("Import and export CSV", systemImage: "tablecells")
                     }.accessibilityIdentifier("archive.csv")
                     Button("Clear recent searches"){library.preferences.recent=[]}
+                    if !library.preserved.isEmpty {
+                        NavigationLink {
+                            PreservedFlightArchives()
+                        } label: {
+                            LabeledContent("Preserved files", value: String(library.preserved.count))
+                        }.accessibilityIdentifier("profile.preserved")
+                    }
                     Button("Erase all flight data",role:.destructive){delete=true}
+                        .accessibilityIdentifier("profile.erase")
                 }
                 Section {
                     NavigationLink("About OpenFlighty") {
@@ -440,9 +456,11 @@ struct FlightSettings:View {
             }
             .navigationTitle("Profile")
             .toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){dismiss()}.accessibilityIdentifier("settings-done")}}
-            .confirmationDialog("Erase all flight data on this device?",isPresented:$delete){
-                Button("Erase all flight data",role:.destructive){library.clear(examplesOnly:false);dismiss()}
-                Button("Cancel",role:.cancel){}
+            .alert("Erase all flight data on this device?", isPresented: $delete) {
+                Button("Cancel", role: .cancel) {}
+                Button("Erase library", role: .destructive) { library.clear(examplesOnly: false); dismiss() }
+            } message: {
+                Text("Your flights, profile, reminders and all preserved recovery files will be removed. Files previously saved elsewhere remain unchanged.")
             }
             .confirmationDialog("Remove example itineraries?",isPresented:$clearSample){
                 Button("Remove examples",role:.destructive){library.clear(examplesOnly:true)}

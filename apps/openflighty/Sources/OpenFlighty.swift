@@ -6,12 +6,15 @@ struct OpenFlightyApp: App {
     @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
-            FlightHome()
+            Group {
+                if let review = library.rescue { FlightRecoveryView(review: review) }
+                else { FlightHome() }
+            }
                 .environmentObject(library)
                 .preferredColorScheme(library.preferences.colorScheme)
                 .tint(.flightBlue)
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { library.refreshClock(); library.syncSurfaces(force: true) }
+                    if phase == .active && library.rescue == nil { library.refreshClock(); library.syncSurfaces(force: true) }
                 }
                 .task {
                     while !Task.isCancelled {
@@ -327,6 +330,7 @@ struct FlightHome: View {
             Button{ sheet = .settings } label:{
                 ProfileBadge(name:library.preferences.shortName)
             }.accessibilityIdentifier("profile").accessibilityLabel("Profile and settings")
+                .accessibilityValue(library.preferences.name)
         }.foregroundStyle(.primary)
             .padding(.horizontal,16).padding(.top,13).padding(.bottom,9)
     }

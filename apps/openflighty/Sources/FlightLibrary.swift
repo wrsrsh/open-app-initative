@@ -58,6 +58,8 @@ struct TripSummary {
 final class FlightLibrary: ObservableObject {
     @Published var archive = FlightArchive() { didSet { persist() } }
     @Published var error: String?
+    @Published private(set) var rescue: FlightRescue?
+    @Published private(set) var preserved: [URL] = []
     @Published var providerKey = ""  // never saved to the archive
     private let store: URL
     private var writingEnabled = true
@@ -78,12 +80,23 @@ final class FlightLibrary: ObservableObject {
         store=URL.applicationSupportDirectory.appending(path:testing ? "FlightStudy.json" : "Flights.json")
         do {
             try FileManager.default.createDirectory(at:store.deletingLastPathComponent(),withIntermediateDirectories:true)
-            if testing && args.contains("-fresh") && FileManager.default.fileExists(atPath:store.path) {
-                try FileManager.default.removeItem(at:store)
+            if testing && args.contains("-fresh") {
+                try FlightRescue.removeCopies(for: store)
+                if FileManager.default.fileExists(atPath: store.path) {
+                    try FileManager.default.removeItem(at: store)
+                }
+                if args.contains("-damaged") {
+                    // A disposable archive with one malformed itinerary.
+                    var damaged = FlightArchive()
+                    damaged.trips = Array(RouteExample.samples(now).prefix(3))
+                    damaged.trips[2].destination = damaged.trips[2].origin
+                    try JSONEncoder().encode(damaged).write(to: store, options: [.atomic, .completeFileProtection])
+                }
             }
+            preserved = try FlightRescue.copies(for: store)
             if FileManager.default.fileExists(atPath:store.path) {
                 let saved = try JSONDecoder().decode(FlightArchive.self,from:Data(contentsOf:store))
-                guard saved.trips.allSatisfy({ $0.isValid }) else { throw FlightError.invalid }
+                guard FlightRescue.valid(saved.trips) else { throw FlightError.invalid }
                 archive=saved
             }
             if testing && args.contains("-sample") {
@@ -97,10 +110,46 @@ final class FlightLibrary: ObservableObject {
             }
         } catch {
             writingEnabled=false
-            self.error="The saved library could not be opened. The original file has been kept."
+            rescue = FlightRescue(bytes: try? Data(contentsOf: store))
         }
         if writingEnabled { syncSurfaces() }
     }
+    func retryOpening() {
+        guard !writingEnabled else { return }
+        do {
+            let data = try Data(contentsOf: store)
+            let value = try JSONDecoder().decode(FlightArchive.self, from: data)
+            guard FlightRescue.valid(value.trips) else { throw FlightError.invalid }
+            preserved = try FlightRescue.copies(for: store)
+            archive = value
+            writingEnabled = true
+            rescue = nil
+            syncSurfaces(force: true)
+            if preferences.notifications { Task { await updateNotifications() } }
+        } catch {
+            self.rescue = FlightRescue(bytes: try? Data(contentsOf: store))
+            self.error = "The library still can't be opened. Your original file has been kept."
+        }
+    }
+
+    func recover(validFlights: Bool) {
+        guard let rescue, !writingEnabled else { return }
+        do {
+            var restored = FlightArchive()
+            if validFlights { restored.trips = rescue.recovered }
+            restored.settings.sampleMode = restored.trips.contains { $0.source == .example }
+            let bytes = try JSONEncoder().encode(restored)
+            let backup = try rescue.replace(store, with: bytes)
+            preserved.insert(backup, at: 0)
+            archive = restored
+            providerKey = ""
+            writingEnabled = true
+            self.rescue = nil
+            syncSurfaces(force: true)
+            Task { await updateNotifications() }
+        } catch { self.error = error.localizedDescription }
+    }
+
     var preferences: TravelSettings {
         get { archive.settings }
         set { archive.settings=newValue }
@@ -173,6 +222,16 @@ final class FlightLibrary: ObservableObject {
         }
     }
     func clear(examplesOnly:Bool) {
+        guard writingEnabled else { return }
+        if !examplesOnly {
+            do {
+                try FlightRescue.removeCopies(for: store)
+                preserved = []
+            } catch {
+                self.error = "Unable to erase the preserved copies. Retry after unlocking your device."
+                return
+            }
+        }
         let removed=archive.trips.filter{ !examplesOnly || $0.source == .example }
         if !testing {
             UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: removed.flatMap(FlightReminder.identifiers))
@@ -182,6 +241,7 @@ final class FlightLibrary: ObservableObject {
             let removedIDs = Set(removed.map(\.id))
             if let id = archive.settings.glanceID, removedIDs.contains(id) { archive.settings.glanceID = nil }
             archive.plans = archive.plans?.filter { !removedIDs.contains($0.key) }
+            archive.calendarCopies?.subtract(Set(removed.map(\.flightKey)))
             archive.trips.removeAll{$0.source == .example}
             archive.exampleCopies = nil
             preferences.sampleMode=false
