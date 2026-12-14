@@ -80,6 +80,30 @@ async def send(prepared, path):
     raise ValueError("Could not transfer evidence")
 
 
+def check_portable_build(path):
+    """Only a reviewed byte-for-byte release can be sent as a playable collection."""
+    releases = json.loads((ROOT / "scripts/games/releases.json").read_text())
+    rel = path.relative_to(ROOT).as_posix()
+    release = releases.get(rel)
+    if not release:
+        raise ValueError("Unknown collection release")
+    if path.stat().st_size != release["bytes"]:
+        raise ValueError("Unexpected collection length")
+    with path.open("rb") as data:
+        if hashlib.file_digest(data, "sha256").hexdigest() != release["sha256"]:
+            raise ValueError("Collection differs from the reviewed build")
+    with zipfile.ZipFile(path) as bundle:
+        files = ["Duskvale.html", "Kiteyard.html", "README.txt", "index.html", "serve.py"]
+        if sorted(bundle.namelist()) != sorted([*files, "SHA256SUMS"]):
+            raise ValueError("Unexpected collection files")
+        if sum(i.file_size for i in bundle.infolist()) > 4 * 1024**2:
+            raise ValueError("Collection is larger than the reviewed format")
+        expected = "".join(f"{hashlib.sha256(bundle.read(f)).hexdigest()}  {f}\n" for f in files)
+        if bundle.read("SHA256SUMS") != expected.encode():
+            raise ValueError("Collection contents differ from the manifest")
+    return path
+
+
 def approve_path(file):
     path = Path(file).resolve(strict=True)
     if path.suffix.lower() not in TYPES or not path.is_relative_to(ROOT):
@@ -91,6 +115,8 @@ def approve_path(file):
         raise ValueError("Private source material is not eligible")
     if path.name.startswith("diagnostic-") or not path.is_file():
         raise ValueError("Unreviewed diagnostics")
+    if path.name == "Duskvale-and-Kiteyard.zip":
+        return check_portable_build(path)
     if path.suffix == ".zip":
         with zipfile.ZipFile(path) as z:
             allowed = {"index.html", "comparison.json", "capture.json", "screens.csv", "flows.csv", "motion.csv", "flow.mp4"}
