@@ -142,6 +142,7 @@ enum WeatherSculpture {
     static func numeral(_ symbol: Character, skin: WeatherSkin, density: Int = 2,
                         alternate: Bool = false) -> SkyBitmap {
         if skin == .chroma && symbol == "1" { return foldedOne(alternate:alternate,density:density) }
+        if skin == .play && "12359".contains(symbol) { return paperDigit(symbol,density:density) }
         let w = 129*density, h = 341*density
         let count = w*h
         let scale = Double(density), radius = skin == .play ? 16.8 : 13.4
@@ -249,6 +250,13 @@ enum WeatherSculpture {
                 (63,170,70,19),(212,154,101,36),(153,157,101,32),(84,182,81,19)
             ]
             for (i,puff) in puffs.enumerated() {
+                if condition == .fair && skin == .play {
+                    if i == 0 {
+                        spheres += [(84,135,75,32),(52,155,89,20),(102,154,90,27),
+                                    (283,130,79,24),(311,145,90,32),(349,156,103,16)]
+                    }
+                    continue
+                }
                 if condition == .fair && i < 6 { continue }
                 if condition == .partly && i == 0 { continue }
                 if condition == .mostly && [1,3].contains(i) { continue }
@@ -293,7 +301,11 @@ enum WeatherSculpture {
                 var rgb = skin.coat(x:u,y:v,nx:nx,ny:ny,nz:nz,light:light,shadow:shadow,glint:grain,cloud:true)
                 if n == 0 && sun {
                     if day {
-                        if skin == .play { rgb = v < (condition.hasCloud ? 68 : 94) ? tint(0xFFFEFE) : tint(0xFFAD00) }
+                        if skin == .play && (condition == .fair || condition == .sunny) {
+                            rgb = smilingSun(u,v)
+                        } else if skin == .play {
+                            rgb = v < (condition.hasCloud ? 68 : 94) ? tint(0xFFFEFE) : tint(0xFFAD00)
+                        }
                         else {
                             let warm = skin == .amber ? tint(0xFFFFFF) : tint(0xFF2448)
                             rgb = warm*(0.76+0.34*light)
@@ -368,5 +380,89 @@ private extension WeatherSculpture {
             triangle((53,334,0x20AECE),(83,285,0xFA6926),(88,310,0xF7CB39))
         }
         return image
+    }
+}
+
+private extension WeatherSculpture {
+    /// Opaque, cut-paper color blocks share a half-circle module. The colored
+    /// seams and inset eyes remain legible when the number is reduced to a card.
+    static func paperDigit(_ digit: Character, density: Int) -> SkyBitmap {
+        let width = 129*density, height = 341*density
+        var result = SkyBitmap(width,height)
+        let cyan = 0x57CDE2, blue = 0x1074C8, violet = 0xB88AF9
+        let red = 0xFE3B68, pink = 0xFC8096, gold = 0xFFAB03
+        let side = 56.0
+        for row in 0..<height {
+            let y = (Double(row)+0.5)/Double(density)-8
+            if y < 0 || y >= 324 { continue }
+            for column in 0..<width {
+                let x = (Double(column)+0.5)/Double(density)-8
+                if x < 0 || x >= 2*side { continue }
+                var paint: Int?
+                var eye: (Double,Double)?
+                switch digit {
+                case "1":
+                    if y < 54 {
+                        if x < 88 && hypot(x-88,y-55) <= 55 { paint = blue }
+                    } else if x >= 35 && x < 95 {
+                        paint = y < 268 ? cyan : gold
+                    }
+                case "2":
+                    if y <= 56 && hypot(x-56,y-56) <= 56 { paint = x < 56 ? red : pink }
+                    if y > 56 && x >= 56 && hypot(x-56,y-56) <= 56 { paint = pink }
+                    if x < 56 && y >= 112 && (y >= 168 || hypot(x-56,y-168) <= 56) { paint = cyan }
+                    if y >= 212 && x >= 56 && hypot(x-112,y-268) <= 56 { paint = blue }
+                    if y >= 268 { paint = gold }
+                    if x < 56 && y > 56 && hypot(x-28,y-83.5) <= 28 { paint = red }
+                    eye = (28,83)
+                case "3":
+                    if x < 56 && y < 56 { paint = red }
+                    if x >= 56 && y <= 56 && hypot(x-56,y-56) <= 56 { paint = pink }
+                    if x >= 56 && y > 56 && y < 106 { paint = blue }
+                    if x >= 56 && y >= 106 && y < 162 && hypot(x-56,y-106) <= 56 { paint = cyan }
+                    if x >= 56 && y >= 162 && y < 218 && hypot(x-56,y-218) <= 56 { paint = violet }
+                    if x >= 56 && y >= 218 && y < 268 { paint = blue }
+                    if y >= 268 && (x < 56 || hypot(x-56,y-268) <= 56) { paint = gold }
+                    if x < 56 && y >= 106 && y < 218 && hypot(x-56,y-162) <= 56 { paint = pink }
+                    eye = (28,28)
+                case "5":
+                    if y < 56 { paint = gold }
+                    if x < 56 && y >= 56 && y < 155 { paint = y < 109 ? red : cyan }
+                    if x >= 56 && y >= 99 && y < 155 && hypot(x-56,y-155) <= 56 { paint = violet }
+                    if x >= 56 && y >= 155 && y < 268 { paint = y < 214 ? violet : blue }
+                    if y >= 268 && hypot(x-56,y-268) <= 56 { paint = x < 56 ? blue : cyan }
+                    if hypot(x-28,y-251) <= 28 { paint = blue }
+                    eye = (28,251)
+                case "9":
+                    if y <= 56 && hypot(x-56,y-56) <= 56 { paint = x < 56 ? gold : cyan }
+                    if x < 56 && y > 56 && y < 180 { paint = red }
+                    if x < 56 && y >= 180 && hypot(x-56,y-180) <= 56 { paint = red }
+                    if x >= 56 && y > 56 && y < 268 { paint = violet }
+                    if y >= 268 && hypot(x-56,y-268) <= 56 { paint = blue }
+                    eye = (56,291)
+                default: break
+                }
+                guard let fill = paint else { continue }
+                var color = tint(fill)
+                if let (cx,cy) = eye {
+                    let distance = hypot(x-cx,y-cy)
+                    if distance < 26 { color = tint(0xFAF5F6) }
+                    if distance < 23 { color = tint(0xFFFEFF) }
+                    if hypot(x-cx+7,y-cy+4) < 10 { color = tint(0x201B26) }
+                    if hypot(x-cx+4,y-cy+7) < 2.5 { color = tint(0x534959) }
+                }
+                result.put(row*width+column,color)
+            }
+        }
+        return result
+    }
+
+    static func smilingSun(_ x: Double,_ y: Double) -> RGB {
+        let cheek = abs(x-188)
+        if hypot(cheek-58,y-108) < 9 { return tint(0xFF7451) }
+        if abs(cheek-42) < 11 && abs(y-(91+pow((cheek-42)/4,2))) < 4 { return tint(0x252331) }
+        if cheek < 19 && abs(y-(111-pow(cheek/5,2))) < 4.3 { return tint(0xEC4568) }
+        if y < 66+0.0015*cheek*cheek { return tint(0xFFFEF9) }
+        return y < 136 ? tint(0xFFB206) : tint(0xF8A008)
     }
 }

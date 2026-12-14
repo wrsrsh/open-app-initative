@@ -39,6 +39,11 @@ extension WeatherSculpture {
             data.append(contentsOf:pixels)
             try data.write(to:URL(fileURLWithPath:directory+"/"+skin.rawValue+".ppm"))
         }
+        for digit in "12359" {
+            let study = numeral(digit,skin:.play,density:1)
+            let filled = stride(from:3,to:study.rgba.count,by:4).filter { study.rgba[$0] == 255 }.count
+            precondition(filled >= 13_000 && filled < 35_000)
+        }
         for number in "0123456789-" {
             let glyph = numeral(number,skin:.graphite,density:1)
             precondition(glyph.rgba.contains(255))
