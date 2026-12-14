@@ -78,6 +78,15 @@
     "flighty-021-filter",
     "flighty-022-history"
   ],
+  "Limit every Share action to the visible itinerary": [
+    "flighty-051-share-personal",
+    "flighty-052-share-trip",
+    "flighty-053-copy-sample",
+    "flighty-054-share-friend",
+    "flighty-055-share-history",
+    "flighty-056-single-past",
+    "flighty-057-no-share-airports"
+  ],
   "Verify reminder tiers, denial and cleanup": [
     "flighty-010-tracking",
     "flighty-011-actions",
@@ -105,6 +114,15 @@
     "flighty-024-statistics",
     "flighty-025-weekdays",
     "flighty-026-aircraft"
+  ],
+  "Validate the published travel summary and empty Passport": [
+    "flighty-058-passport-image",
+    "flighty-059-passport-text",
+    "flighty-060-year",
+    "flighty-061-year-summary",
+    "flighty-062-month-summary",
+    "flighty-063-metric-summary",
+    "flighty-064-empty-passport"
   ],
   "Search airports and retain favorites": [
     "flighty-027-airports",
