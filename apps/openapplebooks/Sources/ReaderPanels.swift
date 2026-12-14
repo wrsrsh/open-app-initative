@@ -57,7 +57,7 @@ struct ThemePanel: View {
                                 Label(mode.rawValue, systemImage: mode.appearanceIcon).tag(mode)
                             }
                         }
-                    } label: { Image(systemName: "circle.lefthalf.filled").frame(width: 55, height: 47) }
+                    } label: { Image(systemName: preferences.mode.appearanceIcon).frame(width: 55, height: 47) }
                         .accessibilityLabel("Appearance").accessibilityIdentifier("theme.mode")
                         .accessibilityValue(preferences.mode.rawValue)
                 }.background(.quaternary, in: Capsule())
@@ -84,11 +84,17 @@ struct ThemePanel: View {
                                                        design: [.bold, .focus].contains(theme) ? .default : .serif))
                             }
                             Text(theme.rawValue).font(.system(size: 13, weight: .medium))
+                                .foregroundStyle(system == .dark || theme == .quiet ? Color.white.opacity(0.82) : Color.black.opacity(0.80))
                         }
                         .frame(maxWidth: .infinity).frame(height: 88)
                         .foregroundStyle(theme == .quiet || system == .dark ? Color.white : .black)
                         .background(system == .dark ? Color(rgb: theme == .paper ? 0x28262A : theme == .calm ? 0x292113 : 0x09090A) : theme.paper, in: .rect(cornerRadius: 18))
-                        .overlay { if active { RoundedRectangle(cornerRadius: 18).stroke(.primary, lineWidth: 3) } }
+                        .overlay {
+                            if active {
+                                RoundedRectangle(cornerRadius: 18)
+                                    .stroke(system == .dark ? Color.white : Color.black, lineWidth: 3)
+                            }
+                        }
                         .overlay(alignment: .topTrailing) {
                             if modified { Circle().fill(.secondary).frame(width: 6, height: 6).padding(11) }
                         }
@@ -106,8 +112,18 @@ struct ThemePanel: View {
                 .accessibilityValue(Text(updating ? "Updating" : "Ready"))
         }
         .padding(.horizontal, 18).padding(.vertical, 14)
-        .presentationBackground(.regularMaterial)
-        .sheet(isPresented: $customize) { CustomizeTheme(settings: $shelf.data.preferences, text: text) }
+        .tint(system == .dark ? Color.white : Color.black)
+        // The page can use its own theme even when the device is in Light
+        // appearance. Resolve the sheet background with that same contrast.
+        .presentationBackground {
+            if system == .dark { Color(rgb: 0x2D2C2F) }
+            else { Rectangle().fill(.regularMaterial) }
+        }
+        .preferredColorScheme(system)
+        .sheet(isPresented: $customize) {
+            CustomizeTheme(settings: $shelf.data.preferences, text: text)
+                .preferredColorScheme(system)
+        }
     }
 }
 
