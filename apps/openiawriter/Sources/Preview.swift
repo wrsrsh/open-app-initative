@@ -208,6 +208,8 @@ private struct ExportFile: FileDocument {
 }
 
 struct ExportPane: View {
+    @EnvironmentObject private var store: WriterStore
+    @State private var localCopy: URL?
     let file: Manuscript
     @State private var ready = false
     @State private var document: ExportFile?
@@ -218,6 +220,19 @@ struct ExportPane: View {
     var body: some View {
         List {
             Section("Save to Files") {
+                if let exchange = store.exchange {
+                    Button("Save to Exports", systemImage: "folder.badge.plus") {
+                        do {
+                            let copy = try exchange.save(name: file.name, text: file.text)
+                            localCopy = copy
+                            message = "Saved " + copy.lastPathComponent
+                        } catch { message = error.localizedDescription }
+                    }.accessibilityIdentifier("exports.save")
+                    if let localCopy {
+                        ShareLink(item: localCopy) { Label("Share " + localCopy.lastPathComponent, systemImage: "square.and.arrow.up") }
+                            .accessibilityIdentifier("exports.share")
+                    }
+                }
                 Button("Markdown", systemImage: "doc.plaintext") {
                     prepare(Data(file.text.utf8), type: UTType(filenameExtension: "md") ?? .plainText, ext: "md")
                 }

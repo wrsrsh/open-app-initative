@@ -11,6 +11,7 @@ struct OpenIAWriterApp: App {
                 LibraryPane(location: .library)
                     .navigationDestination(for: WriterPage.self) { page in
                         switch page {
+                        case .exports: FilesLocation()
                         case .document(let id):
                             if let item = store.library.file(id) {
                                 DraftEditor(draft: item).id(id)
@@ -30,7 +31,7 @@ struct OpenIAWriterApp: App {
 }
 
 enum WriterPage: Hashable {
-    case library, folder(UUID?), recent, favorites, all, trash, tag(String), document(UUID)
+    case library, exports, folder(UUID?), recent, favorites, all, trash, tag(String), document(UUID)
 }
 
 @MainActor
@@ -39,6 +40,7 @@ final class WriterStore: ObservableObject {
     @Published var path: [WriterPage] = []
     @Published var error: String?
     private var disk: WriterDisk?
+    private(set) var exchange: WriterExchange?
     var colorScheme: ColorScheme? {
         switch library.options.appearance {
         case "Dark": .dark
@@ -56,6 +58,8 @@ final class WriterStore: ObservableObject {
             let disk = try WriterDisk.library(sample)
             library = try disk.open(sample: sample != nil)
             self.disk = disk
+            do { exchange = try WriterExchange.make(disk: disk, sample: sample != nil) }
+            catch { self.error = "Unable to open the Exports folder. " + error.localizedDescription }
         } catch { self.error = "The original library was preserved. " + error.localizedDescription }
     }
 
@@ -119,6 +123,7 @@ struct LibraryPane: View {
     private var title: String {
         switch location {
         case .library: "Library"
+        case .exports: "Files"
         case .folder(let id): id.flatMap { book.folder($0)?.name } ?? "On My iPhone"
         case .favorites: "Favorites"
         case .recent: "Recents"
@@ -238,9 +243,10 @@ struct LibraryPane: View {
                 let url = try result.get()
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                let text = try String(contentsOf: url, encoding: .utf8)
-                store.create(url.lastPathComponent, text: text, parent: parent)
-            } catch { store.error = error.localizedDescription }
+                let copy = try WriterExchange.read(url)
+                store.create(copy.name, text: copy.text, parent: parent)
+            } catch CocoaError.userCancelled {}
+            catch { store.error = error.localizedDescription }
         }
     }
 
@@ -257,6 +263,7 @@ struct LibraryPane: View {
         }
         Section("Locations") {
             link(.folder(nil), "On My iPhone", "iphone")
+            if store.exchange != nil { link(.exports, "Files", "folder") }
             ForEach(book.folders.filter { $0.parent == nil || $0.pinned }) { folder in folderRow(folder) }
         }
         let tags = Set(book.files.filter { $0.deleted == nil }.flatMap { Markdown.tags($0.text) })
