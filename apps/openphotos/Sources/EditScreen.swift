@@ -51,6 +51,17 @@ struct EditScreen: View {
     @State private var showRatios = false
     @State private var lockedRatio = false
     @State private var pendingCrop: CropBox?
+    @State private var settled: CropPreview?
+    @State private var leveling: UUID?
+    @State private var levelNote: String?
+    @State private var manualAngle: Double?
+    @State private var autoAngle: Double?
+
+    private struct CropPreview {
+        let id = UUID()
+        let image: UIImage
+        let box: CropBox
+    }
     @State private var copying = false
     @State private var ready = false
 
@@ -63,15 +74,83 @@ struct EditScreen: View {
     private var changed: Bool { current != item.edit || descriptionText != item.accessibilityText }
     private var background: Color { Color(uiColor: tool == .crop ? .systemGray6 : .systemBackground) }
 
+    private var displayedImage: UIImage? {
+        if comparing { return source }
+        return settled?.image ?? preview ?? source
+    }
+
+    private var panelHeight: CGFloat {
+        if tool != .crop { return 190 }
+        return showRatios ? 183 : 199
+    }
+
+    private func topSpacing(in geometry: GeometryProxy) -> CGFloat {
+        let available = geometry.size.height - panelHeight - 47
+        let canvasWidth = max(0, geometry.size.width - (tool == .crop ? 20 : 0))
+        let image = displayedImage?.size ?? CGSize(width: CGFloat(max(1, item.width)), height: CGFloat(max(1, item.height)))
+        let fitted = canvasWidth * image.height / max(image.width, 1)
+        let spare = max(0, available - fitted)
+        if tool == .crop {
+            // Leave a little breathing room for the crop handles on tall images.
+            let target = max(0, min(43, (geometry.size.height - 620) * 0.36))
+            return min(spare, target)
+        }
+        let insets = geometry.safeAreaInsets
+        let center = panelHeight - 41 + insets.bottom - insets.top
+        return min(max(0, center), spare)
+    }
+
+    private var editorTitle: some View {
+        Group {
+            if tool == .crop {
+                Button {
+                    if autoAngle == current.angle, let previous = manualAngle {
+                        mutate { $0.angle = previous }
+                        autoAngle = nil
+                    } else {
+                        leveling = UUID()
+                    }
+                    crop = .straighten
+                    showRatios = false
+                } label: {
+                    HStack(spacing: 3) {
+                        if leveling == nil {
+                            Image(systemName: "wand.and.stars").font(.caption2)
+                        } else {
+                            ProgressView().controlSize(.mini)
+                        }
+                        Text("AUTO").font(.caption2.weight(.medium))
+                    }
+                    .lineLimit(1).minimumScaleFactor(0.72)
+                    .padding(.horizontal, 5).padding(.vertical, 4)
+                    .foregroundStyle(autoAngle == current.angle ? Color.black : Color.secondary)
+                    .background(autoAngle == current.angle ? Color.yellow : Color.clear,
+                                in: .rect(cornerRadius: 5))
+                    .overlay { RoundedRectangle(cornerRadius: 5).stroke(.secondary.opacity(0.45), lineWidth: 1) }
+                }
+                .accessibilityLabel("Auto Straighten")
+                .accessibilityIdentifier("crop.auto")
+                .accessibilityAddTraits(autoAngle == current.angle ? .isSelected : [])
+                .disabled(!ready || leveling != nil)
+            } else {
+                Text(tool.rawValue).textCase(.uppercase).font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .accessibilityAddTraits(.isHeader)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+
     var body: some View {
         GeometryReader { geo in
             VStack(spacing: 0) {
                 toolbar
                 canvas
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .padding(.top, tool == .crop ? max(0, min(54, (geo.size.height - 650) * 0.45)) : 0)
+                    .padding(.top, topSpacing(in: geo))
                 panel
-                    .frame(maxWidth: .infinity).frame(height: 226)
+                    .frame(maxWidth: .infinity).frame(height: panelHeight)
                     .padding(.bottom, 3)
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -83,6 +162,29 @@ struct EditScreen: View {
             source = await PhotoRenderer.load(url, movie: false, edit: Adjustment(), size: 1650)
             ready = source != nil
             failed = source == nil
+        }
+        .task(id: settled?.id) {
+            guard settled != nil else { return }
+            do { try await Task.sleep(for: .milliseconds(1400)) } catch { return }
+            if !Task.isCancelled { withAnimation(.snappy(duration: 0.24)) { settled = nil } }
+        }
+        .task(id: leveling) {
+            guard let source, let token = leveling else { return }
+            let original = current
+            let result = await AutoStraighten.angle(in: source, edit: original)
+            guard !Task.isCancelled, leveling == token else { return }
+            leveling = nil
+            guard current == original, tool == .crop else { return }
+            guard let angle = result else { levelNote = "No horizon detected"; return }
+            guard abs(angle - original.angle) >= 0.1 else { levelNote = "Already level"; return }
+            manualAngle = original.angle
+            autoAngle = angle
+            mutate { $0.angle = angle }
+        }
+        .task(id: levelNote) {
+            guard levelNote != nil else { return }
+            do { try await Task.sleep(for: .seconds(2)) } catch { return }
+            if !Task.isCancelled { levelNote = nil }
         }
         .task(id: RenderID(edit: current, ready: ready)) {
             guard let source else { return }
@@ -123,7 +225,7 @@ struct EditScreen: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 7) {
             CircleControl("Cancel", "xmark") {
                 if changed { discard = true } else { dismiss() }
             }
@@ -132,7 +234,7 @@ struct EditScreen: View {
                 Button("Discard Changes", role: .destructive) { dismiss() }
                 Button("Keep Editing", role: .cancel) {}
             }
-            HStack(spacing: 8) {
+            HStack(spacing: 0) {
                 if tool == .crop {
                     plainTool("Flip", "arrow.left.and.right.righttriangle.left.righttriangle.right") { mutate { $0.mirrorCrop() } }
                     plainTool("Rotate", "rotate.left") { mutate { $0.rotateCrop() } }
@@ -142,16 +244,18 @@ struct EditScreen: View {
                 }
             }
             .padding(.horizontal, 2).glassEffect(.regular.interactive(), in: .capsule)
-            Spacer(minLength: 0)
-            HStack(spacing: 8) {
+            editorTitle
+            HStack(spacing: 0) {
                 if tool == .crop {
                     Button {
-                        withAnimation(.snappy) { showRatios.toggle(); comparing = false }
+                        withAnimation(.snappy) { showRatios.toggle(); comparing = false; settled = nil }
                     } label: {
                         Image(systemName: "aspectratio").frame(width: 44, height: 44)
-                            .foregroundStyle(showRatios ? Color.yellow : Color.primary)
+                            .foregroundStyle(showRatios ? Color.accentColor : Color.primary)
                     }
                     .accessibilityLabel("Aspect Ratio").accessibilityIdentifier("edit.ratio")
+                } else {
+                    plainTool("Draw", "pencil.tip.crop.circle") { markup = true }.disabled(!ready)
                 }
                 Menu {
                     Button("Markup", systemImage: "pencil.tip.crop.circle") { markup = true }.disabled(!ready)
@@ -161,11 +265,12 @@ struct EditScreen: View {
                         if let copied = library.copiedEdit { mutate { copied.apply(to: &$0) } }
                     }.disabled(library.copiedEdit == nil)
                     Button("Save as Duplicate", systemImage: "plus.square.on.square") { save(asCopy: true) }
-                    Button("Red-Eye", systemImage: "eye") { correctingEyes = true }.disabled(!ready)
                     Menu("Appearance", systemImage: "circle.lefthalf.filled") {
-                        Button("System") { appearance = nil }
-                        Button("Light") { appearance = .light }
-                        Button("Dark") { appearance = .dark }
+                        Picker("Appearance", selection: $appearance) {
+                            Text("System").tag(ColorScheme?.none)
+                            Text("Dark").tag(ColorScheme?.some(.dark))
+                            Text("Light").tag(ColorScheme?.some(.light))
+                        }.pickerStyle(.inline)
                     }
                     Section {
                         Button("Undo", systemImage: "arrow.uturn.backward", action: undo).disabled(history.isEmpty)
@@ -175,6 +280,9 @@ struct EditScreen: View {
                             descriptionText = item.accessibilityText
                         }.disabled(!changed)
                         if item.edited { Button("Revert to Original", role: .destructive) { revert = true } }
+                    }
+                    Section {
+                        Button("Red-Eye", systemImage: "eye") { correctingEyes = true }.disabled(!ready)
                     }
                 } label: {
                     Image(systemName: "ellipsis").fontWeight(.semibold).frame(width: 44, height: 44)
@@ -193,7 +301,7 @@ struct EditScreen: View {
             .buttonStyle(.plain).disabled(!changed || failed || !ready)
             .accessibilityLabel("Done").accessibilityIdentifier("edit.done")
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 11)
     }
 
     private func plainTool(_ label: String, _ symbol: String, action: @escaping () -> Void) -> some View {
@@ -205,7 +313,7 @@ struct EditScreen: View {
     }
 
     @ViewBuilder private var canvas: some View {
-        if let image = comparing ? source : preview ?? source {
+        if let image = displayedImage {
             Image(uiImage: image).resizable().scaledToFit()
                 .overlay { if tool == .crop && !comparing { cropHandles } }
                 .overlay(alignment: .top) {
@@ -216,10 +324,11 @@ struct EditScreen: View {
                 .padding(.horizontal, tool == .crop ? 10 : 0)
                 .contentShape(Rectangle())
                 .gesture(cropScale, isEnabled: tool == .crop)
-                .onTapGesture { comparing.toggle() }
+                .onTapGesture { settled = nil; comparing.toggle() }
                 .accessibilityLabel("Compare with original")
+                .accessibilityValue(comparing ? "Original" : settled == nil ? "Current" : "Adjusting crop")
                 .accessibilityIdentifier("edit.preview")
-                .accessibilityAction { comparing.toggle() }
+                .accessibilityAction { settled = nil; comparing.toggle() }
         } else if failed {
             ContentUnavailableView("Unable to Load Photo", systemImage: "exclamationmark.circle")
         } else { ProgressView() }
@@ -234,21 +343,21 @@ struct EditScreen: View {
     }
     private var cropHandles: some View {
         GeometryReader { geo in
-            let frame = (pendingCrop ?? CropBox()).previewRect(geo.size)
+            let frame = (pendingCrop ?? settled?.box ?? CropBox()).previewRect(geo.size)
             ZStack {
-                if pendingCrop != nil {
+                if pendingCrop != nil || settled != nil {
                     Path { shape in
                         shape.addRect(CGRect(origin: .zero, size: geo.size))
                         shape.addRect(frame)
                     }.fill(.black.opacity(0.58), style: FillStyle(eoFill: true))
                 }
-                CropLines(active: dragStarted != nil)
+                CropLines(active: dragStarted != nil || settled != nil)
                     .frame(width: frame.width, height: frame.height)
                     .position(x: frame.midX, y: frame.midY)
-                if lockedRatio && (showRatios || pendingCrop != nil) {
+                if lockedRatio && (showRatios || pendingCrop != nil || settled != nil) {
                     Image(systemName: "lock.fill").font(.footnote.bold())
                         .foregroundStyle(.white).padding(8).background(.black.opacity(0.52), in: .circle)
-                        .position(x: frame.midX, y: frame.midY)
+                        .position(x: max(frame.midX, frame.maxX - 22), y: min(frame.midY, frame.minY + 22))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)
@@ -260,7 +369,7 @@ struct EditScreen: View {
         DragGesture(minimumDistance: 4).onChanged { drag in
             begin()
             if let frame = CropBox.resized(from: drag.startLocation, by: drag.translation,
-                                            in: size, locked: lockedRatio) {
+                                            in: size, locked: lockedRatio, within: current.cropBox ?? .init()) {
                 pendingCrop = frame
                 return
             }
@@ -281,7 +390,13 @@ struct EditScreen: View {
         }.onEnded { _ in
             if let pendingCrop, pendingCrop != CropBox() {
                 let next = pendingCrop.inside(current.cropBox ?? CropBox())
-                if next.width >= 0.025 && next.height >= 0.025 { current.cropBox = next }
+                if next.width >= 0.025 - 1e-8 && next.height >= 0.025 - 1e-8 {
+                    let inward = pendingCrop.width <= 1 && pendingCrop.height <= 1
+                    if inward, let image = preview ?? source { settled = CropPreview(image: image, box: pendingCrop) }
+                    current.cropBox = next.coversImage ? nil : next
+                    if !lockedRatio && current.ratio == .original && !next.coversImage { current.ratio = .freeform }
+                    if next.coversImage && current.ratio == .freeform && item.edit.ratio == .original { current.ratio = .original }
+                }
             }
             pendingCrop = nil
             end()
@@ -290,9 +405,12 @@ struct EditScreen: View {
 
     private var panel: some View {
         VStack(spacing: 0) {
-            Text(readout).textCase(.uppercase).font(.subheadline.weight(.medium))
-                .foregroundStyle(.secondary).frame(height: 22)
-            Spacer(minLength: 10)
+            if tool == .crop && !showRatios {
+                Text(levelNote ?? readout).textCase(.uppercase).font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary).frame(height: 22)
+                    .accessibilityIdentifier("crop.readout")
+            }
+            Spacer(minLength: 0)
             switch tool {
             case .crop:
                 if showRatios {
@@ -305,7 +423,9 @@ struct EditScreen: View {
                         mutate { $0.resetCrop() }
                     })
                 } else {
-                    CropChoices(crop: $crop)
+                    CropChoices(crop: $crop, edit: current) { mode in
+                        mutate { $0[keyPath: mode.key] = 0 }
+                    }
                     Ruler(value: Binding(get: { current[keyPath: crop.key] }, set: { current[keyPath: crop.key] = $0 }),
                           range: crop == .straighten ? -45...45 : -100...100,
                           title: crop.rawValue, begin: begin, end: end)
@@ -320,6 +440,15 @@ struct EditScreen: View {
                     .opacity(current.look == .original ? 0 : 1)
             }
             toolBar
+        }
+        .overlay(alignment: .top) {
+            if tool != .crop {
+                Text(readout).textCase(.uppercase).font(.footnote.weight(.medium))
+                    .padding(.horizontal, 10).padding(.vertical, 3)
+                    .background(.thinMaterial, in: .capsule)
+                    .offset(y: -25)
+                    .allowsHitTesting(false)
+            }
         }
     }
 
@@ -384,6 +513,7 @@ struct EditScreen: View {
                                 }
                         }
                         .buttonStyle(.plain).id(style)
+                        .accessibilityAddTraits(style == current.look ? .isSelected : [])
                         .accessibilityLabel(style.rawValue).accessibilityIdentifier("filter.\(style.rawValue)")
                     }
                 }.padding(.horizontal, 185).frame(height: 62)
@@ -404,7 +534,7 @@ struct EditScreen: View {
         HStack(spacing: 0) {
             ForEach(Tool.allCases) { value in
                 Button {
-                    withAnimation(.snappy) { tool = value; comparing = false; showRatios = false }
+                    withAnimation(.snappy) { tool = value; comparing = false; showRatios = false; settled = nil; leveling = nil }
                 } label: {
                     VStack(spacing: 3) {
                         Image(systemName: value.symbol).font(.system(size: 20))
@@ -427,6 +557,8 @@ struct EditScreen: View {
 
     private func begin() {
         comparing = false
+        settled = nil
+        levelNote = nil
         if dragStarted == nil { dragStarted = current }
     }
     private func end() {
@@ -438,10 +570,20 @@ struct EditScreen: View {
     }
     private func mutate(_ block: (inout Adjustment) -> Void) { begin(); block(&current); end() }
     private func undo() {
-        if let previous = history.popLast() { future.append(current); current = previous }
+        settled = nil
+        if let previous = history.popLast() {
+            future.append(current)
+            current = previous
+            lockedRatio = current.cropRatio != nil
+        }
     }
     private func redo() {
-        if let next = future.popLast() { history.append(current); current = next }
+        settled = nil
+        if let next = future.popLast() {
+            history.append(current)
+            current = next
+            lockedRatio = current.cropRatio != nil
+        }
     }
     private func save(asCopy: Bool) {
         let success: Bool
@@ -466,20 +608,67 @@ struct EditScreen: View {
 
 private struct CropChoices: View {
     @Binding var crop: CropDial
+    let edit: Adjustment
+    let reset: (CropDial) -> Void
+
     var body: some View {
         HStack(spacing: 21) {
             ForEach(CropDial.allCases) { mode in
-                Button { withAnimation(.snappy) { crop = mode } } label: {
-                    Image(systemName: mode.symbol).font(.system(size: 20, weight: .medium))
-                        .rotationEffect(.degrees(mode == .horizontal ? 90 : 0))
-                        .frame(width: 49, height: 49).background(Color.secondary.opacity(0.06), in: .circle)
-                        .overlay { Circle().stroke(Color.secondary.opacity(0.65), lineWidth: 1.8) }
+                let amount = edit[keyPath: mode.key]
+                Button {
+                    if mode == crop, amount != 0 { reset(mode) }
+                    else { withAnimation(.snappy) { crop = mode } }
+                } label: {
+                    ZStack {
+                        Circle().stroke(Color.secondary.opacity(0.65), lineWidth: 1.7)
+                        if amount != 0 {
+                            let span: Double = mode == .straighten ? 45 : 100
+                            Circle().trim(from: 0, to: min(1, abs(amount) / span))
+                                .stroke(.yellow, lineWidth: 2).rotationEffect(.degrees(-90))
+                            Text(amount, format: .number.precision(.fractionLength(0...1)))
+                                .font(.subheadline.weight(.medium)).monospacedDigit()
+                                .lineLimit(1).minimumScaleFactor(0.75).padding(4)
+                        } else {
+                            cropMark(mode).frame(width: 21, height: 21)
+                        }
+                    }
+                    .frame(width: 49, height: 49)
+                    .background(crop == mode ? Color.secondary.opacity(0.09) : Color.clear, in: .circle)
                 }
-                .buttonStyle(.plain).accessibilityLabel(mode.rawValue)
+                .buttonStyle(.plain)
+                .accessibilityLabel(mode.rawValue)
+                .accessibilityValue(amount.formatted(.number.precision(.fractionLength(0...1))))
+                .accessibilityIdentifier("crop." + mode.rawValue)
+                .accessibilityAddTraits(crop == mode ? .isSelected : [])
             }
         }
         .frame(height: 58)
         .offset(x: crop == .vertical ? 0 : crop == .straighten ? 70 : -70)
+    }
+
+    private func cropMark(_ mode: CropDial) -> some View {
+        Canvas { context, size in
+            let bounds = CGRect(origin: .zero, size: size)
+            if mode == .straighten {
+                var half = Path()
+                half.addArc(center: CGPoint(x: bounds.midX, y: bounds.midY), radius: 8.5,
+                            startAngle: .degrees(180), endAngle: .degrees(360), clockwise: false)
+                half.closeSubpath()
+                context.fill(half, with: .color(.primary))
+                context.fill(Path(ellipseIn: bounds.insetBy(dx: 2, dy: 2)), with: .color(.secondary.opacity(0.35)))
+            } else {
+                var frame = Path()
+                frame.move(to: CGPoint(x: 6, y: 2))
+                frame.addLine(to: CGPoint(x: 15, y: 2))
+                frame.addLine(to: CGPoint(x: 20, y: 17))
+                frame.addLine(to: CGPoint(x: 1, y: 17))
+                frame.closeSubpath()
+                context.fill(frame, with: .color(.primary))
+            }
+            let baseline = mode == .straighten ? bounds.midY : 19
+            context.fill(Path(CGRect(x: 0, y: baseline, width: size.width, height: 1.5)), with: .color(.primary))
+        }
+        .rotationEffect(.degrees(mode == .horizontal ? 90 : 0))
     }
 }
 
