@@ -169,7 +169,9 @@ struct CompanionHome: View {
     @Environment(\.scenePhase) private var phase
     @StateObject private var orbit = Companion()
     @StateObject private var voice = VoiceDraft()
-    @State private var wave = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var textSize
+    @State private var waveAt: TimeInterval?
     var body: some View {
         Group {
             if !orbit.known {
@@ -198,6 +200,7 @@ struct CompanionHome: View {
             Text("Check the free space on this device and try again.")
         }
         .onChange(of: phase) { _, new in
+            if new != .active { waveAt = nil }
             if new != .active && voice.state == .listening { voice.stop() }
             if new == .background {
                 voice.discard()
@@ -211,59 +214,95 @@ struct CompanionHome: View {
     private var hub: some View {
         ZStack {
             MicaValley(habitat: orbit.diary.habitat, mist: true)
-            VStack(spacing: 12) {
-                HStack {
-                    CircleKey(icon: "gearshape", label: "Settings", id: "settings") { orbit.page = .settings }
-                    Spacer()
-                    CircleKey(icon: "sparkles", label: "Memories", id: "memories") { orbit.page = .memories }
-                    CircleKey(icon: "book.closed", label: "Journal", id: "journal") { orbit.page = .journal }
-                }
-                Spacer(minLength: 7)
-                Text("Hi, \(orbit.diary.name)!")
-                    .font(.system(size: 31, weight: .black, design: .rounded)).foregroundStyle(Color.midnight)
-                    .multilineTextAlignment(.center).accessibilityIdentifier("home.greeting")
-                if let memory = orbit.diary.memories.first?.memory {
-                    Button { orbit.page = .memories } label: {
-                        Label(memory, systemImage: "sparkle").font(.subheadline.weight(.medium))
-                            .foregroundStyle(Color.midnight).lineLimit(2)
-                            .padding(12).background(.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 17))
-                    }.accessibilityIdentifier("home.memory")
-                }
-                Button {
-                    wave = true
-                    Task { try? await Task.sleep(for: .seconds(2)); wave = false }
-                } label: {
-                    SkyClock { t in Mica(time: t, speaking: wave) }.frame(maxWidth: 390, maxHeight: 360)
-                }.accessibilityLabel("Wave to Mica")
-                Spacer(minLength: 0)
-                Button { orbit.showingQuestions = true } label: {
-                    HStack {
-                        Image(systemName: "sun.max.fill").font(.title).foregroundStyle(Color.orbit(0xd98a1a))
-                        VStack(alignment: .leading, spacing: 4) {
-                            Text("Today’s questions").font(.headline)
-                            TimelineView(.everyMinute) { tick in
-                                let day = SkyDiary.day(tick.date)
-                                Text(orbit.diary.intentions[day] ?? SkyDiary.question(day: day, index: 0))
-                                    .font(.footnote).lineLimit(2)
-                            }
-                        }
-                        Spacer()
-                        Image(systemName: "chevron.right")
+            GeometryReader { bounds in
+                if textSize.isAccessibilitySize || bounds.size.height < 570 {
+                    ScrollView {
+                        valleyContent(compact: true)
+                            .frame(minHeight: bounds.size.height)
                     }
-                    .foregroundStyle(Color.midnight).padding(18).background(Color.ivory, in: RoundedRectangle(cornerRadius: 23))
-                }.accessibilityIdentifier("questions")
-                HStack {
-                    Button { orbit.open("chat") } label: {
-                        Label("Message", systemImage: "bubble.left.fill").frame(maxWidth: .infinity)
-                            .padding(.vertical, 19).background(.white, in: Capsule())
-                    }.foregroundStyle(Color.midnight).accessibilityIdentifier("chat")
-                    Button { orbit.open("chat", voice: true) } label: {
-                        Label("Talk", systemImage: "mic.fill").frame(maxWidth: .infinity)
-                            .padding(.vertical, 19).background(Color.midnight, in: Capsule())
-                    }.foregroundStyle(.white).accessibilityIdentifier("talk")
-                }.font(.headline)
-                Text("Offline practice · Local replies").font(.caption).foregroundStyle(.white)
-            }.padding(.horizontal, 21).padding(.vertical, 8)
+                    .accessibilityIdentifier("home.scroll")
+                } else {
+                    valleyContent(compact: false).frame(maxWidth: .infinity, maxHeight: .infinity)
+                }
+            }
         }
+        .onDisappear { waveAt = nil }
+    }
+
+    private func wavingMica(compact: Bool) -> some View {
+        Button {
+            waveAt = Date.timeIntervalSinceReferenceDate
+        } label: {
+            SkyClock { time in
+                let elapsed = waveAt.map { reduceMotion ? 0.62 : max(0, time - $0) }
+                Mica(time: time, waveSeconds: elapsed)
+            }
+            .frame(maxWidth: 385, minHeight: 100, maxHeight: compact ? 229 : 360)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Wave to Mica")
+        .accessibilityValue(waveAt == nil ? "Ready" : "Waving back")
+        .accessibilityIdentifier("home.wave")
+        .task(id: waveAt) {
+            guard let start = waveAt else { return }
+            do { try await Task.sleep(for: .seconds(MicaPose.waveDuration)) }
+            catch { return }
+            if waveAt == start { waveAt = nil }
+        }
+    }
+
+    private func valleyContent(compact: Bool) -> some View {
+        let actions = textSize.isAccessibilitySize ?
+            AnyLayout(VStackLayout(spacing: 10)) : AnyLayout(HStackLayout(spacing: 10))
+        return VStack(spacing: 12) {
+            HStack {
+                CircleKey(icon: "gearshape", label: "Settings", id: "settings") { orbit.page = .settings }
+                Spacer()
+                CircleKey(icon: "sparkles", label: "Memories", id: "memories") { orbit.page = .memories }
+                CircleKey(icon: "book.closed", label: "Journal", id: "journal") { orbit.page = .journal }
+            }
+            Spacer(minLength: 7)
+            Text("Hi, \(orbit.diary.name)!")
+                .font(.system(.largeTitle, design: .rounded, weight: .black)).foregroundStyle(Color.midnight)
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("home.greeting")
+            if let memory = orbit.diary.memories.first?.memory {
+                Button { orbit.page = .memories } label: {
+                    Label(memory, systemImage: "sparkle").font(.subheadline.weight(.medium))
+                        .foregroundStyle(Color.midnight).lineLimit(2)
+                        .padding(12).background(.white.opacity(0.78), in: RoundedRectangle(cornerRadius: 17))
+                }.accessibilityIdentifier("home.memory")
+            }
+            wavingMica(compact: compact)
+            Spacer(minLength: 0)
+            Button { orbit.showingQuestions = true } label: {
+                HStack {
+                    Image(systemName: "sun.max.fill").font(.title).foregroundStyle(Color.orbit(0xd98a1a))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Today’s questions").font(.headline)
+                        TimelineView(.everyMinute) { tick in
+                            let day = SkyDiary.day(tick.date)
+                            Text(orbit.diary.intentions[day] ?? SkyDiary.question(day: day, index: 0))
+                                .font(.footnote).lineLimit(2)
+                        }
+                    }
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                }
+                .foregroundStyle(Color.midnight).padding(18).background(Color.ivory, in: RoundedRectangle(cornerRadius: 23))
+            }.accessibilityIdentifier("questions")
+            actions {
+                Button { orbit.open("chat") } label: {
+                    Label("Message", systemImage: "bubble.left.fill").frame(maxWidth: .infinity)
+                        .padding(.vertical, 19).background(.white, in: Capsule())
+                }.foregroundStyle(Color.midnight).accessibilityIdentifier("chat")
+                Button { orbit.open("chat", voice: true) } label: {
+                    Label("Talk", systemImage: "mic.fill").frame(maxWidth: .infinity)
+                        .padding(.vertical, 19).background(Color.midnight, in: Capsule())
+                }.foregroundStyle(.white).accessibilityIdentifier("talk")
+            }.font(.headline)
+            Text("Offline practice · Local replies").font(.caption).foregroundStyle(.white)
+        }.padding(.horizontal, 21).padding(.vertical, 8)
     }
 }

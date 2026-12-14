@@ -167,133 +167,158 @@ struct Mica: View {
     var speaking = false
     var hovering = false
     var salute = false
+    var waveSeconds: Double? = nil
+
     var body: some View {
-        Canvas { c, s in
-            if hovering {
-                let scale = min(s.width / (salute ? 294 : 252), s.height / 375)
-                c.translateBy(x: s.width / 2, y: s.height / 2 + sin(time * 2) * 4 * scale)
-                c.scaleBy(x: scale, y: scale)
-                c.lanternMoth(time: time, speaking: speaking, salute: salute)
-                return
-            }
-            let ratio = min(s.width, s.height) / 340
-            c.translateBy(x: s.width / 2, y: s.height / 2 + sin(time * 2) * 5)
-            c.scaleBy(x: ratio, y: ratio)
-            let coral = [0xffeca0, 0xff9657, 0xe84942]
-            let warm = [0xfffae4, 0xffd276, 0xee804e]
-            let dark = [0x55618d, 0x2c274c, 0x191532]
-            let mint = [0xe7fff5, 0x81f3d9, 0x26bca5]
-            for side in [-1.0, 1.0] {
-                var half = c
-                half.scaleBy(x: side, y: 1)
-                half.spot(37, 134, 55, 34, coral)
-                half.spot(39, -134, 23, 24, mint)
-                var stem = Path()
-                stem.move(to: CGPoint(x: 24, y: -97))
-                stem.addQuadCurve(to: CGPoint(x: 39, y: -132), control: CGPoint(x: 18, y: -120))
-                half.stroke(stem, with: .color(Color.orbit(0xffab65)), lineWidth: 6)
-                var wing = half
-                wing.translateBy(x: 54, y: 31)
-                wing.rotate(by: .degrees(44 + 13 * cos(time * 3)))
-                wing.spot(26, -27, 74, 122, mint)
-                wing.spot(26, -45, 41, 58, [0xfffffa, 0xffeda3])
-                wing.spot(54, 33, 73, 62, mint)
-            }
-            c.spot(0, 69, 135, 143, coral)
-            c.spot(0, 76, 88, 93, warm)
-            c.spot(0, 29, 149, 44, dark)
-            c.spot(0, -37, 208, 157, warm)
-            c.spot(0, -27, 176, 119, [0xfffef2, 0xfff8da, 0xffdc9b])
-            let blink = sin(time * 2.4) > 0.989 ? 0.1 : 1.0
-            for side in [-1.0, 1.0] {
-                let x = side * 39
-                c.spot(side * 57, -10, 30, 14, [0xffceb1, 0xff997e])
-                c.spot(x, -38, 26, 36 * blink, dark)
-                if blink == 1 { c.spot(x - 4, -47, 9, 10, [0xffffff, 0xfffaeb]) }
-            }
-            if speaking {
-                c.spot(0, -12, 22, 14 + 8 * sin(time * 12), dark)
-            } else {
-                var smile = Path()
-                smile.move(to: CGPoint(x: -11, y: -16))
-                smile.addQuadCurve(to: CGPoint(x: 11, y: -16), control: CGPoint(x: 0, y: -5))
-                c.stroke(smile, with: .color(.midnight), style: StrokeStyle(lineWidth: 4, lineCap: .round))
-            }
-        }.aspectRatio(hovering ? (salute ? 0.79 : 0.675) : 1, contentMode: .fit)
+        let setting: MicaPose.Setting = salute ? .salute : hovering ? .stage : .flight
+        let pose = MicaPose(setting: setting, time: time, speaking: speaking, waveSeconds: waveSeconds)
+        Canvas { context, size in
+            let scale = min(size.width / pose.width, size.height / pose.height)
+            context.translateBy(x: size.width / 2, y: size.height / 2 + pose.lift * scale)
+            context.scaleBy(x: scale, y: scale)
+            context.lanternMoth(pose)
+        }
+        .aspectRatio(pose.width / pose.height, contentMode: .fit)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(hovering ? "Mica, a honey-colored moth with folded wings" : "Mica, a honey-colored moth with mint wings")
     }
 }
 
-// Mica glides with open upper wings in the valley and folds them into a
-// lantern-like silhouette while hovering on the small theatre stage.
+// Mica carries the same scarf, antennae and wing markings from the theatre
+// into the valley. Only the wings unfurl when there is space to fly.
 private extension GraphicsContext {
-    func lanternMoth(time: Double, speaking: Bool, salute: Bool) {
-        let plum = [0x475678, 0x322448, 0x21172e]
-        let gold = [0xffe982, 0xffab51, 0xda593b]
-        let teal = [0x80f6e1, 0x13cfca, 0x047583]
-        let cocoa = [0x7c4f42, 0x3d2930]
-        let beat = sin(time * 3.7)
-        let head = sin(time * 1.4)
-        let flutter = salute ? -18.0 + beat * 5 : 7.0 + beat * 2
+    func lanternMoth(_ pose: MicaPose) {
+        let gold = [0xffed97, 0xffac4c, 0xd65c36]
+        let ocean = [0x99fff3, 0x18d8ce, 0x04788c]
         for side in [-1.0, 1.0] {
             var half = self
             half.scaleBy(x: side, y: 1)
-            var blade = half
-            blade.translateBy(x: 33, y: 20)
-            blade.rotate(by: .degrees(flutter))
-            blade.spot(36, 24, 69, 170, [0xffcb6d, 0xff9749, 0xcf6332])
-            blade.spot(39, 25, 47, 136, [0xffd983, 0xffab50, 0xed793c])
-            blade.spot(41, 59, 24, 33, [0xf9ffe9, 0xf5d56f, 0xe18a42])
-            blade.spot(29, 80, 12, 18, teal)
-            var arm = half
-            arm.translateBy(x: 35, y: 32)
-            arm.rotate(by: .degrees(salute ? 145 + side * beat * 8 : 29 + beat * 7))
-            arm.spot(0, 39, 27, 89, gold)
-            arm.spot(0, 79, 29, 28, gold)
+            if pose.setting == .flight {
+                half.openWing(beat: pose.beat)
+            } else {
+                var wing = half
+                wing.translateBy(x: 35, y: 31)
+                let angle = pose.setting == .salute ? -15 + pose.beat * 4 : 4 + pose.beat * 2
+                wing.rotate(by: .degrees(angle))
+                wing.spot(35, 16, 69, 170, [0xffdd83, 0xff9b42, 0xc65330])
+                wing.spot(36, 18, 54, 146, [0xffdf97, 0xffab50, 0xe9743d])
+                wing.spot(39, 60, 25, 34, [0xffffea, 0xffdb73, 0xe59548])
+                wing.spot(27, 77, 13, 17, ocean)
+                wing.spot(47, 30, 11, 12, [0xfffbe6, 0xffc44d])
+            }
             var foot = half
-            foot.translateBy(x: 22, y: 116)
-            foot.rotate(by: .degrees(5 * sin(time * 2.6 + side)))
-            foot.spot(0, 14, 32, 60, gold)
-            foot.spot(5, 39, 43, 22, [0xffbf67, 0xe37a43, 0x9f4637])
+            foot.translateBy(x: 22, y: 113)
+            foot.rotate(by: .degrees(4 * sin(pose.clock * 2.6 + side) + 5 * pose.wave))
+            foot.spot(0, 15, 35, 68, gold)
+            foot.spot(5, 47, 45, 25, [0xffcc73, 0xf28745, 0xa74534])
+            foot.spot(13, 43, 13, 7, [0xffeba4, 0xffbd66])
         }
-        spot(0, 66, 102, 152, gold)
-        spot(0, 45, 84, 104, [0xfff394, 0xffba56, 0xf88640])
-        spot(0, 64, 52, 28, [0xffffbe, 0xffd662, 0xffad41])
-        spot(0, 4, 118, 47, teal)
-        spot(0, -6, 110, 34, teal)
-        spot(-34, 11, 16, 16, [0xfffbe6, 0xffc44d, 0xe87441])
 
+        spot(0, 66, 110, 151, gold)
+        spot(0, 54, 89, 110, [0xfff394, 0xffcb64, 0xf48b3f])
+        spot(0, 62, 65, 27, [0xfff6a5, 0xffdf7e, 0xffae4d])
+        spot(0, 92, 47, 17, [0xffef94, 0xffd262, 0xffab41])
+        for side in [-1.0, 1.0] {
+            var half = self
+            half.scaleBy(x: side, y: 1)
+            half.sleeve(pose.arm(onRight: side > 0))
+        }
+        var ribbon = self
+        ribbon.translateBy(x: -49, y: 5)
+        ribbon.rotate(by: .degrees(31 + pose.beat * 4))
+        ribbon.spot(0, 19, 20, 57, ocean)
+        spot(0, 5, 122, 46, [0x76ede4, 0x0fbfbf, 0x075e78])
+        spot(0, -4, 115, 37, ocean)
+        spot(-39, 12, 17, 17, [0xfffbe6, 0xffc44d, 0xe87441])
+        face(pose)
+    }
+
+    func openWing(beat: Double) {
+        var wing = self
+        wing.translateBy(x: 38, y: 15)
+        wing.rotate(by: .degrees(4 * beat))
+        wing.scaleBy(x: 0.97 + beat * 0.03, y: 1)
+        var shape = Path()
+        shape.move(to: .zero)
+        shape.addCurve(to: CGPoint(x: 126, y: -104),
+                       control1: CGPoint(x: 17, y: -40), control2: CGPoint(x: 85, y: -132))
+        shape.addCurve(to: CGPoint(x: 88, y: 12),
+                       control1: CGPoint(x: 174, y: -66), control2: CGPoint(x: 138, y: -1))
+        shape.addCurve(to: CGPoint(x: 75, y: 95),
+                       control1: CGPoint(x: 133, y: 20), control2: CGPoint(x: 133, y: 85))
+        shape.addCurve(to: .zero, control1: CGPoint(x: 36, y: 102), control2: CGPoint(x: 10, y: 67))
+        shape.closeSubpath()
+        let color = Gradient(colors: [.orbit(0xf5fff1), .orbit(0x9ff2d2), .orbit(0x42d8cc), .orbit(0x0d84a8)])
+        wing.fill(shape, with: .linearGradient(color, startPoint: CGPoint(x: 99, y: -110), endPoint: CGPoint(x: 53, y: 106)))
+        wing.stroke(shape, with: .color(.white.opacity(0.55)), lineWidth: 2.5)
+        wing.clip(to: shape)
+        var veins = Path()
+        veins.move(to: .zero)
+        veins.addQuadCurve(to: CGPoint(x: 127, y: -67), control: CGPoint(x: 58, y: -25))
+        veins.move(to: .zero)
+        veins.addQuadCurve(to: CGPoint(x: 106, y: 15), control: CGPoint(x: 50, y: 1))
+        veins.move(to: .zero)
+        veins.addQuadCurve(to: CGPoint(x: 75, y: 97), control: CGPoint(x: 56, y: 43))
+        wing.stroke(veins, with: .color(.white.opacity(0.35)), lineWidth: 4)
+        wing.spot(100, -63, 56, 58, [0xffffff, 0xffec9a, 0xefad55])
+        wing.spot(100, -63, 31, 32, [0xc1ffed, 0x36cdbb, 0x089494])
+        wing.spot(118, -20, 14, 15, [0xfffcee, 0xffefad])
+        wing.spot(88, 52, 28, 32, [0xfefef1, 0xb9f5d2, 0x6ad9c2])
+    }
+
+    func sleeve(_ arm: MicaPose.Arm) {
+        var line = Path()
+        line.move(to: arm.shoulder)
+        line.addLine(to: arm.elbow)
+        line.addLine(to: arm.hand)
+        let shadow = StrokeStyle(lineWidth: 34, lineCap: .round, lineJoin: .round)
+        stroke(line, with: .color(.orbit(0xc96c39)), style: shadow)
+        let warm = Gradient(colors: [.orbit(0xffdb79), .orbit(0xffb24f), .orbit(0xef773f)])
+        stroke(line, with: .linearGradient(warm, startPoint: arm.shoulder, endPoint: arm.hand),
+               style: StrokeStyle(lineWidth: 31, lineCap: .round, lineJoin: .round))
+        var rim = self
+        rim.translateBy(x: 6, y: -4)
+        rim.stroke(line, with: .color(.orbit(0xffdf88).opacity(0.40)),
+               style: StrokeStyle(lineWidth: 6, lineCap: .round, lineJoin: .round))
+        spot(arm.hand.x, arm.hand.y, 34, 34, [0xffd170, 0xff9c46, 0xe66938])
+    }
+
+    func face(_ pose: MicaPose) {
+        let plum = [0x475678, 0x322448, 0x21172e]
+        let cocoa = [0x7c4f42, 0x3d2930]
         var face = self
         face.translateBy(x: 0, y: -75)
-        face.rotate(by: .degrees(3 * head))
+        face.rotate(by: .degrees(pose.lean))
         for side in [-1.0, 1.0] {
             var half = face
             half.scaleBy(x: side, y: 1)
+            let x = 46 + 3 * pose.beat
             var whisker = Path()
             whisker.move(to: CGPoint(x: 27, y: -49))
-            whisker.addQuadCurve(to: CGPoint(x: 46 + 3 * beat, y: -86),
-                                 control: CGPoint(x: 17, y: -82))
+            whisker.addQuadCurve(to: CGPoint(x: x, y: -82), control: CGPoint(x: 16, y: -80))
             half.stroke(whisker, with: .color(.orbit(0xffcd61)),
                         style: StrokeStyle(lineWidth: 6, lineCap: .round))
-            half.spot(46 + 3 * beat, -86, 24, 24, [0xfffded, 0xffc881, 0xf58176])
-            half.spot(46 + 3 * beat, -86, 14, 14, teal)
+            half.spot(x, -82, 25, 25, [0xfffded, 0xffc881, 0xf58176])
+            half.spot(x, -82, 15, 15, [0x99fff3, 0x18d8ce, 0x04788c])
         }
         face.spot(0, 0, 163, 133, [0xffed8e, 0xffac4e, 0xc35638])
         face.spot(0, -8, 156, 111, [0xfff6ae, 0xffdf67, 0xffac52])
-        let blink = sin(time * 2.4) > 0.987 ? 0.08 : 1.0
         for side in [-1.0, 1.0] {
             let x = side * 27
             face.spot(side * 49, 7, 24, 12, [0xffae86, 0xff7c5f])
-            face.spot(x, -35 - head, 20, 6, cocoa)
-            if blink == 1 { face.spot(x, -13, 31, 32, [0xffffff, 0xfffce0]) }
-            face.spot(x + 2 * head, -15, 19, 24 * blink, plum)
-            if blink == 1 { face.spot(x - 2, -20, 6, 7, [0xffffff, 0xeefcf4]) }
+            face.spot(x, -35 - pose.wave * 3, 20, 6, cocoa)
+            let pupil = x + pose.lean * 0.45
+            if pose.eyes > 0.25 {
+                face.spot(x, -13, 31, 32 * pose.eyes, [0xffffff, 0xfffce0])
+            }
+            face.spot(pupil, -14, 20, max(3, 24 * pose.eyes), plum)
+            if pose.eyes > 0.7 { face.spot(pupil - 4, -20, 6, 7, [0xffffff, 0xeefcf4]) }
         }
-        if speaking {
-            let height = 10 + 8 * sin(time * 12)
-            face.spot(0, 11, 21, height, plum)
-            if height > 8 { face.spot(0, 10 + height * 0.29, 14, height * 0.26, [0xfba1a2, 0xef685f]) }
+        if pose.mouth > 3 {
+            face.spot(0, 11, 21, pose.mouth, plum)
+            if pose.mouth > 8 {
+                face.spot(0, 10 + pose.mouth * 0.29, 14, pose.mouth * 0.26, [0xfba1a2, 0xef685f])
+            }
         } else {
             var smile = Path()
             smile.move(to: CGPoint(x: -10, y: 7))
