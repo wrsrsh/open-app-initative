@@ -2,6 +2,8 @@
 
 [Download the interactive review](https://raw.githubusercontent.com/wrsrsh/open-app-initative/main/docs/review.html) and open the saved HTML in a browser. Filter screens, flows and motion by project and recording. Look up the video timestamp and open the linked Hug ticket for the private media. The [review source](scripts/review.py) rebuilds this page from the same recordings as the build journals.
 
+Use the [private review guide](docs/portfolio.md) to run all 20 project checks together. Open a screen beside its reference or overlay the two images, review changes across builds and jump to the corresponding moment in a recording.
+
 Open **Tests** in a project to see the [test history](docs/case-coverage.md) across its published recordings. Filter to cases needing attention or open a recording from a row to inspect its screenshots. Each method uses its latest recorded attempt. A historical match can predate later code changes.
 
 The workspace contains 18 native iOS studies and two original Rust games. Open an app guide for a narrated walkthrough, publisher and research references, and the Hug ticket for each feature. The [verification history](docs/verification.md) reports test results, the screens compared and the steps missed. A guide lists the intended scope. A recorded run shows what worked on that build.
