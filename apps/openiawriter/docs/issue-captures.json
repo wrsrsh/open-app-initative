@@ -22,7 +22,13 @@
   ],
   "Read and follow a document link": [
     "iawriter-005-preview",
-    "iawriter-006-wikilink"
+    "iawriter-006-wikilink",
+    "iawriter-031-wikilink-completion",
+    "iawriter-032-linked-draft",
+    "iawriter-033-create-missing-link",
+    "iawriter-034-new-target",
+    "iawriter-035-source-after-rename",
+    "iawriter-036-renamed-destination"
   ],
   "Render a combined document and recover from a cycle": [
     "iawriter-021-content-source",
