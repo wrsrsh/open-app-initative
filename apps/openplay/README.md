@@ -68,11 +68,14 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/scenarios.py --record
 .venv/bin/python tests/scenery.py --record
 .venv/bin/python tests/school.py --record
+.venv/bin/python tests/routes.py --record
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes all four trails, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
+
+`tests/routes.py` plays all four published courses in the phone layout. A controller reads the pad positions from the frame event, aims the visible joystick with one touch and uses a second contact for takeoff and glide. It checks all twelve ribbons, eight flags and four finishes without a fall. The browser clock advances in 135 ms steps.
 
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
 
