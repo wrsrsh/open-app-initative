@@ -37,7 +37,7 @@ struct StudioGallery: View {
     @State private var selected = Set<UUID>()
     @State private var selecting = false
     @State private var creating = false
-    @State private var custom = false
+    @State private var custom: CanvasTemplate?
     @State private var importing = false
     @State private var photo: PhotosPickerItem?
     @State private var renaming: UUID?
@@ -98,10 +98,12 @@ struct StudioGallery: View {
             }
             .background(Color(white:0.122).ignoresSafeArea())
         }
-        .alert("Rename artwork",isPresented:Binding(get:{renaming != nil},set:{ if !$0 { renaming = nil } })) {
-            TextField("Artwork name",text:$draft)
+        .alert("Rename artwork",isPresented:Binding(get:{renaming != nil},set:{ if !$0 { renaming = nil } }),
+               presenting:renaming) { id in
+            TextField("Artwork name",text:$draft).accessibilityIdentifier("gallery-rename")
             Button("Cancel",role:.cancel) { renaming = nil }
-            Button("Rename") { if let id = renaming { studio.rename(id,to:draft) }; renaming = nil }
+            Button("Rename") { studio.rename(id,to:draft); renaming = nil }
+                .disabled(draft.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
         }
         .alert("Name stack",isPresented:$stacking) {
             TextField("Stack",text:$draft)
@@ -116,7 +118,14 @@ struct StudioGallery: View {
             Button("Cancel",role:.cancel) { if !selecting { selected = [] } }
             Button("Delete",role:.destructive) { studio.delete(selected); finishSelection() }
         } message: { Text("This permanently removes the selected work from this device.") }
-        .sheet(isPresented:$custom) { CustomCanvas { make($0) } }
+        .sheet(item:$custom) { template in
+            let editing = studio.shelf.templates.contains { $0.id == template.id }
+            CustomCanvas(template,editing:editing) { value, save in
+                custom = nil
+                if editing { studio.savePreset(value) }
+                else { studio.create(value.artwork(),saving:save ? value : nil) }
+            }
+        }
         .sheet(item:$export) { item in ExportArtwork(art:item) }
         .fileImporter(isPresented:$importing,allowedContentTypes:[.image]) { result in
             guard case .success(let url) = result else { return }
@@ -136,7 +145,7 @@ struct StudioGallery: View {
         }
     }
 
-    private func make(_ item: Artwork) { creating = false; custom = false; studio.create(item) }
+    private func make(_ item: Artwork) { creating = false; studio.create(item) }
 
     private func finishSelection() { selected.removeAll(); selecting = false }
 
@@ -167,13 +176,13 @@ struct StudioGallery: View {
                 }
                 .accessibilityLabel("New canvas").accessibilityIdentifier("gallery-add")
                 .popover(isPresented:$creating,arrowEdge:.top) {
-                    CanvasPresets(onMake:make) {
+                    CanvasPresets(templates:studio.shelf.templates,onMake:make,onCustom:{ template in
                         creating = false
                         Task { @MainActor in
-                            try? await Task.sleep(for:.milliseconds(320))
-                            custom = true
+                            try? await Task.sleep(for:.milliseconds(360))
+                            custom = template
                         }
-                    }
+                    },onDelete:studio.deletePreset)
                     .presentationCompactAdaptation(.popover)
                 }
             }
@@ -234,7 +243,7 @@ struct StudioGallery: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("art-"+(entry.stack ?? item.name))
             .accessibilityLabel(entry.stack ?? item.name)
-            .accessibilityValue("\(item.width) × \(item.height) pixels")
+            .accessibilityValue(String(item.width)+" × "+String(item.height)+" pixels")
             .draggable(item.id.uuidString)
             .dropDestination(for:String.self,isEnabled:entry.stack == nil && !selecting) { values,_ in
                 guard let first = values.first,let id = UUID(uuidString:first) else { return }
@@ -277,89 +286,5 @@ struct StudioGallery: View {
     private func rename(_ item: Artwork) {
         renaming = item.id
         draft = item.name
-    }
-}
-
-private struct CanvasPresets: View {
-    var onMake: (Artwork) -> Void
-    var onCustom: () -> Void
-    private let options = [
-        ("Square",2048,2048),("Portrait",1200,1600),("Landscape",1920,1080),
-        ("A4",2480,3508),("Postcard",1800,1200),("Story",1080,1920)
-    ]
-
-    var body: some View {
-        VStack(spacing:0) {
-            HStack {
-                Text("New canvas").font(.title3.bold())
-                Spacer()
-                Button(action:onCustom) { Image(systemName:"rectangle.badge.plus").font(.title3) }
-                    .accessibilityLabel("Custom canvas").accessibilityIdentifier("canvas-custom")
-            }
-            .padding(17)
-            ForEach(options, id:\.0) { option in
-                Divider()
-                Button {
-                    onMake(Artwork("Untitled Artwork",width:option.1,height:option.2))
-                } label: {
-                    HStack(spacing:11) {
-                        RoundedRectangle(cornerRadius:2).stroke(.secondary,lineWidth:1.4)
-                            .aspectRatio(CGFloat(option.1)/CGFloat(option.2), contentMode:.fit).frame(width:24,height:24)
-                        Text(option.0).font(.body.weight(.medium))
-                        Spacer()
-                        Text("\(option.1) × \(option.2)px").font(.caption).foregroundStyle(.secondary)
-                    }
-                    .padding(.horizontal,17).frame(height:54).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).accessibilityIdentifier("preset-"+option.0)
-            }
-        }
-        .frame(width:300)
-        .preferredColorScheme(.dark)
-    }
-}
-
-private struct CustomCanvas: View {
-    var onMake: (Artwork) -> Void
-    @State private var title = ""
-    @State private var width = "2048"
-    @State private var height = "2048"
-    @State private var dpi = "300"
-    @State private var clear = false
-    @Environment(\.dismiss) private var dismiss
-
-    private var artwork: Artwork? {
-        guard let w = Int(width), let h = Int(height), let resolution = Int(dpi),
-              (32...4096).contains(w), (32...4096).contains(h), (36...1200).contains(resolution) else { return nil }
-        var work = Artwork(title.isEmpty ? "Untitled Artwork" : title,width:w,height:h,dpi:resolution)
-        if clear { work.paper = nil }
-        return work
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section("Canvas") {
-                    TextField("Untitled Artwork",text:$title).accessibilityIdentifier("canvas-title")
-                    LabeledContent("Width") { TextField("px",text:$width).keyboardType(.numberPad).accessibilityIdentifier("canvas-width") }
-                    LabeledContent("Height") { TextField("px",text:$height).keyboardType(.numberPad).accessibilityIdentifier("canvas-height") }
-                    LabeledContent("DPI") { TextField("DPI",text:$dpi).keyboardType(.numberPad) }
-                }
-                .multilineTextAlignment(.trailing)
-                Section {
-                    Toggle("Transparent background",isOn:$clear).accessibilityIdentifier("canvas-transparent")
-                    if let artwork {
-                        LabeledContent("Maximum layers",value:"\(artwork.layerLimit)")
-                    } else { Text("Choose 32–4,096 pixels per side and 36–1,200 DPI.").foregroundStyle(.orange) }
-                }
-            }
-            .navigationTitle("Custom canvas").navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement:.cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement:.confirmationAction) {
-                    Button("Create") { if let artwork { onMake(artwork) } }.disabled(artwork == nil).accessibilityIdentifier("canvas-create")
-                }
-            }
-        }
     }
 }

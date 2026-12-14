@@ -45,7 +45,18 @@ final class PaintStudio {
         }
     }
 
-    func create(_ item: Artwork) {
+    func savePreset(_ template: CanvasTemplate) {
+        shelf.remember(template)
+        save(changed:[])
+    }
+
+    func deletePreset(_ id: UUID) {
+        shelf.templates.removeAll { $0.id == id }
+        save(changed:[])
+    }
+
+    func create(_ item: Artwork, saving template: CanvasTemplate? = nil) {
+        if let template { shelf.remember(template) }
         var copy = item
         copy.stack = stack
         shelf.works.insert(copy,at:0)
