@@ -46,7 +46,10 @@
     "weather-021-skin-reopened",
     "weather-022-current-skin",
     "weather-047-type-only",
-    "weather-048-graphite-restored"
+    "weather-048-graphite-restored",
+    "weather-049-chroma-weather",
+    "weather-050-next-material",
+    "weather-051-centered-material"
   ],
   "Check the upgrade and coin sequence without billing": [
     "weather-001-plan-intro",
@@ -61,6 +64,9 @@
     "weather-010-cloudy-week",
     "weather-044-plan-canceled",
     "weather-045-no-demo-to-restore",
-    "weather-046-demo-restored"
+    "weather-046-demo-restored",
+    "weather-052-demo-comparison",
+    "weather-053-demo-annual",
+    "weather-054-retained-demo-draft"
   ]
 }
