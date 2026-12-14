@@ -476,6 +476,97 @@ final class OpenMuseUITests: XCTestCase {
         XCTAssertEqual(element("muse-editor").value as? String, sample)
         XCTAssertFalse(element("memo-play").exists)
     }
+
+    /// The source is the app's own nonverbal WAV, never microphone input.
+    /// Verify the actual service response without claiming it recognized words.
+    func testFileTranscriptionPreservesAudioAndNotes() {
+        launch()
+        tap("outbox-add")
+        tap("capture-Audio Recording")
+        tap("memo-example")
+        let original = "Three calls, with a pause between them."
+        let field = element("memo-transcript")
+        XCTAssertTrue(field.waitForExistence(timeout: 7))
+        XCTAssertEqual(field.value as? String, original)
+        tap("memo-save")
+        let source = element("outbox-Dawn calls")
+        XCTAssertTrue(source.waitForExistence(timeout: 7))
+
+        tap("outbox-add")
+        tap("capture-Transcribe")
+        tap("memo-open-recording")
+        let clip = element("recording-Dawn calls")
+        XCTAssertTrue(clip.waitForExistence(timeout: 7))
+        XCTAssertTrue(element("recording-browse").exists)
+        shot("058-recording-sources")
+        tap("recording-close")
+        XCTAssertTrue(clip.waitForNonExistence(timeout: 6))
+        XCTAssertFalse(field.exists)
+        tap("memo-open-recording")
+        tap("recording-Dawn calls")
+        XCTAssertTrue(field.waitForExistence(timeout: 6))
+        XCTAssertEqual(field.value as? String, original)
+        XCTAssertTrue(element("memo-file-title").label.contains("Dawn calls copy"))
+        let duration = element("memo-duration")
+        XCTAssertTrue(duration.waitForExistence(timeout: 6))
+        XCTAssertEqual(duration.label, "0:06")
+        shot("059-recording-copy")
+
+        tap("memo-transcribe-file")
+        let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let decline = system.alerts.buttons.matching(
+            NSPredicate(format: "label BEGINSWITH[c] 'Don' AND label ENDSWITH[c] 'Allow'")
+        ).firstMatch
+        if decline.waitForExistence(timeout: 4) { decline.tap() }
+        XCTAssertTrue(field.waitForExistence(timeout: 20), "Speech request did not finish")
+        let warning = element("memo-warning")
+        let proposal = element("memo-proposal")
+        if warning.exists {
+            let message = warning.label
+            let reasons = ["Offline transcription", "Speech access is off",
+                           "Transcription failed", "No spoken words"]
+            XCTAssertTrue(reasons.contains(where: { message.contains($0) }), message)
+            XCTAssertFalse(proposal.exists)
+            XCTAssertTrue(element("memo-transcribe-file").isEnabled)
+        } else {
+            XCTAssertTrue(proposal.waitForExistence(timeout: 4))
+            XCTAssertFalse(proposal.label.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        XCTAssertEqual(field.value as? String, original)
+        XCTAssertEqual(duration.label, "0:06")
+        shot("060-speech-response")
+        if proposal.exists { tap("memo-keep-annotation") }
+
+        tap("memo-clear")
+        let revised = "Three calls at the north pier."
+        field.tap()
+        field.typeText(revised)
+        tap("memo-finish-editing")
+        XCTAssertEqual(field.value as? String, revised)
+        shot("061-copy-annotation")
+        tap("memo-save")
+        let copy = element("outbox-Dawn calls copy")
+        XCTAssertTrue(copy.waitForExistence(timeout: 8))
+        app.terminate()
+
+        launch(fresh: false)
+        for _ in 0..<3 where !copy.isHittable { app.swipeUp() }
+        let caption = element("reader-caption")
+        func inspect(_ title: String, _ note: String) {
+            tap("outbox-" + title)
+            XCTAssertTrue(caption.waitForExistence(timeout: 8))
+            XCTAssertEqual(caption.label, note)
+            XCTAssertTrue(duration.waitForExistence(timeout: 6))
+            XCTAssertEqual(duration.label, "0:06")
+            XCTAssertTrue(element("memo-play").isEnabled)
+        }
+        inspect("Dawn calls copy", revised)
+        shot("062-recording-copy-reopened")
+        tap("reader-done")
+        if !source.isHittable { app.swipeDown() }
+        inspect("Dawn calls", original)
+        shot("063-recording-original-retained")
+    }
     #endif
 
     func testSearchLinkEditAndRemovePlacement() {

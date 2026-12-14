@@ -33,7 +33,13 @@
     "muse-040-denied-retained-draft",
     "muse-041-audio-outbox",
     "muse-042-reopened-audio-position",
-    "muse-043-text-only"
+    "muse-043-text-only",
+    "muse-058-recording-sources",
+    "muse-059-recording-copy",
+    "muse-060-speech-response",
+    "muse-061-copy-annotation",
+    "muse-062-recording-copy-reopened",
+    "muse-063-recording-original-retained"
   ],
   "Move and resize cards under zoom": [
     "muse-025-zoomed-board",
