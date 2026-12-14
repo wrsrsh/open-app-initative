@@ -68,14 +68,23 @@
     "calendar-return-grid",
     "calendar-reset-picker",
     "calendar-reset",
-    "calendar-reset-after-relaunch"
+    "calendar-reset-after-relaunch",
+    "photos-080-grid-options",
+    "photos-081-zoom-in",
+    "photos-082-zoom-out",
+    "photos-083-fit-grid"
   ],
   "Exercise batch selection, review and reversible removal": [
     "select",
     "selection",
     "selection-more",
     "show-selected",
-    "selection-viewer"
+    "selection-viewer",
+    "photos-003-studio-before-removal",
+    "photos-085-start-removal",
+    "photos-086-selected-items",
+    "photos-087-confirm-removal",
+    "photos-088-removed-items"
   ],
   "Retain slideshow ordering, looks and reversible playback controls": [
     "photos-060-slideshow-start",
