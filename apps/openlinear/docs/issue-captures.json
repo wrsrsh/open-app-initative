@@ -30,7 +30,15 @@
     "linear-031-reopened-draft",
     "linear-032-new-issue",
     "linear-034-reopened-issue",
-    "linear-043-project-issue"
+    "linear-043-project-issue",
+    "linear-074-draft-projects-for-habits",
+    "linear-075-draft-with-project",
+    "linear-076-saved-issue-draft",
+    "linear-077-mobile-issue-draft",
+    "linear-078-drafts-across-teams",
+    "linear-079-resumed-habit-issue",
+    "linear-080-assigned-project-issue",
+    "linear-081-other-team-draft-preserved"
   ],
   "Triage Inbox and change an issue from the detail menu": [
     "linear-029-inbox-dark",
@@ -62,7 +70,13 @@
     "linear-053-pinned-menu",
     "linear-054-reopened-view",
     "linear-056-team-triage",
-    "linear-057-favorites"
+    "linear-057-favorites",
+    "linear-082-destination-order",
+    "linear-083-teams-first",
+    "linear-084-mobile-team-after-reorder",
+    "linear-085-habits-team-after-return",
+    "linear-086-custom-order-reopened",
+    "linear-087-tab-order-reset"
   ],
   "Search, group and recover work after relaunch": [
     "linear-033-identifier-search",

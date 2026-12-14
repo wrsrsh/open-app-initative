@@ -181,6 +181,125 @@ final class OpenLinearUITests: XCTestCase {
         capture("073-comment-removed")
     }
 
+    func testIndependentTeamDraftsAndProjectAssignment() {
+        let app = launch()
+        let first = "Schedule a reminder"
+        let second = "Refresh mobile icons"
+
+        func saveDraft() {
+            tap(app, "issue.cancel")
+            tap(app, "Save draft")
+            XCTAssertTrue(app.buttons["issue.submit"].waitForNonExistence(timeout: 6))
+        }
+
+        func openDrafts() {
+            tap(app, "linear.jump")
+            tap(app, "jump.drafts")
+            visible(app.buttons["draft.new"])
+        }
+
+        tap(app, "linear.new")
+        type(first, in: "issue.title", app: app)
+        type("Show **only** enabled days.", in: "issue.description", app: app)
+        tap(app, "property.status")
+        tap(app, "In Progress")
+        tap(app, "property.priority")
+        tap(app, "High")
+        tap(app, "property.assignee")
+        tap(app, "Alex Chen")
+        let target = app.buttons["property.project"]
+        if !target.exists || !target.isHittable || target.frame.maxX > app.frame.maxX - 10 {
+            let row = visible(app.buttons["property.assignee"])
+            let start = row.coordinate(withNormalizedOffset: CGVector(dx: 0.60, dy: 0.5))
+            let end = start.withOffset(CGVector(dx: -175, dy: 0))
+            start.press(forDuration: 0.03, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.1)
+        }
+        visible(target).tap()
+        visible(app.buttons["Habit Tracker: MVP"])
+        XCTAssertFalse(app.buttons["Support Local Payments"].exists)
+        capture("074-draft-projects-for-habits")
+        tap(app, "Habit Tracker: MVP")
+        capture("075-draft-with-project")
+        saveDraft()
+        openDrafts()
+        visible(app.buttons["draft.resume." + first])
+        capture("076-saved-issue-draft")
+        tap(app, "draft.new")
+        tap(app, "issue.team")
+        tap(app, "issue.team.MOB")
+        type(second, in: "issue.title", app: app)
+        capture("077-mobile-issue-draft")
+        saveDraft()
+        app.terminate()
+        app.launch()
+        openDrafts()
+        let habits = visible(app.buttons["draft.resume." + first])
+        let mobile = visible(app.buttons["draft.resume." + second])
+        XCTAssertLessThan(mobile.frame.minY, habits.frame.minY)
+        capture("078-drafts-across-teams")
+        habits.tap()
+        let body = visible(app.descendants(matching: .any).matching(identifier: "issue.description").firstMatch)
+        XCTAssertEqual(body.value as? String, "Show **only** enabled days.")
+        XCTAssertTrue(visible(app.buttons["issue.team"]).label.contains("Habits"))
+        capture("079-resumed-habit-issue")
+        tap(app, "issue.submit")
+        XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, first)
+        visible(app.staticTexts["HBT-6"])
+        XCTAssertTrue(visible(app.buttons["property.project"]).label.contains("Habit Tracker"))
+        capture("080-assigned-project-issue")
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        openDrafts()
+        visible(app.buttons["draft.resume." + second])
+        XCTAssertFalse(app.buttons["draft.resume." + first].exists)
+        capture("081-other-team-draft-preserved")
+    }
+
+    func testPromoteTeamNavigationAndReset() {
+        let app = launch()
+        let teams = app.buttons["tab.Teams"]
+        let inbox = app.buttons["tab.Inbox"]
+        let favorites = app.buttons["tab.Favorites"]
+        visible(favorites)
+        XCTAssertFalse(teams.exists)
+        tap(app, "linear.jump")
+        tap(app, "jump.customize")
+        let promote = visible(app.buttons["customize.first.Teams"])
+        if !promote.isHittable { app.swipeUp() }
+        capture("082-destination-order")
+        promote.tap()
+        XCTAssertTrue(promote.waitForNonExistence(timeout: 5))
+        visible(app.buttons["customize.first.Inbox"])
+        capture("083-teams-first")
+        tap(app, "customize.done")
+        XCTAssertLessThan(visible(teams).frame.midX, visible(inbox).frame.midX)
+        XCTAssertFalse(favorites.exists)
+        teams.tap()
+        tap(app, "team.MOB")
+        tap(app, "segment.Triage")
+        visible(app.buttons["issue.MOB-217"])
+        XCTAssertFalse(app.buttons["issue.HBT-1"].exists)
+        capture("084-mobile-team-after-reorder")
+        teams.tap()
+        tap(app, "team.HBT")
+        tap(app, "segment.All issues")
+        visible(app.buttons["issue.HBT-1"])
+        XCTAssertFalse(app.buttons["issue.MOB-217"].exists)
+        capture("085-habits-team-after-return")
+        app.terminate()
+        app.launch()
+        XCTAssertLessThan(visible(teams).frame.midX, visible(inbox).frame.midX)
+        tap(app, "linear.jump")
+        visible(app.buttons["jump.Favorites"])
+        capture("086-custom-order-reopened")
+        tap(app, "jump.customize")
+        tap(app, "customize.reset")
+        visible(app.buttons["customize.first.Teams"])
+        tap(app, "customize.done")
+        visible(favorites)
+        XCTAssertFalse(teams.exists)
+        capture("087-tab-order-reset")
+    }
+
     func testDemoProjectsAndNavigation() {
         let app = launch("--intro")
         tap(app, "intro.begin")
