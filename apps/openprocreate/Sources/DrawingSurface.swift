@@ -3,9 +3,11 @@ import UIKit
 
 struct PaintCanvas: UIViewRepresentable {
     let session: CanvasSession
+    let dropTarget: ColorDropTarget
 
     func makeUIView(context: Context) -> DrawingSurface { DrawingSurface(frame:.zero) }
     func updateUIView(_ view: DrawingSurface, context: Context) {
+        dropTarget.surface = view
         view.update(session,art:session.art,tool:session.tool,prefs:session.tools,
                     fitTick:session.fitTick,selection:session.selection,pose:session.pose,tone:session.tone)
     }
@@ -18,6 +20,8 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     private var prefs = SwatchBook()
     private var layerImages: [UUID: UIImage] = [:]
     private var tonedImage: UIImage?
+    private var fillPreview: UIImage?
+    private var flood: FloodPreview?
     private var stroke: InkStroke?
     private var start: CGPoint?
     private var finger: UITouch?
@@ -254,6 +258,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
             guard var bitmap = layerImages[item.id] else { continue }
             let active = item.id == art.selected
             if active, let tonedImage { bitmap = tonedImage }
+            if active, let fillPreview { bitmap = fillPreview }
             if active, pose != LayerPose() {
                 bitmap = PaintRenderer.transformed(bitmap,pose:pose,in:art.bounds,selection:selection)
             }
@@ -374,6 +379,29 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         setNeedsDisplay()
     }
 
+    func documentTarget(_ point: CGPoint) -> CGPoint? {
+        guard let art, finger == nil, navigation == nil, bounds.contains(point) else { return nil }
+        let position = viewport.documentPoint(at:point,page:art.size,in:bounds)
+        return art.bounds.contains(position) ? position : nil
+    }
+
+    func previewFill(tolerance: Int, at position: CGPoint? = nil) {
+        if let position, let art, let bitmap = layerImages[art.selected] {
+            flood = PaintRenderer.fillPreview(prefs.color,at:position,in:bitmap,page:art.size)
+        }
+        if let flood {
+            fillPreview = PaintRenderer.render(flood,tolerance:tolerance)
+            setNeedsDisplay()
+        }
+    }
+
+    func clearFillPreview() {
+        guard flood != nil || fillPreview != nil else { return }
+        flood = nil
+        fillPreview = nil
+        setNeedsDisplay()
+    }
+
     private func beginSampling(_ art: Artwork, at position: CGPoint) {
         sampling = true
         pickerImage = PaintRenderer.composite(art)
@@ -401,7 +429,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
-        guard let art, let session else { return }
+        guard let art, let session, flood == nil else { return }
         let active = (event?.allTouches ?? touches).filter {
             $0.view === self && $0.phase != .cancelled && $0.phase != .ended
         }

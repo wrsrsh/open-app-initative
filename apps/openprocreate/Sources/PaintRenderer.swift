@@ -219,6 +219,33 @@ enum PaintRenderer {
                   bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue)
     }
 
+    static func fillPreview(_ color: Pigment, at point: CGPoint, in bitmap: UIImage, page: CGSize) -> FloodPreview? {
+        let factor = min(1,320/max(page.width,page.height))
+        let width = max(1,Int((page.width*factor).rounded()))
+        let height = max(1,Int((page.height*factor).rounded()))
+        guard let image = bitmap.cgImage else { return nil }
+        var pixels = InkRaster(width:width,height:height)
+        let ready = pixels.bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = bitmapContext(buffer.baseAddress,width,height) else { return false }
+            context.draw(image,in:CGRect(x:0,y:0,width:width,height:height))
+            return true
+        }
+        guard ready else { return nil }
+        let x = Int(point.x / page.width * CGFloat(width))
+        let y = Int(point.y / page.height * CGFloat(height))
+        return FloodPreview(source:pixels,x:x,y:y,color:color)
+    }
+
+    static func render(_ preview: FloodPreview, tolerance: Int) -> UIImage? {
+        var pixels = preview.rendered(tolerance:tolerance)
+        let width = pixels.width, height = pixels.height
+        return pixels.bytes.withUnsafeMutableBytes { buffer -> UIImage? in
+            guard let context = bitmapContext(buffer.baseAddress,width,height),
+                  let cg = context.makeImage() else { return nil }
+            return UIImage(cgImage:cg)
+        }
+    }
+
     static func drop(_ color: Pigment, at point: CGPoint, into art: Artwork,tolerance: Int) -> Data? {
         var pixels = InkRaster(width:art.width,height:art.height)
         guard let active = layer(art.active,in:art).cgImage else { return nil }

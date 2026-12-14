@@ -9,15 +9,17 @@ struct CanvasDesk: View {
     @State private var insertPhoto = false
     @State private var item: PhotosPickerItem?
     @State private var tip = ""
+    @State private var dropTarget = ColorDropTarget()
+    private let barHeight: CGFloat = 48
 
     var body: some View {
         GeometryReader { geometry in
             let compact = geometry.size.width < 650
-            let height = max(1,geometry.size.height - (session.fullScreen ? 0 : 48))
+            let height = max(1,geometry.size.height - (session.fullScreen ? 0 : barHeight))
             VStack(spacing:0) {
                 if !session.fullScreen { tools(compact,width:geometry.size.width) }
                 ZStack {
-                    PaintCanvas(session:session)
+                    PaintCanvas(session:session,dropTarget:dropTarget)
                     if session.fullScreen {
                         Button {
                             session.fullScreen = false
@@ -49,11 +51,13 @@ struct CanvasDesk: View {
                                 .onTapGesture { session.panel = nil }
                             panels(panel,width:geometry.size.width,height:height)
                         }
+                        DropFeedback(target:dropTarget,pigment:session.tools.color)
                     }
                 }
                 .frame(maxWidth:.infinity,maxHeight:.infinity)
                 .clipped()
             }
+            .coordinateSpace(name:"paintingDesk")
             .background {
                 Canvas { context, size in
                     context.fill(Path(CGRect(origin:.zero,size:size)),with:.color(Color(white:0.153)))
@@ -113,17 +117,12 @@ struct CanvasDesk: View {
             studioIcon("hand.point.up.left.fill","Smudge",selected:session.tool == .smudge,side:side) { session.choose(.smudge) }
             studioIcon("eraser.fill","Eraser",selected:session.tool == .eraser,side:side) { session.choose(.eraser) }
             studioIcon("square.2.layers.3d.fill","Layers",selected:session.panel == .layers,side:side) { session.toggle(.layers) }
-            Button { session.toggle(.colors) } label: {
-                Circle().fill(session.tools.color.color)
-                    .overlay(Circle().stroke(.white.opacity(0.2),lineWidth:1))
-                    .frame(width:iconSize+5,height:iconSize+5).frame(width:side,height:44).contentShape(Rectangle())
-            }
-            .accessibilityLabel("Colors").accessibilityIdentifier("desk-colors")
+            ColorDropSwatch(session:session,target:dropTarget,iconSize:iconSize,side:side,barHeight:barHeight)
         }
         .buttonStyle(.plain)
         .font(.system(size:iconSize,weight:.semibold))
         .padding(.horizontal,5)
-        .frame(height:48)
+        .frame(height:barHeight)
         .background(Color(white:0.106).ignoresSafeArea(edges:.top))
     }
 
