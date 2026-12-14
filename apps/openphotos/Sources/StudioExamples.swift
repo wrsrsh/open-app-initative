@@ -8,8 +8,9 @@ import UIKit
 /// screenshot keyword. It never reads captures from the user's device.
 @MainActor
 enum StudioExamples {
-    static func make(in folder: URL, portrait: Photo, screenStudies: Bool = false) throws -> [Photo] {
-        let source = try MemoryExamples.make(in: folder, portrait: portrait, samples: [])
+    static func make(in folder: URL, portrait: Photo, screenStudies: Bool = false,
+                     memorySequence: Bool = false) throws -> [Photo] {
+        let source = try MemoryExamples.make(in: folder, portrait: portrait)
         var results = source
         let originals = try source.map { item -> UIImage in
             let url = item.sample.flatMap { Bundle.main.photoResource($0.file) } ?? folder.appendingPathComponent(item.file)
@@ -83,13 +84,15 @@ enum StudioExamples {
             try printSheet([2, 1, 2], columns: 3, light: true)
             try printSheet([1, 2], columns: 3, light: true)
             study(2, .vivid, zoom: 1.35)
-            try printSheet([0, 1, 0, 2], columns: 2, light: false)
-            try printSheet([0, 2, 1, 0, 0], columns: 4, light: false)
-            try printSheet([0, 0, 1], columns: 3, light: false)
-            try printSheet([1, 2, 0], columns: 2, light: true)
-            study(0, .warmFade, zoom: 1.28, x: -0.4)
-            study(1, .dramatic, zoom: 1.3)
-            try printSheet([2, 0, 2, 1], columns: 4, light: true)
+            if !memorySequence {
+                try printSheet([0, 1, 0, 2], columns: 2, light: false)
+                try printSheet([0, 2, 1, 0, 0], columns: 4, light: false)
+                try printSheet([0, 0, 1], columns: 3, light: false)
+                try printSheet([1, 2, 0], columns: 2, light: true)
+                study(0, .warmFade, zoom: 1.28, x: -0.4)
+                study(1, .dramatic, zoom: 1.3)
+                try printSheet([2, 0, 2, 1], columns: 4, light: true)
+            }
         }
 
         for index in results.indices {

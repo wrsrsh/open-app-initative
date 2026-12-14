@@ -163,11 +163,17 @@ struct SlideOrder: View {
             choosing = true
             if !selected.insert(photo.id).inserted { selected.remove(photo.id) }
         } label: {
-            Color.clear.aspectRatio(0.68, contentMode: .fit)
+            Color.clear.aspectRatio(0.66, contentMode: .fit)
                 .overlay { Thumbnail(item: photo, size: 510) }
                 .overlay(alignment: .topLeading) {
                     Text("\(number)").font(.caption.bold()).monospacedDigit().padding(6)
                         .shadow(color: .black, radius: 2)
+                }
+                .overlay(alignment: .bottomLeading) {
+                    if photo.favorite {
+                        Image(systemName: "heart.fill").font(.caption)
+                            .shadow(color: .black, radius: 2).padding(6).accessibilityHidden(true)
+                    }
                 }
                 .overlay(alignment: .bottomTrailing) {
                     if choosing {

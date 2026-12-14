@@ -5,7 +5,7 @@ import UIKit
 /// Image files use the same storage and rendering path as local imports.
 @MainActor
 enum MemoryExamples {
-    static func make(in folder: URL, portrait: Photo, samples: [Photo]) throws -> [Photo] {
+    static func make(in folder: URL, portrait: Photo) throws -> [Photo] {
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
         format.opaque = true
@@ -27,7 +27,6 @@ enum MemoryExamples {
             item.accessibilityText = name == "Noon" ? "White lettering over a black field" : "A folded white ribbon"
             collection.append(item)
         }
-        collection += samples.filter { !$0.isVideo && $0.id != portrait.id }.suffix(8)
         for index in collection.indices {
             let date = portrait.captured.addingTimeInterval(Double(index) * 3600)
             collection[index].captured = date
