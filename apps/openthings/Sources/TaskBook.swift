@@ -440,6 +440,54 @@ extension TaskBook {
     }
 }
 
+enum TaskDateRole: String, Equatable {
+    case start = "Start date"
+    case deadline = "Deadline"
+    case both = "Start date and deadline"
+}
+
+extension Todo {
+    func role(on date: Date, calendar: Calendar = .current) -> TaskDateRole? {
+        let starts = start.map { calendar.isDate($0, inSameDayAs: date) } ?? false
+        let due = deadline.map { calendar.isDate($0, inSameDayAs: date) } ?? false
+        return switch (starts, due) {
+        case (true, true): .both
+        case (true, false): .start
+        case (false, true): .deadline
+        default: nil
+        }
+    }
+}
+
+extension TaskBook {
+    /// A weekday chosen for a deadline follows the selected start, even if
+    /// that start is already next week. Explicit dates remain independent.
+    static func plannedDay(_ input: String, from today: Date, after start: Date? = nil,
+                           calendar: Calendar = .current) -> Date? {
+        let words = input.lowercased().split(whereSeparator: \.isWhitespace).map(String.init)
+        let local = calendar.startOfDay(for: today)
+        guard !words.isEmpty else { return nil }
+        if words == ["today"] { return local }
+        if words == ["tomorrow"] { return calendar.date(byAdding: .day, value: 1, to: local) }
+        let anchor = max(local, start.map(calendar.startOfDay(for:)) ?? local)
+        if words.count == 3, words[0] == "in", words[2] == "day" || words[2] == "days",
+           let count = Int(words[1]), count >= 0 {
+            return calendar.date(byAdding: .day, value: count, to: anchor)
+        }
+        guard words.count == 1 || (words.count == 2 && words[0] == "next"), let name = words.last else {
+            return nil
+        }
+        for choices in [calendar.weekdaySymbols, calendar.shortWeekdaySymbols,
+                        ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+                        ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]] {
+            guard let index = choices.firstIndex(where: { $0.lowercased() == name }) else { continue }
+            let span = (index + 1 - calendar.component(.weekday, from: anchor) + 7) % 7
+            return calendar.date(byAdding: .day, value: span == 0 ? 7 : span, to: anchor)
+        }
+        return nil
+    }
+}
+
 struct PlannerDisk {
     let url: URL
 
