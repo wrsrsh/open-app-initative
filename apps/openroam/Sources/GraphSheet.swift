@@ -102,20 +102,43 @@ struct GraphSheet: View {
     }
 
     private var calendar: some View {
-        VStack(spacing: 10) {
-            DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
-            Button(RoamDate.title(date)) { selectDate(date) }
-                .buttonStyle(.borderedProminent).accessibilityIdentifier("calendar.open")
-            HStack(spacing: 25) {
-                ForEach([-1, 0, 1], id: \.self) { offset in
-                    Button(offset == -1 ? "Yesterday" : offset == 0 ? "Today" : "Tomorrow") {
-                        selectDate(Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date())
-                    }.accessibilityIdentifier("calendar.\(offset)")
-                }
-            }.padding(.vertical)
-            Spacer()
-        }.padding()
-            .onAppear { date = store.page.daily ?? Date() }
+        ScrollView {
+            VStack(spacing: 10) {
+                DatePicker("Date", selection: $date, displayedComponents: .date).datePickerStyle(.graphical)
+                Button(RoamDate.title(date)) { selectDate(date) }
+                    .buttonStyle(.borderedProminent).accessibilityIdentifier("calendar.open")
+                HStack(spacing: 25) {
+                    ForEach([-1, 0, 1], id: \.self) { offset in
+                        Button(offset == -1 ? "Yesterday" : offset == 0 ? "Today" : "Tomorrow") {
+                            selectDate(Calendar.current.date(byAdding: .day, value: offset, to: Date()) ?? Date())
+                        }.accessibilityIdentifier("calendar.\(offset)")
+                    }
+                }.padding(.vertical)
+                Divider()
+                HStack {
+                    Button {
+                        selectDate(DailyStepper.previous.date(from: date))
+                    } label: { Label("Previous day", systemImage: "chevron.left") }
+                    .accessibilityIdentifier("calendar.previous")
+                    Spacer()
+                    Button {
+                        selectDate(DailyStepper.next.date(from: date))
+                    } label: {
+                        HStack { Text("Next day"); Image(systemName: "chevron.right") }
+                    }.accessibilityIdentifier("calendar.next")
+                }.buttonStyle(.bordered).padding(.vertical, 5)
+                HStack {
+                    Button("Last day of previous month") {
+                        selectDate(DailyStepper.lastOfPreviousMonth.date(from: date))
+                    }.accessibilityIdentifier("calendar.lastOfPrevious")
+                    Spacer()
+                    Button("First day of next month") {
+                        selectDate(DailyStepper.firstOfNextMonth.date(from: date))
+                    }.accessibilityIdentifier("calendar.firstOfNext")
+                }.font(.footnote).multilineTextAlignment(.center)
+                Spacer()
+            }.padding()
+        }.onAppear { date = store.page.daily ?? Date() }
     }
 
     private func selectDate(_ selected: Date) {
