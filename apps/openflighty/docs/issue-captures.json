@@ -5,14 +5,28 @@
   ],
   "Align the itinerary panel and the route map": [
     "flighty-009-home",
-    "flighty-010-tracking"
+    "flighty-010-tracking",
+    "flighty-118-collapsed",
+    "flighty-119-expanded-itinerary",
+    "flighty-120-resting",
+    "flighty-121-itinerary-return"
   ],
   "Exercise map controls and long Pacific routes": [
     "flighty-001-welcome",
     "flighty-002-map",
     "flighty-003-weather",
     "flighty-009-home",
-    "flighty-010-tracking"
+    "flighty-010-tracking",
+    "flighty-122-pacific-route",
+    "flighty-123-pacific-globe",
+    "flighty-124-globe-pan",
+    "flighty-125-globe-recenter",
+    "flighty-126-globe-to-airport",
+    "flighty-127-globe-return",
+    "flighty-128-standard",
+    "flighty-129-satellite",
+    "flighty-130-terrain",
+    "flighty-131-globe-restored"
   ],
   "Search by flight, route and departure date": [
     "flighty-004-search",

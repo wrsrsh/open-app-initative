@@ -570,6 +570,78 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-117-no-airports")
     }
 
+    func testAdjustItineraryStops() {
+        launch("-fresh", "-sample")
+        let handle = element("panel.handle")
+        XCTAssertTrue(handle.waitForExistence(timeout: 6))
+        XCTAssertTrue(element("flight-JL2").isHittable)
+        XCTAssertTrue(element("search-open").isHittable)
+        let point = CGVector(dx: 0.5, dy: 0.5)
+        handle.coordinate(withNormalizedOffset: point).press(forDuration: 0.15, thenDragTo:
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.88)))
+        shot("flighty-118-collapsed", delay: 1.1)
+        XCTAssertEqual(handle.value as? String, "Collapsed")
+        handle.coordinate(withNormalizedOffset: point).press(forDuration: 0.15, thenDragTo:
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)))
+        shot("flighty-119-expanded-itinerary", delay: 1.1)
+        XCTAssertEqual(handle.value as? String, "Expanded")
+        XCTAssertFalse(element("map-options").exists)
+        handle.tap()
+        shot("flighty-120-resting", delay: 1)
+        XCTAssertEqual(handle.value as? String, "Resting")
+        tap("flight-JL2")
+        tap("detail-close")
+        XCTAssertTrue(element("flight-JL2").waitForExistence(timeout: 5))
+        shot("flighty-121-itinerary-return")
+    }
+
+    func testPacificGlobeAndMapStyles() {
+        launch("-fresh", "-sample", "-AppleInterfaceStyle", "Dark")
+        func choose(_ name: String) {
+            tap("map-options")
+            if !app.buttons[name].firstMatch.waitForExistence(timeout: 2) { button("Map") }
+            button(name)
+        }
+        tap("flight-JL2")
+        shot("flighty-122-pacific-route", delay: 1.5)
+        choose("Globe")
+        let departure = element("globe.airport.HND"), arrival = element("globe.airport.SFO")
+        XCTAssertTrue(departure.waitForExistence(timeout: 6))
+        XCTAssertTrue(arrival.waitForExistence(timeout: 6))
+        XCTAssertTrue(departure.isHittable && arrival.isHittable)
+        let start = departure.frame
+        shot("flighty-123-pacific-globe")
+        let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.34, dy: 0.24))
+        let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.73, dy: 0.24))
+        a.press(forDuration: 0.15, thenDragTo: b)
+        shot("flighty-124-globe-pan")
+        XCTAssertTrue(!departure.exists || abs(start.midX - departure.frame.midX) > 15)
+        tap("map-options")
+        button("Recenter")
+        XCTAssertTrue(departure.waitForExistence(timeout: 6))
+        shot("flighty-125-globe-recenter")
+        XCTAssertEqual(start.midX, departure.frame.midX, accuracy: 3)
+        departure.tap()
+        XCTAssertTrue(element("airport-close").waitForExistence(timeout: 6))
+        shot("flighty-126-globe-to-airport")
+        tap("airport-close")
+        XCTAssertTrue(element("detail-close").waitForExistence(timeout: 6))
+        XCTAssertTrue(arrival.waitForExistence(timeout: 6))
+        shot("flighty-127-globe-return")
+        choose("Standard")
+        shot("flighty-128-standard", delay: 1.7)
+        choose("Satellite")
+        shot("flighty-129-satellite", delay: 1.7)
+        choose("Terrain")
+        shot("flighty-130-terrain", delay: 1.7)
+        choose("Globe")
+        app.terminate()
+        launch()
+        tap("flight-JL2")
+        XCTAssertTrue(departure.waitForExistence(timeout: 6))
+        shot("flighty-131-globe-restored")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)
