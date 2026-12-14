@@ -153,7 +153,9 @@ struct JumpPanel: View {
                     Button("Edit") { desk.modal = .customize }.accessibilityIdentifier("jump.customize")
                 }
             }
-        }.presentationDetents([.fraction(0.77), .large])
+        }
+        .presentationDetents(desk.workspace.savedViews.contains(where: \.pinned)
+                             ? [.large] : [.fraction(0.77), .large])
     }
 }
 

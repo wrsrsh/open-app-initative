@@ -109,13 +109,16 @@ struct IssuesPane: View {
             if personal {
                 LinearTabs(labels: ["Assigned", "Created", "Subscribed", "Activity"], selected: $tab)
             }
-            if filter != .init() {
-                HStack {
-                    Button("Clear filters", systemImage: "xmark.circle") { filter = .init() }
-                        .accessibilityIdentifier("issues.clear")
-                    Spacer()
+            if filter != .init() || !personal {
+                HStack(spacing: 15) {
+                    if filter != .init() {
+                        Button("Clear filters", systemImage: "xmark.circle") { filter = .init() }
+                            .accessibilityIdentifier("issues.clear")
+                    }
+                    Spacer(minLength: 0)
                     Button(selectedView == nil ? "Save view" : "Edit view", systemImage: "bookmark") { saveView() }
                         .accessibilityIdentifier("issues.saveView")
+                    if !personal { displayMenu }
                 }
                 .font(.subheadline).foregroundStyle(LinearColor.violet)
                 .padding(.horizontal, 18).padding(.vertical, 8)
@@ -124,24 +127,48 @@ struct IssuesPane: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                LinearTitle(title: title).frame(width: 180, alignment: .leading)
+                LinearTitle(title: title).frame(maxWidth: personal ? 180 : 145, alignment: .leading)
+                    .accessibilityIdentifier(selectedView == nil ? "issues.title" : "issues.savedTitle")
             }.sharedBackgroundVisibility(.hidden)
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button { add() } label: { Image(systemName: "plus") }
                     .accessibilityLabel("New Issue").accessibilityIdentifier("issues.new")
                 Button { filters = true } label: { Image(systemName: "line.3.horizontal.decrease") }
                     .accessibilityLabel("Filter").accessibilityIdentifier("issues.filters")
-                Menu {
-                    Button(board ? "List" : "Board", systemImage: board ? "list.bullet" : "rectangle.split.3x1") {
-                        board.toggle()
-                    }
-                    Toggle("Group by status", isOn: $grouped)
-                    Button(selectedView == nil ? "Save view" : "Edit view", systemImage: "bookmark") { saveView() }
-                } label: { Image(systemName: "slider.horizontal.3") }.accessibilityIdentifier("issues.display")
+                if personal { displayMenu }
             }
         }
         .sheet(isPresented: $filters) { IssueFilters(filter: $filter) }
         .sheet(item: $saving) { view in SaveViewPanel(draft: view) }
+        .onChange(of: desk.workspace.savedViews.first { $0.id == selectedView }) { _, saved in
+            if let saved {
+                board = saved.board
+                grouped = saved.grouped
+                filter = saved.filter
+            }
+        }
+    }
+
+    // Pushed lists have a back control. Keep their layout chooser beside
+    // filters so narrow screens never move it into a toolbar overflow menu.
+    private var displayMenu: some View {
+        Menu {
+            Button(board ? "List" : "Board", systemImage: board ? "list.bullet" : "rectangle.split.3x1") {
+                board.toggle()
+            }
+            if !board { Toggle("Group by status", isOn: $grouped) }
+            Button(selectedView == nil ? "Save view" : "Edit view", systemImage: "bookmark") { saveView() }
+        } label: {
+            if personal {
+                Image(systemName: "slider.horizontal.3")
+            } else {
+                Image(systemName: board ? "rectangle.split.3x1" : "slider.horizontal.3")
+                    .frame(width: 38, height: 34).background(LinearColor.fill, in: Capsule())
+            }
+        }
+        .accessibilityLabel("Display")
+        .accessibilityValue(board ? "Board" : "List")
+        .accessibilityIdentifier("issues.display")
     }
 
     private var current: IssueScope {
@@ -240,6 +267,7 @@ struct IssueCollection: View {
         HStack(spacing: 9) {
             IssueStateIcon(value: status)
             Text(status.rawValue).font(.system(size: 14, weight: .semibold))
+                .accessibilityIdentifier((board ? "board." : "group.") + status.rawValue)
             Text(String(count)).font(.caption).foregroundStyle(.secondary)
             Spacer()
             if !board {

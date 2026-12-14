@@ -339,15 +339,32 @@ final class OpenLinearUITests: XCTestCase {
         app.launch()
         tap(app, "linear.jump")
         let pinned = visible(app.buttons["jump.saved.Habit review"])
-        if !pinned.isHittable { app.swipeUp() }
+        let menu = visible(app.buttons["jump.customize"])
+        // A partially exposed row at the bottom of a sheet can report
+        // isHittable while a tap only expands the presentation.
+        for _ in 0..<3 {
+            if pinned.isHittable && pinned.frame.maxY < app.frame.maxY - 115 { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(pinned.isHittable)
+        XCTAssertLessThan(pinned.frame.maxY, app.frame.maxY - 40)
         capture("053-pinned-menu")
         pinned.tap()
+        XCTAssertTrue(menu.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(pinned.waitForNonExistence(timeout: 5))
+        let title = visible(app.descendants(matching: .any).matching(identifier: "issues.savedTitle").firstMatch)
+        XCTAssertEqual(title.label, "Habit review")
+        visible(app.buttons["issues.saveView"])
         visible(app.buttons["issue.HBT-1"])
         XCTAssertFalse(app.buttons["issue.HBT-3"].exists)
         capture("054-reopened-view")
-        tap(app, "issues.display")
+        let layout = visible(app.buttons["issues.display"])
+        XCTAssertTrue(layout.isHittable)
+        layout.tap()
         tap(app, "Board")
+        visible(app.staticTexts["board.In Progress"])
         visible(app.buttons["issue.HBT-1"])
+        XCTAssertFalse(app.buttons["issue.HBT-3"].exists)
         capture("055-board")
         tap(app, "linear.jump")
         tap(app, "jump.Teams")
