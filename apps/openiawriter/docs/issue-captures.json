@@ -78,7 +78,10 @@
     "iawriter-088-cycle-recovered",
     "iawriter-089-kept-source-heading",
     "iawriter-090-host-unchanged",
-    "iawriter-091-source-reopened"
+    "iawriter-091-source-reopened",
+    "iawriter-097-image-source",
+    "iawriter-098-assembled-image",
+    "iawriter-102-reopened-image"
   ],
   "Round trip text between Files and the editor": [
     "iawriter-025-utf8-source",
@@ -106,6 +109,8 @@
     "iawriter-065-pdf-in-files",
     "iawriter-066-pdf-reopened",
     "iawriter-067-persisted-links",
-    "iawriter-068-unchanged-source"
+    "iawriter-068-unchanged-source",
+    "iawriter-100-illustrated-pdf",
+    "iawriter-101-saved-illustration"
   ]
 }
