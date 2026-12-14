@@ -186,6 +186,39 @@ final class OpenClaudeUITests: XCTestCase {
         capture("080-other-attachment-available")
     }
 
+    func testSummarizePastedNotesContainingToolNames() {
+        let app = launch()
+        let notes = "Email the Python workshop schedule. Draft an action plan. Review the CSV after lunch."
+        enter(app, notes)
+        tap(app, "chat.plus")
+        tap(app, "files.tools")
+        tap(app, "Summarize text")
+        XCTAssertTrue(app.buttons["tools.close"].waitForNonExistence(timeout: 5))
+        let field = visible(app.descendants(matching: .any).matching(identifier: "chat.prompt").firstMatch)
+        XCTAssertEqual(field.value as? String, "Summarize the key points:\n" + notes)
+        capture("086-summary-tool-and-source")
+        tap(app, "chat.send")
+        visible(app.buttons["answer.retry"])
+        bottom(app)
+        let artifact = visible(app.buttons["answer.artifact"].firstMatch)
+        XCTAssertTrue(artifact.label.contains("Key points"))
+        XCTAssertFalse(app.buttons["answer.copyCode"].exists)
+        capture("087-summary-of-tool-names")
+        app.terminate()
+        app.launch()
+        visible(artifact)
+        bottom(app)
+        tap(app, "answer.artifact")
+        visible(app.buttons["artifact.versions"])
+        capture("088-reopened-key-points")
+        tap(app, "artifact.edit")
+        let content = visible(app.textViews["artifact.editor"]).value as? String ?? ""
+        XCTAssertTrue(content.hasPrefix("## Key points"))
+        XCTAssertTrue(content.contains("- Email the Python workshop schedule."))
+        XCTAssertTrue(content.contains("- Draft an action plan."))
+        XCTAssertTrue(content.contains("- Review the CSV after lunch."))
+    }
+
     func testReadAndCopyCSVAnalysis() {
         let app = launch()
         enter(app, "Analyze CSV:\nItem,Amount\nPaper,40\nPens,15")

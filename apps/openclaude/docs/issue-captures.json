@@ -17,7 +17,8 @@
     "claude-073-unsent-prompts",
     "claude-074-restored-selection",
     "claude-075-quoted-selection",
-    "claude-076-sent-draft-cleared"
+    "claude-076-sent-draft-cleared",
+    "claude-086-summary-tool-and-source"
   ],
   "Attach, inspect and remove a sample document": [
     "claude-012-attachment-options",
@@ -62,7 +63,9 @@
     "claude-082-csv-preview",
     "claude-083-table-copied",
     "claude-084-table-artifact",
-    "claude-085-table-markdown"
+    "claude-085-table-markdown",
+    "claude-087-summary-of-tool-names",
+    "claude-088-reopened-key-points"
   ],
   "Handle voice input and explicit external actions": [
     "claude-030-voice",
