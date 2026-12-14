@@ -24,7 +24,13 @@
     "muse-037-reopened-url",
     "muse-051-attach-image",
     "muse-056-located-illustration",
-    "muse-057-illustration-reader"
+    "muse-057-illustration-reader",
+    "muse-064-field-study",
+    "muse-065-profile-comparison",
+    "muse-066-detail-view",
+    "muse-067-kept-page",
+    "muse-068-page-on-board",
+    "muse-069-reopened-field-page"
   ],
   "Handle an audio thought and its transcript": [
     "muse-017-before-permission",

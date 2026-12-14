@@ -146,6 +146,60 @@ final class OpenMuseUITests: XCTestCase {
         XCTAssertFalse(element("result-" + caption).exists)
     }
 
+    func testKeepFieldPageInInboxAndPlaceOnBoard() {
+        launch()
+        let title = "Field observations on beak shape"
+        let reference = title + " · p. 2"
+        let original = element("outbox-" + title)
+        for _ in 0..<2 where !original.isHittable { app.swipeUp() }
+        tap("outbox-" + title)
+        let page = element("article-page")
+        let zoom = element("article-zoom")
+        XCTAssertTrue(page.waitForExistence(timeout: 7))
+        XCTAssertEqual(page.label, "1 of 2")
+        XCTAssertFalse(element("article-prev").isEnabled)
+        shot("064-field-study")
+        tap("article-next")
+        XCTAssertEqual(page.label, "2 of 2")
+        XCTAssertFalse(element("article-next").isEnabled)
+        shot("065-profile-comparison")
+        tap("article-zoom")
+        XCTAssertEqual(zoom.value as? String, "200%")
+        shot("066-detail-view")
+        tap("article-prev")
+        XCTAssertEqual(page.label, "1 of 2")
+        XCTAssertEqual(zoom.value as? String, "100%")
+        tap("article-next")
+        tap("article-keep")
+        let saved = element("outbox-inbox-" + reference)
+        XCTAssertTrue(saved.waitForExistence(timeout: 6))
+        shot("067-kept-page")
+        tap("muse-boards")
+        tap("card-Beaks & seeds")
+        tap("board-Inbox")
+        tap("result-" + reference)
+        let board = element("crumb-Beaks & seeds")
+        let item = element("card-" + reference)
+        XCTAssertTrue(item.waitForExistence(timeout: 7))
+        XCTAssertEqual(board.value as? String, "7 cards")
+        shot("068-page-on-board")
+        app.terminate()
+
+        launch(fresh: false)
+        for _ in 0..<2 where !original.isHittable { app.swipeUp() }
+        tap("outbox-" + title)
+        XCTAssertTrue(page.waitForExistence(timeout: 7))
+        XCTAssertEqual(page.label, "1 of 2")
+        tap("reader-done")
+        tap("muse-boards")
+        XCTAssertTrue(item.waitForExistence(timeout: 7))
+        XCTAssertEqual(board.value as? String, "7 cards")
+        item.tap()
+        XCTAssertTrue(page.waitForExistence(timeout: 7))
+        XCTAssertEqual(page.label, "2 of 2")
+        shot("069-reopened-field-page")
+    }
+
     func testNestedBoardsInkAndExport() {
         launch()
         tap("muse-boards")
