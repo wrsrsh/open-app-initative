@@ -239,11 +239,11 @@ struct OrbitSettings: View {
                 }
             }
             .navigationTitle("Settings").toolbar { ClosePage() }
-            .confirmationDialog("Clear messages, memories and intentions?", isPresented: $clear, titleVisibility: .visible) {
+            .alert("Clear messages, memories and intentions?", isPresented: $clear) {
                 Button("Clear all history", role: .destructive) { orbit.diary.clearHistory() }
                 Button("Cancel", role: .cancel) {}
             } message: { Text("Your name and environment will stay the same.") }
-            .confirmationDialog("Delete this profile and all its history?", isPresented: $reset, titleVisibility: .visible) {
+            .alert("Delete this profile and all its history?", isPresented: $reset) {
                 Button("Delete profile", role: .destructive) { orbit.endProfile() }
                 Button("Cancel", role: .cancel) {}
             }
