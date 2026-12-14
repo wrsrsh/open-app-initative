@@ -38,7 +38,11 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "things.options")
         tap(app, "Select All")
         visible(app.buttons["things.move"])
+        XCTAssertTrue(visible(app.buttons["task.Meeting with John"]).isSelected)
         capture("001-project-selected")
+        tap(app, "selection.done")
+        XCTAssertTrue(app.buttons["things.move"].waitForNonExistence(timeout: 5))
+        visible(app.buttons["things.options"])
     }
 
     func testGuidedIntroduction() {
@@ -660,6 +664,59 @@ final class OpenThingsUITests: XCTestCase {
         XCTAssertEqual(visible(app.buttons["editor.schedule"]).value as? String, "Friday")
         XCTAssertEqual(visible(flag).label, monday)
         capture("087-weekend-plan-restored")
+    }
+
+    func testFindHeadingAndMoveToFoldedSection() {
+        let app = library()
+        let title = "Borrow Emma’s travel guide"
+        let task = app.buttons["task." + title]
+        let target = "Slides and notes"
+        let tracking = "heading.progress." + target
+        tap(app, "list.Prepare Presentation")
+        expectProgress(app, tracking, "0 of 4 completed")
+        tap(app, "heading.fold." + target)
+        XCTAssertTrue(app.buttons["task.Revise introduction"].waitForNonExistence(timeout: 5))
+        home(app)
+        tap(app, "list.Vacation in Rome")
+        visible(task).tap()
+        tap(app, "expanded.move")
+        tap(app, "move.search")
+        let query = visible(app.textFields["move.query"])
+        query.tap()
+        query.typeText("No matching heading")
+        visible(app.staticTexts["move.empty"])
+        capture("088-no-destination")
+        tap(app, "move.cancel")
+        XCTAssertTrue(app.buttons["move.cancel"].waitForNonExistence(timeout: 5))
+        visible(task).tap()
+        tap(app, "expanded.move")
+        tap(app, "move.search")
+        visible(query).tap()
+        query.typeText("slides")
+        visible(app.staticTexts["move.context.Prepare Presentation"])
+        let heading = visible(app.buttons["move.heading." + target])
+        XCTAssertTrue(heading.label.contains("Prepare Presentation"))
+        capture("089-heading-with-project")
+        heading.tap()
+        XCTAssertTrue(app.buttons["move.cancel"].waitForNonExistence(timeout: 6))
+        XCTAssertTrue(task.waitForNonExistence(timeout: 5))
+        app.terminate()
+        app.launch()
+        tap(app, "list.Prepare Presentation")
+        expectProgress(app, tracking, "0 of 5 completed")
+        visible(task)
+        capture("090-moved-to-open-heading")
+        tap(app, "heading.fold." + target)
+        XCTAssertTrue(task.waitForNonExistence(timeout: 5))
+        tap(app, "heading.fold." + target)
+        visible(task).tap()
+        tap(app, "expanded.move")
+        tap(app, "move.search")
+        visible(query).tap()
+        query.typeText("slides")
+        XCTAssertTrue(visible(heading).isSelected)
+        capture("091-selected-heading")
+        tap(app, "move.cancel")
     }
 
     func testPlanAndSearch() {
