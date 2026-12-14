@@ -78,7 +78,7 @@ fn login_start(number: i32, name: &str) -> io::Result<Vec<u8>> {
     Ok(buf)
 }
 
-fn verify_identity(data: &[u8], version: i32, requested: &str) -> io::Result<()> {
+fn verify_identity(data: &[u8], version: i32, requested: &str) -> io::Result<u8> {
     let mut f = Fields(data);
     if version < 735 {
         let uuid = f.string(36)?;
@@ -105,7 +105,12 @@ fn verify_identity(data: &[u8], version: i32, requested: &str) -> io::Result<()>
     if (766..=767).contains(&version) {
         f.flag()?;
     }
-    f.end()
+    if version >= 776 {
+        f.take(16)?;
+    } // server session identifier
+    let options = if version >= 778 { f.byte()? } else { 0 };
+    f.end()?;
+    Ok(options)
 }
 
 fn settings(number: i32) -> Vec<u8> {
@@ -146,7 +151,35 @@ fn no_cookie(data: &[u8]) -> io::Result<Vec<u8>> {
     Ok(reply)
 }
 
+// As of protocol 778 the threshold and its activation are separate messages.
+// Send the acknowledgement in the current framing. A buffered next frame must
+// be parsed with the new setting even if it arrived with the request.
+fn acknowledge(
+    reader: &mut Incoming,
+    writer: &mut Outgoing,
+    id: i32,
+    options: u8,
+    pending: usize,
+) -> io::Result<()> {
+    if options & 1 != 0 {
+        return Err(io::Error::new(
+            io::ErrorKind::PermissionDenied,
+            "server requests encryption",
+        ));
+    }
+    if options & !3 != 0 {
+        return Err(bad("unrecognized connection options"));
+    }
+    writer.send(id, &[])?;
+    if options & 2 != 0 {
+        reader.compression = Some(pending);
+        writer.compression = Some(pending);
+    }
+    Ok(())
+}
+
 fn login(reader: &mut Incoming, writer: &mut Outgoing, number: i32, name: &str) -> io::Result<()> {
+    let mut pending = 0;
     for _ in 0..128 {
         let packet = reader.next()?;
         match packet.id {
@@ -158,9 +191,9 @@ fn login(reader: &mut Incoming, writer: &mut Outgoing, number: i32, name: &str) 
                 ));
             }
             2 => {
-                verify_identity(packet.data, number, name)?;
+                let options = verify_identity(packet.data, number, name)?;
                 if number >= 764 {
-                    writer.send(3, &[])?;
+                    acknowledge(reader, writer, 3, options, pending)?;
                 }
                 return Ok(());
             }
@@ -168,9 +201,13 @@ fn login(reader: &mut Incoming, writer: &mut Outgoing, number: i32, name: &str) 
                 let mut f = Fields(packet.data);
                 let n = f.var()?;
                 f.end()?;
-                let threshold = usize::try_from(n).ok();
-                reader.compression = threshold;
-                writer.compression = threshold;
+                if number >= 778 {
+                    pending = usize::try_from(n).map_err(|_| bad("invalid staged threshold"))?;
+                } else {
+                    let threshold = usize::try_from(n).ok();
+                    reader.compression = threshold;
+                    writer.compression = threshold;
+                }
             }
             4 if number >= 393 => {
                 let mut f = Fields(packet.data);
@@ -182,6 +219,10 @@ fn login(reader: &mut Incoming, writer: &mut Outgoing, number: i32, name: &str) 
                 writer.send(2, &response)?;
             }
             5 if number >= 766 => writer.send(4, &no_cookie(packet.data)?)?,
+            6 if number >= 778 => {
+                let options = exact(packet.data, 1)?[0];
+                acknowledge(reader, writer, 5, options, pending)?;
+            }
             _ => return Err(bad("unexpected login packet")),
         }
     }
@@ -199,6 +240,8 @@ fn configure(reader: &mut Incoming, writer: &mut Outgoing, number: i32) -> io::R
     writer.send(0, &settings(number))?;
     let modern = number >= 766;
     let offset = i32::from(modern);
+    // Post-processing data was inserted at 0x0a in 777.
+    let extension = i32::from(number >= 777);
     for _ in 0..16384 {
         let packet = reader.next()?;
         match packet.id - offset {
@@ -211,7 +254,7 @@ fn configure(reader: &mut Incoming, writer: &mut Outgoing, number: i32) -> io::R
             }
             3 => writer.send(3 + offset, exact(packet.data, 8)?)?,
             4 => writer.send(4 + offset, exact(packet.data, 4)?)?,
-            13 if modern => {
+            id if modern && id == 13 + extension => {
                 // No built-in data packs. The peer must send all required registries.
                 let mut f = Fields(packet.data);
                 for _ in 0..f.length(65536)? {
@@ -222,8 +265,12 @@ fn configure(reader: &mut Incoming, writer: &mut Outgoing, number: i32) -> io::R
                 f.end()?;
                 writer.send(7, &[0])?;
             }
-            10 if modern => return Err(bad("server transfers are disabled")),
-            18 if modern => return Err(bad("the server requires manual acceptance of its rules")),
+            id if modern && id == 10 + extension => {
+                return Err(bad("server transfers are disabled"));
+            }
+            id if modern && id == 18 + extension => {
+                return Err(bad("the server requires manual acceptance of its rules"));
+            }
             _ => {} // consume registry, tag and channel payloads without installing content
         }
     }
