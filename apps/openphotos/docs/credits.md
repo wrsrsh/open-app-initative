@@ -22,6 +22,10 @@ The simulator's isolated `-fixture-library -portrait-fixtures -memory-fixtures` 
 
 The separate simulator selection journey uses `-fixture-library -portrait-fixtures -selection-fixtures`. Its [18-image workshop](../Sources/StudioExamples.swift) includes the portrait, **Noon** and **Ribbon**, eight nondestructive variations, and seven contact prints made from those three originals. This exercises batch deletion while the remaining edits still share files with the removed rows. No application interface or reference screenshot is part of a contact print.
 
+## Flash correction example
+
+The `-fixture-library -reflection-example` simulator profile draws [Owl at dusk](../Sources/ReflectionExample.swift), an original illustration with two small red reflections, white glints and a large red scarf. It tests localized correction independently of human subjects. The illustration is generated inside the isolated library and does not ship in the application.
+
 ## Memory soundtracks
 
 These eight-bar instrumental loops were composed and synthesized for OpenPhotos. [The generator](../media/make_music.py) contains the note patterns, instrument envelopes and stereo placement. It uses no samples, audio services or commercial recordings. The tracks are optional in the slideshow player and are excluded from the 36-item photo catalog. The durations and peak levels below were measured after decoding the bundled AAC files with FFmpeg.

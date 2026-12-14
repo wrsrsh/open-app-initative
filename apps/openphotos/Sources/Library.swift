@@ -302,6 +302,11 @@ final class Library {
                         state.photos=[first]+others
                     }
                 }
+                #if DEBUG && targetEnvironment(simulator)
+                if testing && inputs.contains("-reflection-example") {
+                    state.photos = [try ReflectionExample.make(in: root)]
+                }
+                #endif
                 if testing && inputs.contains("-empty-fixtures") { state.photos = [] }
                 if testing && !inputs.contains("-welcome") { state.hasSeenWelcome = true }
                 try persist(state)
