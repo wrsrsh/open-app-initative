@@ -43,7 +43,7 @@ async ({width, height}) => {
   engine.command(7, 5);
   engine.tick(.06, 0, 0, 0, 0, 0);
   let state = engine.state();
-  const faces = [new Uint32Array(81), new Uint32Array(81)];
+  const faces = Array.from({length:3}, () => new Uint32Array(81));
   const submitMesh = engine.mesh;
   let updated = 0, drawCalls = 0, triangles = 0;
   engine.mesh = submit => {
@@ -69,11 +69,12 @@ async ({width, height}) => {
       elevationMin = Math.min(elevationMin, survey[i+1]);
       elevationMax = Math.max(elevationMax, survey[i+1]);
     }
-    const [opaque, translucent] = faces.map(layer => layer.reduce((a,b) => a+b));
+    const [solid, translucent, cutout] = faces.map(layer => layer.reduce((a,b) => a+b));
+    const opaque = solid + cutout;
     return {
       columns: survey.length/2, water_surface_columns: water,
       surface_y: [elevationMin,elevationMax], resident_chunks: faces[0].length,
-      opaque_quads: opaque, translucent_quads: translucent,
+      opaque_quads: opaque, cutout_subset: cutout, translucent_quads: translucent,
       vertex_buffer_bytes: (opaque + translucent) * 4 * 12,
       eye: [...state.eye].map(round), memory: memory()
     };

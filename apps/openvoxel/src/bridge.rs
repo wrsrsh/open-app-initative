@@ -170,23 +170,19 @@ pub extern "C" fn next_chunk() -> i32 {
 
 #[unsafe(no_mangle)]
 pub extern "C" fn faces(layer: u32) -> *const u8 {
-    with(|s| {
-        if layer == 0 {
-            s.mesh.solid.as_ptr().cast()
-        } else {
-            s.mesh.translucent.as_ptr().cast()
-        }
+    with(|s| match layer {
+        0 => s.mesh.solid.as_ptr().cast(),
+        1 => s.mesh.translucent.as_ptr().cast(),
+        _ => s.mesh.plants.as_ptr().cast(),
     })
 }
 
 #[unsafe(no_mangle)]
 pub extern "C" fn count(layer: u32) -> usize {
-    with(|s| {
-        if layer == 0 {
-            s.mesh.solid.len()
-        } else {
-            s.mesh.translucent.len()
-        }
+    with(|s| match layer {
+        0 => s.mesh.solid.len(),
+        1 => s.mesh.translucent.len(),
+        _ => s.mesh.plants.len(),
     })
 }
 

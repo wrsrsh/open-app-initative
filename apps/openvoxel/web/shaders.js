@@ -171,6 +171,7 @@ float sunVisibility(){
   return texture(depthMap,st);
 }
 
+#ifndef SOLID
 vec3 flower(){
   vec2 p=floor(uv*vec2(13.,12.));
   float stem=6.+floor(sin(p.y*.39+variant*5.)*1.2);
@@ -186,8 +187,11 @@ vec3 flower(){
   return mix(vec3(.22,.48,.28),vec3(.84,.81,.31),uv.y*.74+variant*.15);
 }
 
+#endif
 vec3 paint(int m){
+#ifndef SOLID
   if(m>=22) return flower();
+#endif
   vec3 rgb=palette[m];
   vec2 tex=floor(uv*12.)+floor(cell.xz*19.)+cell.y;
   float n=hash(tex);
@@ -231,7 +235,9 @@ vec3 paint(int m){
 }
 
 void main(){
+#ifndef SOLID
   if(reflected && position.y<waterline-.01) discard;
+#endif
   vec3 delta = position-eye;
   float distanceToEye=length(delta);
   vec3 ray=delta/distanceToEye;
@@ -267,6 +273,7 @@ void main(){
     if(ring<.32&&ring>.26 || ring<.14)rgb=m==19?vec3(1.,.96,.46):vec3(.75,.68,.55);
     else if(m==19) rgb=mix(rgb,vec3(1.,.52,.11),.72);
   }
+#ifndef SOLID
   if(m==8){
     rgb=mix(rgb,vec3(.76,.94,1.),.56);
     alpha=edge>.46?.76:.25;
@@ -285,7 +292,9 @@ void main(){
     float glint=hash(floor(p*vec2(2.,9.)));
     if(glint>.974)rgb+=abs(sin(time*.66+glint*300.))*.19;
     alpha=.74+grazing*.23;
-  }else if(position.y<waterline){
+  }else
+#endif
+  if(position.y<waterline){
     rgb=mix(rgb,vec3(.025,.29,.39)*(.4+daylight*.6),smoothstep(0.,4.,waterline-position.y)*.83);
   }
   if(!reflected && m<20 && all(equal(cell,focus))){

@@ -170,6 +170,9 @@ export function renderView(canvas, engine) {
   if (!gl) throw new Error("Duskvale needs WebGL 2. Enable hardware acceleration or try another browser.");
   const sky = pipeline(gl, skyVertex, skyFragment);
   const land = pipeline(gl, landVertex, landFragment);
+  // No discard on the solid pass, so hidden surfaces can skip fragment work.
+  const solids = pipeline(gl, landVertex,
+    landFragment.replace("#version 300 es", "#version 300 es\n#define SOLID"));
   const depth = pipeline(gl, landVertex, depthFragment);
   const sunMap = framebuffer(gl, true);
   const mirror = framebuffer(gl, false);
@@ -179,7 +182,7 @@ export function renderView(canvas, engine) {
   const indices = quadIndices(gl);
   const chunks = Array.from({ length: 81 }, (_, i) => ({
     x: i % 9 * 16 + 8, z: Math.floor(i / 9) * 16 + 8,
-    layers: [geometry(gl, indices), geometry(gl, indices)], distance: 0
+    layers: Array.from({ length: 3 }, () => geometry(gl, indices)), distance: 0
   }));
   let shadowHour = -1, axes, hadShadows = false;
 
@@ -230,13 +233,21 @@ export function renderView(canvas, engine) {
 
     function opaque() {
       gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.disable(gl.DEPTH_TEST);
+      gl.enable(gl.CULL_FACE);
+      gl.frontFace(uniforms.reflected ? gl.CW : gl.CCW);
+      (uniforms.reflected ? land : solids)(uniforms);
+      for (const chunk of chunksVisible) chunk.layers[0].paint();
+      gl.disable(gl.CULL_FACE);
+      gl.frontFace(gl.CCW);
+      if (!uniforms.reflected) land(uniforms);
+      for (const chunk of chunksVisible) chunk.layers[2].paint();
+      // The backdrop is at the far plane. Let the terrain's depth buffer
+      // reject hidden sky fragments before evaluating stars and clouds.
+      gl.depthFunc(gl.LEQUAL);
       gl.bindVertexArray(null);
       sky(uniforms);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
-      gl.enable(gl.DEPTH_TEST);
-      land(uniforms);
-      for (const chunk of chunksVisible) chunk.layers[0].paint();
+      gl.depthFunc(gl.LESS);
     }
     if (reflections) {
       mirror.prepare(Math.ceil(w*.52), Math.ceil(h*.52));
@@ -249,6 +260,7 @@ export function renderView(canvas, engine) {
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, w, h);
     opaque();
+    land(uniforms);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);

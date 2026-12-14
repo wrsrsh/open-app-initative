@@ -27,12 +27,14 @@ const _: () = assert!(std::mem::size_of::<Face>() == 12);
 pub struct Mesh {
     pub solid: Vec<Face>,
     pub translucent: Vec<Face>,
+    pub plants: Vec<Face>,
 }
 
 impl Mesh {
     pub fn build(&mut self, world: &World, id: usize) {
         self.solid.clear();
         self.translucent.clear();
+        self.plants.clear();
         let x0 = id as i32 % ROW * CHUNK;
         let z0 = id as i32 / ROW * CHUNK;
         for z in z0..z0 + CHUNK {
@@ -98,7 +100,7 @@ impl Mesh {
                                 _ => 22,
                             };
                             for angle in 6..=7 {
-                                self.solid.push(Face {
+                                self.plants.push(Face {
                                     cell_side: [x as u8, (y + 1) as u8, z as u8, angle],
                                     material_shade: [flower, variant as u8, shadow, 0],
                                     ambient: [255; 4],
@@ -144,5 +146,11 @@ mod tests {
             .find(|f| f.cell_side == [16, 51, 16, 2])
             .unwrap();
         assert!(upper.ambient[0] < upper.ambient[1]);
+        assert!(mesh.solid.iter().all(|f| f.cell_side[3] < 6));
+        assert!(!mesh.plants.is_empty());
+        assert!(mesh.plants.iter().all(|f| f.cell_side[3] >= 6));
+        let blades = mesh.plants.len();
+        mesh.build(&world, 10);
+        assert_eq!(mesh.plants.len(), blades);
     }
 }

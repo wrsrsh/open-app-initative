@@ -49,7 +49,8 @@ export async function createEngine() {
       let id;
       let updated = 0;
       while ((id = wasm.next_chunk()) >= 0) {
-        for (let layer = 0; layer < 2; layer++) {
+        // Solid blocks, transparent surfaces and two-sided grass cutouts.
+        for (let layer = 0; layer < 3; layer++) {
           submit(id, layer, bytes(wasm.faces(layer), wasm.count(layer) * 12));
         }
         updated++;
