@@ -1,5 +1,7 @@
 # Open Apps Initiative
 
+[Download the interactive review](https://raw.githubusercontent.com/wrsrsh/open-app-initative/main/docs/review.html) and open the saved HTML in a browser. Filter screens, flows and motion by project and recording. Look up the video timestamp and open the linked Hug ticket for the private media. The [review source](scripts/review.py) rebuilds this page from the same recordings as the build journals.
+
 The workspace contains 18 native iOS studies and two original Rust games. Open an app guide for a narrated walkthrough, publisher and research references, and the Hug ticket for each feature. The [verification history](docs/verification.md) reports test results, the screens compared and the steps missed. A guide lists the intended scope. A recorded run shows what worked on that build.
 
 | App and guide | Reference material | Project | Captures |
