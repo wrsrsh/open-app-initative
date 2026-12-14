@@ -37,7 +37,12 @@
     "roam-102-daily-draft-restored",
     "roam-103-reopen-other-capture",
     "roam-104-both-captures-sent",
-    "roam-105-page-specific-capture"
+    "roam-105-page-specific-capture",
+    "roam-106-undo-saved-both-drafts",
+    "roam-107-redone-capture",
+    "roam-108-newer-draft-after-redo",
+    "roam-109-exchanged-today-draft",
+    "roam-110-recovered-after-relaunch"
   ],
   "Traverse the date stream": [
     "roam-018-calendar",

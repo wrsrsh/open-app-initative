@@ -370,6 +370,74 @@ final class OpenRoamUITests: XCTestCase {
         capture("105-page-specific-capture")
     }
 
+    func testUndoCaptureWithoutLosingANewerDraft() {
+        let app = launch()
+        let first = "Bring a field guide"
+        let second = "Return the binoculars"
+        let sent = app.buttons["bullet." + first]
+        func typeDraft(_ text: String) {
+            let input = field(app, "capture.input")
+            input.tap()
+            input.typeText(text)
+            XCTAssertEqual(input.value as? String, text)
+        }
+        func history(_ name: String) {
+            tap(app, "roam.notes")
+            tap(app, "roam.options")
+            tap(app, name)
+        }
+        let swapQuery = NSPredicate(format: "identifier BEGINSWITH %@", "draft.swap.")
+        let swap = app.buttons.matching(swapQuery).firstMatch
+
+        tap(app, "roam.capture")
+        typeDraft(first)
+        tap(app, "capture.send")
+        visible(app.buttons["recent." + first])
+        typeDraft(second)
+        tap(app, "capture.drafts")
+        visible(app.buttons["draft.resume.today"])
+        tap(app, "draft.done")
+        XCTAssertTrue(app.buttons["draft.done"].waitForNonExistence(timeout: 5))
+        history("Undo")
+        XCTAssertTrue(sent.waitForNonExistence(timeout: 5))
+        tap(app, "roam.capture")
+        XCTAssertEqual(field(app, "capture.input").value as? String, second)
+        XCTAssertFalse(app.buttons["recent." + first].exists)
+        tap(app, "capture.drafts")
+        XCTAssertEqual(visible(swap).value as? String, first)
+        XCTAssertTrue(visible(app.buttons["draft.resume.today"]).label.contains(second))
+        capture("106-undo-saved-both-drafts")
+        tap(app, "draft.done")
+        history("Redo")
+        visible(sent)
+        capture("107-redone-capture")
+        tap(app, "roam.capture")
+        XCTAssertEqual(field(app, "capture.input").value as? String, second)
+        tap(app, "capture.drafts")
+        visible(app.buttons["draft.resume.today"])
+        XCTAssertFalse(swap.exists)
+        capture("108-newer-draft-after-redo")
+        tap(app, "draft.done")
+        history("Undo")
+        XCTAssertTrue(sent.waitForNonExistence(timeout: 5))
+        tap(app, "roam.capture")
+        tap(app, "capture.drafts")
+        visible(swap).tap()
+        XCTAssertTrue(app.buttons["draft.done"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(field(app, "capture.input").value as? String, first)
+        capture("109-exchanged-today-draft")
+        app.terminate()
+        app.launch()
+        tap(app, "roam.capture")
+        XCTAssertEqual(field(app, "capture.input").value as? String, first)
+        tap(app, "capture.drafts")
+        XCTAssertEqual(visible(swap).value as? String, second)
+        capture("110-recovered-after-relaunch")
+        swap.tap()
+        XCTAssertTrue(app.buttons["draft.done"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(field(app, "capture.input").value as? String, second)
+    }
+
     func testNavigateAcrossMonthBoundary() {
         let app = launch()
         tap(app, "roam.calendar")
