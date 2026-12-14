@@ -1,0 +1,64 @@
+{
+  "Open a place and read the current condition": [
+    "weather-010-cloudy-week",
+    "weather-015-mostly-cloudy",
+    "weather-020-cloudy-return",
+    "weather-025-sunny-day",
+    "weather-026-clear-night"
+  ],
+  "Explore hourly changes and detail cards": [
+    "weather-016-evening-rain",
+    "weather-017-temperature",
+    "weather-018-sun",
+    "weather-019-air",
+    "weather-037-midweek",
+    "weather-038-adjacent-day",
+    "weather-039-day-selected"
+  ],
+  "Handle saved places, location and offline weather": [
+    "weather-023-location-unavailable",
+    "weather-024-search-jaipur",
+    "weather-025-sunny-day",
+    "weather-027-saved-city",
+    "weather-028-removed-from-saved",
+    "weather-029-offline-cache",
+    "weather-030-cache-after-relaunch"
+  ],
+  "Convert units and compare precipitation detail": [
+    "weather-031-imperial-units",
+    "weather-032-fahrenheit-rain",
+    "weather-033-mph-detail",
+    "weather-034-precipitation-inches",
+    "weather-035-return-to-metric",
+    "weather-036-precipitation-mm"
+  ],
+  "Present an example alert and review its timing": [
+    "weather-040-dated-example",
+    "weather-041-example-times",
+    "weather-042-example-expired",
+    "weather-043-example-dismissed"
+  ],
+  "Select and preview a skin": [
+    "weather-011-skin-library",
+    "weather-012-chroma-preview",
+    "weather-013-playmates-preview",
+    "weather-015-mostly-cloudy",
+    "weather-021-skin-reopened",
+    "weather-022-current-skin"
+  ],
+  "Check the upgrade and coin sequence without billing": [
+    "weather-001-plan-intro",
+    "weather-002-app-yearly",
+    "weather-003-super-yearly",
+    "weather-004-super-monthly",
+    "weather-005-demo-pending",
+    "weather-006-demo-confirmation",
+    "weather-007-insert-token",
+    "weather-008-dropping-token",
+    "weather-009-reward-sparks",
+    "weather-010-cloudy-week",
+    "weather-044-plan-canceled",
+    "weather-045-no-demo-to-restore",
+    "weather-046-demo-restored"
+  ]
+}
