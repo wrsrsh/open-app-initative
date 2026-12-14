@@ -67,6 +67,35 @@ struct TaskBookChecks {
         let regular = leap.copyForNextOccurrence(after: date(2024, 2, 29), calendar: zone)!
         let nextLeap = regular.copyForNextOccurrence(after: date(2027, 5, 1), calendar: zone)!
         precondition(regular.start == date(2025, 2, 28) && nextLeap.start == date(2028, 2, 29))
+        var scheduled = end
+        scheduled.deadline = date(2026, 2, 2)
+        scheduled.checks = [Check(text: "Collect invoices", checked: true)]
+        var series = TaskBook(todos: [scheduled])
+        let origin = date(2026, 1, 31)
+        let preview = scheduled.upcomingOccurrences(after: origin, count: 3, calendar: zone)
+        precondition(preview.map(\.start) == [date(2026, 2, 28), date(2026, 3, 31), date(2026, 4, 30)])
+        precondition(preview[1].deadline == date(2026, 4, 2) && preview[1].reminder == date(2026, 3, 31, 10))
+        precondition(scheduled.upcomingOccurrences(after: origin, count: 0, calendar: zone).isEmpty)
+        precondition(!series.skipOccurrence(UUID(), now: origin, calendar: zone))
+        for expected in preview {
+            precondition(series.skipOccurrence(scheduled.id, now: origin, calendar: zone))
+            let active = series.todos[0]
+            precondition(series.todos.count == 1 && active.id == scheduled.id && active.active)
+            precondition(active.start == expected.start && active.deadline == expected.deadline && active.reminder == expected.reminder)
+            precondition(active.checks.count == 1 && !active.checks[0].checked)
+            precondition(series.pendingReminders(at: origin).count == 1)
+            precondition(series.items(.smart(.logbook)).isEmpty)
+        }
+        series.complete(scheduled.id, now: origin, calendar: zone)
+        precondition(series.todos.count == 2 && series.todos[1].start == date(2026, 5, 31))
+        precondition(!series.skipOccurrence(scheduled.id, now: origin, calendar: zone))
+        series.complete(scheduled.id, now: origin, calendar: zone)
+        precondition(!series.skipOccurrence(scheduled.id, now: origin, calendar: zone))
+        precondition(series.todos.count == 2)
+        series.todos[1].rule = .never
+        precondition(!series.skipOccurrence(series.todos[1].id, now: origin, calendar: zone))
+        let overdue = scheduled.upcomingOccurrences(after: date(2027, 8, 14), count: 1, calendar: zone)
+        precondition(overdue.first?.start == date(2027, 8, 31))
         var alerts = TaskBook(todos: [end])
         let original = alerts.pendingReminders(at: date(2026, 1, 30))
         alerts.todos[0].reminder = date(2026, 1, 31, 12)

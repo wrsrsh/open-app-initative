@@ -179,25 +179,50 @@ struct Todo: Identifiable, Codable, Equatable {
         }
     }
 
-    func copyForNextOccurrence(after now: Date, calendar: Calendar = .current) -> Todo? {
+    struct Occurrence: Equatable {
+        let start: Date
+        let deadline: Date?
+        let reminder: Date?
+    }
+
+    /// Compute future dates without creating tasks or notification requests.
+    /// Preview, completion and skipping use the same calendar and original anchor.
+    func upcomingOccurrences(after now: Date, count: Int, calendar: Calendar = .current) -> [Occurrence] {
+        guard count > 0, rule != .never else { return [] }
         let anchor = repeatOrigin ?? start ?? now
-        let threshold = max(start ?? now, now)
-        guard let next = rule.next(after: anchor, relativeTo: threshold, calendar: calendar) else { return nil }
+        var threshold = max(start ?? now, now)
+        var previous = Occurrence(start: start ?? now, deadline: deadline, reminder: reminder)
+        var results: [Occurrence] = []
+        for _ in 0..<count {
+            guard let next = rule.next(after: anchor, relativeTo: threshold, calendar: calendar) else { break }
+            let day = calendar.startOfDay(for: next)
+            let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: previous.start), to: day).day ?? 0
+            let item = Occurrence(start: day,
+                                  deadline: previous.deadline.flatMap { calendar.date(byAdding: .day, value: delta, to: $0) },
+                                  reminder: previous.reminder.flatMap { calendar.date(byAdding: .day, value: delta, to: $0) })
+            results.append(item)
+            previous = item
+            threshold = day
+        }
+        return results
+    }
+
+    func copyForNextOccurrence(after now: Date, calendar: Calendar = .current) -> Todo? {
+        guard let occurrence = upcomingOccurrences(after: now, count: 1, calendar: calendar).first else { return nil }
         var copy = self
         copy.id = UUID()
-        let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: start ?? now),
-                                             to: calendar.startOfDay(for: next)).day ?? 0
-        copy.start = calendar.startOfDay(for: next)
-        copy.repeatOrigin = anchor
+        copy.start = occurrence.start
+        copy.repeatOrigin = repeatOrigin ?? start ?? now
         copy.inbox = false
         copy.someday = false
         copy.completed = nil
         copy.successor = nil
-        copy.deadline = deadline.flatMap { calendar.date(byAdding: .day, value: delta, to: $0) }
-        copy.reminder = reminder.flatMap { calendar.date(byAdding: .day, value: delta, to: $0) }
+        copy.deadline = occurrence.deadline
+        copy.reminder = occurrence.reminder
         copy.checks = checks.map { Check(text: $0.text) }
         return copy
     }
+
 
     func search(_ query: String, deep: Bool) -> Bool {
         if title.localizedCaseInsensitiveContains(query) { return true }
@@ -292,6 +317,21 @@ struct TaskBook: Codable, Equatable {
         } else {
             todos.insert(item, at: todos.firstIndex { $0.id == next } ?? todos.count)
         }
+    }
+
+    func canSkipOccurrence(_ item: Todo) -> Bool {
+        item.active && item.rule != .never && !todos.contains { $0.id == item.successor }
+    }
+
+    /// A skip advances the current task in place. No Logbook entry is written
+    /// and links to the original task and its reminder remain valid.
+    @discardableResult
+    mutating func skipOccurrence(_ id: UUID, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+        guard let index = todos.firstIndex(where: { $0.id == id }), canSkipOccurrence(todos[index]),
+              var next = todos[index].copyForNextOccurrence(after: now, calendar: calendar) else { return false }
+        next.id = id
+        todos[index] = next
+        return true
     }
 
     mutating func complete(_ id: UUID, now: Date = Date(), calendar: Calendar = .current) {
