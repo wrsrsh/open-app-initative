@@ -237,6 +237,27 @@ struct InboxEntry: Identifiable, Codable, Equatable {
     var snoozed: Date?
     var archived = false
     var created = Date()
+    // Entries from the original reminder editor have no type marker.
+    var reminder: Bool?
+    var isReminder: Bool {
+        reminder ?? (issue != nil && project == nil && priority && summary == "Reminder" && snoozed == created)
+    }
+}
+
+enum ReminderPreset: String, CaseIterable, Identifiable {
+    case hour = "In an hour", tomorrow = "Tomorrow morning", week = "In one week"
+    var id: String { rawValue }
+
+    func date(after now: Date, calendar: Calendar = .current) -> Date {
+        switch self {
+        case .hour: return now.addingTimeInterval(3600)
+        case .tomorrow:
+            let next = calendar.date(byAdding: .day, value: 1, to: now) ?? now.addingTimeInterval(86_400)
+            return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: next) ?? next
+        case .week:
+            return calendar.date(byAdding: .weekOfYear, value: 1, to: now) ?? now.addingTimeInterval(604_800)
+        }
+    }
 }
 
 enum IssueScope: Hashable, Codable {
@@ -625,6 +646,36 @@ struct LinearWorkspace: Codable, Equatable {
         if person != me && issues[i].subscribed {
             inbox.insert(.init(issue: id, actor: person, summary: clean, priority: clean.contains("@me"), created: now), at: 0)
         }
+    }
+
+    private func pendingReminders(for id: UUID, at now: Date) -> [InboxEntry] {
+        guard issue(id) != nil else { return [] }
+        return inbox.filter {
+            $0.isReminder && $0.actor == me && $0.issue == id && !$0.archived && ($0.snoozed ?? .distantPast) > now
+        }
+    }
+
+    func reminder(for id: UUID, at now: Date = .now) -> InboxEntry? {
+        pendingReminders(for: id, at: now).min { ($0.snoozed ?? .distantFuture) < ($1.snoozed ?? .distantFuture) }
+    }
+
+    /// Editing or removing a pending reminder also consolidates old duplicate
+    /// entries. Previously delivered alerts and snoozed comments are independent.
+    @discardableResult
+    mutating func setReminder(for id: UUID, on date: Date?, now: Date = .now) -> Bool {
+        guard issue(id) != nil else { return false }
+        let current = reminder(for: id, at: now)
+        if let date {
+            guard date > now else { return false }
+        } else if current == nil { return false }
+        let previous = Set(pendingReminders(for: id, at: now).map(\.id))
+        inbox.removeAll { previous.contains($0.id) }
+        if let date {
+            let entry = InboxEntry(id: current?.id ?? UUID(), issue: id, actor: me, summary: "Reminder",
+                                   priority: true, snoozed: date, created: date, reminder: true)
+            inbox.insert(entry, at: 0)
+        }
+        return true
     }
 
     mutating func updateInbox(_ id: UUID, _ change: (inout InboxEntry) -> Void) {
