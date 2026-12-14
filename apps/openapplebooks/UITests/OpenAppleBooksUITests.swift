@@ -13,11 +13,12 @@ final class OpenAppleBooksUITests: XCTestCase {
     enum GoalState: String { case near = "-NearGoal", completed = "-CompletedGoal" }
 
     func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil,
-               slowNetwork: Bool = false, series: Bool = false) {
+               slowNetwork: Bool = false, series: Bool = false, emptyLists: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if slowNetwork { app.launchArguments.append("-SlowBookNetwork") }
         if series { app.launchArguments.append("-SeriesShelf") }
+        if emptyLists { app.launchArguments.append("-UnfiledSeries") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         if empty { app.launchArguments.append("-EmptyLibrary") }
         if let goal { app.launchArguments.append(goal.rawValue) }

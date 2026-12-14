@@ -87,13 +87,11 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **357 paired captures** for **263 of 273 screens**. The planned order covers **79 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **372 paired captures** for **273 of 273 screens**. The planned order covers **82 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
-
-Flows that still need a continuous test in reference order include [56](#f56), [59](#f59), [60](#f60).
 
 Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -259,6 +257,16 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-198-collection-warning` | [198](#s198) | [Mobbin](https://mobbin.com/screens/47f40245-1d37-4aee-aa69-607e75d1a6fe) |
 | `books-199-remaining-collection` | [199](#s199) | [Mobbin](https://mobbin.com/screens/ac0d3381-d1f3-42f8-a53f-30c945cd15c5) |
 | `books-200-normal-collection-list` | [200](#s200) | [Mobbin](https://mobbin.com/screens/3be4da4e-fb05-4cc7-a0ae-8116fba49103) |
+
+### testEmptyAndPopulatedWantToRead
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-186-before-collections` | [186](#s186) | [Mobbin](https://mobbin.com/screens/0616521d-b4f8-4160-aece-02b6f3477ebd) |
+| `books-189-standard-collections` | [189](#s189) | [Mobbin](https://mobbin.com/screens/0f90dfbe-3ca0-40bd-a2b1-b9ee668184e5) |
+| `books-190-two-custom-lists` | [190](#s190) | [Mobbin](https://mobbin.com/screens/c6f6aa13-ee64-4f83-9b3d-61deb12f1446) |
+| `books-191-empty-want-list` | [191](#s191) | [Mobbin](https://mobbin.com/screens/43364776-3302-487d-bc60-77e244e425fd) |
+| `books-192-filled-want-list` | [192](#s192) | [Mobbin](https://mobbin.com/screens/e4f1f612-cd64-4218-aefc-4d46804f90a6) |
 
 ### testGoalPicker
 
@@ -526,6 +534,21 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-211-selection-before-delete` | [211](#s211) | [Mobbin](https://mobbin.com/screens/97cdf9f0-8f6e-438d-8c59-f9f27cccd716) |
 | `books-212-delete-this-device` | [212](#s212) | [Mobbin](https://mobbin.com/screens/dc22a2a6-f99d-4e2b-b212-a70b474f4041) |
 | `books-213-remaining-titles` | [213](#s213) | [Mobbin](https://mobbin.com/screens/54a8ead6-8a3e-4860-bcfb-35322a35463e) |
+
+### testReorderAndKeepDownloadPolicy
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-192-before-reorder` | [192](#s192) | [Mobbin](https://mobbin.com/screens/e4f1f612-cd64-4218-aefc-4d46804f90a6) |
+| `books-201-collection-options` | [201](#s201) | [Mobbin](https://mobbin.com/screens/ba832ec5-5e52-4a12-a430-4b4f9bf70e90) |
+| `books-202-choose-a-title` | [202](#s202) | [Mobbin](https://mobbin.com/screens/4f284b2e-6d4e-4565-bd07-356c4a01108d) |
+| `books-203-lifted-title` | [203](#s203) | [Mobbin](https://mobbin.com/screens/4d829509-5be9-47da-9454-6fa82e43e871) |
+| `books-204-moved-title` | [204](#s204) | [Mobbin](https://mobbin.com/screens/29d96425-c6ac-492a-9d7f-1a60cd4256df) |
+| `books-205-settled-order` | [205](#s205) | [Mobbin](https://mobbin.com/screens/547588f5-6a42-4e2a-b258-a0ad5fc519da) |
+| `books-206-reordered-reading-list` | [206](#s206) | [Mobbin](https://mobbin.com/screens/645f1854-fe14-4395-9ddc-ec62508c90ed) |
+| `books-201-before-download-settings` | [201](#s201) | [Mobbin](https://mobbin.com/screens/ba832ec5-5e52-4a12-a430-4b4f9bf70e90) |
+| `books-207-remove-downloads` | [207](#s207) | [Mobbin](https://mobbin.com/screens/cc061add-f071-4d7d-acfb-d2330de7300c) |
+| `books-208-policy-applied` | [208](#s208) | [Mobbin](https://mobbin.com/screens/577148ad-f5ea-4e95-8c3b-6a90b5b3e4b5) |
 
 ### testReviewHistory
 

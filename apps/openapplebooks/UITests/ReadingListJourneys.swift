@@ -1,0 +1,87 @@
+import XCTest
+
+extension OpenAppleBooksUITests {
+    func testEmptyAndPopulatedWantToRead() {
+        start(series: true, emptyLists: true)
+        guard tab("Library") else { return }
+        snap(186, "before-collections", "library.gatsby")
+        tap("books.collections")
+        snap(189, "standard-collections", "books.newCollection")
+        addReadingList("2024 Reads")
+        addReadingList("2025 Reads")
+        snap(190, "two-custom-lists", "custom.2025 Reads")
+        tap("collection.Want to Read")
+        snap(191, "empty-want-list", "shelf.add")
+        tap("shelf.add")
+        tap("include.pride")
+        tap("include.frankenstein")
+        tap("include.dorian")
+        tap("include.treasure")
+        XCTAssertTrue(expect("include.pride").isSelected)
+        tap("include.done")
+        expect("row.frankenstein")
+        snap(192, "filled-want-list", "row.pride")
+
+        tap("shelf.options")
+        tap("shelf.select")
+        tap("shelf.all")
+        XCTAssertTrue(expect("shelf.item.pride").isSelected)
+        tap("shelf.remove")
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.waitForExistence(timeout: 5))
+        alert.buttons["Cancel"].tap()
+        tap("shelf.done")
+        app.terminate()
+        start(clean: false)
+        guard tab("Library") else { return }
+        tap("books.collections")
+        tap("collection.Want to Read")
+        expect("row.pride")
+        expect("row.frankenstein")
+    }
+
+    func testReorderAndKeepDownloadPolicy() {
+        start()
+        guard tab("Library") else { return }
+        tap("books.collections")
+        tap("collection.Want to Read")
+        let opening = expect("row.pride")
+        XCTAssertLessThan(opening.frame.midY, expect("row.holmes").frame.midY)
+        snap(192, "before-reorder")
+        tap("shelf.options")
+        snap(201, "collection-options", "shelf.select")
+        tap("shelf.select")
+        XCTAssertFalse(expect("shelf.remove").isEnabled)
+        snap(202, "choose-a-title", "shelf.grip.holmes")
+        tap("shelf.grip.holmes")
+        snap(203, "lifted-title", "shelf.up.holmes")
+        tap("shelf.up.holmes")
+        snap(204, "moved-title", "shelf.down.holmes")
+        XCTAssertLessThan(expect("shelf.item.holmes").frame.midY, expect("shelf.item.pride").frame.midY)
+        tap("shelf.grip.holmes")
+        XCTAssertTrue(element("shelf.down.holmes").waitForNonExistence(timeout: 5))
+        snap(205, "settled-order", "shelf.done")
+        tap("shelf.done")
+        snap(206, "reordered-reading-list", "row.holmes")
+        tap("shelf.options")
+        snap(201, "before-download-settings", "shelf.select")
+        tap("library.cleanup")
+        let automatic = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label == 'Automatically When Finished'")).firstMatch
+        XCTAssertTrue(automatic.waitForExistence(timeout: 5))
+        snap(207, "remove-downloads")
+        choose("Automatically When Finished")
+        snap(208, "policy-applied", "shelf.options")
+        XCTAssertLessThan(expect("row.holmes").frame.midY, expect("row.pride").frame.midY)
+        app.terminate()
+        start(clean: false)
+        guard tab("Library") else { return }
+        tap("books.collections")
+        tap("collection.Want to Read")
+        XCTAssertLessThan(expect("row.holmes").frame.midY, expect("row.pride").frame.midY)
+        tap("shelf.options")
+        tap("library.cleanup")
+        choose("Manually")
+        expect("shelf.options")
+    }
+}
