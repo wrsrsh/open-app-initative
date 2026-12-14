@@ -110,6 +110,14 @@ Open the aircraft card. [Flighty’s aircraft guide](https://flighty.com/help/wh
 
 Open Flight timeline. Read from scheduled departure through updated departure, observation time when supplied, planned arrival, revised arrival and baggage. [The timetable under a Boeing 787-9](https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-detailed-timetable.-FLIGHTY.jpg), [detailed dark timeline](https://thriftytraveler.com/wp-content/uploads/2023/01/Detailed-timeline-scaled.jpeg) and [event summary](https://going-cms-strapi.s3.amazonaws.com/Flighty_4_4f0c242735.webp) include taxi, gate and airborne distinctions. Preserve the difference between an airport gate event and movement in the air. The study has a smaller set of events and uses a dedicated modal. Compare only rows representing the same thing. Check the clock format here separately because this view formats its own times.
 
+### Compare saved arrivals over 60 days
+
+Open JL2, scroll past Flight timeline and choose Arrival History. [The cropped distribution in FX02](https://going-cms-strapi.s3.amazonaws.com/Flighty_3_cdb08c9d50.webp) shows a carrier forecast. Use it to compare the row order, summary metrics and bar arrangement only. The [local history](../Sources/ArrivalHistory.swift) describes saved outcomes. It cannot predict the next arrival or describe an airline’s full operation.
+
+Flight matches the flight number and directed airport pair. JL2 has no previous match. Choose SFO to see AS331 and UA209 with unchanged times. All adds EK568 at 37 minutes late and 6E515 at 17 minutes early. Select the 30–44 minute band and open EK568’s timetable to compare the 20-minute departure change with the 37-minute arrival change.
+
+The window runs from the same local time 60 calendar days ago to now, using the selected destination’s time zone and the scheduled arrival. Sample and personal records stay separate. The selected flight and friends’ trips are excluded. Personal flights require a saved terminal status. A missing provider arrival and a zero change share one stored value, so those provider records are omitted. Other provider times may reflect estimates. The percentages include cancellations and diversions once each. Late means 15 minutes or longer and only those delays enter the average. These thresholds describe the local report. Passport counts every positive adjustment.
+
 ### Leave for the airport and connect to the next flight
 
 A reviewer’s [Minneapolis detail](https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.07.00-AM.jpg) locates a departure-planning row near the itinerary. The [planner](https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.12.14-AM.jpg) combines the drive, a buffer and time at the airport. The [activity picker](https://thriftytraveler.com/wp-content/uploads/2026/11/Screenshot-2026-11-11-at-10.13.14-AM.jpg) supports steps such as parking, returning a rental, check-in, passport control, security and boarding. Begin with a 15-minute drive and a ten-minute buffer. Change airport preparation and verify the recalculated departure-from-home recommendation. These marked-up images explain the logic. The original animation, traffic data and reminder scheduling are unobserved. The study currently has no equivalent planner.
@@ -161,7 +169,7 @@ The [calculated fixture](../references/fixture.json) rebuilds the schedule using
 | July to December 2026 | 2, 1, 1, 1, 2 and 2 flights |
 | By origin weekday | Sunday 5, Monday 1, Tuesday 1, Thursday 1, Saturday 1 |
 | Most frequent aircraft | Airbus A380 with 3, Boeing 737 with 2, four other types with 1 each |
-| Positive arrival delay | Zero in completed history. The delayed AA101 is still upcoming. |
+| Positive arrival delay | EK568 arrived 37 minutes late in the sample. The delayed AA101 is still upcoming. |
 
 Open the statistics modal and compare [the weekday line chart](https://framerusercontent.com/images/5zYhfmhSxdRxu2m2UTsLqj5fhrE.png?width=736&height=1070) and [weekday bar chart](https://framerusercontent.com/images/M0clWeb38R2i6RQhGgf0otnOXTg.webp?width=736&height=1070) for chart vocabulary. The graph groups departures by month, weekday or year. The reviewed implementation now arranges weekdays from Monday through Sunday with zero values for unused days. Check the display order and absent weekdays separately. A direct Month selection needs a separate reference. A daylight-saving change or a midnight crossing should not move the origin date when the device time zone changes.
 
@@ -212,6 +220,7 @@ The focused checks below extend the baseline. These numbers describe planned att
 | `testAircraftRankingContributorsAndSavedTimes` | 225–230 | Period-specific aircraft, cabin, seat and registration lists and a saved timetable. |
 | `testWeatherMapAndObservationHandoff` | 231–234 | An example station observation on the globe and map, station details and clearing the reading. |
 | `testReportDestinationsAndPeriodReturn` | 235–237 | Bottom bar clearance, the selected period on return, personal and friend itineraries, profile and flight search. |
+| `testArrivalHistoryScopeAndSavedTimeline` | 238–242 | An empty flight match, destination and all-flight distributions, a contributing late flight and its saved timetable. |
 
 Each screenshot is retained with its checkpoint name and a `--at-` suffix carrying Unix milliseconds. Preserve the suffix to align a recording with the screen transitions. Check each artifact before scoring. A menu animation caught mid-transition, an empty tile while the map is loading and a permission alert all need investigation. Do not infer that every state was reached by counting test declarations.
 
@@ -498,7 +507,7 @@ The following files were inspected individually. The image ID links to the origi
 | Image | Publisher | Pixels | Type | What the picture establishes |
 | --- | --- | --- | --- | --- |
 | [FX01](https://going-cms-strapi.s3.amazonaws.com/Flighty_2_89a97bdf58.webp) | [going.com](https://www.going.com/guides/flighty-review) | 1920 × 1763 | region | My Flights panel with one row and a welcome message offering alerts and calendar sync. Compare the row and search field. The crop omits the map. |
-| [FX02](https://going-cms-strapi.s3.amazonaws.com/Flighty_3_cdb08c9d50.webp) | [going.com](https://www.going.com/guides/flighty-review) | 1920 × 1820 | region | Arrival forecast distribution based on a 60-day range. No equivalent historical model in OpenFlighty. |
+| [FX02](https://going-cms-strapi.s3.amazonaws.com/Flighty_3_cdb08c9d50.webp) | [going.com](https://www.going.com/guides/flighty-review) | 1920 × 1820 | region | Compare the 60-day distribution with Arrival History. The local sample only describes saved flights and supplies no forecast. |
 | [FX03](https://going-cms-strapi.s3.amazonaws.com/Flighty_4_4f0c242735.webp) | [going.com](https://www.going.com/guides/flighty-review) | 1920 × 3505 | region | Scheduled and actual events, landing and trip totals. Compare only rows with the same event type. |
 | [FX04](https://going-cms-strapi.s3.amazonaws.com/Flighty_5_77590f15fe.webp) | [going.com](https://www.going.com/guides/flighty-review) | 1920 × 2884 | region | Aircraft rotations in chronological order. A local registration match has weaker coverage than the service. |
 | [FX05](https://thriftytraveler.com/wp-content/uploads/2023/01/Friends-flights-scaled.jpeg) | [thriftytraveler.com](https://thriftytraveler.com/reviews/flighty-pro-app/) | 765 × 1500 | historical | Dark globe and Friends’ Flights panel, one SFO to JFK flight. Check ownership and hierarchy. Theme and the number of friends differ. |

@@ -1643,6 +1643,53 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-204-after-relaunch")
     }
 
+    func testArrivalHistoryScopeAndSavedTimeline() {
+        launch("-fresh", "-sample")
+        func read(_ id: String, _ text: String, file: StaticString = #filePath, line: UInt = #line) {
+            let query = NSPredicate(format: "identifier == %@ AND label CONTAINS %@", id, text)
+            let match = app.descendants(matching: .any).matching(query).firstMatch
+            XCTAssertTrue(match.waitForExistence(timeout: 6), id + " · " + text, file: file, line: line)
+        }
+
+        tap("flight-JL2")
+        reveal("history.open")
+        tap("history.open")
+        read("history.title", "JL 2")
+        read("history.source", "Sample flights only")
+        XCTAssertTrue(element("history.empty").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("history.metric.count").exists)
+        shot("flighty-238-arrival-history-no-repeat")
+
+        tap("history.scope.destination")
+        read("history.title", "Arrivals at SFO")
+        read("history.metric.count", "2")
+        read("history.band.within14", "2 of 2, 100%")
+        XCTAssertFalse(element("history.band.delay30").isEnabled)
+        shot("flighty-239-arrival-history-sfo")
+
+        tap("history.scope.all")
+        read("history.title", "All destinations")
+        read("history.metric.count", "4")
+        read("history.metric.late", "25%")
+        read("history.metric.average", "37m")
+        read("history.band.early", "1 of 4, 25%")
+        read("history.band.delay30", "1 of 4, 25%")
+        shot("flighty-240-arrival-history-distribution")
+
+        reveal("history.band.delay30")
+        tap("history.band.delay30")
+        let row = element("history.trip.EK568")
+        XCTAssertTrue(row.waitForExistence(timeout: 6))
+        XCTAssertTrue(row.label.contains("DXB") && row.label.contains("BLR"))
+        XCTAssertTrue(row.label.contains("+37 min"))
+        XCTAssertFalse(element("history.trip.AS331").exists)
+        shot("flighty-241-arrival-history-late")
+        row.tap()
+        read("timeline.DXB", "20m late")
+        read("timeline.BLR", "37m late")
+        shot("flighty-242-arrival-history-timeline")
+    }
+
     func testChangedGateTimesInTimeline() {
         launch("-fresh", "-sample")
         tap("flight-AA101")

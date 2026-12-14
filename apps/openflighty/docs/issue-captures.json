@@ -91,7 +91,12 @@
     "flighty-150-landed-history",
     "flighty-205-updated-gate-times",
     "flighty-223-updated-arrival-zones",
-    "flighty-224-original-arrival-zones"
+    "flighty-224-original-arrival-zones",
+    "flighty-238-arrival-history-no-repeat",
+    "flighty-239-arrival-history-sfo",
+    "flighty-240-arrival-history-distribution",
+    "flighty-241-arrival-history-late",
+    "flighty-242-arrival-history-timeline"
   ],
   "Validate data freshness and offline recovery": [
     "flighty-037-report",
