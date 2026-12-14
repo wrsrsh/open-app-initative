@@ -9,7 +9,8 @@ final class OpenFloUITests:XCTestCase {
     func launch(sample:Bool=true,reset:Bool=true,mid:Bool=false,period:Bool=false,extra:[String]=[]){
         continueAfterFailure=false
         app.launchArguments=["-flo-study","-AppleLanguages","(en)","-AppleLocale","en_US"]+extra
-        if sample {app.launchArguments.append("-sample")}
+        // Passing reset:false must never replace an existing journal with fixtures.
+        if sample && reset {app.launchArguments.append("-sample")}
         if reset {app.launchArguments.append("-reset")}
         if mid {app.launchArguments.append("-mid")}
         if period {app.launchArguments.append("-period")}

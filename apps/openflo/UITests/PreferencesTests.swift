@@ -130,7 +130,10 @@ extension OpenFloUITests {
         let newValue = need("metric").value as? String
         XCTAssertNotEqual(oldValue, newValue)
         proof("metric-settings")
-        launch(reset:false)
+        // Reopen the same journal and calendar day without seeding a second sample.
+        app.terminate()
+        launch(sample:false,reset:false,mid:true)
+        need("profile")
         settings("app")
         XCTAssertEqual(visible("metric").value as? String, newValue)
         tap("appearance")
