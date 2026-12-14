@@ -242,7 +242,7 @@ struct ReaderView: View {
     private func fold(size: CGSize) -> some View {
         ReadingFold(paper: paper, dark: dark, current: index) { number in
             let leaf = pages.pages[number]
-            VStack(spacing: 0) {
+            return VStack(spacing: 0) {
                 Text(sample ? "Sample" : book.title)
                     .font(.subheadline).foregroundStyle(.secondary).frame(height: 47)
                 pageContent(leaf, size: size)

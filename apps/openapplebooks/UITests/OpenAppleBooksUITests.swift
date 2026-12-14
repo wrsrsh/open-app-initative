@@ -565,8 +565,8 @@ final class OpenAppleBooksUITests: XCTestCase {
             capture("books-124-guide")
             let band = expect("reader.line")
             let originalY = band.frame.midY
-            let start = band.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
-            start.press(forDuration: 0.12, thenDragTo: start.withOffset(CGVector(dx: 0, dy: 35)),
+            let origin = band.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            origin.press(forDuration: 0.12, thenDragTo: origin.withOffset(CGVector(dx: 0, dy: 35)),
                         withVelocity: .slow, thenHoldForDuration: 0.1)
             XCTAssertGreaterThan(band.frame.midY, originalY + 15)
             snap(125, "guide-moved")
