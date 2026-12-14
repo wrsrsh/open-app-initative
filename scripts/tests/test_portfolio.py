@@ -55,9 +55,11 @@ class WorkbenchTests(unittest.TestCase):
 
     def observation(self, **kw):
         row = dict(name="reading", score=82.3, reference="009", referenceSHA256="c" * 64,
-                   file="example.png", elapsed=4.5, test="Demo/testReader()")
+                   file="example.png", elapsed=4.5, test="Demo/testReader()",
+                   sha256=hashlib.sha256(b"still").hexdigest())
         row.update(kw)
-        raw = dict(app="openapplebooks", run="books-01", screens=[row])
+        raw = dict(app="openapplebooks", run="books-01", screens=[row],
+                   recording=dict(file="flow.mp4", sha256=hashlib.sha256(b"film").hexdigest()))
         (self.folder / "comparison.json").write_text(json.dumps(raw))
         return portfolio.observations("openapplebooks", "books-01", self.root, self.target, {"HUG-180"})
 
@@ -67,6 +69,16 @@ class WorkbenchTests(unittest.TestCase):
         rows, _ = self.observation(timingReview=False, source="https://example.com/image?private=1")
         self.assertEqual(rows[0]["film"], "../books-01/flow.mp4#t=4.500")
         self.assertFalse(rows[0]["source"])
+
+    def test_recording_must_match_original_even_without_links(self):
+        (self.folder / "flow.mp4").write_bytes(b"another run")
+        with self.assertRaisesRegex(ValueError, "Recording checksum"):
+            self.observation(timingReview=True)
+
+    def test_screen_must_match_original(self):
+        for digest in (None, "0" * 64):
+            with self.subTest(digest=digest), self.assertRaisesRegex(ValueError, "Screenshot checksum"):
+                self.observation(sha256=digest)
 
     def test_score_needs_digest(self):
         with self.assertRaises(ValueError):

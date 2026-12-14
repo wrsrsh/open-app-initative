@@ -88,6 +88,10 @@ def observations(slug, name, base, out, allowed):
     raw = read_json(folder / "comparison.json")
     if raw["app"] != slug or raw["run"] != name:
         raise ValueError("Mismatched review")
+    film = private_path(folder, "flow.mp4")
+    recording = raw.get("recording") or {}
+    if recording.get("file") != film.name or sha(film) != recording.get("sha256"):
+        raise ValueError("Recording checksum mismatch")
     ticket_for = defaultdict(set)
     count = 0
     idx = folder / "issues/index.json"
@@ -115,6 +119,8 @@ def observations(slug, name, base, out, allowed):
         file = private_path(folder, item["file"])
         if file.suffix.lower() != ".png":
             raise ValueError("Unexpected screen type")
+        if sha(file) != item.get("sha256"):
+            raise ValueError("Screenshot checksum mismatch for " + label)
         value = score(item.get("score"))
         ref = item.get("reference")
         fingerprint = item.get("referenceSHA256")
@@ -123,7 +129,7 @@ def observations(slug, name, base, out, allowed):
         at = item.get("elapsed")
         movie = None
         if not item.get("timingReview") and isinstance(at, (int, float)) and 0 <= at < float("inf"):
-            movie = relative(private_path(folder, "flow.mp4"), out) + f"#t={at:.3f}"
+            movie = relative(film, out) + f"#t={at:.3f}"
         result.append(dict(run=name, label=label, score=value, reference=ref, fingerprint=fingerprint,
                            test=item.get("test", "").split("/")[-1].removesuffix("()"),
                            source=public_link(item.get("source")), still=relative(file, out), film=movie,
@@ -271,7 +277,9 @@ h1{font:600 clamp(35px,6vw,74px)/1.05 Georgia;letter-spacing:-.04em;margin:10px 
 main{display:grid;grid-template-columns:repeat(auto-fill,minmax(237px,1fr));gap:15px;margin-top:35px}
 a{padding:18px;background:white;border-radius:15px;color:inherit;text-decoration:none;box-shadow:0 2px 8px #1231}
 a:hover,a:focus{outline:3px solid #16876b}strong{display:block;margin:12px 0;font-size:21px}
-small{color:#126450}span{font-size:14px}p{max-width:68ch}</style>
+small{color:#126450}span{font-size:14px}p{max-width:68ch}
+code{overflow-wrap:anywhere;font-size:13px;color:#46645c}
+@media(max-width:460px){body{padding:0 15px}main{grid-template-columns:minmax(0,1fr)}}</style>
 <small>OPEN APPS · PRIVATE REVIEW</small><h1>Project workbench</h1>
 <p>Each project links to its source checks and recordings. Historical passes can span multiple builds.
 A passing source check does not prove the current build passed on a device.</p>"""
