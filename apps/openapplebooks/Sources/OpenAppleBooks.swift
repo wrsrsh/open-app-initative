@@ -270,6 +270,7 @@ struct Cover: View {
             if book.id.hasPrefix("pride") { AustenJacket(width: width, audio: square, classics: classics) }
             else if square && book.poemLength != nil { PoetryCover(book: book, width: width) }
             else if square { AudioArt(book: book, width: width) }
+            else if book.id == "frankenstein" && classics { AlpineJacket(width: width) }
             else if book.id == "frankenstein" { ModernCover(book: book, width: width) }
             else if ["gulliver", "meditations"].contains(book.id) { typographic }
             else if let artwork {
