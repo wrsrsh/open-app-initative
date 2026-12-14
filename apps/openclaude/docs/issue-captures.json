@@ -1,0 +1,62 @@
+{
+  "Open a private demonstration workspace": [
+    "claude-006-welcome",
+    "claude-001-local-profile",
+    "claude-007-keyboard-dismissed",
+    "claude-002-new-chat"
+  ],
+  "Write a prompt and change the model selection": [
+    "claude-002-new-chat",
+    "claude-008-models",
+    "claude-009-multiline-draft",
+    "claude-010-draft-history",
+    "claude-011-restored-draft"
+  ],
+  "Attach, inspect and remove a sample document": [
+    "claude-012-attachment-options",
+    "claude-013-file-preview",
+    "claude-014-file-too-large",
+    "claude-015-two-files",
+    "claude-016-selected-file",
+    "claude-017-study-cards"
+  ],
+  "Stream, stop and retry a response": [
+    "claude-018-streaming",
+    "claude-019-stopped",
+    "claude-020-retried",
+    "claude-021-interrupted",
+    "claude-022-other-chat",
+    "claude-023-completed-in-background"
+  ],
+  "Read Markdown and inspect a reusable result": [
+    "claude-024-markdown-code",
+    "claude-025-code-copied",
+    "claude-026-artifact",
+    "claude-027-edited-artifact",
+    "claude-028-original-version",
+    "claude-029-file-export"
+  ],
+  "Handle voice input and explicit external actions": [
+    "claude-030-voice",
+    "claude-031-simulated-denial",
+    "claude-032-typing-after-denial",
+    "claude-033-review-sharing",
+    "claude-034-offline-tools"
+  ],
+  "Find, star and group conversations": [
+    "claude-035-history",
+    "claude-005-history-filter",
+    "claude-036-result",
+    "claude-003-message-copied",
+    "claude-037-projects",
+    "claude-038-starred",
+    "claude-039-project"
+  ],
+  "Delete a chat and verify local isolation": [
+    "claude-040-delete-choice",
+    "claude-041-temporary",
+    "claude-042-private-not-saved",
+    "claude-043-archive",
+    "claude-044-preserved-chat"
+  ]
+}
