@@ -495,15 +495,64 @@ struct SearchToken: View {
     }
 }
 
-struct AirlineMark:View {
-    var flight:String
-    var body:some View {
-        let code=String(flight.prefix(2))
-        let c:Color = ["AA","JL","AI","DL","EK","QF"].contains(code) ? .red : .blue
+/// Small original carrier marks. The number remains readable independently
+/// of color, and an unknown flight still gets a neutral plane glyph.
+struct AirlineMark: View {
+    let flight: String
+
+    private var palette: (Color, Color, Int) {
+        switch flight.prefix(2).uppercased() {
+        case "JL": (.red, .orange, 1)
+        case "AA": (.blue, .red, 2)
+        case "UA": (.indigo, .cyan, 3)
+        case "BA": (.indigo, .red, 0)
+        case "6E": (.indigo, .blue, 1)
+        case "DL", "AI": (.red, .indigo, 2)
+        case "EK": (.red, .green, 0)
+        case "QF": (.red, .pink, 3)
+        case "SQ": (.indigo, .yellow, 2)
+        case "AS": (.indigo, .teal, 1)
+        case "AF", "B6", "LH", "AY": (.blue, .indigo, 0)
+        default: (.gray, .secondary, 4)
+        }
+    }
+
+    var body: some View {
+        let (first, second, style) = palette
         ZStack {
-            RoundedRectangle(cornerRadius:4).fill(c.gradient)
-            Image(systemName:"airplane").font(.system(size:10,weight:.bold)).foregroundStyle(.white).rotationEffect(.degrees(-35))
-        }.frame(width:15,height:15).accessibilityHidden(true)
+            if style == 1 { Circle().fill(first.gradient) }
+            else { RoundedRectangle(cornerRadius: 3.5).fill(first.gradient) }
+            if style == 4 {
+                Image(systemName: "airplane").font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white).rotationEffect(.degrees(-35))
+            } else {
+                Canvas { graphics, size in
+                    let w = size.width
+                    let h = size.height
+                    func mark(_ points: [(CGFloat, CGFloat)], _ color: Color) {
+                        var shape = Path()
+                        shape.addLines(points.map { CGPoint(x: $0.0 * w, y: $0.1 * h) })
+                        shape.closeSubpath()
+                        graphics.fill(shape, with: .color(color))
+                    }
+                    switch style {
+                    case 1:
+                        mark([(0.11,0.52),(0.44,0.50),(0.78,0.18),(0.65,0.60),(0.42,0.71)], .white)
+                        mark([(0.24,0.77),(0.67,0.67),(0.87,0.44),(0.79,0.73),(0.46,0.87)], second)
+                    case 2:
+                        mark([(0,0.72),(0.58,0.10),(0.43,0.60),(0.85,0.96),(0,1)], .white)
+                        mark([(0,0.95),(0.42,0.64),(0.90,1),(0,1)], second)
+                    case 3:
+                        mark([(0.10,0.30),(0.92,0.15),(0.47,0.48)], .white)
+                        mark([(0.20,0.56),(0.84,0.34),(0.41,0.71)], second)
+                        mark([(0.25,0.83),(0.76,0.53),(0.49,0.92)], .white)
+                    default:
+                        mark([(0,1),(0.18,0.53),(0.97,0.23),(0.76,0.58),(0.34,0.73)], .white)
+                        mark([(0.15,1),(0.48,0.75),(1,0.47),(1,1)], second)
+                    }
+                }.clipShape(RoundedRectangle(cornerRadius: style == 1 ? 8 : 3.5))
+            }
+        }.frame(width: 16, height: 16).accessibilityHidden(true)
     }
 }
 

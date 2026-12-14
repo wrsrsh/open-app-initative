@@ -27,6 +27,7 @@ struct FlightClockCard: View {
                     .lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
                 Rectangle().fill(Color.secondary.opacity(0.24)).frame(height: 0.6)
             }.padding(.leading, 19)
+                .background(alignment: .leading) { connectionLine.padding(.vertical, -12) }
             stop(day.arrival, departing: false)
         }
         .overlay(alignment: .bottomLeading) {
@@ -37,6 +38,11 @@ struct FlightClockCard: View {
             }
         }
         .padding(.bottom, phase == .cancelled ? 22 : 0)
+    }
+
+    private var connectionLine: some View {
+        Rectangle().fill(Color.secondary.opacity(0.27)).frame(width: 1)
+            .padding(.leading, 7.5).allowsHitTesting(false).accessibilityHidden(true)
     }
 
     private func title(_ day: FlightDay) -> String {
@@ -66,8 +72,11 @@ struct FlightClockCard: View {
     }
 
     private func banner(_ day: FlightDay) -> some View {
-        let isLanded = phase == .landed
-        let badge = isLanded ? trip.baggage : trip.gate
+        let arriving = phase == .aloft || phase == .landed
+        let hasBelt = arriving && !trip.baggage.isEmpty
+        let badge = hasBelt ? trip.baggage : arriving ? trip.exitGate : trip.gate
+        let symbol = hasBelt ? "suitcase.fill" : arriving ? "airplane.arrival" : "airplane.departure"
+        let caption = hasBelt ? "Baggage belt " : arriving ? "Arrival gate " : "Gate "
         return VStack(spacing: 9) {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
@@ -82,12 +91,12 @@ struct FlightClockCard: View {
                 }
                 Spacer(minLength: 2)
                 if !alarm && !badge.isEmpty {
-                    Label(badge, systemImage: isLanded ? "suitcase.fill" : "airplane.departure")
+                    Label(badge, systemImage: symbol)
                         .font(.system(size: 19, weight: .bold, design: .rounded))
                         .lineLimit(1).minimumScaleFactor(0.7)
                         .padding(.vertical, 6).padding(.horizontal, 9)
                         .foregroundStyle(.black).background(Color.runway, in: .rect(cornerRadius: 9))
-                        .accessibilityLabel((isLanded ? "Baggage belt " : "Gate ") + badge)
+                        .accessibilityLabel(caption + badge)
                         .accessibilityIdentifier("day.badge")
                 }
             }
@@ -159,6 +168,10 @@ struct FlightClockCard: View {
             }
             .font(.caption).foregroundStyle(.secondary)
             .padding(.leading, 23)
+        }
+        .background(alignment: .topLeading) {
+            if departing { connectionLine.padding(.top, 30).padding(.bottom, -12) }
+            else { connectionLine.frame(height: 21).offset(y: -12) }
         }
     }
 }
