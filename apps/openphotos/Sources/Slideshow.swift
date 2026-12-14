@@ -22,7 +22,6 @@ struct Slideshow: View {
     @State private var playbackLoop = 0
     @State private var loadedMovie: String?
     @State private var movie = MoviePlayer()
-    @State private var exporting: SharedItems?
     @State private var lightControls = false
     @State private var sharing = false
 
@@ -120,10 +119,9 @@ struct Slideshow: View {
                 playbackLoop += 1
             }
         }
-        .sheet(item: $exporting, onDismiss: { sharing = false }) { value in
-            SystemShare(payload: value) { success in
-                if success { library.update(value.photoIDs) { $0.shared = .now } }
-            }
+        .sheet(isPresented: $sharing) {
+            MemoryShare(photos: photos, settings: settings, title: title)
+                .preferredColorScheme(appearance)
         }
         .alert(save ? "Save Memory" : "Edit Title", isPresented: $titleDialog) {
             TextField("Title", text: $draftTitle)
@@ -214,7 +212,7 @@ struct Slideshow: View {
 
     private func options(_ item: Photo) -> some View {
         Menu {
-            Button("Share", systemImage: "square.and.arrow.up") { share() }
+            Button("Share", systemImage: "square.and.arrow.up") { sharing = true }
             let favorite = library.photo(item.id)?.favorite == true
             Button(favorite ? "Remove from Favorites" : "Add to Favorites",
                    systemImage: favorite ? "heart.slash" : "heart") {
@@ -257,23 +255,6 @@ struct Slideshow: View {
         var output = photo
         if look != .original && !photo.isVideo { output.edit.look = look }
         return output
-    }
-    private func share() {
-        sharing = true
-        Task {
-            var urls: [URL] = []
-            do {
-                for photo in photos {
-                    let output = styled(photo, look: look)
-                    urls.append(try await PhotoRenderer.shareURL(library.mediaURL(photo), item: output))
-                }
-                exporting = SharedItems(urls: urls, photoIDs: Set(photos.map(\.id)))
-            } catch {
-                SharedItems(urls: urls, photoIDs: []).cleanUp()
-                sharing = false
-                library.message = error.localizedDescription
-            }
-        }
     }
     private func advance(_ direction: Int) {
         guard !photos.isEmpty else { return }
