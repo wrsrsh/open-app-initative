@@ -84,6 +84,22 @@ struct ChatArtifact: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
+/// A link into the exact file the user sent. Neither the file nor its
+/// surrounding paragraphs need to be duplicated in the reply's metadata.
+struct ChatReference: Identifiable, Codable, Hashable, Sendable {
+    let messageID, fileID: UUID
+    let line: Int
+    let location, length: Int
+    var id: String { "\(messageID)-\(fileID)-\(location)-\(length)" }
+
+    func excerpt(in file: ChatAttachment) -> String? {
+        guard file.id == fileID, line > 0, location >= 0, length > 0,
+              location <= file.body.utf16.count, length <= file.body.utf16.count - location,
+              let r = Range(NSRange(location: location, length: length), in: file.body) else { return nil }
+        return String(file.body[r])
+    }
+}
+
 struct ChatMessage: Identifiable, Codable, Equatable, Sendable {
     enum Author: String, Codable, Sendable { case user, assistant }
     var id = UUID()
@@ -95,6 +111,7 @@ struct ChatMessage: Identifiable, Codable, Equatable, Sendable {
     var failure: String?
     var reaction: Bool?
     var artifact: ChatArtifact?
+    var references: [ChatReference]?
     var created = Date()
 }
 
@@ -155,13 +172,17 @@ struct ChatThread: Identifiable, Codable, Equatable, Sendable {
 
     @discardableResult
     mutating func receive(_ request: Generation, text: String, state: ReplyState = .streaming,
-                          failure: String? = nil, artifact: ChatArtifact? = nil) -> Bool {
+                          failure: String? = nil, artifact: ChatArtifact? = nil,
+                          references: [ChatReference]? = nil) -> Bool {
         guard request.thread == id, messages.last?.id == request.answer, streaming else { return false }
         let i = messages.count - 1
         messages[i].text = text
         messages[i].state = state
         messages[i].failure = failure
-        if state == .ready { messages[i].artifact = artifact }
+        if state == .ready {
+            messages[i].artifact = artifact
+            messages[i].references = references
+        }
         return true
     }
 }
