@@ -1,108 +1,99 @@
 #if DEBUG && targetEnvironment(simulator)
 import UIKit
+import ImageIO
 
-/// An independent three-subject workshop for the batch-selection journey.
-/// Repeated studies share their originals, just like Duplicate in the app.
-/// The contact prints are image files produced without any interface views.
-/// The separate grid profile uses tall contact prints with a synthetic
-/// screenshot keyword. It never reads captures from the user's device.
+/// Three workshop originals remain the targets of the memory and deletion
+/// journeys. The surrounding subjects are stills from the standard demo set.
+/// Only local, generated contact prints carry the synthetic screenshot tag.
 @MainActor
 enum StudioExamples {
-    static func make(in folder: URL, portrait: Photo, screenStudies: Bool = false,
-                     memorySequence: Bool = false) throws -> [Photo] {
-        let source = try MemoryExamples.make(in: folder, portrait: portrait)
-        var results = source
-        let originals = try source.map { item -> UIImage in
-            let url = item.sample.flatMap { Bundle.main.photoResource($0.file) } ?? folder.appendingPathComponent(item.file)
-            guard let image = UIImage(contentsOfFile: url.path) else { throw MediaError.missingResource }
-            return image
+    static func make(in folder: URL, portrait: Photo, catalog: [Photo],
+                     screenStudies: Bool = false, memorySequence: Bool = false) throws -> [Photo] {
+        let originals = try MemoryExamples.make(in: folder, portrait: portrait)
+        var results = originals
+        let preferred = [6356, 6362, 6383, 6354, 6378, 6368, 6364, 6353, 6374, 6360,
+                         6350, 6367, 6370, 6365, 6385, 6381, 6351, 6373, 6359, 6384]
+        let subjects = preferred.compactMap { number in
+            catalog.first { $0.id == "IMG_\(number)" && !$0.isVideo && $0.sample != nil }
         }
-
-        func study(_ subject: Int, _ look: Look, zoom: Double = 1, x: Double = 0) {
-            var item = source[subject]
-            item.edit.look = look
-            item.edit.zoom = zoom
-            item.edit.x = x
-            item.caption = "\(item.title) · \(look.rawValue)"
-            results.append(item)
-        }
-
-        func printSheet(_ subjects: [Int], columns: Int, light: Bool) throws {
-            let width = screenStudies ? 540 : 1080
-            let height = screenStudies ? 1170 : width
-            let area = CGRect(x: 0, y: 0, width: CGFloat(width), height: CGFloat(height))
-            let format = UIGraphicsImageRendererFormat()
-            format.opaque = true
-            format.scale = 1
-            let renderer = UIGraphicsImageRenderer(bounds: area, format: format)
-            let bytes = renderer.jpegData(withCompressionQuality: 0.92) { page in
-                (light ? UIColor(white: 0.97, alpha: 1) : UIColor(white: 0.085, alpha: 1)).setFill()
-                page.fill(area)
-                let tile = area.width / CGFloat(columns)
-                let rows = Int(ceil(area.height / tile))
-                let origin = (area.height - CGFloat(rows) * tile) / 2
-                for index in 0..<(columns * rows) {
-                    let subject = subjects[index % subjects.count]
-                    let cell = CGRect(x: CGFloat(index % columns) * tile, y: origin + CGFloat(index / columns) * tile,
-                                      width: tile, height: tile)
-                    let gap = screenStudies ? min(9,tile * 0.016) : 9
-                    originals[subject].draw(in: cell.insetBy(dx: gap, dy: gap))
-                }
-            }
-            let number = results.count + 1
-            let file = "ContactPrint\(number).jpg"
-            try bytes.write(to: folder.appendingPathComponent(file), options: .atomic)
-            var item = Photo(file: file, originalName: file, captured: portrait.captured, added: portrait.added,
-                             width: width, height: height, zoneID: "UTC")
-            item.caption = "Contact print \(number)"
-            item.accessibilityText = "\(columns) by \(columns) photographic contact print"
-            if screenStudies {
-                item.keywords = "screenshot"
-                item.caption = "Screen study \(number)"
-                item.accessibilityText = "Synthetic screenshot of a photographic contact print"
-            }
-            results.append(item)
-        }
+        guard subjects.count == preferred.count else { throw MediaError.missingResource }
 
         if screenStudies {
-            let layouts: [([Int], Int, Bool)] = [
-                ([0],1,false), ([2],1,false), ([1],1,false),
-                ([0,0,2,0],2,false), ([0],1,false), ([2,1,2],3,true),
-                ([1,2],3,true), ([2],1,false), ([0,1,0,2],2,false),
-                ([0,2,1,0,0],4,false), ([0,0,1],3,false), ([1,2,0],2,true),
-                ([0],1,true), ([1,2,1,1],3,false), ([2,0,2,1],4,true)
-            ]
-            for (subjects,columns,light) in layouts {
-                try printSheet(subjects, columns: columns, light: light)
+            let images = try subjects.map { try thumbnail($0) }
+            let columns = [1, 1, 1, 2, 1, 3, 3, 1, 2, 4, 3, 2, 1, 3, 4]
+            for (offset, count) in columns.enumerated() {
+                let number = results.count + 1
+                let file = "ContactPrint\(number).jpg"
+                let bytes = printSheet(images, first: offset, columns: count, light: offset % 3 == 2)
+                try bytes.write(to: folder.appendingPathComponent(file), options: .atomic)
+                var item = Photo(file: file, originalName: file, captured: portrait.captured,
+                                 added: portrait.added, width: 540, height: 1170, zoneID: "UTC")
+                item.keywords = "screenshot"
+                item.caption = "Screen study \(number)"
+                item.accessibilityText = "Synthetic screenshot of a \(count)-column photo contact print"
+                results.append(item)
             }
+        } else if memorySequence {
+            results += subjects.prefix(8)
         } else {
-            study(0, .dramatic)
-            study(2, .mono, zoom: 1.6)
-            study(1, .silvertone, zoom: 1.9)
-            study(0, .coolFade)
-            study(0, .vividWarm, zoom: 1.12)
-            try printSheet([2, 1, 2], columns: 3, light: true)
-            try printSheet([1, 2], columns: 3, light: true)
-            study(2, .vivid, zoom: 1.35)
-            if !memorySequence {
-                try printSheet([0, 1, 0, 2], columns: 2, light: false)
-                try printSheet([0, 2, 1, 0, 0], columns: 4, light: false)
-                try printSheet([0, 0, 1], columns: 3, light: false)
-                try printSheet([1, 2, 0], columns: 2, light: true)
-                study(0, .warmFade, zoom: 1.28, x: -0.4)
-                study(1, .dramatic, zoom: 1.3)
-                try printSheet([2, 0, 2, 1], columns: 4, light: true)
-            }
+            results += subjects.prefix(15)
+            // Two edits deliberately share files with the deleted originals.
+            // This exercises duplicate ownership and persistence after removal.
+            results[4] = originals[2]
+            results[4].edit.look = .mono
+            results[4].edit.zoom = 1.6
+            results[5] = originals[1]
+            results[5].edit.look = .silvertone
+            results[5].edit.zoom = 1.9
         }
 
         for index in results.indices {
-            if index >= source.count { results[index].id = String(format: "Study%02d", index + 1) }
+            if index >= originals.count { results[index].id = String(format: "Study%02d", index + 1) }
             let date = portrait.captured.addingTimeInterval(Double(index) * 600)
             results[index].captured = date
             results[index].added = date
         }
         results[0].favorite = true
         return results
+    }
+
+    private static func thumbnail(_ photo: Photo) throws -> UIImage {
+        let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                       kCGImageSourceCreateThumbnailWithTransform: true,
+                       kCGImageSourceThumbnailMaxPixelSize: 720] as CFDictionary
+        guard let file = photo.sample?.file, let url = Bundle.main.photoResource(file),
+              let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+              let thumb = CGImageSourceCreateThumbnailAtIndex(source, 0, options)
+        else { throw MediaError.missingResource }
+        return UIImage(cgImage: thumb)
+    }
+
+    private static func printSheet(_ subjects: [UIImage], first: Int, columns: Int, light: Bool) -> Data {
+        let area = CGRect(x: 0, y: 0, width: 540, height: 1170)
+        let format = UIGraphicsImageRendererFormat()
+        format.opaque = true
+        format.scale = 1
+        let renderer = UIGraphicsImageRenderer(bounds: area, format: format)
+        return renderer.jpegData(withCompressionQuality: 0.92) { page in
+            UIColor(white: light ? 0.97 : 0.085, alpha: 1).setFill()
+            page.fill(area)
+            let tile = area.width / CGFloat(columns)
+            let rows = Int(ceil(area.height / tile))
+            let origin = (area.height - CGFloat(rows) * tile) / 2
+            for index in 0..<(columns * rows) {
+                let subject = subjects[(first + index * 7) % subjects.count]
+                let cell = CGRect(x: CGFloat(index % columns) * tile, y: origin + CGFloat(index / columns) * tile,
+                                  width: tile, height: tile).insetBy(dx: tile * 0.016, dy: tile * 0.016)
+                let scale = max(cell.width / subject.size.width, cell.height / subject.size.height)
+                let width = subject.size.width * scale
+                let height = subject.size.height * scale
+                page.cgContext.saveGState()
+                page.cgContext.clip(to: cell)
+                subject.draw(in: CGRect(x: cell.midX - width / 2, y: cell.midY - height / 2,
+                                        width: width, height: height))
+                page.cgContext.restoreGState()
+            }
+        }
     }
 }
 #endif

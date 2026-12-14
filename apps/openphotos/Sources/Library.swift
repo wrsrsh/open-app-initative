@@ -285,11 +285,11 @@ final class Library {
                         captured:date,added:date,width:1440,height:1440,sample:sample,keywords:"portrait",zoneID:"UTC"))
                     #if DEBUG && targetEnvironment(simulator)
                     if inputs.contains("-grid-fixtures"), let portrait = state.photos.last {
-                        state.photos = try StudioExamples.make(in: root, portrait: portrait, screenStudies: true)
+                        state.photos = try StudioExamples.make(in: root, portrait: portrait, catalog: state.photos, screenStudies: true)
                     } else if inputs.contains("-selection-fixtures"), let portrait = state.photos.last {
-                        state.photos = try StudioExamples.make(in: root, portrait: portrait)
+                        state.photos = try StudioExamples.make(in: root, portrait: portrait, catalog: state.photos)
                     } else if inputs.contains("-memory-fixtures"), let portrait = state.photos.last {
-                        state.photos = try StudioExamples.make(in: root, portrait: portrait, memorySequence: true)
+                        state.photos = try StudioExamples.make(in: root, portrait: portrait, catalog: state.photos, memorySequence: true)
                     }
                     #endif
                     if inputs.contains("-small-fixtures"),
