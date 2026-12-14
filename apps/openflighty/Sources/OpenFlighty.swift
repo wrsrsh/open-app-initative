@@ -63,7 +63,7 @@ struct FlightHome: View {
     @State private var snap:CGFloat=0.575
     @GestureState private var displacement:CGFloat=0
     @State private var mapReset=0
-    @State private var weather=[String:String]()
+    @State private var weather=[String:StationReport]()
     @State private var friend:String?
     @State private var filter=""
     @State private var deleting:Trip?
@@ -121,7 +121,7 @@ struct FlightHome: View {
                 LinearGradient(colors:[water,water.opacity(0.68),Color(uiColor:.systemGray3)],startPoint:.top,endPoint:.bottom)
                 TimelineView(.periodic(from:.now,by:60)) { _ in
                     RouteMap(trips:density?.routes ?? mapped,style:style,date:library.now,focus:nil,
-                             weather:library.preferences.showClouds ? weather : [:],reset:mapReset,bottom:0,
+                             weather:weatherLabels,reset:mapReset,bottom:0,
                              airportTapped:{sheet = .airport($0)}, planeTapped:present,density:density)
                 }
                 // Make the actual viewport match the interactive part of the map.
@@ -206,6 +206,15 @@ struct FlightHome: View {
         case .importEvents: CalendarImport(onSave:{t in sheet=nil;present(t)})
         }
     }
+    private var weatherLabels: [String:String] {
+        guard library.preferences.showClouds else { return [:] }
+        var result = [String:String]()
+        for (code, entry) in weather where entry.valid(at: library.now) {
+            result[code] = entry.mapLabel(code, metric: library.preferences.metric)
+        }
+        return result
+    }
+
     private var weatherAirports:[Airport] {
         var seen=Set<String>()
         let stations=mapped.flatMap{[$0.from,$0.to]}+library.preferences.favoriteAirports.compactMap{Airport.byCode[$0]}

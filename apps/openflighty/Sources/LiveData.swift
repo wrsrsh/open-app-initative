@@ -3,28 +3,6 @@ import SwiftUI
 import EventKit
 import EventKitUI
 
-struct WeatherReading: Decodable {
-    let icaoId: String
-    let obsTime: TimeInterval?
-    let temp: Double?
-    let wspd: Double?
-    let rawOb: String
-    let fltCat: String?
-    let cover: String?
-    var date: Date? { obsTime.map(Date.init(timeIntervalSince1970:)) }
-    var icon:String {
-        if rawOb.contains(" TS") { return "cloud.bolt.rain.fill" }
-        if rawOb.contains("RA ") { return "cloud.rain.fill" }
-        if rawOb.contains("SN ") { return "cloud.snow.fill" }
-        if cover == "CLR" || cover == "SKC" { return "sun.max.fill" }
-        return cover == "OVC" ? "cloud.fill" : "cloud.sun.fill"
-    }
-    func temperature(metric: Bool) -> String {
-        guard let temp else {return "—"}
-        return metric ? "\(Int(temp.rounded()))°C" : "\(Int((temp * 1.8 + 32).rounded()))°F"
-    }
-}
-
 struct LiveFlightResponse: Decodable {
     struct ReportError: Decodable { let code: String? }
     struct Record: Decodable {
@@ -80,7 +58,7 @@ struct LiveFlightResponse: Decodable {
 actor AirlineService {
     static let shared = AirlineService()
     private let session:URLSession
-    private var lastWeather:[String:(Date,WeatherReading)]=[:]
+    private var lastWeather = ObservationCache()
     private var lastWeatherRequest:Date = .distantPast
     private init() {
         let config=URLSessionConfiguration.ephemeral
@@ -105,17 +83,17 @@ actor AirlineService {
         } catch let e as FlightError { throw e }
         catch { throw FlightError.offline } // omit URL and secret query parameters from diagnostics
     }
-    func weather(_ airport:Airport) async throws -> WeatherReading {
+    func weather(_ airport:Airport) async throws -> StationReport {
         guard airport.station.count == 4 else { throw FlightError.noWeather }
-        if let entry=lastWeather[airport.station],Date.now.timeIntervalSince(entry.0)<600 { return entry.1 }
+        if let entry = lastWeather.lookup(airport.station, at: .now) { return entry }
         guard Date.now.timeIntervalSince(lastWeatherRequest)>=1 else { throw FlightError.limit }
         var parts=URLComponents(string:"https://aviationweather.gov/api/data/metar")!
         parts.queryItems=[.init(name:"ids",value:airport.station),.init(name:"format",value:"json")]
         lastWeatherRequest = .now
         let raw=try await load(parts.url!)
         guard let item=try? JSONDecoder().decode([WeatherReading].self, from:raw).first else { throw FlightError.noWeather }
-        lastWeather[airport.station]=(.now,item)
-        return item
+        guard let result = lastWeather.accept(item, for: airport.station, at: .now) else { throw FlightError.noWeather }
+        return result
     }
     func lookup(key:String, flight:String) async throws -> [Trip] {
         let code=flight.filter{!$0.isWhitespace}.uppercased()

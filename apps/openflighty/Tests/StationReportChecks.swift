@@ -1,0 +1,25 @@
+import Foundation
+
+@main enum StationReportChecks {
+    static func main() throws {
+        var cache = ObservationCache()
+        let now = Date(timeIntervalSince1970: 1797159600)
+        let first = try ExampleWeather.reported.resolve("KSFO", at: now, cache: &cache)
+        precondition(!first.cached && first.synthetic)
+        precondition(first.reading.temperature(metric: true) == "18°C")
+        precondition(first.reading.temperature(metric: false) == "64°F")
+        precondition(first.mapLabel("SFO", metric: true) == "Sample SFO  18°C")
+        precondition(first.reading.date == now.addingTimeInterval(-420))
+        precondition(cache.lookup("KJFK", at: now) == nil)
+        precondition(cache.accept(first.reading, for: "KJFK", at: now) == nil)
+        let second = try ExampleWeather.reported.resolve("KSFO", at: now.addingTimeInterval(599), cache: &cache)
+        precondition(second.cached && second.fetched == now)
+        precondition(cache.lookup("KSFO", at: now.addingTimeInterval(600)) == nil)
+        let missing = try ExampleWeather.missing.resolve("KSFO", at: now, cache: &cache)
+        precondition(missing.reading.temperature(metric: false) == "—" && !missing.cached)
+        for mode in [ExampleWeather.noStation, .failed] {
+            do { _ = try mode.resolve("KSFO", at: now, cache: &cache); preconditionFailure() } catch {}
+        }
+        print("Station cache and sample checks passed")
+    }
+}

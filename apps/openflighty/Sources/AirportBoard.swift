@@ -18,9 +18,9 @@ struct AirportDirectory:View {
                         heading("Saved airports")
                         ForEach(library.preferences.favoriteAirports.compactMap{Airport.byCode[$0]}) { a in row(a) }
                     }
-                    let found=Airport.matches(query)
+                    let found=Airport.matches(query).filter { !query.isEmpty || !library.preferences.favoriteAirports.contains($0.code) }
                     heading(query.isEmpty ? "Popular airports" : "Search results")
-                    if found.isEmpty {ContentUnavailableView.search(text:query)}
+                    if found.isEmpty && !query.isEmpty { ContentUnavailableView.search(text:query).accessibilityIdentifier("airport.empty") }
                     ForEach(found) { a in row(a) }
                 }.padding(.horizontal,18).padding(.bottom,44)
             }.scrollDismissesKeyboard(.immediately)
@@ -77,6 +77,8 @@ struct AirportDetails:View {
                         Text("Arrivals").tag(true)
                     }.pickerStyle(.segmented)
                     Text("From your itinerary").font(.caption).foregroundStyle(.secondary)
+                    Text("This list covers saved flights only. Airport-wide delays are unavailable.")
+                        .font(.caption).foregroundStyle(.secondary)
                     if relevant.isEmpty {Text("No matching flights saved.").foregroundStyle(.secondary)}
                     ForEach(relevant){ t in
                         Button {select(t)} label:{
@@ -89,7 +91,7 @@ struct AirportDetails:View {
                                 Spacer()
                                 Text(airport.time(inbound ? t.touchdown : t.takeoff)).font(.headline).foregroundStyle(t.phase(at:library.now).color)
                             }.padding(.vertical,6)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).accessibilityIdentifier("airport.trip." + t.flight)
                         Divider()
                     }
                 }.padding(.horizontal,20).padding(.bottom,40)
@@ -105,48 +107,112 @@ struct AirportDetails:View {
         }
     }
 }
-struct LocalWeather:View {
-    @EnvironmentObject var library:FlightLibrary
-    var airport:Airport
-    var onReading:((String)->Void)?=nil
-    @State private var sample:WeatherReading?
-    @State private var issue:String?
-    @State private var loading=false
-    @State private var showRaw=false
-    var body:some View {
-        VStack(alignment:.leading,spacing:8) {
+struct LocalWeather: View {
+    @EnvironmentObject var library: FlightLibrary
+    let airport: Airport
+    var onReading: ((StationReport?) -> Void)?
+    @State private var report: StationReport?
+    @State private var issue: String?
+    @State private var loading = false
+    @State private var showRaw = false
+    @State private var scenario: ExampleWeather?
+    @State private var examples = ObservationCache()
+    @State private var requestID = UUID()
+    private var mode: ExampleWeather? { library.testing ? (scenario ?? .reported) : scenario }
+    private var suffix: String { "." + airport.code }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
-                VStack(alignment:.leading,spacing:3) {
-                    Text(airport.code+" weather").font(.headline)
-                    if let d=sample?.date {Text(airport.time(d,pattern:"MMM d · h:mm a z")).font(.caption).foregroundStyle(.secondary)}
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(airport.code + " weather").font(.headline)
+                    if let date = report?.reading.date {
+                        Text(airport.time(date, pattern: "MMM d · h:mm a z")).font(.caption).foregroundStyle(.secondary)
+                    }
                 }
                 Spacer()
-                if let sample {
-                    Image(systemName:sample.icon).symbolRenderingMode(.multicolor).font(.title2)
-                    Text(sample.temperature(metric:library.preferences.metric)).font(.title.bold())
+                if let report {
+                    Image(systemName: report.reading.icon).symbolRenderingMode(.multicolor).font(.title2)
+                    Text(report.reading.temperature(metric: library.preferences.metric)).font(.title.bold())
+                        .accessibilityIdentifier("weather.temp" + suffix)
                 }
             }
-            if loading {ProgressView()}
-            if let issue { Text(issue).font(.footnote).foregroundStyle(.secondary) }
-            if let sample {
-                if let wind=sample.wspd {LabeledContent("Wind",value:"\(wind.formatted()) knots").font(.subheadline)}
-                DisclosureGroup("Airport observation",isExpanded:$showRaw){
-                    Text(sample.rawOb).font(.caption.monospaced()).textSelection(.enabled).padding(.top,5)
+            if loading { ProgressView() }
+            if let issue {
+                Text(issue).font(.footnote).foregroundStyle(.orange)
+                    .accessibilityIdentifier("weather.error" + suffix)
+            }
+            if let report {
+                if report.cached {
+                    Label("Cached for up to 10 minutes", systemImage: "clock.arrow.circlepath")
+                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("weather.cache" + suffix)
+                }
+                if let wind = report.reading.wspd {
+                    LabeledContent("Wind", value: "\(wind.formatted()) knots").font(.subheadline)
+                }
+                DisclosureGroup("Airport observation", isExpanded: $showRaw) {
+                    Text(report.reading.rawOb).font(.caption.monospaced()).textSelection(.enabled).padding(.top, 5)
                 }.font(.subheadline)
             }
-            Button(sample==nil ? "Get current weather" : "Refresh observation",systemImage:"arrow.clockwise") { request() }
-                .disabled(loading).font(.subheadline.weight(.semibold))
-            Text("Retrieves this station’s report from the US Aviation Weather Center. Observations may be delayed.").font(.caption).foregroundStyle(.secondary)
-        }.padding(15).background(Color.flightBackground,in:.rect(cornerRadius:17))
+            if library.testing || library.preferences.sampleMode {
+                Menu {
+                    if !library.testing {
+                        Button("Use current observations") { reset(nil) }
+                    }
+                    ForEach(ExampleWeather.allCases) { choice in
+                        Button(choice.rawValue) { reset(choice) }
+                    }
+                } label: {
+                    HStack {
+                        Text(mode?.rawValue ?? "Station examples")
+                        Image(systemName: "chevron.up.chevron.down").font(.caption)
+                    }
+                }.font(.subheadline).accessibilityIdentifier("weather.mode" + suffix)
+            }
+            Button(mode == nil ? (report == nil ? "Get current weather" : "Refresh observation") : "Check example",
+                   systemImage: "arrow.clockwise") { request() }
+                .disabled(loading).font(.subheadline.weight(.semibold)).accessibilityIdentifier("weather.fetch" + suffix)
+            Text(mode == nil ? "US Aviation Weather Center · Station reports can be delayed." :
+                 "Fictional observation. No live request is sent.").font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(15).background(Color.flightBackground, in: RoundedRectangle(cornerRadius: 17))
+        .onChange(of: airport.code) { _, _ in reset(nil) }
     }
-    func request() {
-        loading=true;issue=nil
+
+    private func reset(_ choice: ExampleWeather?) {
+        requestID = UUID()
+        scenario = choice
+        report = nil
+        issue = nil
+        loading = false
+        showRaw = false
+        onReading?(nil)
+    }
+
+    private func request() {
+        let token = UUID()
+        requestID = token
+        loading = true
+        issue = nil
         Task {
-            defer{loading=false}
             do {
-                let result=try await AirlineService.shared.weather(airport)
-                sample=result;onReading?(airport.code+"  "+result.temperature(metric:library.preferences.metric))
-            } catch { issue=error.localizedDescription }
+                let next: StationReport
+                if let mode {
+                    next = try mode.resolve(airport.station, at: library.now, cache: &examples)
+                } else {
+                    guard !library.testing else { throw FlightError.noWeather }
+                    next = try await AirlineService.shared.weather(airport)
+                }
+                guard token == requestID else { return }
+                report = next
+                onReading?(next)
+            } catch {
+                guard token == requestID else { return }
+                issue = error.localizedDescription
+                report = nil
+                onReading?(nil)
+            }
+            loading = false
         }
     }
 }
@@ -154,7 +220,7 @@ struct WeatherPanel:View {
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject var library:FlightLibrary
     let airports:[Airport]
-    @Binding var labels:[String:String]
+    @Binding var labels:[String:StationReport]
     var body:some View {
         NavigationStack {
             ScrollView {
@@ -165,7 +231,8 @@ struct WeatherPanel:View {
                         .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(airports) { a in
                         LocalWeather(airport:a,onReading:{ value in
-                            library.preferences.showClouds=true; labels[a.code]=value
+                            if value != nil { library.preferences.showClouds = true }
+                            labels[a.code] = value
                         })
                     }
                 }.padding(.horizontal,18)
