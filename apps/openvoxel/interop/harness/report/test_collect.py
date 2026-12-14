@@ -1,0 +1,104 @@
+"""Run with python3 -B -m unittest discover -s apps/openvoxel/interop/harness/report."""
+
+import json
+import os
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+
+import collect
+
+
+class SmallChecks(unittest.TestCase):
+    def test_nearest_rank(self):
+        x = collect.distribution(list(range(40, 0, -1)))
+        self.assertEqual(x, dict(n=40, min=1, p50=20, p95=38, p99=40, max=40))
+
+    def test_invalid_samples(self):
+        for x in [list(range(39)), [False] * 40, [-1] * 40, [0.5] * 40]:
+            with self.assertRaises(collect.Mismatch):
+                collect.distribution(x)
+
+    def test_duplicate_label(self):
+        with self.assertRaises(collect.Mismatch):
+            collect.expand({5: {"releases": ["1.7.6", "1.7.6"]}}, 1)
+
+    def test_duplicate_number(self):
+        with self.assertRaises(collect.Mismatch):
+            collect.indexed([{"protocol": 47}] * 2, "protocol")
+
+    def test_non_numeric_label(self):
+        with self.assertRaises(collect.Mismatch):
+            collect.expand({5: {"releases": ["1.7.6<script>"]}}, 1)
+
+
+@unittest.skipUnless(os.getenv("VOXEL_REPORT_DIR"), "private raw evidence is optional")
+class Replays(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        p = Path(os.environ["VOXEL_REPORT_DIR"])
+        cls.dirs = SimpleNamespace(live=p / "interop-live-07", early=p / "interop-early-01",
+                                   timing=p / "interop-performance-series-02")
+
+    def read(self, path):
+        return json.loads((self.dirs.live / path).read_bytes())
+
+    def test_verified_snapshot_and_alias_counts(self):
+        result = collect.build(self.dirs)
+        labels = {r["stage"]: 0 for r in result["rows"]}
+        for row in result["rows"]:
+            labels[row["stage"]] += len(row["releases"])
+        self.assertEqual(labels, dict(play=84, login=7, status=13))
+        self.assertEqual(result["checks"], 953)
+        self.assertEqual(len(result["rows"]), 66)
+        self.assertEqual([r["releases"][0] for r in result["rows"] if r["id"] == 47],
+                         ["1.4.2", "1.8"])
+        self.assertEqual(len(result["sources"]), 8)
+        text = json.dumps(result)
+        for private in ('"port"', '"/home/', '"/Users/', "127.0.0.1", "Visitor", "::1"):
+            self.assertNotIn(private, text)
+
+    def test_echo_or_final_state_mismatch(self):
+        row = self.read("peer.json")["protocols"][-1]
+        cases = collect.indexed(row["tests"], "mode")
+        cases["disconnect"]["client"]["disconnected"] = False
+        with self.assertRaises(collect.Mismatch):
+            collect.observe_peer(row)
+        cases["disconnect"]["client"]["disconnected"] = True
+        cases["keepalive"]["peer"]["echo"] = "not the nonce"
+        with self.assertRaises(collect.Mismatch):
+            collect.observe_peer(row)
+
+    def test_transfer_without_confirmation(self):
+        row = self.read("supplement.json")["protocols"][-1]
+        collect.indexed(row["tests"], "mode")["keepalive"]["peer"]["coordinatesConfirmed"] = False
+        with self.assertRaises(collect.Mismatch):
+            collect.observe_peer(row)
+
+    def test_changed_release_id_even_when_flagged_ok(self):
+        data = self.read("aliases-final.json")
+        labels = collect.expand(collect.indexed(data["codecs"], "protocol"), 84)
+        next(x for x in data["cases"] if x["mode"] == "automatic")["observed"]["loginProtocol"] += 1
+        with self.assertRaises(collect.Mismatch):
+            collect.release_checks(data, labels)
+
+    def test_legacy_login_cannot_be_counted_as_play(self):
+        report = json.loads((self.dirs.early / "report.json").read_bytes())
+        audit = json.loads((self.dirs.early / "audit.json").read_bytes())
+        next(t for t in report["tests"] if t["case"] == "login")["cli"]["joined"] = True
+        with self.assertRaises(collect.Mismatch):
+            collect.legacy_rows(report["catalogue"], report, audit)
+
+    def test_duplicate_cycles_and_wrong_summary(self):
+        data = json.loads((self.dirs.timing / "report.json").read_bytes())
+        data["summary"]["help"]["wallUs"]["p50"] += 1
+        with self.assertRaises(collect.Mismatch):
+            collect.timing(data)
+        data["summary"]["help"]["wallUs"]["p50"] -= 1
+        data["protocols"].append(data["protocols"][0])
+        with self.assertRaises(collect.Mismatch):
+            collect.timing(data)
+
+
+if __name__ == "__main__":
+    unittest.main()

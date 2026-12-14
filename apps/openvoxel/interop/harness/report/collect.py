@@ -1,0 +1,270 @@
+"""Reduce the private loopback suite to checked, redistributable per-release data."""
+
+import argparse
+from collections import Counter
+from hashlib import sha256
+import json
+from pathlib import Path
+import re
+
+
+class Mismatch(ValueError):
+    """Two reports disagree or a required observation is missing."""
+
+
+def require(ok, message):
+    if not ok:
+        raise Mismatch(message)
+
+
+def indexed(records, key, *, size=None):
+    records = list(records)
+    result = {row[key]: row for row in records}
+    require(len(result) == len(records), f"repeated {key}")
+    if size is not None:
+        require(len(result) == size, f"expected {size} unique values for {key}")
+    return result
+
+
+def expand(rows, expected):
+    pairs = {}
+    for number, row in rows.items():
+        require(type(number) is int and 0 < number < 1000, "invalid protocol")
+        require(row["releases"], f"empty release list for {number}")
+        for version in row["releases"]:
+            require(re.fullmatch(r"\d{1,2}\.\d{1,2}(?:\.\d{1,2})?", version), "invalid label")
+            require(version not in pairs, f"duplicate release {version}")
+            pairs[version] = number
+    require(len(pairs) == expected, f"expected {expected} releases")
+    return pairs
+
+
+def legacy_rows(versions, early, audit):
+    rows = indexed(versions, "protocol", size=13)
+    releases = expand(rows, 20)
+    login = {name for name, n in releases.items() if rows[n]["offline_login"] is True}
+    require(len(login) == 7 and {releases[v] for v in login} == {22, 23, 28, 29},
+            "early login partition changed")
+    require(early["catalogue"] == versions, "legacy catalog mismatch")
+    require(early["total"] == early["passed"] == len(early["tests"]) == 138,
+            "incomplete early suite")
+    require(all(c["ok"] is True for c in early["tests"]), "failed early case")
+    hosts = {"127.0.0.1": 69, "::1": 69}
+    require(Counter(t["host"] for t in early["tests"]) == hosts == audit["connectionsByHost"],
+            "legacy address audit")
+    require(audit["syscalls"] == {"socket": 276, "bind": 138, "listen": 138, "connect": 138},
+            "unaccounted early socket")
+    families = indexed(early["families"], "host", size=2)
+    for host in hosts:
+        group = families[host]
+        require(group["refusalsWithoutFurtherBytes"] == 19 and group["negativeEchoes"] == 7,
+                "early refusal or signed echo missing")
+        cases = [c for c in early["tests"] if c["host"] == host]
+        for check, wanted in (("status", set(releases)), ("login", login), ("refuse", login)):
+            samples = indexed((c for c in cases if c["case"] == check), "token")
+            require(set(samples) == set(group["verifiedLabels"][check]) == wanted,
+                    f"{host} {check} coverage disagrees")
+            for label, sample in samples.items():
+                cli = sample["cli"]
+                require(sample["protocol"] == releases[label], "wrong legacy family")
+                require(sample["clientEOF"] and not sample["extraClientByteObserved"],
+                        "unexpected bytes after early exchange")
+                if check == "refuse":
+                    require(not cli["ok"] and cli["kind"] == "Unsupported", "challenge accepted")
+                elif check == "status":
+                    require(cli["ok"] and cli["kind"] == "legacy-status" and
+                            cli["requested_protocol"] == releases[label], "missing legacy status")
+                else:
+                    nonce, reply = sample["wire"][-2:]
+                    require(cli["ok"] and cli["login"] and cli["keepalives"] == 1 and
+                            "joined" not in cli and nonce["server"] == "keepalive" and
+                            reply["client"] == "echo" and nonce["hex"] == reply["hex"],
+                            "unverified early echo")
+    require(audit["refusals"] == 38, "missing legacy refusal proof")
+    return [{"id": number, "releases": row["releases"], "peer": "legacy",
+             "stage": "login" if row["offline_login"] else "status"} for number, row in rows.items()]
+
+
+def observe_peer(row):
+    number = row["protocol"]
+    cases = indexed(row["tests"], "mode", size=3)
+    require(set(cases) == {"status", "keepalive", "disconnect"}, "unknown session case")
+    for mode, case in cases.items():
+        peer, cli = case["peer"], case["client"]
+        require(case["ok"] and cli["ok"] and peer["protocol"] == cli["protocol"] == number,
+                f"inconsistent protocol {number} in {mode}")
+        if mode == "status":
+            require(cli["kind"] == "status" and cli["mapped"] and peer["ping"] and
+                    peer.get("pong", peer["ping"]) == peer["ping"] and
+                    peer["events"][-2:] == ["<ping", ">ping"], "missing status round trip")
+            continue
+        require(cli["joined"] and cli["joins"] == cli["keepalives"] == cli["teleports"] == 1 and
+                cli["disconnected"] == (mode == "disconnect"), "wrong end state")
+        require(peer["challenge"] == peer["echo"] and "<keep_alive" in peer["events"],
+                "server did not verify keepalive")
+        if "teleport" in peer:
+            require(peer["confirmation"] == peer["teleport"], "teleport ID mismatch")
+        else:
+            require(peer.get("positionMatched") or peer.get("coordinatesConfirmed"),
+                    "unconfirmed legacy position")
+        if number >= 777:
+            require(peer["coordinatesConfirmed"], "missing absolute pose")
+    return cases["keepalive"]["client"]
+
+
+def release_checks(aliases, releases):
+    require(aliases["serverDistributions"] == 0 and aliases["listingMatched"],
+            "unexpected source for release checks")
+    data = aliases["cases"]
+    require(len(data) == aliases["summary"]["passed"] == aliases["summary"]["total"] == 294
+            and all(t["ok"] is True for t in data), "incomplete release suite")
+    for mode in ("explicit", "automatic"):
+        tests = indexed((t for t in data if t["mode"] == mode), "release")
+        require(tests.keys() == releases.keys(), f"{mode} labels differ")
+        for name, number in releases.items():
+            item = tests[name]
+            seen = item["observed"]
+            require(item["expected"] == "join" and seen["exit"] == 0 and seen["disconnected"] and
+                    item["protocol"] == seen["loginProtocol"] == seen["reportedId"] == number and
+                    seen["keepalives"] == seen["positions"] == 1, f"failed label {name}")
+            if mode == "automatic":
+                require(seen["advertisedId"] == number and seen["matchingPong"] and
+                        seen["gotPing"] and seen["distinctSockets"], "auto lookup mismatch")
+    denials = [t for t in data if t["expected"] == "PermissionDenied"]
+    require(len(denials) == 108 and all(t["observed"]["refusalReplyBytes"] == 0 for t in denials),
+            "client replied after challenge")
+
+
+def modern_rows(versions, peer, extra, aliases, stress):
+    rows = indexed(versions, "protocol", size=53)
+    releases = expand(rows, 84)
+    primary = indexed(peer["protocols"], "protocol", size=48)
+    schema = indexed(extra["protocols"], "protocol", size=6)
+    require(primary.keys() & schema.keys() == {108} and
+            primary.keys() | schema.keys() == rows.keys(), "incorrect schema overlap")
+    for doc in [peer, extra]:
+        require(doc["passed"] == len(doc["protocols"]), "missing positive controls")
+        for item in doc["protocols"]:
+            observe_peer(item)
+    release_checks(aliases, releases)
+    codecs = indexed(aliases["codecs"], "protocol", size=53)
+    require(expand(codecs, 84) == releases, "codec catalog differs from CLI")
+    exercised = indexed(stress["protocols"], "protocol", size=53)
+    require(stress["passed"] == stress["total"] ==
+            sum(len(t["tests"]) for t in exercised.values()) == 359, "stress total")
+    out = []
+    for number, row in rows.items():
+        client = observe_peer((schema if number in schema else primary)[number])
+        cases = indexed(exercised[number]["tests"], "mode")
+        require(all(test["ok"] is True for test in cases.values()), "failed stress case")
+        soak = cases["soak"]
+        require(soak["peer"]["positions"] == soak["peer"]["echoes"] ==
+                soak["client"]["keepalives"] == soak["client"]["teleports"] ==
+                stress["rounds"] == 96 and soak["client"]["disconnected"], "soak proof missing")
+        codec = codecs[number]
+        kind = {4: "shared", 108: "both"}.get(number, "schema" if number in schema else "peer")
+        require(codec["version"] in row["releases"], "wrong label on schema")
+        out.append({"id": number, "releases": row["releases"], "peer": kind,
+                    "stage": "play", "codec": codec["version"], "stress": len(cases),
+                    "rounds": soak["peer"]["echoes"], "config": client["configurations"],
+                    "pose": "coordinates" if number <= 47 else "id" if number < 777 else "id+pose"})
+    return out
+
+
+def distribution(raw):
+    require(len(raw) == 40 and all(type(x) is int and x >= 0 for x in raw), "invalid samples")
+    ordered = sorted(raw)
+    return dict(n=40, min=ordered[0], p50=ordered[19], p95=ordered[37],
+                p99=ordered[39], max=ordered[39])
+
+
+def timing(report):
+    summary = report["summary"]
+    require(summary["warmupSessions"] == 80 and summary["measuredSessions"] == 800,
+            "incomplete measurements")
+    require(len(summary["groups"]) == 20, "timing group count")
+    require(len(report["controls"]) == 44 and all(c["ok"] for c in report["controls"]),
+            "help control count")
+    control = distribution([c["metrics"]["wallUs"] for c in report["controls"]
+                            if c["phase"] == "measured"])
+    require(control == summary["help"]["wallUs"], "startup summary mismatch")
+    domains = {5, 47, 764, 775, 778}
+    modes = {"status", "join", "keepalive", "soak"}
+    buckets = {key: {} for key in domains}
+    for group in report["protocols"]:
+        num, cycle = group["protocol"], group["cycle"]
+        require(num in domains and type(cycle) is int and -4 <= cycle < 40, "invalid group")
+        require(group["phase"] == ("warmup" if cycle < 0 else "measured"), "warmup mixed in")
+        require(cycle not in buckets[num], "duplicate cycle")
+        cases = indexed(group["tests"], "mode", size=4)
+        require(cases.keys() == modes and all(t["ok"] and t["client"]["ok"] and
+                t["client"]["protocol"] == num for t in cases.values()), "missing timing data")
+        buckets[num][cycle] = cases
+    peak = 0
+    table = []
+    for num, group in sorted(buckets.items()):
+        require(len(group) == 44, "missing timing cycle")
+        aggregate = indexed((r for r in summary["groups"] if r["protocol"] == num), "mode")
+        values = {"id": num}
+        for mode in sorted(modes):
+            metric = "pingUs" if mode == "status" else "sessionUs"
+            for key in (metric, "peakKiB"):
+                data = distribution([group[i][mode]["metrics"][key] for i in range(40)])
+                require(data == aggregate[mode]["metrics"][key], "untrusted timing summary")
+                if key == metric:
+                    values[mode] = [data["p50"], data["p95"], data["max"]]
+                else:
+                    peak = max(peak, data["max"])
+        table.append(values)
+    return {"peak": peak, "startup": control["p50"], "groups": table}
+
+
+def build(dirs):
+    hashes = {}
+
+    def read(directory, name):
+        raw = (directory / f"{name}.json").read_bytes()
+        require(len(raw) < 4_000_000, "oversized report")
+        require(name not in hashes, "ambiguous report name")
+        hashes[name] = sha256(raw).hexdigest()
+        return json.loads(raw)
+
+    catalog, peer, extra, stress, aliases = (
+        read(dirs.live, name) for name in ("versions", "peer", "supplement", "stress", "aliases-final")
+    )
+    early = read(dirs.early, "report")
+    hashes["early"] = hashes.pop("report")
+    audit = read(dirs.early, "audit")
+    perf = read(dirs.timing, "report")
+    hashes["timing"] = hashes.pop("report")
+    client = early["clientSHA256"]
+    require(re.fullmatch("[0-9a-f]{64}", client) and audit["clientSHA256"] == client and
+            audit["reportSHA256"] == hashes["early"], "unverified early attachment")
+    for item in (peer, extra, stress, aliases, perf):
+        require(item["binary"]["sha256"] == client and item["host"] == "127.0.0.1",
+                "all reports must cover one binary on loopback")
+    require(catalog["kind"] == "versions" and catalog["ok"], "incomplete release index")
+    before = legacy_rows(catalog["legacy"], early, audit)
+    recent = modern_rows(catalog["versions"], peer, extra, aliases, stress)
+    rows = before + recent
+    labels = [v for row in rows for v in row["releases"]]
+    require(len(set(labels)) == len(labels) == 104, "expected 104 distinct release labels")
+    require(len([row for row in rows if row["id"] == 47]) == 2, "lost a protocol 47 family")
+    return {"schema": 1, "client": client, "checks": 953, "sources": hashes,
+            "rows": rows, "timing": timing(perf)}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    for directory in ("live", "early", "timing"):
+        parser.add_argument("--" + directory, type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True, help="New JSON file")
+    args = parser.parse_args()
+    data = build(args)
+    with args.out.open("x", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, ensure_ascii=True, allow_nan=False)
+        f.write("\n")
+
+
+if __name__ == "__main__":
+    main()
