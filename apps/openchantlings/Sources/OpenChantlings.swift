@@ -228,13 +228,15 @@ struct Clearing: View {
     private var keyboard: some View {
         VStack(spacing:6) {
             HStack {
-                Button { conductor.preference { $0.octave = max(2,$0.octave-1) } } label: {
+                Button { conductor.shiftKeyboard(by:-1) } label: {
                     Image(systemName:"minus.circle")
-                }.accessibilityLabel("Lower octave")
+                }.accessibilityLabel("Lower octave").accessibilityIdentifier("octave-down")
+                    .disabled(conductor.settings.octave == 2)
                 Text("Octave \(conductor.settings.octave)").font(.footnote.weight(.semibold))
-                Button { conductor.preference { $0.octave = min(6,$0.octave+1) } } label: {
+                Button { conductor.shiftKeyboard(by:1) } label: {
                     Image(systemName:"plus.circle")
-                }.accessibilityLabel("Higher octave")
+                }.accessibilityLabel("Higher octave").accessibilityIdentifier("octave-up")
+                    .disabled(conductor.settings.octave == 6)
                 Spacer()
                 Button("Release") { conductor.clearNotes() }.font(.footnote.bold()).accessibilityIdentifier("release-keys")
             }.padding(.horizontal,11)

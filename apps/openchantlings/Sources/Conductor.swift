@@ -123,6 +123,18 @@ final class Conductor {
         refresh()
     }
 
+    func shiftKeyboard(by change: Int) {
+        guard keyboard, current == nil else { return }
+        let previous = settings.octave
+        let next = min(6,max(2,previous+change))
+        guard previous != next else { return }
+        // A latched key follows its visible position to the new octave.
+        // Transient contacts must release before the pad IDs change.
+        keys.removeAll()
+        if let note = drone { drone = note + 12 * (next-previous) }
+        preference { $0.octave = next }
+    }
+
     func clearNotes() {
         held.removeAll()
         latched.removeAll()
