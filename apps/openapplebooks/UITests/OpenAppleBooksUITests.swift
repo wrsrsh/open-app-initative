@@ -698,7 +698,16 @@ final class OpenAppleBooksUITests: XCTestCase {
         adjustLayout("character", to: 0.36)
         adjustLayout("word", to: 0.27)
         snap(109, "open-spacing", "theme.word.value")
+        // The neutral inset is already at 30% of the track. A direct 6% change
+        // can finish inside the iOS 26 thumb. Narrow, then widen the live preview.
+        adjustLayout("margins", to: 0.04)
         adjustLayout("margins", to: 0.36)
+        let savedInset = expect("theme.margins.value").label
+        guard let points = savedInset.split(separator: " ").first.flatMap({ Int($0) }) else {
+            XCTFail("Couldn’t read the margin value")
+            return
+        }
+        XCTAssertGreaterThan(points, 0)
         snap(110, "custom-margins", "theme.margins.value")
         scrollTheme()
         XCTAssertEqual(expect("theme.justify").value as? String, "0")
@@ -731,6 +740,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         scrollTheme()
         scrollTheme()
         XCTAssertEqual(expect("theme.justify").value as? String, "1")
+        XCTAssertEqual(expect("theme.margins.value").label, savedInset)
         snap(113, "before-reset", "theme.reset")
         tap("theme.reset")
         capture("books-116-reset")
