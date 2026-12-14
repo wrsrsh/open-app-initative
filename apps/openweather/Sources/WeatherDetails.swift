@@ -16,8 +16,16 @@ struct WeatherDetails: View {
             if let report = desk.report, let hour = desk.hour, let day = desk.day {
                 let metrics = rows(hour,day)
                 ZStack {
-                    RadialGradient(colors:[paper,paper,Color(weather:0xDACFC4),Color(weather:0x574E4B)],
-                                   center:.center,startRadius:0,endRadius:h*0.62)
+                    RadialGradient(stops:[
+                        .init(color:paper,location:0.32),
+                        .init(color:Color(weather:0xEAE1D9),location:0.55),
+                        .init(color:Color(weather:0xD8CFC8),location:0.65),
+                        .init(color:Color(weather:0xABA39C),location:0.75),
+                        .init(color:Color(weather:0x3C3938),location:0.98)
+                    ],center:.center,startRadius:0,endRadius:w*0.68)
+                    .frame(width:w,height:w)
+                    .scaleEffect(x:1.09,y:h/max(1,w))
+                    .frame(width:w,height:h).clipped()
                     VStack(spacing:0) {
                         HStack {
                             Button { desk.pane = nil } label: { Image(systemName:"xmark").frame(width:44,height:44) }
@@ -33,19 +41,19 @@ struct WeatherDetails: View {
                         .frame(height:44*k)
                         Text(desk.dimension.rawValue)
                             .font(.display(57*k)).tracking(-2*k).foregroundStyle(blue)
-                            .frame(height:69*k)
+                            .frame(height:66*k).padding(.top,16*k)
                             .accessibilityIdentifier("detail-heading")
                         Spacer(minLength:3)
                         illustration(hour,k:k)
-                            .frame(width:min(w*0.8,330*k),height:min(280*k,h*0.32))
+                            .frame(width:min(w*0.84,330*k),height:min(294*k,h*0.343))
                             .id(desk.dimension)
                             .transition(.opacity)
                         Spacer(minLength:7)
                         memberRows(metrics,scale:k)
-                            .frame(width:min(w*0.74,286*k))
+                            .frame(width:min(w*0.67,260*k))
                             .frame(minHeight:115*k,alignment:.bottom)
                         chart(report,scale:k)
-                            .frame(width:min(w*0.75,297*k),height:124*k)
+                            .frame(width:min(w*0.67,260*k),height:128*k)
                             .padding(.top,12*k)
                         HStack(spacing:9) {
                             Button("DAY") { desk.detailWeek = false; anchorDay = desk.selectedDay }
@@ -59,7 +67,7 @@ struct WeatherDetails: View {
                         }
                         .font(.weatherMono(12*k,bold:true)).padding(.top,12*k)
                     }
-                    .padding(.top,47*k).padding(.bottom,54*k)
+                    .padding(.top,47*k).padding(.bottom,59*k)
                     HStack {
                         step(-1)
                         Spacer()
@@ -87,7 +95,7 @@ struct WeatherDetails: View {
             Image(systemName:value < 0 ? "arrow.left" : "arrow.right")
                 .font(.system(size:18,weight:.medium))
                 .foregroundStyle(.white)
-                .frame(width:40,height:40).background(.black.opacity(0.21),in:Circle())
+                .frame(width:40,height:40).background(.black.opacity(0.27),in:Circle())
         }.accessibilityLabel(value > 0 ? "Next detail" : "Previous detail")
         .accessibilityIdentifier(value > 0 ? "detail-next" : "detail-prev")
     }
@@ -105,19 +113,11 @@ struct WeatherDetails: View {
         switch desk.dimension {
         case .temp:
             BigReading(text:desk.atlas.units.degrees(hour.celsius,suffix:false),skin:desk.atlas.skin)
-                .frame(height:280*k)
+                .frame(height:295*k)
         case .sun:
-            ZStack {
-                SkyScene(sky:hour.day ? .sunny : .clear,daylight:hour.day,skin:desk.atlas.skin,
-                         reduced:reduced).scaleEffect(1.43)
-                if desk.atlas.skin == .play && hour.day {
-                    HStack(spacing:14*k) {
-                        Image(systemName:"asterisk").foregroundStyle(ink)
-                        Image(systemName:"chevron.down").foregroundStyle(Color.pink)
-                        Image(systemName:"asterisk").foregroundStyle(ink)
-                    }.font(.system(size:24*k,weight:.heavy)).offset(y:1*k)
-                }
-            }
+            SkyScene(sky:hour.day ? .sunny : .clear,daylight:hour.day,skin:desk.atlas.skin,
+                     reduced:reduced,showWind:false)
+                .scaleEffect(1.56).offset(y:18*k)
         case .air: WeatherVane(speed:hour.wind ?? 0,angle:hour.direction ?? 0,reduced:reduced)
         case .rain: RainIsland(intensity:hour.rainfall ?? 0,reduced:reduced)
         }
@@ -125,8 +125,8 @@ struct WeatherDetails: View {
 
     private func value(_ n: Double?, _ suffix: String = "", digits: Int = 0) -> String {
         guard let n, n.isFinite else { return "—" }
-        let number = n.formatted(.number.precision(.fractionLength(digits)))
-        return number+(suffix.isEmpty ? "" : " "+suffix)
+        let number = String(format:"%.\(digits)f",n)
+        return number+(suffix.isEmpty || suffix == "%" ? suffix : " "+suffix)
     }
 
     private func rows(_ h: ForecastHour,_ day: ForecastDay) -> [(String,String)] {
@@ -220,68 +220,135 @@ struct WeatherDetails: View {
         return Array(first..<min(report.hours.count,first+24))
     }
 
+    private func companion(_ report: WeatherReport, at index: Int) -> Double? {
+        let h = report.hours[index], units = desk.atlas.units
+        switch (desk.dimension,activeMetric) {
+        case (.temp,0): return h.feels.map(units.temp)
+        case (.temp,3): return units.temp(h.celsius)
+        case (.air,0): return h.gust.map(units.wind)
+        case (.air,1): return h.wind.map(units.wind)
+        default: return nil
+        }
+    }
+
+    private func timeCodes(_ indices: [Int],report: WeatherReport) -> [(Int,String)] {
+        let total = indices.count
+        var output: [(Int,String)] = []
+        for (n,index) in indices.enumerated() {
+            let date = report.hours[index].time
+            if desk.detailWeek {
+                output.append((n,desk.place.local(date,"EEE").uppercased()))
+            } else if n == 0 {
+                output.append((n,desk.displayTime(index)))
+            } else if n > 2, total-n >= 3, desk.place.calendar.component(.hour,from:date) % 6 == 0 {
+                let short = desk.place.local(date,"ha").replacingOccurrences(of:"M",with:"")
+                output.append((n,short))
+            }
+        }
+        return output
+    }
+
     private func chart(_ report: WeatherReport,scale: CGFloat) -> some View {
         let indices = series(report)
         let values = indices.map { metric($0,report:report) }
+        let other = indices.map { companion(report,at:$0) }
         let nearest = indices.indices.min { abs(indices[$0]-desk.selected) < abs(indices[$1]-desk.selected) } ?? 0
-        return VStack(spacing:4) {
-            HStack(spacing:1) {
-                let slots = Array(stride(from:0,to:indices.count,by:desk.detailWeek ? 1 : 6))
-                ForEach(slots,id:\.self) { i in
-                    let label = desk.detailWeek ? desk.place.local(report.hours[indices[i]].time,"EEE") : desk.displayTime(indices[i])
-                    Text(label).font(.weatherMono(10*scale))
-                        .frame(maxWidth:.infinity,alignment:.leading).lineLimit(1).minimumScaleFactor(0.56)
+        let labels = timeCodes(indices,report:report)
+        let divisions = CGFloat(max(1,indices.count-1))
+        let label = desk.place.local(report.hours[desk.selected].time,"EEE, h a")
+        let axis = ForecastScale(values,companion:other,zeroBased:desk.dimension == .rain || desk.dimension == .sun)
+        return VStack(spacing:0) {
+            GeometryReader { space in
+                ForEach(labels.indices,id:\.self) { slot in
+                    let mark = labels[slot]
+                    let width = min(space.size.width/CGFloat(max(1,labels.count)),36*scale)
+                    let raw = desk.detailWeek ? CGFloat(slot) * (space.size.width-width)/CGFloat(max(1,labels.count-1)) : CGFloat(mark.0)*space.size.width/divisions
+                    Text(mark.1).font(.weatherMono(10*scale))
+                        .frame(width:width,alignment:.leading).lineLimit(1).minimumScaleFactor(0.6)
+                        .position(x:min(raw+width/2,space.size.width-width/2),y:space.size.height/2)
                 }
             }
-            MetricGraph(values:values,index:nearest,precipitation:desk.dimension == .rain)
-            Slider(value:Binding(get:{Double(nearest)},set:{ value in
-                let i = min(indices.count-1,max(0,Int(value.rounded())))
-                if indices.indices.contains(i) { desk.select(indices[i],feedback:true) }
-            }),in:0...Double(max(1,indices.count-1)),step:1)
-            .tint(ink).accessibilityLabel("Forecast time").accessibilityIdentifier("detail-scrubber")
+            .frame(height:17*scale)
+            .padding(.horizontal,10*scale)
+            if let axis {
+                MetricGraph(values:values,other:other,index:nearest,axis:axis,
+                            precipitation:desk.dimension == .rain,scale:scale)
+                    .padding(.horizontal,10*scale)
+            } else {
+                Text("UNAVAILABLE").font(.weatherMono(11*scale))
+                    .frame(maxWidth:.infinity,maxHeight:.infinity)
+            }
+            ForecastScrubber(position:Binding(get:{ nearest },set:{ value in
+                if indices.indices.contains(value) { desk.select(indices[value],feedback:true) }
+            }),count:indices.count,label:label)
+            .frame(height:35*scale)
+            .background {
+                Capsule().fill(ink.opacity(0.09)).frame(height:7*scale)
+                    .overlay {
+                        HStack(spacing:0) {
+                            ForEach(0...4,id:\.self) { n in
+                                Circle().fill(ink.opacity(0.33)).frame(width:3*scale,height:3*scale)
+                                if n < 4 { Spacer() }
+                            }
+                        }.padding(.horizontal,9*scale)
+                    }
+            }
         }
     }
 }
 
 private struct MetricGraph: View {
     let values: [Double?]
+    let other: [Double?]
     let index: Int
+    let axis: ForecastScale
     let precipitation: Bool
+    let scale: CGFloat
+
     var body: some View {
-        let present = values.compactMap { $0 }
-        let low = present.min() ?? 0, high = present.max() ?? 1
-        return HStack(spacing:4) {
-            Canvas { context,size in
-                let step = size.width/CGFloat(max(1,values.count-1))
-                let span = max(0.001,high-low)
+        Canvas { context,size in
+            let spacing = size.width / CGFloat(max(1,values.count-1))
+            let inset = 5*scale
+            let height = max(1,size.height-2*inset)
+            let style = StrokeStyle(lineWidth:1.9*scale,lineCap:.round,lineJoin:.round)
+            let ink = Color(weather:0x211F22)
+            func level(_ value: Double) -> CGFloat { inset + height*(1-axis.fraction(value)) }
+            func line(_ sequence: [Double?],color: Color,primary: Bool) {
                 var path = Path()
                 var connected = false
                 var focus: CGPoint?
-                for (n,value) in values.enumerated() {
-                    guard let value else { connected = false; continue }
-                    let f = low == high ? 0.5 : (value-low)/span
-                    let pt = CGPoint(x:CGFloat(n)*step,y:4+(size.height-8)*(1-f))
-                    if connected { path.addLine(to:pt) } else { path.move(to:pt) }
-                    connected = true
-                    if n == index { focus = pt }
-                    if precipitation {
-                        let bar = CGRect(x:pt.x-step*0.44,y:pt.y,width:step*0.88,height:size.height-pt.y)
-                        context.fill(Path(bar),with:.color(.cyan.opacity(0.64)))
+                for (n,value) in sequence.enumerated() {
+                    guard let value, value.isFinite else { connected = false; continue }
+                    let point = CGPoint(x:CGFloat(n)*spacing,y:level(value))
+                    if connected { path.addLine(to:point) } else { path.move(to:point) }
+                    if primary && precipitation {
+                        let x = max(0,point.x-spacing*0.41)
+                        let width = min(size.width-x,spacing*0.82)
+                        let bar = CGRect(x:x,y:point.y,width:width,height:max(0,size.height-inset-point.y))
+                        context.fill(Path(bar),with:.color(.cyan.opacity(0.56)))
                     }
+                    if primary && n == index { focus = point }
+                    connected = true
                 }
-                context.stroke(path,with:.color(precipitation ? .blue : .black),style:StrokeStyle(lineWidth:2,lineCap:.round,lineJoin:.round))
-                if let spot = focus {
-                    context.fill(Path(ellipseIn:CGRect(x:spot.x-3.4,y:spot.y-3.4,width:6.8,height:6.8)),with:.color(.black))
+                context.stroke(path,with:.color(color),style:style)
+                if let point = focus {
+                    let radius = 3.3*scale
+                    let dot = CGRect(x:point.x-radius,y:point.y-radius,width:radius*2,height:radius*2)
+                    context.fill(Path(ellipseIn:dot),with:.color(color))
                 }
             }
-            if present.isEmpty { Text("UNAVAILABLE").font(.weatherMono(11)) }
-            else {
-                VStack(alignment:.trailing) {
-                    Text(high.formatted(.number.precision(.fractionLength(0...1))))
-                    Spacer()
-                    Text(low.formatted(.number.precision(.fractionLength(0...1))))
-                }.font(.weatherMono(10))
+            line(other,color:ink.opacity(0.25),primary:false)
+            line(values,color:precipitation ? .blue : ink,primary:true)
+        }
+        .overlay(alignment:.trailing) {
+            VStack(alignment:.leading,spacing:0) {
+                ForEach(axis.ticks.indices,id:\.self) { n in
+                    Text(String(format:"%.\(axis.decimals)f",axis.ticks[n]))
+                        .font(.weatherMono(9.5*scale)).lineLimit(1).minimumScaleFactor(0.65)
+                    if n < axis.ticks.count-1 { Spacer(minLength:0) }
+                }
             }
+            .frame(width:42*scale,alignment:.leading).offset(x:51*scale)
         }
     }
 }

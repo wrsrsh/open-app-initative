@@ -125,6 +125,7 @@ struct SkyScene: View {
     let reduced: Bool
     var rate = 0.0
     var direction = 220.0
+    var showWind = true
     @State private var impulse = 0.0
 
     var body: some View {
@@ -140,7 +141,7 @@ struct SkyScene: View {
                     .offset(x:drift,y:cos(t*1.11)*2)
                 if sky == .unknown {
                     Image(systemName:"questionmark").font(.system(size:115,weight:.black))
-                } else { winds(t) }
+                } else if showWind { winds(t) }
             }
             .rotation3DEffect(.degrees(reduced ? 0 : impulse+drift*0.85),axis:(x:0,y:1,z:0))
         }
