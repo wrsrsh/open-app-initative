@@ -68,16 +68,20 @@ struct HomeView: View {
                 CoverShelf(title: "Current Bestsellers", books: shelf.visibleBooks(["frankenstein", "pride", "styles", "gatsby", "dalloway", "garden"]), destination: .bestsellers, subtitle: "See what’s popular right now.")
                 if shelf.data.displayAudio {
                     CoverShelf(title: "The Free Audio Collection", books: shelf.audio,
-                               destination: .feature(.listen), subtitle: "Everyday listens from LibriVox.")
+                               destination: .feature(.listen), subtitle: "Everyday listens from LibriVox.", jacketWidth: 156)
                 }
-                CoverShelf(title: "Start Reading for Free", books: shelf.visibleBooks(["holmes", "garden", "dorian", "walden", "dalloway"]))
+                CoverShelf(title: "Start Reading for Free", books: shelf.visibleBooks(["holmes", "garden", "dorian", "walden", "dalloway"]),
+                           jacketWidth: 156)
                 if !foregroundWants && !shelf.wants.isEmpty {
                     CoverShelf(title: "Want to Read", books: shelf.wants, destination: .shelf(.want), subtitle: "Books you would like to read next.")
                 }
                 if !shelf.recommendations.isEmpty { CoverShelf(title: "You Might Like", books: shelf.recommendations) }
                 CoverShelf(title: "Free in Mysteries & Thrillers", books: shelf.visibleBooks(["styles", "holmes", "dracula", "dorian", "frankenstein"]),
-                           subtitle: "Follow a trail of clues.", jacketWidth: 77)
-                CoverShelf(title: "Readers’ Favorites", books: shelf.visibleBooks(["dorian", "meditations", "time", "gatsby", "gulliver"]))
+                           subtitle: "Follow a trail of clues.", jacketWidth: 71)
+                CoverShelf(title: "Readers’ Favorites", books: shelf.visibleBooks(["dorian", "meditations", "time", "gatsby", "gulliver"]),
+                           jacketWidth: 156)
+                CoverShelf(title: "Love & Friendship", books: shelf.visibleBooks(["pride", "gatsby", "dalloway", "garden", "dorian"]),
+                           subtitle: "First impressions, old friends and second chances.", jacketWidth: 71)
                 CoverShelf(title: "Lives & Letters", books: shelf.visibleBooks(["douglass", "walden", "meditations"]), jacketWidth: 89)
                 GoalsSummary(compact: true).padding(.vertical, 32)
                 Button { terms = true } label: {
@@ -210,11 +214,12 @@ struct ContinueCard: View {
     }
 }
 
-func sectionLink(_ title: String, _ destination: Destination) -> some View {
+func sectionLink(_ title: String, _ destination: Destination, compact: Bool = false) -> some View {
     NavigationLink(value: destination) {
         HStack(spacing: 6) {
-            Text(title).font(.system(.title2, design: .serif, weight: .bold)).multilineTextAlignment(.leading)
-            Image(systemName: "chevron.right").font(.headline.bold()).foregroundStyle(.tertiary)
+            Text(title).font(.system(compact ? .headline : .title2, design: .serif, weight: .bold))
+                .multilineTextAlignment(.leading)
+            Image(systemName: "chevron.right").font(compact ? .caption.bold() : .headline.bold()).foregroundStyle(.tertiary)
         }.contentShape(Rectangle())
     }.buttonStyle(.plain).accessibilityAddTraits(.isHeader)
 }
@@ -226,13 +231,20 @@ struct CoverShelf: View {
     var subtitle: String?
     var jacketWidth: CGFloat?
 
+    private var compact: Bool { subtitle == nil && (jacketWidth ?? 156) <= 80 }
+    private func width(_ book: Book) -> CGFloat {
+        if let jacketWidth { return compact && book.kind != .audio ? min(72, jacketWidth) : jacketWidth }
+        return book.kind == .audio ? 164 : 146
+    }
+
     var body: some View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                sectionLink(title, destination ?? .list(title, books))
+                if compact { Divider().padding(.horizontal, 30) }
+                sectionLink(title, destination ?? .list(title, books), compact: compact)
                     .accessibilityIdentifier("shelf." + title)
                     .padding(.horizontal, 30)
-                    .padding(.top, 22)
+                    .padding(.top, compact ? 15 : 22)
                 if let subtitle {
                     Text(subtitle).font(.subheadline).foregroundStyle(.secondary).padding(.horizontal, 30).padding(.top, 2)
                 }
@@ -241,20 +253,26 @@ struct CoverShelf: View {
                         ForEach(books) { book in
                             let ranked = destination == .bestsellers
                             NavigationLink(value: ranked ? Destination.bestseller(book) : .details(book)) {
-                                Cover(book: book, width: jacketWidth ?? (book.kind == .audio ? 190 : 146), classics: ranked)
+                                Cover(book: book, width: width(book), classics: ranked)
                             }.buttonStyle(.plain)
                                 .accessibilityLabel(book.credit)
                                 .accessibilityIdentifier((ranked ? "current." : "cover.") + book.id)
                                 .contextMenu { BookMenu(book: book) }
                         }
-                    }.scrollTargetLayout().padding(.top, 24).padding(.bottom, 37)
+                    }.scrollTargetLayout()
+                        .padding(.top, subtitle == nil ? (compact ? 19 : 24) : 15)
+                        .padding(.bottom, compact ? 35 : 33)
                 }
                 .contentMargins(.horizontal, 30, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned)
                 .scrollIndicators(.hidden)
             }
-            .background(LinearGradient(colors: [Color(.systemBackground), Color(.secondarySystemBackground)],
-                                       startPoint: .top, endPoint: .bottom))
+            .background {
+                if !compact {
+                    LinearGradient(colors: [Color(.systemBackground), Color(.secondarySystemBackground)],
+                                   startPoint: .top, endPoint: .bottom)
+                }
+            }
         }
     }
 }

@@ -378,7 +378,7 @@ struct PlayerView: View {
                     } label: {
                         Image(systemName: "ellipsis").font(.headline).frame(width: 32, height: 32)
                             .background(.white.opacity(0.16), in: Circle())
-                    }.accessibilityLabel("More")
+                    }.accessibilityLabel("More").accessibilityIdentifier("audio.more")
                 }
                 .padding(.bottom, 11)
                 Slider(value: Binding(get: { player.time }, set: { player.seek($0) }),
