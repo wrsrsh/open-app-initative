@@ -32,6 +32,24 @@ enum StudyLanguage: String, Codable, CaseIterable, Identifiable {
     }
 }
 
+extension StudyLanguage {
+    /// Preserve letters whose marks change identity, such as Spanish ñ,
+    /// Vietnamese tones, and German umlauts. The unaccented form is used
+    /// separately to explain an error without weakening the grading rule.
+    func spellingKey(_ text: String, acceptAccents: Bool = false) -> String {
+        let local = text.precomposedStringWithCanonicalMapping.lowercased()
+        let joined = local.split { $0.isPunctuation || $0.isWhitespace }
+            .joined(separator: self == .japanese ? "" : " ")
+        guard acceptAccents && [.french, .spanish, .italian, .portuguese].contains(self) else { return joined }
+        if self == .spanish {
+            return joined.map { c in
+                c == "ñ" ? "ñ" : String(c).folding(options: .diacriticInsensitive, locale: Locale(identifier: voice))
+            }.joined()
+        }
+        return joined.folding(options: .diacriticInsensitive, locale: Locale(identifier: voice))
+    }
+}
+
 struct Phrase: Identifiable {
     let id: Int
     let english: String
