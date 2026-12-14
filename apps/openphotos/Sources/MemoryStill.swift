@@ -18,7 +18,7 @@ struct MemoryStill: View {
             ZStack {
                 Color.black
                 if let image {
-                    let size = displaySize(image.size, in: viewport)
+                    let size = MemoryTimeline.frame(image.size, in: viewport, closeUp: closeUp, card: card).size
                     Image(uiImage: image).resizable().scaledToFill()
                         .frame(width: viewport.width, height: viewport.height)
                         .scaleEffect(1.25).blur(radius: 40, opaque: true)
@@ -59,15 +59,5 @@ struct MemoryStill: View {
             context.draw(bitmap, in: CGRect(x: 0, y: 0, width: 1, height: 1))
             return buffer[0] > 48
         }
-    }
-
-    private func displaySize(_ image: CGSize, in viewport: CGSize) -> CGSize {
-        guard image.width > 0, image.height > 0 else { return .zero }
-        let fit = min(viewport.width / image.width, viewport.height / image.height)
-        // Enlarge short frames within the portrait stage. Portraits taller
-        // than the available height remain in full view.
-        let expanded = min(fit * (card ? 1.57 : 1.36), viewport.height * 0.84 / image.height)
-        let scale = closeUp ? max(fit, expanded) : fit
-        return CGSize(width: image.width * scale, height: image.height * scale)
     }
 }
