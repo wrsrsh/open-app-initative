@@ -64,8 +64,10 @@ struct FlightTimetable: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 17) {
-            Text("Detailed Timetable").font(.title2.bold())
-            Text("Gate times are local to each airport.").font(.footnote).foregroundStyle(.secondary)
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Detailed Timeline").font(.title2.bold())
+                Text("Gate times are local to each airport.").font(.footnote).foregroundStyle(.secondary)
+            }
             Divider()
             row("Gate Departure", location: trip.from, original: trip.departure, updated: trip.takeoff)
             Divider()
@@ -102,6 +104,8 @@ struct FlightTimetable: View {
                        time: canceled ? "Canceled" : library.preferences.clock(updated, at: location),
                        color: canceled || updated > original ? .red : Color.flightGreen)
             }.lineLimit(1).minimumScaleFactor(0.72)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("timeline." + location.code)
             if !location.calendar.isDate(original, inSameDayAs: updated) {
                 Text("Updated " + location.time(updated, pattern: "EEE, MMM d")).font(.caption).foregroundStyle(.secondary)
             }

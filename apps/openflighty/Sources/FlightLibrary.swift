@@ -195,7 +195,7 @@ final class FlightLibrary: ObservableObject {
         if let i = copy.trips.firstIndex(where: { $0.id == t.id }) {
             if copy.trips[i].flightKey != t.flightKey { copy.calendarCopies?.remove(copy.trips[i].flightKey) }
             if t.isFriend { copy.plans?[t.id] = nil }
-            copy.trips[i] = t
+            copy.trips[i] = AircraftAssignment.trackingChange(t, from: copy.trips[i])
         } else {
             copy.trips.append(t)
         }

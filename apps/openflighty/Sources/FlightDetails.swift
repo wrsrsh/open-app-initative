@@ -252,14 +252,11 @@ struct Chronology: View {
 struct AircraftPage: View {
     @Environment(\.dismiss) var dismiss
     @EnvironmentObject var library: FlightLibrary
-    let trip: Trip
+    private let original: Trip
+    @State private var editing = false
+    private var trip: Trip { library.trip(original.id) ?? original }
 
-    private var matches: [Trip] {
-        guard !trip.tail.isEmpty else { return [] }
-        return library.sorted.filter {
-            $0.id != trip.id && $0.tail.caseInsensitiveCompare(trip.tail) == .orderedSame
-        }.reversed()
-    }
+    init(trip: Trip) { original = trip }
 
     var body: some View {
         NavigationStack {
@@ -271,44 +268,30 @@ struct AircraftPage: View {
                         AirframeIllustration()
                         HStack {
                             field("Registration", value: trip.tail.isEmpty ? "Unavailable" : trip.tail)
+                                .accessibilityElement(children: .combine).accessibilityIdentifier("aircraft.tail")
                             Spacer()
                             field("Service", value: trip.flight)
                             Spacer()
                             field("Source", value: source)
                         }
-                    }.padding(18).background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Where’s My Plane?").font(.title3.bold())
-                        if trip.tail.isEmpty {
-                            Text("No registration has been assigned in this itinerary.").foregroundStyle(.secondary)
-                        } else if matches.isEmpty {
-                            Text("No other flights in your library have this registration.")
-                                .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.none")
-                        } else {
-                            Text("Other flights with this registration in your library").foregroundStyle(.secondary)
-                            ForEach(matches) { item in
-                                Divider()
-                                HStack(spacing: 11) {
-                                    Image(systemName: "circle.circle").font(.subheadline).foregroundStyle(.secondary)
-                                    VStack(alignment: .leading, spacing: 5) {
-                                        Text(item.route).font(.subheadline.weight(.semibold))
-                                        Text(item.flight + "  ·  " + item.compact)
-                                            .font(.caption).foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Text(item.from.time(item.departure, pattern: "d MMM yyyy")).font(.caption)
-                                }.accessibilityIdentifier("aircraft.match." + item.flight)
+                        Divider()
+                        HStack(spacing: 8) {
+                            if let previous = trip.previousTail {
+                                Text("Previously " + previous).font(.footnote).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("aircraft.previous")
                             }
+                            Spacer(minLength: 0)
+                            Button("Edit registration", systemImage: "pencil") { editing = true }
+                                .font(.subheadline.weight(.medium)).accessibilityIdentifier("aircraft.edit-tail")
                         }
-                        Text("Registration matches do not confirm an inbound flight or its delay. Assignments can change.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }.font(.subheadline).padding(18).frame(maxWidth: .infinity, alignment: .leading)
-                        .background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                    }.padding(18).background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                    AircraftMatchSummary(assignment: AircraftAssignment(trip: trip, library: library.archive.trips))
                     FlightTimetable(trip: trip)
                 }.padding(18)
             }
             .background(Color.flightBackground.ignoresSafeArea())
             .navigationTitle(trip.compact).navigationBarTitleDisplayMode(.inline)
+            .sheet(isPresented: $editing) { AircraftRegistrationEditor(trip: trip) }
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
     }
