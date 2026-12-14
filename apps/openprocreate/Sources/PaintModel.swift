@@ -177,6 +177,7 @@ struct PaintLayer: Codable, Identifiable, Equatable {
     var opacity = 1.0
     var mode = LayerBlend.normal
     var study: Study?
+    var plane: Int = 0
     var bitmap: Data?
     var fill: Pigment?
     var marks: [InkStroke] = []
@@ -212,7 +213,12 @@ struct Artwork: Codable, Identifiable, Equatable {
         layer.study = study
         layer.bitmap = image
         layers = [layer]
-        selected = layer.id
+        if let study {
+            layers[0].name = "Ground"
+            layers.append(PaintLayer(name: study.rawValue, study: study, plane: 1))
+            layers.append(PaintLayer(name: "Details", study: study, plane: 2))
+        }
+        selected = layers.last?.id ?? layer.id
     }
 
     var dimensions: String { "\(width) × \(height)px" }
