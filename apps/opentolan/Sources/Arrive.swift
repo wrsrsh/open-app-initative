@@ -119,14 +119,13 @@ struct Arrive: View {
             }.padding(.leading, 10)
             Text(heading).font(.system(size: 27, weight: .bold))
                 .multilineTextAlignment(.center).frame(minHeight: 64)
+                .padding(.top, path.step == .age ? 0 : 18)
                 .accessibilityIdentifier("intro.title")
             if path.step == .age {
                 Spacer()
-                Picker("Practice age", selection: $path.age) {
-                    ForEach(13...100, id: \.self) { value in Text("\(value)").foregroundStyle(Color.white).tag(value) }
-                }
-                .pickerStyle(.wheel).environment(\.colorScheme, .dark)
-                .accessibilityIdentifier("age")
+                PracticeAgeWheel(age: $path.age)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 216)
                 Text(path.error ?? "For this practice profile only. Your age is never saved.")
                     .font(.footnote).foregroundStyle(.white.opacity(0.74))
                     .multilineTextAlignment(.center).padding(.horizontal)
@@ -134,16 +133,16 @@ struct Arrive: View {
                 Group {
                     switch path.step {
                     case .name:
-                        TextField("First name", text: $path.name)
+                        TextField("Name", text: $path.name)
                             .textInputAutocapitalization(.words).submitLabel(.next)
                             .accessibilityIdentifier("name")
                     case .phone:
-                        TextField("(202) 555-0143", text: $path.phone)
+                        TextField("Phone number", text: $path.phone)
                             .keyboardType(.numberPad)
                             .onChange(of: path.phone) { _, _ in path.phone = path.digits; path.tried = false }
                             .accessibilityIdentifier("example")
                     default:
-                        TextField("Verification code", text: $path.code)
+                        TextField("Verification Code", text: $path.code)
                             .keyboardType(.numberPad)
                             .onChange(of: path.code) { _, value in
                                 path.code = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
@@ -160,16 +159,16 @@ struct Arrive: View {
                 .frame(height: 55)
                 .background(Color.orbit(0xf2eff4), in: RoundedRectangle(cornerRadius: 8))
                 .environment(\.colorScheme, .light)
-                .padding(.horizontal, 31).padding(.top, 28)
+                .padding(.horizontal, 31).padding(.top, 47)
                 .task {
-                    let current = path.step
+                    guard path.step == .phone else { return }
                     try? await Task.sleep(for: .milliseconds(380))
-                    if !Task.isCancelled && path.step == current { focused = current }
+                    if !Task.isCancelled && path.step == .phone { focused = .phone }
                 }
                 help.padding(.horizontal, 27).padding(.top, 15)
             }
             Spacer(minLength: 12)
-            next.padding(.bottom, 27)
+            next.padding(.bottom, focused == nil ? 40 : 32)
         }
     }
 
@@ -182,12 +181,15 @@ struct Arrive: View {
             case .name:
                 Text("Choose a nickname for this offline example.\nYour profile stays on this device.")
             case .phone:
-                Text("No SMS is sent. Use the fictional number below.")
+                Text("Use this fictional number. No SMS will be sent.")
                 Button("Use (202) 555-0143") { path.phone = Arrival.example }
                     .font(.callout.bold()).accessibilityIdentifier("use.example")
             default:
-                Text("Offline example for (202) 555-0143")
-                Button("Use practice code 471209") { path.code = Arrival.verification }
+                Text("This code works only with (202) 555-0143.")
+                Button("Use practice code 471209") {
+                    path.code = Arrival.verification
+                    focused = .code
+                }
                     .font(.callout.bold()).accessibilityIdentifier("use.code")
             }
         }

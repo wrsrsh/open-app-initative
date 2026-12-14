@@ -49,6 +49,7 @@ final class OpenTolanUITests: XCTestCase {
         tap("continue")
         shot("003-passage", delay: 0.12)
         let name = item("name")
+        XCTAssertFalse(app.keyboards.firstMatch.exists)
         shot("004-name", delay: 0.91)
         XCTAssertFalse(item("continue").isEnabled)
         name.tap()
@@ -61,6 +62,7 @@ final class OpenTolanUITests: XCTestCase {
         shot("007-phone-ready")
         tap("continue")
         item("code")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
         shot("008-code", delay: 0.9)
         tap("use.code")
         shot("009-code-ready")
@@ -69,6 +71,7 @@ final class OpenTolanUITests: XCTestCase {
         XCTAssertTrue(wheel.waitForExistence(timeout: 5))
         shot("010-practice-age")
         wheel.adjust(toPickerWheelValue: "26")
+        XCTAssertEqual(wheel.value as? String, "26")
         shot("011-selected-age")
         tap("continue")
         for (index, label) in ["012-mica", "013-gathering", "014-unveiling", "015-prism", "016-ready"].enumerated() {
