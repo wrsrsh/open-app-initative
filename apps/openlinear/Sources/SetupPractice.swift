@@ -1,5 +1,94 @@
 import Foundation
 
+/// Stable persisted step numbers also drive the seven progress dots in the tour.
+/// Identity practice, the initial choice and already accepted issues are never saved.
+enum WorkspaceSetupStage: Int, CaseIterable, Codable {
+    case choice = 0, demo = 1, workspace = 2, tour = 3, theme = 4, commands = 5
+    case tools = 6, team = 7, updates = 8, finish = 9, issues = 10
+
+    var resumeTitle: String? {
+        switch self {
+        case .workspace: "Workspace details"
+        case .tour: "Workspace tour"
+        case .theme: "Appearance"
+        case .commands: "Command menu"
+        case .tools: "Pull request lesson"
+        case .team: "Teammates"
+        case .updates: "Inbox preferences"
+        case .finish: "Review workspace"
+        case .choice, .demo, .issues: nil
+        }
+    }
+}
+
+/// An explicit checkpoint, separate from both a workspace and sign-in practice.
+/// Only the user's editable display name travels with these workspace choices.
+struct WorkspaceSetupDraft: Codable, Equatable, Identifiable {
+    private(set) var id = UUID()
+    var step: WorkspaceSetupStage
+    var name: String
+    var prefix: String
+    var personal: String
+    var region: String
+    var theme: String
+    var teammates: Set<PracticeTeammate>
+    var lesson: PullRequestLesson
+    var preferences: SetupInboxPreferences
+
+    var identity: WorkspaceIdentity { WorkspaceIdentity(name: name, customPrefix: prefix) }
+
+    var valid: Bool {
+        step.resumeTitle != nil && identity.canCreate &&
+            ["United States", "European Union"].contains(region) && ["Light", "Dark"].contains(theme)
+    }
+
+    func makeWorkspace() -> LinearWorkspace? {
+        guard valid, let code = identity.issuePrefix else { return nil }
+        let owner = personal.trimmingCharacters(in: .whitespacesAndNewlines)
+        var result = LinearWorkspace.local(name: identity.name, team: identity.name, prefix: code,
+                                           user: owner.isEmpty ? "You" : owner, theme: theme)
+        PracticeTeammate.add(teammates, to: &result)
+        lesson.apply(to: &result)
+        preferences.apply(to: &result)
+        result.regionalDates = region
+        return result
+    }
+
+    fileprivate func nextRevision() -> Self {
+        var copy = self
+        copy.id = UUID()
+        return copy
+    }
+}
+
+extension LinearDisk {
+    var setupURL: URL { url.appendingPathExtension("setup") }
+
+    func readSetup() throws -> WorkspaceSetupDraft? {
+        guard !FileManager.default.fileExists(atPath: url.path),
+              FileManager.default.fileExists(atPath: setupURL.path) else { return nil }
+        let item = try JSONDecoder().decode(WorkspaceSetupDraft.self, from: Data(contentsOf: setupURL))
+        guard item.valid else { throw CocoaError(.fileReadCorruptFile) }
+        return item
+    }
+
+    /// A stale presentation must not replace a newer draft or an accepted file.
+    /// LinearDesk serializes these operations on the main actor.
+    func saveSetup(_ value: WorkspaceSetupDraft, replacing id: UUID?) throws -> WorkspaceSetupDraft {
+        guard value.valid, !FileManager.default.fileExists(atPath: url.path),
+              try readSetup()?.id == id else { throw CocoaError(.fileWriteUnknown) }
+        let copy = value.nextRevision()
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(copy).write(to: setupURL, options: .atomic)
+        return copy
+    }
+
+    func discardSetup(_ id: UUID) throws {
+        guard try readSetup()?.id == id else { throw CocoaError(.fileWriteUnknown) }
+        try FileManager.default.removeItem(at: setupURL)
+    }
+}
+
 /// The setup sheet previews choices in memory. Opening the workspace commits
 /// the seed once. The starter list and the normal shell then share that file.
 enum WorkspaceEntry {
@@ -16,7 +105,11 @@ enum WorkspaceEntry {
         guard !candidate.teams.isEmpty, candidate.member(candidate.me) != nil else {
             throw CocoaError(.fileWriteUnknown)
         }
+        // Keep the checkpoint through a failed write. Once accepted, the workspace
+        // always wins, even if removal was interrupted. Preserve unreadable files.
+        let savedDraft = try? disk.readSetup()
         try disk.save(candidate)
+        if savedDraft != nil { try? FileManager.default.removeItem(at: disk.setupURL) }
         self = .starter
         return candidate
     }
@@ -71,7 +164,7 @@ struct SetupPractice: Equatable {
 
 /// The two choices start with setup defaults and are copied into the new
 /// workspace only when setup completes. A preview is a value snapshot.
-struct SetupInboxPreferences: Hashable, Identifiable {
+struct SetupInboxPreferences: Hashable, Identifiable, Codable {
     enum Example: String, Hashable {
         case project = "Project update · New milestone"
         case assignment = "Assigned to you · Review outline"
@@ -103,7 +196,7 @@ struct SetupInboxPreferences: Hashable, Identifiable {
     }
 }
 
-enum PracticeTeammate: String, CaseIterable, Identifiable {
+enum PracticeTeammate: String, CaseIterable, Identifiable, Codable {
     case mira = "Mira Patel", sam = "Sam Reed", iman = "Iman Lin"
 
     var id: String { "sample-" + rawValue.lowercased().replacingOccurrences(of: " ", with: "-") }
@@ -129,7 +222,7 @@ enum PracticeTeammate: String, CaseIterable, Identifiable {
 
 /// An opt-in lesson built from a new workspace's starter issues. Nothing
 /// reads a repository, requests a credential or connects to a service.
-enum PullRequestLesson: Int, CaseIterable {
+enum PullRequestLesson: Int, CaseIterable, Codable {
     case draft, opened, merged, reverted
 
     var status: Workflow {
