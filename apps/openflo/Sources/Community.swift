@@ -156,7 +156,7 @@ struct CommunityHome:View {
                 ScrollView {
                     LazyVStack(spacing:6) {
                         HStack {
-                            Text("Local examples").font(.caption.bold()).foregroundStyle(.secondary)
+                            Label("Local examples",systemImage:"lock").font(.caption.weight(.medium)).foregroundStyle(.secondary)
                             Spacer()
                             Button("Rules"){path.append("@rules")}.font(.caption.bold()).accessibilityIdentifier("community-rules")
                             Button("Interests"){path.append("@interests")}.font(.caption.bold()).accessibilityIdentifier("community-interests")
@@ -250,7 +250,10 @@ struct FeedCard:View {
     var body:some View {
         VStack(alignment:.leading,spacing:12) {
             HStack(spacing:7) {
-                Text(StudyCommunity.icon(post.topic)).font(.title2)
+                Text(StudyCommunity.icon(post.topic)).font(.title3)
+                    .frame(width: 39, height: 39)
+                    .background(post.archived == true ? Color.journalBlue.opacity(0.25) : Color.rose.opacity(0.12), in: Circle())
+                    .accessibilityHidden(true)
                 Text(post.topic).font(.system(size:14,weight:.semibold)).lineLimit(2)
                 Button { journal.follow(post.topic) } label:{
                     Text(following ? "Following":"Follow")
@@ -264,15 +267,11 @@ struct FeedCard:View {
             }
             Button(action:open) {
                 if let name=post.illustration {
-                    JournalCover(item:JournalLesson.get(name)).frame(height:184)
-                        .overlay(Color.black.opacity(0.40))
-                        .overlay(Text(post.title).floHeading(24).lineLimit(5).minimumScaleFactor(0.75)
-                            .foregroundStyle(.white).padding().multilineTextAlignment(.center))
-                        .clipShape(.rect(cornerRadius:13))
-                        .contentShape(.rect(cornerRadius:13))
+                    DiscussionArt(name: name, post: post)
+                        .contentShape(.rect)
+                        .padding(.horizontal, -16)
                 } else {Text(post.title).floHeading(24).frame(maxWidth:.infinity,alignment:.leading).multilineTextAlignment(.leading)}
             }.buttonStyle(.plain).accessibilityIdentifier("discussion-"+post.id)
-            if post.archived==true {Label("Archived · Read only",systemImage:"lock.fill").font(.caption.bold()).foregroundStyle(.secondary)}
             if !post.text.isEmpty && thread { Text(post.text) }
             if !post.options.isEmpty {poll}
             HStack(spacing:20) {
@@ -287,15 +286,25 @@ struct FeedCard:View {
                     Image(systemName:post.saved ? "bookmark.fill":"bookmark").font(.title3)
                 }.foregroundStyle(Color.primary).accessibilityLabel(post.saved ? "Remove bookmark":"Save discussion")
                     .accessibilityIdentifier("save-"+post.id)
-            }.font(.subheadline).frame(minHeight:43)
+            }.font(.subheadline).frame(minHeight:44).buttonStyle(.plain)
+                .labelStyle(.titleAndIcon)
             if !thread,let reply=comments.first {
                 Button(action:open) {
-                    VStack(alignment:.leading,spacing:9) {
-                        Text(reply.author).font(.caption.bold())
-                        Text(reply.text).font(.subheadline).lineLimit(3).multilineTextAlignment(.leading)
-                    }.frame(maxWidth:.infinity,alignment:.leading).padding(12).background(Color.quiet,in:.rect(cornerRadius:9))
+                    VStack(alignment:.leading,spacing:8) {
+                        HStack(spacing:8) {
+                            AliasMark(index: reply.author.utf8.count, size: 30)
+                            Text(reply.author).font(.caption.bold())
+                        }
+                        Text(reply.text).font(.subheadline).lineSpacing(3).lineLimit(4)
+                            .multilineTextAlignment(.leading)
+                    }.frame(maxWidth:.infinity,alignment:.leading)
+                        .padding(.horizontal,14).padding(.vertical,12)
+                        .background(Color.quiet,in:.rect(cornerRadius:13))
                 }.buttonStyle(.plain)
-                Button("View comments",action:open).font(.subheadline.bold()).frame(maxWidth:.infinity).padding(.bottom,10)
+                Button(action:open) {
+                    Text(comments.count == 1 ? "View comment" : "View all \(comments.count) comments")
+                        .font(.subheadline.bold()).frame(maxWidth:.infinity,minHeight:44)
+                }.accessibilityIdentifier("preview-comments-"+post.id)
             }
         }.padding(.horizontal,16).padding(.vertical,9).background(Color.paper)
     }
