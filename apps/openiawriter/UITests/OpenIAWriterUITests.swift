@@ -102,6 +102,46 @@ final class OpenIAWriterUITests: XCTestCase {
         XCTAssertEqual(control.value as? String, "1")
     }
 
+    func testFilesRoundTripAndCancel() {
+        let app = launch()
+        tap(app, "writer.list.Files")
+        tap(app, "exports.file.Café.md")
+        visible(app.staticTexts["exports.preview"])
+        capture("025-utf8-source")
+        tap(app, "exports.import")
+        let editor = visible(app.textViews["writer.editor"])
+        let original = editor.value as? String ?? ""
+        XCTAssertTrue(original.contains("Crème brûlée · **olá** · _été_ · 東京"))
+        XCTAssertTrue(original.contains("🎨"))
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.6)).tap()
+        editor.typeText("\n\nAdded at sunset.")
+        let revised = editor.value as? String ?? ""
+        XCTAssertTrue(revised.contains("Added at sunset."))
+        capture("026-edited-import")
+        if app.buttons["writer.hideKeyboard"].exists { tap(app, "writer.hideKeyboard") }
+        tap(app, "writer.export")
+        tap(app, "exports.save")
+        XCTAssertEqual(visible(app.staticTexts["export.result"]).label, "Saved Café 2.md")
+        visible(app.buttons["exports.share"])
+        capture("027-new-copy")
+        tap(app, "writer.panelDone")
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        visible(app.buttons["exports.file.Café.md"])
+        visible(app.buttons["exports.file.Café 2.md"])
+        capture("028-original-and-copy")
+        tap(app, "exports.file.Café 2.md")
+        tap(app, "exports.import")
+        XCTAssertEqual(visible(app.textViews["writer.editor"]).value as? String, revised)
+        capture("029-utf8-reopened")
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        tap(app, "exports.file.Café.md")
+        XCTAssertEqual(visible(app.staticTexts["exports.preview"]).label, original)
+        capture("030-name-conflict")
+        tap(app, "exports.cancel")
+        visible(app.buttons["exports.file.Café.md"])
+        XCTAssertFalse(app.buttons["exports.import"].exists)
+    }
+
     func testFocusStyleAndSources() {
         let app = launch()
         workingDraft(app)
