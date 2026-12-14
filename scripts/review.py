@@ -87,9 +87,10 @@ def index_run(slug, name, root):
         if pos is not None and (pos < 0 or frame.get("timingReview")):
             pos = None
         times[key] = pos
-        entries.append([key, frame.get("reference"), score(frame.get("score")), pos,
+        ref = frame.get("reference") or frame.get("visualReference") or frame.get("rejectedReference")
+        entries.append([key, ref, score(frame.get("score")), pos,
                         public_link(frame.get("source")), sorted(lookup.get(key, ())),
-                        test, frame.get("biggestColorGap")])
+                        test, frame.get("biggestColorGap") or frame.get("visualReason") or frame.get("exclusionReason")])
     flows = []
     for flow in measures.get("flows", []):
         alignment = flow.get("alignment") or []
@@ -112,7 +113,33 @@ def index_run(slug, name, root):
                 paired=s["paired"], mean=score(s.get("mean")), matched=s["archiveMatched"],
                 references=s["archiveTotal"], kind=s.get("referenceSet", "archive"),
                 gaps=s.get("unmatchedArchive", []), complete=s["completeOrderedFlows"],
-                screens=entries, flows=flows, motion=motion)
+                screens=entries, flows=flows, motion=motion,
+                fingerprints={f["name"]: f.get("referenceSHA256") for f in measures["screens"]})
+
+
+def add_changes(runs):
+    """Compare with the last observation of the same state and reference bytes."""
+    previous = {}
+    for run in reversed(runs):
+        fingerprints = run.pop("fingerprints")
+        current = {}
+        changes = []
+        for i, row in enumerate(run["screens"]):
+            name, reference, value = row[:3]
+            digest = fingerprints.get(name)
+            if value is None or not reference or not digest:
+                continue
+            if not re.fullmatch(r"[a-f0-9]{64}", digest):
+                raise ValueError("Unexpected reference checksum")
+            identity = name, reference, digest
+            if identity in current:
+                raise ValueError("Ambiguous repeated screen name")
+            if identity in previous:
+                old_id, old_value = previous[identity]
+                changes.append([i, old_id, old_value, round(value - old_value, 2)])
+            current[identity] = run["id"], value
+        run["changes"] = changes
+        previous.update(current)
 
 
 def records(root=ROOT):
@@ -138,6 +165,7 @@ def records(root=ROOT):
             info["status"] = plan["status"]
             info["runs"] = [dict(index_run(slug, name, root), note=text)
                             for name, text in reversed(list(plan["runs"].items()))]
+            add_changes(info["runs"])
         apps.append(info)
     return apps
 

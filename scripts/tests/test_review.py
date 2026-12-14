@@ -37,6 +37,24 @@ class ReviewTests(unittest.TestCase):
             tickets.extend([final, *(number for number, _ in issues)])
         self.assertEqual(len(set(tickets)), len(tickets))
 
+    def test_recording_changes_use_the_same_reference_bytes(self):
+        def item(run, name, score, digest, reference="001"):
+            return dict(id=run, screens=[[name, reference, score]], fingerprints={name: digest})
+        runs = [
+            item("a-06", "album", 85.5, "a" * 64),
+            item("a-05", "album", 0, "b" * 64),
+            item("a-04", "album", None, "a" * 64),
+            item("a-03", "album", 72, "a" * 64, "004"),
+            item("a-02", "collection", 5, "a" * 64),
+            item("a-01", "album", 87.01, "a" * 64),
+        ]
+        review.add_changes(runs)
+        self.assertEqual(runs[0]["changes"], [[0, "a-01", 87.01, -1.51]])
+        self.assertTrue(all(not x["changes"] for x in runs[1:]))
+        self.assertTrue(all("fingerprints" not in x for x in runs))
+        with self.assertRaises(ValueError):
+            review.add_changes([item("a-07", "map", 12, "unknown")])
+
     def test_run_identification_and_timing(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
