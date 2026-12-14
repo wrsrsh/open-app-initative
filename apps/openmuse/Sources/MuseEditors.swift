@@ -1,0 +1,432 @@
+import SwiftUI
+import PDFKit
+import AVFoundation
+import UniformTypeIdentifiers
+
+struct CardComposer: View {
+    let library: MuseLibrary
+    let id: UUID?
+    @State private var value = ""
+    @State private var tone = PaperTone.paper
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing:13) {
+                TextEditor(text:$value)
+                    .scrollContentBackground(.hidden).font(.body)
+                    .focused($focused).padding(13)
+                    .background(Color.museCard(library.workspace.dark,tone),in:RoundedRectangle(cornerRadius:8))
+                    .accessibilityIdentifier("muse-editor")
+                HStack(spacing:14) {
+                    ForEach(PaperTone.allCases,id:\.self) { color in
+                        Button { tone = color } label: {
+                            Circle().fill(Color.museCard(library.workspace.dark,color))
+                                .frame(width:36,height:36)
+                                .overlay(Circle().stroke(color == tone ? Color.musePurple : .gray.opacity(0.5),
+                                                         lineWidth:color == tone ? 2 : 0.7))
+                        }.accessibilityLabel(color.rawValue)
+                    }
+                }
+            }.padding(17)
+            .navigationTitle(id == nil ? "New card" : "Edit card")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) { Button("Cancel") { library.sheet = nil } }
+                ToolbarItem(placement:.confirmationAction) {
+                    Button("Done") { library.submitText(value,to:id,tone:tone) }
+                        .disabled(value.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("editor-done")
+                }
+            }
+            .onAppear {
+                if let id, let card = library.workspace.cards[id] { value = card.text; tone = card.tone }
+                focused = true
+            }
+        }
+    }
+}
+
+struct BoardTitleEditor: View {
+    let library: MuseLibrary
+    let id: UUID?
+    @State private var title = ""
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                TextField("Board title",text:$title).focused($focused)
+                    .accessibilityIdentifier("board-name").onSubmit(submit)
+            }
+            .navigationTitle(id == nil ? "New board" : "Rename board").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) { Button("Cancel") { library.sheet = nil } }
+                ToolbarItem(placement:.confirmationAction) {
+                    Button(id == nil ? "Create" : "Save",action:submit)
+                        .disabled(title.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                        .accessibilityIdentifier("board-save")
+                }
+            }
+            .onAppear {
+                if let id { title = library.workspace.cards[id]?.title ?? "" }
+                focused = true
+            }
+        }.presentationDetents([.height(211)])
+    }
+
+    private func submit() {
+        let value = title.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        if let id {
+            library.edit { $0.cards[id]?.title = value }
+            library.sheet = nil
+        } else {
+            let card = MuseCard(.board,value)
+            library.add(card)
+            library.openBoard(card.id,linked:true)
+        }
+    }
+}
+
+struct MuseComments: View {
+    let library: MuseLibrary
+    let id: UUID
+    @State private var message = ""
+    var body: some View {
+        NavigationStack {
+            List {
+                Section(library.workspace.cards[id]?.title ?? "Card") {
+                    let comments = library.workspace.cards[id]?.comments ?? []
+                    ForEach(Array(comments.enumerated()),id:\.offset) { index,text in
+                        Text(text).swipeActions {
+                            Button("Delete",role:.destructive) {
+                                library.edit { $0.cards[id]?.comments.remove(at:index) }
+                            }
+                        }
+                    }
+                }
+                Section("Private comments") {
+                    TextField("Add a comment",text:$message,axis:.vertical).lineLimit(2...6)
+                    Button("Add") {
+                        let text = message
+                        library.edit { $0.cards[id]?.comments.append(text) }
+                        message = ""
+                    }.disabled(message.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
+                }
+            }
+            .navigationTitle("Comments").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { library.sheet = nil } }
+        }
+    }
+}
+
+enum CatalogMode: Equatable {
+    case search, shelf, inbox, links, transfer(UUID)
+    var title: String {
+        switch self {
+        case .search: "Search"
+        case .shelf: "Workspace"
+        case .inbox: "Inbox"
+        case .links: "Link a card"
+        case .transfer: "Choose a board"
+        }
+    }
+}
+
+struct MuseCatalog: View {
+    let library: MuseLibrary
+    let mode: CatalogMode
+    @State private var query = ""
+    @State private var moving = false
+
+    private var entries: [MuseCard] {
+        let data = library.workspace
+        let matches = data.search(query)
+        switch mode {
+        case .inbox:
+            let ids = Set(matches.map(\.id))
+            return data.inbox.reversed().compactMap { ids.contains($0) ? data.cards[$0] : nil }
+        case .shelf: return matches.filter { $0.kind == .board }
+        case .transfer(let id):
+            guard let spot = library.board.placements.first(where: { $0.id == id }) else { return [] }
+            return matches.filter {
+                $0.kind == .board && data.canPlace(spot.card,on:$0.id) && (!moving || $0.id != library.boardID)
+            }
+        case .links: return matches.filter { data.canPlace($0.id,on:library.boardID) }
+        case .search: return matches
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if mode == .shelf {
+                    Section {
+                        Button {
+                            library.sheet = nil
+                            library.page = .outbox
+                        } label: { Label("Outbox",systemImage:"tray.and.arrow.up") }
+                        Button { library.sheet = .inbox } label: {
+                            Label("Inbox",systemImage:"tray").badge(library.workspace.inbox.count)
+                        }
+                        Button { library.sheet = .links } label: { Label("Link an existing card",systemImage:"link") }
+                        Button { library.sheet = .settings } label: { Label("Settings",systemImage:"gearshape") }
+                    }
+                }
+                if case .transfer = mode {
+                    Picker("Action",selection:$moving) {
+                        Text("Create link").tag(false)
+                        Text("Move").tag(true)
+                    }.pickerStyle(.segmented)
+                }
+                Section {
+                    ForEach(entries) { card in
+                        Button { choose(card) } label: {
+                            HStack(spacing:12) {
+                                preview(card)
+                                VStack(alignment:.leading,spacing:4) {
+                                    Text(card.title).font(.body.weight(.medium)).lineLimit(2).foregroundStyle(.primary)
+                                    Text(subtitle(card)).font(.caption).lineLimit(2).foregroundStyle(.secondary)
+                                }
+                                Spacer()
+                                if mode == .inbox || mode == .links { Image(systemName:"plus.circle") }
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("result-"+card.title)
+                        .swipeActions {
+                            if mode == .inbox {
+                                Button("Remove",role:.destructive) {
+                                    library.edit { data in
+                                        data.inbox.removeAll { $0 == card.id }
+                                        data.discardUnreferenced()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                } header: { if mode == .shelf { Text("Boards") } }
+                if entries.isEmpty {
+                    ContentUnavailableView(mode == .inbox ? "Inbox is empty" : "No matching cards",
+                                           systemImage:mode == .inbox ? "tray" : "magnifyingglass")
+                }
+            }
+            .searchable(text:$query,placement:.navigationBarDrawer(displayMode:.always),prompt:"Find a card or board")
+            .navigationTitle(mode.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) {
+                    Button("Done") { library.sheet = nil }.accessibilityIdentifier("catalog-done")
+                }
+            }
+        }
+    }
+
+    private func subtitle(_ card: MuseCard) -> String {
+        if card.kind == .board { return "\(library.workspace.boards[card.id]?.placements.count ?? 0) cards" }
+        if mode == .inbox { return "Add to \(library.displayTitle)" }
+        return card.text.isEmpty ? card.kind.rawValue.capitalized : card.text
+    }
+
+    @ViewBuilder private func preview(_ card: MuseCard) -> some View {
+        if [.image,.plate,.pdf,.board,.fieldPaper,.measurements].contains(card.kind) {
+            MuseCardFace(library:library,card:card).frame(width:78,height:59)
+                .background(.quaternary,in:RoundedRectangle(cornerRadius:6)).clipped()
+        } else {
+            Image(systemName:card.kind == .link ? "link" : card.kind == .audio ? "waveform" : "doc.text")
+                .font(.title3).frame(width:78,height:55)
+                .background(Color.museCard(library.workspace.dark,card.tone),in:RoundedRectangle(cornerRadius:6))
+        }
+    }
+
+    private func choose(_ card: MuseCard) {
+        switch mode {
+        case .search,.shelf: library.openCard(card.id)
+        case .inbox: library.link(card.id,to:library.boardID,fromInbox:true)
+        case .links: library.link(card.id,to:library.boardID)
+        case .transfer(let id):
+            if let spot = library.board.placements.first(where:{ $0.id == id }) {
+                library.link(spot.card,to:card.id,moveSpot:moving ? id : nil)
+            }
+        }
+    }
+}
+
+struct MuseSettings: View {
+    let library: MuseLibrary
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Appearance") {
+                    Toggle("Dark workspace",isOn:option(\.dark)).accessibilityIdentifier("muse-dark")
+                    Toggle("Show grid",isOn:option(\.drawGrid)).accessibilityIdentifier("muse-grid")
+                    Toggle("Snap cards to grid",isOn:option(\.snap))
+                }
+                Section("On this device") {
+                    LabeledContent("Boards",value:"\(library.workspace.boards.count)")
+                    LabeledContent("Cards",value:"\(library.workspace.cards.count)")
+                    LabeledContent("Inbox",value:"\(library.workspace.inbox.count)")
+                }
+                Section("Working on boards") {
+                    Text("Drag a card to move it. Its menu lets you resize, move, link or remove it. Linked cards share one editing history.")
+                    Text("Pinch to zoom. A strong pinch inward returns to the parent board. Double-tap empty space for a text card.")
+                    Text("A single tap on the background hides the controls. Tap again to bring them back.")
+                }
+                .font(.subheadline)
+            }
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.confirmationAction) {
+                    Button("Done") { library.sheet = nil }.accessibilityIdentifier("settings-done")
+                }
+            }
+        }
+    }
+
+    private func option(_ path: WritableKeyPath<MuseWorkspace,Bool>) -> Binding<Bool> {
+        Binding(get:{library.workspace[keyPath:path]},set:{ value in library.edit { $0[keyPath:path] = value } })
+    }
+}
+
+struct CardReader: View {
+    let library: MuseLibrary
+    let id: UUID
+    @State private var player: AVAudioPlayer?
+    @State private var playing = false
+    @State private var zoom: CGFloat = 1
+    @State private var page = 0
+    @State private var excerpt = ""
+    @State private var failure: String?
+    @State private var sharedFile: URL?
+
+    var body: some View {
+        NavigationStack {
+            if let card = library.workspace.cards[id] {
+                VStack(spacing:11) {
+                    switch card.kind {
+                    case .pdf:
+                        if let asset = card.asset {
+                            PDFReader(url:library.archive.file(for:asset),current:$page,excerpt:$excerpt)
+                            Button(excerpt.isEmpty ? "Keep this page" : "Keep selection") {
+                                keepExcerpt(of:card)
+                            }.padding(.bottom)
+                        }
+                    case .audio:
+                        Spacer()
+                        Image(systemName:"waveform").font(.system(size:72)).foregroundStyle(Color.museAccent(library.workspace.dark))
+                        Text(card.title).font(.headline)
+                        Button(playing ? "Pause" : "Play",systemImage:playing ? "pause.fill" : "play.fill") {
+                            toggle(card)
+                        }.buttonStyle(.borderedProminent)
+                        if !card.text.isEmpty { Text(card.text).padding() }
+                        Spacer()
+                    case .link:
+                        Spacer()
+                        MuseCardFace(library:library,card:card).frame(maxHeight:139).padding()
+                        Text(card.text).textSelection(.enabled).font(.footnote).padding(.horizontal)
+                        if let url = URL(string:card.text), ["http","https"].contains(url.scheme ?? "") {
+                            Link("Open in browser",destination:url).buttonStyle(.borderedProminent)
+                        }
+                        Spacer()
+                    case .file:
+                        Spacer()
+                        Label(card.title,systemImage:"doc").padding()
+                        Spacer()
+                    default:
+                        GeometryReader { geo in
+                            ScrollView([.horizontal,.vertical]) {
+                                Group {
+                                    if card.kind == .image, let data = library.bytes(card), let pic = UIImage(data:data) {
+                                        Image(uiImage:pic).resizable().scaledToFit()
+                                    } else { MuseCardFace(library:library,card:card) }
+                                }
+                                .frame(width:geo.size.width*zoom,height:geo.size.height*zoom)
+                                .onTapGesture(count:2) { withAnimation { zoom = zoom == 1 ? 2.1 : 1 } }
+                            }
+                            .simultaneousGesture(MagnifyGesture().onEnded { value in zoom = min(6,max(1,zoom*value.magnification)) })
+                        }
+                    }
+                    if let failure { Text(failure).font(.footnote).foregroundStyle(.red) }
+                    if let file = sharedFile { ShareLink(item:file).padding(.bottom,10) }
+                }
+                .navigationTitle(card.title).navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement:.cancellationAction) {
+                        Button("Done") { library.sheet = nil }.accessibilityIdentifier("reader-done")
+                    }
+                    ToolbarItem(placement:.primaryAction) {
+                        Menu {
+                            Button("Link to this board",systemImage:"link") { library.link(id,to:library.boardID) }
+                            Button("Comments",systemImage:"text.bubble") { library.sheet = .comment(id) }
+                        } label: { Image(systemName:"ellipsis.circle") }.accessibilityLabel("Card actions")
+                    }
+                }
+                .task {
+                    if let file = card.asset {
+                        let suffix = card.type.flatMap { UTType($0)?.preferredFilenameExtension } ?? "data"
+                        let output = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString+"."+suffix)
+                        do { try FileManager.default.copyItem(at:library.archive.file(for:file),to:output); sharedFile = output }
+                        catch { failure = error.localizedDescription }
+                    }
+                    while !Task.isCancelled {
+                        do { try await Task.sleep(for:.milliseconds(350)) } catch { return }
+                        if playing && player?.isPlaying != true { playing = false }
+                    }
+                }
+                .onDisappear {
+                    player?.stop()
+                    if let sharedFile { try? FileManager.default.removeItem(at:sharedFile) }
+                }
+            }
+        }
+    }
+
+    private func toggle(_ card: MuseCard) {
+        if playing { player?.pause(); playing = false; return }
+        guard let asset = card.asset else { return }
+        do {
+            if player == nil { player = try AVAudioPlayer(contentsOf:library.archive.file(for:asset)) }
+            if player?.currentTime == player?.duration { player?.currentTime = 0 }
+            playing = player?.play() ?? false
+        } catch { failure = error.localizedDescription }
+    }
+
+    private func keepExcerpt(of card: MuseCard) {
+        var excerptCard = MuseCard(excerpt.isEmpty ? .pdf : .text,"\(card.title) · p. \(page+1)",text:excerpt)
+        excerptCard.excerptSource = card.id
+        excerptCard.page = page
+        if excerpt.isEmpty { excerptCard.asset = card.asset; excerptCard.type = card.type }
+        library.add(excerptCard)
+    }
+}
+
+private struct PDFReader: UIViewRepresentable {
+    var url: URL
+    @Binding var current: Int
+    @Binding var excerpt: String
+
+    final class Coordinator: NSObject {
+        var parent: PDFReader
+        init(_ parent: PDFReader) { self.parent = parent }
+        @objc func changed(_ event: Notification) {
+            guard let view = event.object as? PDFView, let doc = view.document, let page = view.currentPage else { return }
+            parent.current = doc.index(for:page)
+            parent.excerpt = view.currentSelection?.string ?? ""
+        }
+    }
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+    func makeUIView(context: Context) -> PDFView {
+        let view = PDFView()
+        view.document = PDFDocument(url:url)
+        view.autoScales = true
+        for name in [Notification.Name.PDFViewPageChanged,Notification.Name.PDFViewSelectionChanged] {
+            NotificationCenter.default.addObserver(context.coordinator,selector:#selector(Coordinator.changed(_:)),name:name,object:view)
+        }
+        return view
+    }
+    func updateUIView(_ uiView: PDFView, context: Context) {}
+    static func dismantleUIView(_ uiView: PDFView, coordinator: Coordinator) { NotificationCenter.default.removeObserver(coordinator) }
+}
