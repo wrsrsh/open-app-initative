@@ -89,6 +89,45 @@ class Replays(unittest.TestCase):
         with self.assertRaises(collect.Mismatch):
             collect.legacy_rows(report["catalogue"], report, audit)
 
+    def test_optimized_full_set(self):
+        p = self.dirs.live.parent
+        dirs = SimpleNamespace(live=p / "interop-live-08", early=p / "interop-early-02",
+                               timing=p / "interop-performance-series-03",
+                               secondary=p / "interop-secondary-02",
+                               stream=p / "interop-optim-notebooks/records")
+        data = collect.build(dirs)
+        self.assertEqual(data["checks"], 971)
+        self.assertEqual(len(data["sources"]), 12)
+        self.assertEqual(data["go"], [776, 777, 778])
+        self.assertEqual([s["pairs"] for s in data["stream"]], [28, 24])
+        self.assertTrue(all(s["pairs"] == s["stream"]["session_us"][2] for s in data["stream"]))
+
+    def test_inconsistent_second_peer(self):
+        p = self.dirs.live.parent / "interop-secondary-02"
+        report = json.loads((p / "report.json").read_bytes())
+        audit = json.loads((p / "audit.json").read_bytes())
+        client = report["clientSHA256"]
+        with self.assertRaises(collect.Mismatch):
+            collect.secondary(report, audit, audit["reportSHA256"], "0" * 64)
+        with self.assertRaises(collect.Mismatch):
+            collect.secondary(report, audit, "1" * 64, client)
+        report["tests"][-1]["playNonce"] = "-1"
+        with self.assertRaises(collect.Mismatch):
+            collect.secondary(report, audit, audit["reportSHA256"], client)
+
+    def test_comparison_requires_both_variants_and_all_progress(self):
+        p = self.dirs.live.parent / "interop-optim-notebooks/records/reproduction-2048.json"
+        for error in ("line", "summary", "duplicate"):
+            report = json.loads(p.read_bytes())
+            if error == "line":
+                next(s for s in report["samples"] if s["mode"] == "stream")["lines"] -= 1
+            if error == "summary":
+                report["medians"]["stream"]["session_us"]["before"] += 1
+            if error == "duplicate":
+                report["samples"][-1] = report["samples"][0]
+            with self.assertRaises(collect.Mismatch):
+                collect.stream_study(report, 2048, 24, report["sha256"]["after"])
+
     def test_duplicate_cycles_and_wrong_summary(self):
         data = json.loads((self.dirs.timing / "report.json").read_bytes())
         data["summary"]["help"]["wallUs"]["p50"] += 1

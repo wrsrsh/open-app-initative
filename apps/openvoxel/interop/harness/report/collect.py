@@ -219,14 +219,81 @@ def timing(report):
     return {"peak": peak, "startup": control["p50"], "groups": table}
 
 
+def secondary(report, audit, digest, client):
+    require(report["clientSHA256"] == audit["clientSHA256"] == client and
+            audit["reportSHA256"] == digest, "unverified second peer")
+    hosts = {"127.0.0.1", "::1"}
+    modes = {"status", "keepalive", "disconnect"}
+    require(audit["operations"] == {mode: 6 for mode in modes} and
+            audit["connections"] == {host: 9 for host in hosts} and
+            audit["syscalls"] == dict(socket=36, bind=18, listen=18, connect=18),
+            "unverified second socket trace")
+    require(report["library"] == "github.com/ezchr/go-mcjava v0.2.9",
+            "unrecognized independent codec")
+    cases = set()
+    for case in report["tests"]:
+        cli = case["client"]
+        n, mode = case["protocol"], case["mode"]
+        cases.add((n, case["host"], mode))
+        require(case["ok"] and cli["ok"] and n == cli["protocol"], "inconsistent Go exchange")
+        if mode == "status":
+            require(cli["mapped"] and case["statusNonce"] and cli["kind"] == "status",
+                    "missing Go ping")
+        else:
+            require(cli["joined"] and cli["keepalives"] == cli["teleports"] == cli["configurations"] == 1
+                    and cli["disconnected"] == (mode == "disconnect") and
+                    cli["frames_in"] == case["sent"] and cli["frames_out"] == case["received"]
+                    and cli["decoded_bytes"] == case["decodedBytes"], "Go exchange totals disagree")
+            nonce = int(case["playNonce"])
+            require(abs(nonce) > 2 ** 53 and nonce % 2 and (nonce < 0) == cli["disconnected"],
+                    "incorrect Go keepalive")
+    require(len(report["tests"]) == report["passed"] == 18 and
+            cases == {(n, host, mode) for n in (776, 777, 778) for host in hosts for mode in modes},
+            "missing or duplicate independent session")
+    return [776, 777, 778]
+
+
+def stream_study(data, rounds, pairs, client):
+    from statistics import median
+    baseline = data["sha256"]["before"]
+    require(data["synthetic"] and data["protocol"] == 47 and data["rounds"] == rounds and
+            data["pairs"] == pairs and data["sha256"]["after"] == client and
+            re.fullmatch("[a-f0-9]{64}", baseline) and baseline != client, "invalid comparison")
+    require(len(data["samples"]) == 4 * pairs, "incomplete paired study")
+    result = {"rounds": rounds, "pairs": pairs, "baseline": baseline}
+    for mode in ("stream", "json"):
+        require(re.fullmatch("[a-f0-9]{64}", data["normalized_output_sha256"][mode]),
+                "missing parity digest")
+        measurements = {}
+        for variant in ("before", "after"):
+            sample = indexed((s for s in data["samples"]
+                              if s["mode"] == mode and s["binary"] == variant), "pair", size=pairs)
+            require(set(sample) == set(range(pairs)) and
+                    all(s["lines"] == (2 * rounds + 2 if mode == "stream" else 1)
+                        for s in sample.values()), "lost progress lines")
+            measurements[variant] = sample
+        result[mode] = {}
+        for metric in ["session_us", "cpu_us"]:
+            before, after = [[measurements[name][i][metric] for i in range(pairs)]
+                             for name in ("before", "after")]
+            require(all(type(n) is int and n > 0 for n in before + after), "timing out of range")
+            faster = sum(a < b for b, a in zip(before, after))
+            b, a = median(before), median(after)
+            declared = data["medians"][mode][metric]
+            require((b, a, faster) == (declared["before"], declared["after"],
+                                       declared["pairs_lower_after"]), "wrong pair summary")
+            result[mode][metric] = [b, a, faster]
+    return result
+
+
 def build(dirs):
     hashes = {}
 
-    def read(directory, name):
+    def read(directory, name, key=None):
         raw = (directory / f"{name}.json").read_bytes()
         require(len(raw) < 4_000_000, "oversized report")
-        require(name not in hashes, "ambiguous report name")
-        hashes[name] = sha256(raw).hexdigest()
+        require((key or name) not in hashes, "ambiguous report name")
+        hashes[key or name] = sha256(raw).hexdigest()
         return json.loads(raw)
 
     catalog, peer, extra, stress, aliases = (
@@ -250,14 +317,27 @@ def build(dirs):
     labels = [v for row in rows for v in row["releases"]]
     require(len(set(labels)) == len(labels) == 104, "expected 104 distinct release labels")
     require(len([row for row in rows if row["id"] == 47]) == 2, "lost a protocol 47 family")
-    return {"schema": 1, "client": client, "checks": 953, "sources": hashes,
+    data = {"schema": 1, "client": client, "checks": 953, "sources": hashes,
             "rows": rows, "timing": timing(perf)}
+    if getattr(dirs, "secondary", None):
+        result, receipt = read(dirs.secondary, "report"), read(dirs.secondary, "audit", "goAudit")
+        hashes["go"] = hashes.pop("report")
+        data["go"] = secondary(result, receipt, hashes["go"], client)
+        data["checks"] += len(result["tests"])
+    if getattr(dirs, "stream", None):
+        data["stream"] = [stream_study(read(dirs.stream, f"reproduction-{n}"), n, pairs, client)
+                          for n, pairs in [(1024, 28), (2048, 24)]]
+        require(data["stream"][0]["baseline"] == data["stream"][1]["baseline"],
+                "stream comparisons use different baselines")
+    return data
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for directory in ("live", "early", "timing"):
         parser.add_argument("--" + directory, type=Path, required=True)
+    parser.add_argument("--secondary", type=Path, help="Go peer and audit directory")
+    parser.add_argument("--stream", type=Path, help="Paired CLI timing directory")
     parser.add_argument("--out", type=Path, required=True, help="New JSON file")
     args = parser.parse_args()
     data = build(args)
