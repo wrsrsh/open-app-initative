@@ -9,7 +9,7 @@ struct PaintCanvas: UIViewRepresentable {
     func updateUIView(_ view: DrawingSurface, context: Context) {
         dropTarget.surface = view
         view.update(session,art:session.previewArt,tool:session.tool,prefs:session.tools,
-                    fitTick:session.fitTick,selection:session.selection,pose:session.pose,tone:session.tone)
+                    fitTick:session.fitTick,selection:session.selection,pose:session.pose,tone:session.previewTone)
     }
 }
 
@@ -20,6 +20,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     private var prefs = SwatchBook()
     private var layerImages: [UUID: UIImage] = [:]
     private var tonedImage: UIImage?
+    private var lastTone = ToneAdjustment()
     private var fillPreview: UIImage?
     private var flood: FloodPreview?
     private var stroke: InkStroke?
@@ -86,7 +87,8 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
 
     func update(_ session: CanvasSession, art: Artwork, tool: PaintTool, prefs: SwatchBook,
                 fitTick: Int, selection: CGRect?, pose: LayerPose, tone: ToneAdjustment) {
-        if finger != nil, self.tool != tool || self.art?.selected != art.selected || self.art?.id != art.id {
+        if finger != nil, session.editingTone || self.tool != tool ||
+            self.art?.selected != art.selected || self.art?.id != art.id {
             cancelTouch()
         }
         self.session = session
@@ -104,10 +106,13 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
                 next[layer.id] = PaintRenderer.layer(layer,in:art,scale:art.previewScale)
             }
         }
-        layerImages = next
-        if tone != ToneAdjustment(), let input = layerImages[art.selected] {
-            tonedImage = PaintRenderer.adjusted(input,by:tone)
+        if tone != ToneAdjustment(), let input = next[art.selected] {
+            if input !== layerImages[art.selected] || self.selection != selection || lastTone != tone {
+                tonedImage = PaintRenderer.adjusted(input, by: tone, selection: selection, canvas: art.size)
+            }
         } else { tonedImage = nil }
+        lastTone = tone
+        layerImages = next
         self.art = art
         self.tool = tool
         self.prefs = prefs
@@ -482,6 +487,9 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
             guard touches.count == 1, finger == nil, let first = touches.first else { return }
             touch = first
         }
+        // The second contact can still begin navigation above. A lone
+        // finger or Pencil must never paint through the adjustment preview.
+        guard !session.editingTone else { return }
         motion = StrokeMotion()
         let pt = inkPoint(touch)
         let frame = TransformFrame(area:selection ?? art.bounds,pose:pose,

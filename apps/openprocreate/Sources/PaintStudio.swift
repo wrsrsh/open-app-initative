@@ -153,7 +153,24 @@ final class CanvasSession: Identifiable {
     var notice = ""
     var noticeID = UUID()
     var fullScreen = false
-    var editingTone = false
+    private(set) var editingTone = false
+    var originalTone = false
+    var previewTone: ToneAdjustment { originalTone ? ToneAdjustment() : tone }
+
+    func beginTone(_ preset: ToneAdjustment) {
+        panel = nil
+        guard editable() else { return }
+        guard !art.active.isEmpty else { tell("Draw on this layer before adjusting it"); return }
+        originalTone = false
+        tone = preset
+        editingTone = true
+    }
+
+    func resetTone() {
+        tone = ToneAdjustment()
+        originalTone = false
+    }
+
     var art: Artwork { history.artwork }
     var previewArt: Artwork {
         guard let draft = opacityDraft,draft.layer == art.selected else { return art }
@@ -222,12 +239,14 @@ final class CanvasSession: Identifiable {
     }
 
     func undo() {
+        if editingTone { cancel(); tell("Adjustment canceled"); return }
         resetTransient()
         if let action = history.undo() { tell("Undo \(action)"); save() }
         else { tell("No actions to undo") }
     }
 
     func redo() {
+        if editingTone { cancel(); tell("Adjustment canceled"); return }
         resetTransient()
         if let action = history.redo() { tell("Redo \(action)"); save() }
         else { tell("No actions to redo") }
@@ -236,7 +255,7 @@ final class CanvasSession: Identifiable {
     private func resetTransient() {
         opacityDraft = nil
         copiedBounds = nil
-        tone = ToneAdjustment()
+        resetTone()
         pose = LayerPose()
         selection = nil
         editingTone = false
@@ -264,7 +283,10 @@ final class CanvasSession: Identifiable {
     func toggle(_ next: StudioPanel) {
         if tool == .transform { applyTransform() }
         if editingTone { applyTone() }
-        if tool == .select { selection = nil; tool = .brush }
+        if tool == .select && (next != .tones || selection == nil) {
+            selection = nil
+            tool = .brush
+        }
         panel = panel == next ? nil : next
     }
 
@@ -296,7 +318,7 @@ final class CanvasSession: Identifiable {
     }
 
     func stroke(_ line: InkStroke) {
-        guard editable(), !line.points.isEmpty else { return }
+        guard !editingTone, editable(), !line.points.isEmpty else { return }
         if tool == .smudge {
             guard !art.active.isEmpty, line.points.count > 1 else { return }
             let source = PaintRenderer.layer(art.active,in:art)
@@ -392,7 +414,8 @@ final class CanvasSession: Identifiable {
     func applyTone() {
         if tone != ToneAdjustment() && editable() {
             let source = PaintRenderer.layer(art.active,in:art)
-            replace(with:PaintRenderer.adjusted(source,by:tone),name:"Adjustments")
+            let adjusted = PaintRenderer.adjusted(source, by: tone, selection: selection, canvas: art.size)
+            replace(with: adjusted, name: selection == nil ? "Adjustments" : "Selection adjustment")
         }
         resetTransient()
     }

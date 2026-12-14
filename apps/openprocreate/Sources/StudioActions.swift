@@ -131,7 +131,7 @@ struct StudioActions: View {
             Text("Hold one finger still before drawing, or tap the square between the sliders to pick a color. Slide across the artwork and lift to keep it. Drag the color button onto a region to fill it. Hold still before lifting and slide left or right to adjust the threshold.")
             Text("A Pencil double tap or squeeze follows your choice in Settings. Tilt the Graphite tip to shade with its side.")
             Text("Drag a blue corner to resize a selection. In Transform, use the green handle to rotate, or drag inside to move.")
-            Text("Tap a selected layer to change opacity, blending, order or its name. Adjustments and transforms flatten just that layer.")
+            Text("Select a layer to change opacity, blending or order. Draw a selection before opening Adjustments to limit the effect. Applying an adjustment or transform flattens only that layer.")
         }.font(.subheadline).padding(.vertical,14)
     }
 }
@@ -168,7 +168,7 @@ struct StudioToneList: View {
     let session: CanvasSession
     var body: some View {
         VStack(spacing:0) {
-            PanelHead(title:"Adjustments")
+            PanelHead(title: session.selection == nil ? "Adjustments" : "Adjust Selection")
             Divider()
             ScrollView {
                 row("Hue, Saturation, Brightness","slider.horizontal.3",ToneAdjustment())
@@ -182,10 +182,7 @@ struct StudioToneList: View {
 
     private func row(_ label: String, _ icon: String, _ tone: ToneAdjustment) -> some View {
         Button {
-            guard session.editable() else { session.panel = nil; return }
-            session.panel = nil
-            session.editingTone = true
-            session.tone = tone
+            session.beginTone(tone)
         } label: {
             HStack(spacing:10) {
                 Image(systemName:icon).frame(width:22).foregroundStyle(.secondary)

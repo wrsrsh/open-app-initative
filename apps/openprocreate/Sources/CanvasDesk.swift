@@ -35,7 +35,8 @@ struct CanvasDesk: View {
                         StudioRail(session:session,height:min(height*0.62,485))
                             .frame(maxWidth:.infinity,alignment:session.tools.rightHandedRail ? .trailing : .leading)
                         if session.editingTone {
-                            adjustmentBar.frame(maxHeight:.infinity,alignment:.bottom)
+                            ToneControls(session: session).modifier(DeskTray())
+                                .frame(maxHeight: .infinity, alignment: .bottom)
                         } else if session.tool == .select || session.tool == .transform {
                             transformBar.frame(maxHeight:.infinity,alignment:.bottom)
                         }
@@ -165,23 +166,6 @@ struct CanvasDesk: View {
         .shadow(color:.black.opacity(0.4),radius:18,y:5)
         .padding(8)
         .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:leading ? .topLeading : .topTrailing)
-    }
-
-    private var adjustmentBar: some View {
-        VStack(spacing:9) {
-            HStack {
-                Button("Cancel") { session.cancel() }
-                Spacer()
-                Text("Adjustments").bold()
-                Spacer()
-                Button("Apply") { session.applyTone() }.accessibilityIdentifier("tone-apply")
-            }
-            toneSlider("Hue",$session.tone.hue,-Double.pi...Double.pi)
-            toneSlider("Saturation",$session.tone.saturation,0...2)
-            toneSlider("Brightness",$session.tone.brightness,-0.75...0.75)
-            toneSlider("Contrast",$session.tone.contrast,0.1...2)
-            toneSlider("Gaussian Blur",$session.tone.blur,0...48)
-        }.font(.footnote).modifier(DeskTray())
     }
 
     private func toneSlider(_ text: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
