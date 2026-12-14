@@ -108,6 +108,27 @@ extension OpenFloUITests {
         XCTAssertFalse(firstAnswer.exists, "Clearing a filter should not reopen a dismissed answer")
     }
 
+    // Verify the text itself is fully readable on opening, without a test swipe.
+    // Static article text has no tap action. Use the reader's actionable Close
+    // control and the visible match marker to detect a covered or stale reader.
+    private func assertOpenMatch(_ text: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
+        let close = need("search-reader-close", file: file, line: line)
+        XCTAssertTrue(close.wait(for: \.isHittable, toEqual: true, timeout: 4), file: file, line: line)
+        let marker = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH %@", "reading-match-")
+        ).firstMatch
+        XCTAssertTrue(marker.waitForExistence(timeout: 4), file: file, line: line)
+        XCTAssertTrue(marker.wait(for: \.isHittable, toEqual: true, timeout: 4), file: file, line: line)
+        XCTAssertFalse(app.keyboards.firstMatch.exists, "Keyboard obscures the reader", file: file, line: line)
+        let top = close.frame.maxY
+        let viewport = CGRect(x: app.frame.minX, y: top, width: app.frame.width,
+                              height: max(0, app.frame.maxY - top))
+        let label = text.frame
+        XCTAssertFalse(label.isEmpty, file: file, line: line)
+        XCTAssertTrue(viewport.contains(label), "Text \(label) outside reader \(viewport)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(label.minY, marker.frame.minY, file: file, line: line)
+    }
+
     func testInsightsSearchRelatedBookmarkRoundTrip() {
         launch(mid: true)
         tap("tab-Insights")
@@ -127,8 +148,7 @@ extension OpenFloUITests {
             NSPredicate(format: "label CONTAINS[c] %@", phrase)
         ).firstMatch
         XCTAssertTrue(answer.waitForExistence(timeout: 5))
-        XCTAssertTrue(answer.wait(for: \.isHittable, toEqual: true, timeout: 4),
-                      "A body result should open its answer without a manual scroll")
+        assertOpenMatch(answer)
         proof("insights-search-answer")
 
         let middle = visible("lesson-estimate-topic-cycle")
@@ -176,7 +196,7 @@ extension OpenFloUITests {
         XCTAssertTrue(match.wait(for: \.isHittable, toEqual: true, timeout: 4))
         let heading = app.staticTexts["Name one color"].firstMatch
         XCTAssertTrue(heading.waitForExistence(timeout: 4))
-        XCTAssertTrue(heading.isHittable)
+        assertOpenMatch(heading)
         proof("insights-heading-match")
         tap("search-reader-close")
         XCTAssertEqual(need("insights-search").value as? String, "Name one color")
