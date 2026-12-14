@@ -40,6 +40,62 @@ final class ItineraryMapView: MKMapView {
     }
 }
 
+/// The selected airport belongs to the trip. Keep its control attached to
+/// the map's viewport even while MapKit replaces the map's annotation views.
+final class ItineraryViewport: UIView {
+    let map = ItineraryMapView()
+    private let button = AirportCaptionButton(frame: .zero)
+    private var airport: Airport?
+    private var observation: String?
+    private var openAirport: ((Airport) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        clipsToBounds = true
+        addSubview(map)
+        map.frame = bounds
+        map.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        addSubview(button)
+        button.isHidden = true
+        button.addTarget(self, action: #selector(openDetails), for: .touchUpInside)
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    @objc private func openDetails() {
+        if let airport { openAirport?(airport) }
+    }
+
+    func configure(_ focus: Airport?, weather: String?, open: @escaping (Airport) -> Void) {
+        openAirport = open
+        guard focus != airport || observation != weather else { return }
+        airport = focus
+        observation = weather
+        button.isHidden = true
+        if let focus {
+            button.configure(airport: focus, weather: weather, saved: false)
+        }
+    }
+
+    func focusRequest() -> FlightMapCaption? {
+        guard let airport else { return nil }
+        let point = map.convert(airport.coordinate, toPointTo: map)
+        guard point.x.isFinite && point.y.isFinite && map.bounds.contains(point) else {
+            button.isHidden = true
+            return nil
+        }
+        return button.request(at: point)
+    }
+
+    func placeFocus(_ request: FlightMapCaption, label: CGRect?) {
+        let point = request.point
+        let rect = label ?? CGRect(x: point.x - 22, y: point.y - 22, width: 44, height: 44)
+        button.frame = map.convert(rect, to: self)
+        button.apply(label, anchor: point)
+        button.isHidden = false
+    }
+}
+
 struct RouteMap: UIViewRepresentable {
     var trips:[Trip]
     var style:AtlasStyle
@@ -61,8 +117,9 @@ struct RouteMap: UIViewRepresentable {
         return "\(reset)-\(focus?.code ?? "")-\(tripKey)-\(weightKey)-\(stations.map(\.code))"
     }
     func makeCoordinator() -> Delegate { Delegate(self) }
-    func makeUIView(context: Context) -> MKMapView {
-        let map=ItineraryMapView()
+    func makeUIView(context: Context) -> ItineraryViewport {
+        let viewport = ItineraryViewport(frame: .zero)
+        let map = viewport.map
         map.delegate=context.coordinator
         map.adjustRegion = { [weak delegate = context.coordinator] view in
             delegate?.frameRoutes(view)
@@ -74,11 +131,14 @@ struct RouteMap: UIViewRepresentable {
         map.isRotateEnabled=false
         map.isPitchEnabled=false
         map.showsTraffic=false
-        return map
+        return viewport
     }
-    func updateUIView(_ map:MKMapView,context:Context) {
+    func updateUIView(_ viewport: ItineraryViewport, context: Context) {
+        let map = viewport.map
         let delegate=context.coordinator
         delegate.parent=self
+        let pinned = trips.isEmpty ? nil : focus
+        viewport.configure(pinned, weather: pinned.flatMap { weather[$0.code] }, open: airportTapped)
         if delegate.style != style {
             delegate.style=style
             switch style {
@@ -118,6 +178,7 @@ struct RouteMap: UIViewRepresentable {
                     map.addAnnotation(marker)
                 }
             }
+            if let pinned { airports.remove(pinned) }
             map.addAnnotations(airports.map {RoutePin($0,weather:weather[$0.code])})
         }
         delegate.frameRoutes(map)
@@ -173,7 +234,7 @@ struct RouteMap: UIViewRepresentable {
         }
         @MainActor func placeCaptions(_ map: MKMapView) {
             guard !placingCaptions, map.bounds.width > 120, map.bounds.height > 100 else { return }
-            if parent.trips.count != 1 && parent.stations.isEmpty && parent.weather.isEmpty { return }
+            if parent.trips.count != 1 && parent.stations.isEmpty && parent.weather.isEmpty && parent.focus == nil { return }
             placingCaptions = true
             defer { placingCaptions = false }
             var labels = [(AirportMapCallout, FlightMapCaption)]()
@@ -187,7 +248,14 @@ struct RouteMap: UIViewRepresentable {
                     labels.append((view, view.request(at: p)))
                 }
             }
-            let positions = FlightMapCaption.frames(labels.map { $0.1 }, in: map.bounds.size, aircraft: aircraft)
+            let viewport = map.superview as? ItineraryViewport
+            let focused = viewport?.focusRequest()
+            var requests = labels.map { $0.1 }
+            if let focused { requests.append(focused) }
+            let positions = FlightMapCaption.frames(requests, in: map.bounds.size, aircraft: aircraft)
+            if let focused {
+                viewport?.placeFocus(focused, label: positions[focused.code])
+            }
             for (view, request) in labels {
                 view.apply(positions[request.code], anchor: request.point)
             }

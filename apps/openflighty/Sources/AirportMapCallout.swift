@@ -1,9 +1,48 @@
 import MapKit
 import UIKit
 
+/// For ordinary airports, let MapKit manage the annotation and its tap.
+/// The focused airport uses the very same caption as a standalone control.
+final class AirportMapCallout: MKAnnotationView {
+    private let button = AirportCaptionButton(frame: .zero)
+
+    func configure(airport: Airport, weather: String?, saved: Bool) {
+        button.configure(airport: airport, weather: weather, saved: saved)
+        button.isUserInteractionEnabled = false
+        button.isAccessibilityElement = false
+        if button.superview == nil { addSubview(button) }
+        clipsToBounds = false
+        displayPriority = saved && weather == nil ? .defaultHigh : .required
+        isAccessibilityElement = true
+        accessibilityIdentifier = button.accessibilityIdentifier
+        accessibilityTraits = .button
+        accessibilityLabel = button.accessibilityLabel
+        accessibilityValue = button.accessibilityValue
+        accessibilityHint = button.accessibilityHint
+        button.accessibilityIdentifier = nil
+        apply(nil, anchor: .zero)
+    }
+
+    func request(at point: CGPoint) -> FlightMapCaption { button.request(at: point) }
+
+    func apply(_ label: CGRect?, anchor: CGPoint) {
+        let size = label?.size ?? CGSize(width: 44, height: 44)
+        let offset = CGPoint(x: (label?.midX ?? anchor.x) - anchor.x,
+                             y: (label?.midY ?? anchor.y) - anchor.y)
+        if bounds.size != size { bounds.size = size }
+        if centerOffset != offset { centerOffset = offset }
+        button.frame = bounds
+        button.apply(label, anchor: anchor)
+    }
+
+    override func point(inside point: CGPoint, with event: UIEvent?) -> Bool {
+        button.point(inside: button.convert(point, from: self), with: event)
+    }
+}
+
 /// MapKit anchors the annotation at the airport, even when the camera
 /// places its text above, beside or below it. Only the label is displaced.
-final class AirportMapCallout: MKAnnotationView {
+final class AirportCaptionButton: UIControl {
     private let caption = UILabel()
     private let pinDot = UIView()
     private let stem = UIView()
@@ -52,13 +91,11 @@ final class AirportMapCallout: MKAnnotationView {
         layer.shadowRadius = 3
         layer.shadowOffset = CGSize(width: 0, height: 1)
         clipsToBounds = false
-        displayPriority = kind == .favorite ? .defaultHigh : .required
         isAccessibilityElement = true
         accessibilityIdentifier = "map.airport." + airport.code
         accessibilityTraits = .button
         accessibilityLabel = "\(airport.city), \(airport.code)"
-        if let weather { accessibilityValue = weather }
-        else if saved { accessibilityValue = "Saved airport" }
+        accessibilityValue = weather ?? (saved ? "Saved airport" : nil)
         accessibilityHint = "Opens airport details"
         apply(nil, anchor: .zero)
     }
@@ -71,9 +108,7 @@ final class AirportMapCallout: MKAnnotationView {
         let hitArea = label?.size ?? CGSize(width: 44, height: 44)
         let dx = (label?.midX ?? anchor.x) - anchor.x
         let dy = (label?.midY ?? anchor.y) - anchor.y
-        let offset = CGPoint(x: dx, y: dy)
         if bounds.size != hitArea { bounds.size = hitArea }
-        if centerOffset != offset { centerOffset = offset }
         let middle = CGPoint(x: bounds.midX, y: bounds.midY)
         let pin = CGPoint(x: middle.x - dx, y: middle.y - dy)
         pinDot.frame = CGRect(x: pin.x - 6, y: pin.y - 6, width: 12, height: 12)
