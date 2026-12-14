@@ -273,6 +273,64 @@ final class OpenProcreateUITests: XCTestCase {
         tap("rail-undo")
         verifyCanvas("4 strokes, brush")
         shot("033-restore-boundary")
+
+        // Restore the original fill, change it by a smaller amount than
+        // the tolerance, then sample both sides of the same boundary.
+        tap("rail-redo")
+        verifyCanvas("0 strokes, brush")
+        let originalRGB = Int(color, radix: 16) ?? 0
+        let originalBlue = originalRGB & 255
+        let changedBlue = originalBlue <= 239 ? originalBlue + 12 : originalBlue - 12
+        let replacement = String(format: "%06X", (originalRGB & 0xFFFF00) | changedBlue)
+        tap("desk-colors")
+        tap("color-Value")
+        tap("hex-edit")
+        let field = tap("hex-entry")
+        field.typeText("GQ")
+        XCTAssertFalse(element("hex-apply").isEnabled)
+        shot("069-invalid-color")
+        tap("hex-clear")
+        field.tap()
+        field.typeText(replacement)
+        XCTAssertTrue(element("hex-apply").isEnabled)
+        XCTAssertEqual(element("hex-preview").label, "#" + replacement)
+        shot("070-near-replacement")
+        tap("hex-apply")
+        XCTAssertTrue(hex.waitForExistence(timeout: 5))
+        XCTAssertEqual(hex.label, "#" + replacement)
+        let previousThreshold = threshold.value as? String
+        threshold.adjust(toNormalizedSliderPosition: 0.22)
+        XCTAssertNotEqual(threshold.value as? String, previousThreshold)
+        tap("color-drop")
+        verifyCanvas("0 strokes, drop")
+        at(0.52,0.49).tap()
+        verifyCanvas("0 strokes, brush")
+
+        func insideBlue() -> Int {
+            tap("rail-sample")
+            verifyCanvas("0 strokes, sample")
+            at(0.52,0.49).tap()
+            verifyCanvas("0 strokes, brush")
+            let sampled = (page.value as? String)?.split(separator: " ").last.map(String.init) ?? ""
+            XCTAssertEqual(sampled.count, 6)
+            return (Int(sampled, radix: 16) ?? 0) & 255
+        }
+        XCTAssertLessThanOrEqual(abs(insideBlue() - changedBlue), 3)
+        tap("desk-colors")
+        tap("color-Value")
+        shot("071-sampled-replacement")
+        tap("color-done")
+        tap("rail-sample")
+        verifyCanvas("sample")
+        at(0.80,0.5).tap()
+        verifyCanvas("0 strokes, brush")
+        verifyCanvas("FFFFFF")
+        tap("rail-undo")
+        XCTAssertLessThanOrEqual(abs(insideBlue() - originalBlue), 1)
+        tap("desk-colors")
+        tap("color-Value")
+        shot("072-original-pixels")
+        tap("color-done")
     }
 
     func testSmudgeAndEraseWithSeparateTips() {

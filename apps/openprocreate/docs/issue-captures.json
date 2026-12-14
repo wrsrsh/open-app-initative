@@ -40,7 +40,11 @@
     "procreate-032-sampled-inside",
     "procreate-033-restore-boundary",
     "procreate-038-direct-fill",
-    "procreate-039-undo-drop"
+    "procreate-039-undo-drop",
+    "procreate-069-invalid-color",
+    "procreate-070-near-replacement",
+    "procreate-071-sampled-replacement",
+    "procreate-072-original-pixels"
   ],
   "Smudge and erase with the selected tip": [
     "procreate-013-erase",
