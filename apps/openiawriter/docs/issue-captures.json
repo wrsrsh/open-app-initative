@@ -1,11 +1,23 @@
 {
   "Create, name and reopen a Markdown document": [
     "iawriter-007-formatting",
-    "iawriter-010-reopened"
+    "iawriter-010-reopened",
+    "iawriter-037-empty-nested-folder",
+    "iawriter-038-new-nested-document",
+    "iawriter-039-renamed-in-folder"
   ],
   "Organize documents without breaking navigation": [
     "iawriter-001-library",
-    "iawriter-002-folder"
+    "iawriter-002-folder",
+    "iawriter-037-empty-nested-folder",
+    "iawriter-040-move-hierarchy",
+    "iawriter-041-moved-favorite",
+    "iawriter-042-confirm-delete",
+    "iawriter-043-kept-draft",
+    "iawriter-044-title-search",
+    "iawriter-045-body-search",
+    "iawriter-046-search-empty",
+    "iawriter-047-search-cleared"
   ],
   "Format a selection and undo typing": [
     "iawriter-007-formatting",

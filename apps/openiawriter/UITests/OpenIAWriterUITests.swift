@@ -266,6 +266,81 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("036-renamed-destination")
     }
 
+    private func newFolder(_ app: XCUIApplication, title: String) {
+        tap(app, "writer.libraryOptions")
+        tap(app, "writer.newFolder")
+        let input = visible(app.textFields["writer.folderName"])
+        input.tap()
+        input.typeText(title)
+        tap(app, "writer.saveFolder")
+        visible(app.navigationBars[title])
+    }
+
+    func testNestedFoldersAndCancelDelete() {
+        let app = launch()
+        newFolder(app, title: "Archive")
+        newFolder(app, title: "Clouds")
+        capture("037-empty-nested-folder")
+        tap(app, "writer.new")
+        let editor = visible(app.textViews["writer.editor"])
+        editor.tap()
+        editor.typeText("A ribbon of cirrus over the bay.")
+        capture("038-new-nested-document")
+        tap(app, "writer.hideKeyboard")
+        tap(app, "writer.more")
+        tap(app, "Rename")
+        let name = visible(app.alerts.textFields.firstMatch)
+        name.tap()
+        let old = name.value as? String ?? ""
+        name.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count))
+        name.typeText("Weather.md")
+        app.alerts.buttons["Save"].tap()
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        let row = visible(app.buttons["writer.file.Weather.md"])
+        capture("039-renamed-in-folder")
+
+        row.press(forDuration: 1)
+        tap(app, "Move")
+        visible(app.buttons["writer.move.Archive"])
+        capture("040-move-hierarchy")
+        tap(app, "writer.move.Archive")
+        XCTAssertTrue(row.waitForNonExistence(timeout: 5))
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        visible(row).press(forDuration: 1)
+        tap(app, "Favorite")
+        capture("041-moved-favorite")
+        visible(row).press(forDuration: 1)
+        tap(app, "Remove Favorite")
+        visible(row).press(forDuration: 1)
+        tap(app, "Delete")
+        visible(app.alerts.buttons["Cancel"])
+        capture("042-confirm-delete")
+        app.alerts.buttons["Cancel"].tap()
+        visible(row).tap()
+        XCTAssertEqual(visible(app.textViews["writer.editor"]).value as? String, "A ribbon of cirrus over the bay.")
+        capture("043-kept-draft")
+    }
+
+    func testSearchLibraryByTitleAndContents() {
+        let app = launch()
+        let search = app.searchFields.firstMatch
+        if !search.isHittable { app.swipeDown() }
+        visible(search).tap()
+        search.typeText("Field Notes")
+        let row = visible(app.buttons["writer.file.Field Notes.md"])
+        capture("044-title-search")
+        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: "Field Notes".count))
+        search.typeText("Compare the editions")
+        visible(row)
+        capture("045-body-search")
+        search.typeText(" never matches")
+        visible(app.buttons["writer.clearSearch"])
+        capture("046-search-empty")
+        tap(app, "writer.clearSearch")
+        visible(app.buttons["writer.list.Favorites"])
+        capture("047-search-cleared")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")
