@@ -41,6 +41,20 @@ import Foundation
         kitchen.complete(sow.id, now: now, calendar: calendar)
         kitchen.finishHeading(planting.id, in: garden.id, now: now, calendar: calendar)
         precondition(kitchen.progress(in: garden.id).summary == "3 of 3 completed")
+        var draft = sow
+        draft.title = " \n\t "
+        draft.notes = "Two rows by the window."
+        draft.checks = [Check(text: "Mist the seedlings", checked: true)]
+        var inline = TaskBook(todos: [sow])
+        let resolved = inline.resolvingInlineEdit(draft)
+        precondition(resolved.title == sow.title && resolved.notes == draft.notes)
+        inline.save(resolved)
+        precondition(inline.todos == [resolved] && inline.todos[0].checks == draft.checks)
+        draft.title = "Sow basil"
+        precondition(inline.resolvingInlineEdit(draft) == draft)
+        let blank = Todo(title: "    ")
+        inline.save(inline.resolvingInlineEdit(blank))
+        precondition(inline.todos.count == 1)
         let newIntro = book.todos.first { $0.id == intro.id }!
         precondition(newIntro.title == intro.title && newIntro.notes == intro.notes && newIntro.active)
         let shared: Set<UUID> = [intro.id, guide.id, waiting.id]

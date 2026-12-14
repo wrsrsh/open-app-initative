@@ -271,6 +271,16 @@ struct TaskBook: Codable, Equatable {
         return days.keys.sorted().map { ($0, days[$0] ?? []) }
     }
 
+    // A partially edited title must not discard notes and checklist changes
+    // when the inline editor closes or hands off to another sheet.
+    func resolvingInlineEdit(_ draft: Todo) -> Todo {
+        guard draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+              let original = todos.first(where: { $0.id == draft.id }) else { return draft }
+        var edited = draft
+        edited.title = original.title
+        return edited
+    }
+
     mutating func save(_ draft: Todo, before next: UUID? = nil) {
         var item = draft
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
