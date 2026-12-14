@@ -233,6 +233,7 @@ struct LinearSearch: View {
                     }
                 }
                 if query.isEmpty {
+                    IssueDrafts()
                     if !book.recent.isEmpty {
                         Section("Recent") {
                             ForEach(book.recent, id: \.self) { id in
@@ -251,7 +252,7 @@ struct LinearSearch: View {
                     if !saved.isEmpty {
                         Section("Views") { ForEach(saved) { item in SavedViewRow(view: item) } }
                     }
-                    let issues = book.activeIssues.filter { $0.matches(query) }
+                    let issues = book.visible(.all, filter: IssueFilter(query: query))
                     let projects = book.activeProjects.filter { item in
                         [item.title, item.summary, item.code, item.overview].contains { $0.localizedCaseInsensitiveContains(query) }
                     }

@@ -3,8 +3,11 @@ import SwiftUI
 struct IssueDetail: View {
     @EnvironmentObject private var desk: LinearDesk
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var phase
     let id: UUID
     @State private var comment = ""
+    @State private var loadedDraft = false
+    @State private var creatingRelation = false
     @State private var reply: UUID?
     @State private var deleting = false
     @State private var reminder = false
@@ -14,6 +17,19 @@ struct IssueDetail: View {
     @State private var notice = ""
     @FocusState private var focused: Bool
     private var book: LinearWorkspace { desk.workspace }
+    private var draft: CommentDraft { CommentDraft(text: comment, reply: reply) }
+
+    private func restoreDraft() {
+        let saved = book.savedComment(id)
+        comment = saved.text
+        reply = saved.reply
+        loadedDraft = true
+    }
+
+    private func storeDraft() {
+        guard loadedDraft, book.issue(id) != nil, book.savedComment(id) != draft else { return }
+        desk.change { $0.draftComment(draft, on: id) }
+    }
 
     var body: some View {
         if let item = book.issue(id) {
@@ -24,6 +40,7 @@ struct IssueDetail: View {
                         IssueProperties(item: Binding(
                             get: { desk.workspace.issue(id) ?? item }, set: { value in desk.save(value) }
                         ))
+                        IssueLinks(item: item)
                         if !item.details.isEmpty {
                             RichIssueText(value: item.details).textSelection(.enabled)
                         }
@@ -51,7 +68,8 @@ struct IssueDetail: View {
                 }
                 .scrollDismissesKeyboard(.interactively)
                 .safeAreaInset(edge: .bottom) { input(item) }
-                .onChange(of: item.activity.count) { _, _ in
+                .onChange(of: item.activity.count) { old, new in
+                    guard new > old, item.activity.last?.comment == true else { return }
                     withAnimation { proxy.scrollTo("latest", anchor: .bottom) }
                 }
                 .toolbar {
@@ -65,10 +83,22 @@ struct IssueDetail: View {
                     }
                 }
             }
-            .confirmationDialog("Move \(item.code) to the archive?", isPresented: $deleting, titleVisibility: .visible) {
+            .onAppear { restoreDraft() }
+            .onDisappear { storeDraft(); loadedDraft = false }
+            .onChange(of: phase) { _, state in if state != .active { storeDraft() } }
+            .onChange(of: item.comments.map(\.id)) { _, comments in
+                if let reply, !comments.contains(reply) { self.reply = nil }
+            }
+            .task(id: draft) {
+                try? await Task.sleep(for: .milliseconds(250))
+                if !Task.isCancelled { storeDraft() }
+            }
+            .sheet(isPresented: $creatingRelation) { IssueRelationPicker(item: item) }
+            .alert("Move \(item.code) to the archive?", isPresented: $deleting) {
                 Button("Delete issue", role: .destructive) {
                     if desk.change({ $0.archiveIssue(id) }) { dismiss() }
                 }
+                Button("Cancel", role: .cancel) {}
             }
             .sheet(isPresented: $reminder) {
                 NavigationStack {
@@ -123,9 +153,12 @@ struct IssueDetail: View {
                     .font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
                 ForEach(values) { child in IssueRow(item: child, showProject: false) }
             }
-            Button("Add sub-issue", systemImage: "plus") { desk.newIssue(parent: id) }
-                .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 10)
-                .accessibilityIdentifier("issue.child")
+            HStack(spacing: 17) {
+                Button("Add sub-issue", systemImage: "plus") { desk.newIssue(parent: id) }
+                    .accessibilityIdentifier("issue.child")
+                Button("Add relation", systemImage: "link") { creatingRelation = true }
+                    .accessibilityIdentifier("issue.addRelation")
+            }.font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 10)
         }
     }
 
@@ -156,8 +189,9 @@ struct IssueDetail: View {
                         .focused($focused).accessibilityIdentifier("issue.comment")
                     if !comment.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Button {
-                            desk.change { $0.comment(on: item.id, text: comment, reply: reply) }
-                            comment = ""; reply = nil; focused = false
+                            if desk.change({ $0.comment(on: item.id, text: comment, reply: reply) }) {
+                                comment = ""; reply = nil; focused = false
+                            }
                         } label: {
                             Image(systemName: "arrow.up.circle.fill").font(.title2).foregroundStyle(LinearColor.violet)
                         }.accessibilityLabel("Post Comment").accessibilityIdentifier("issue.send")
@@ -191,6 +225,8 @@ struct IssueDetail: View {
         Button("Remind me", systemImage: "clock") { reminder = true }
         Button("Edit issue", systemImage: "pencil") { desk.modal = .create(item) }
         Divider()
+        Button("Add relation", systemImage: "link") { creatingRelation = true }
+            .accessibilityIdentifier("issue.relate")
         Button("Add link…", systemImage: "link.badge.plus") { url = ""; editingLink = true }
         Menu("Move to team…", systemImage: "person.2") {
             ForEach(book.teams) { team in Button(team.name) { desk.edit(item) { $0.team = team.id } } }
@@ -210,6 +246,7 @@ private struct IssueActivity: View {
     var event: IssueEvent
     var reply: () -> Void
     @State private var editing = false
+    @State private var deleting = false
     @State private var text = ""
 
     var body: some View {
@@ -222,6 +259,7 @@ private struct IssueActivity: View {
                     HStack {
                         Text(person?.name ?? event.author).font(.subheadline.weight(.semibold))
                         Text(event.created, style: .relative).font(.caption).foregroundStyle(.secondary)
+                        if event.edited != nil { Text("Edited").font(.caption).foregroundStyle(.secondary) }
                     }
                     if let id = event.replyTo, let parent = item.activity.first(where: { $0.id == id }) {
                         Text(parent.text).font(.footnote).lineLimit(2).foregroundStyle(.secondary)
@@ -240,9 +278,7 @@ private struct IssueActivity: View {
                         if event.author == desk.workspace.me {
                             Menu {
                                 Button("Edit") { text = event.text; editing = true }
-                                Button("Delete", role: .destructive) {
-                                    desk.edit(item) { $0.activity.removeAll { $0.id == event.id } }
-                                }
+                                Button("Delete", role: .destructive) { deleting = true }
                             } label: { Image(systemName: "ellipsis") }.accessibilityLabel("Comment Options")
                         }
                     }.font(.footnote).foregroundStyle(.secondary)
@@ -254,12 +290,16 @@ private struct IssueActivity: View {
             }
             Spacer(minLength: 0)
         }
+        .alert("Delete comment?", isPresented: $deleting) {
+            Button("Delete", role: .destructive) {
+                desk.change { $0.changeComment(event.id, on: item.id, text: nil) }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .alert("Edit comment", isPresented: $editing) {
             TextField("Comment", text: $text)
             Button("Save") {
-                desk.edit(item) { value in
-                    if let i = value.activity.firstIndex(where: { $0.id == event.id }) { value.activity[i].text = text }
-                }
+                desk.change { $0.changeComment(event.id, on: item.id, text: text) }
             }.disabled(text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             Button("Cancel", role: .cancel) {}
         }
