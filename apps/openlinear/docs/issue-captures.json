@@ -28,7 +28,9 @@
     "linear-021-active",
     "linear-022-empty-inbox",
     "linear-096-status-guide",
-    "linear-097-dark-active-issues"
+    "linear-097-dark-active-issues",
+    "linear-102-starter-moved-to-backlog",
+    "linear-103-starter-follow-backlog"
   ],
   "Capture an issue with its core properties": [
     "linear-030-draft",

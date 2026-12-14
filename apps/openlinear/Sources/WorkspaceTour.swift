@@ -49,42 +49,62 @@ struct WorkspaceAppearanceSample: View {
 }
 
 struct WorkspaceTip: View {
+    let tab: StarterTab
+    let issues: [LinearIssue]
     let acknowledge: () -> Void
     @State private var showingGuide = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 5) {
-                ForEach([Workflow.todo, .doing, .review], id: \.self) { stage in
-                    IssueStateIcon(value: stage).font(.title2)
+            VStack(spacing: 5) {
+                HStack(spacing: 6) {
+                    IssueStateIcon(value: .todo)
+                    IssueStateIcon(value: .doing)
+                }
+                HStack(spacing: 6) {
+                    IssueStateIcon(value: .review)
+                    IssueStateIcon(value: .done)
                 }
             }
+            .font(.system(size: 25))
             .accessibilityHidden(true)
-            Text("Active issues").font(.headline)
-            Text("These issues are ready to start or already underway. Tap the circle next to an issue to change its status.")
-                .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            .padding(.bottom, 11)
+            Text(tab == .all ? tab.rawValue : tab.rawValue + " issues")
+                .font(.headline)
+                .accessibilityIdentifier("intro.tipTitle")
+            Text(guidance)
+                .font(.subheadline).foregroundStyle(Color.primary.opacity(0.78)).lineSpacing(2)
+                .fixedSize(horizontal: false, vertical: true)
             HStack(spacing: 16) {
                 Button("Got it", action: acknowledge)
                     .buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: 6))
                     .accessibilityIdentifier("intro.gotIt")
-                Button("Status guide") { showingGuide = true }
+                Button("Documentation") { showingGuide = true }
                     .buttonStyle(.plain).accessibilityIdentifier("intro.statusGuide")
-            }.font(.subheadline.weight(.medium))
+            }.font(.subheadline.weight(.medium)).padding(.top, 9)
         }
-        .padding(19)
+        .padding(.horizontal, 23).padding(.vertical, 25)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 10))
         .overlay { RoundedRectangle(cornerRadius: 10).stroke(LinearColor.separator) }
-        .shadow(color: .black.opacity(0.07), radius: 12, y: 5)
+        .shadow(color: .black.opacity(0.05), radius: 12, y: 4)
         .sheet(isPresented: $showingGuide) {
             NavigationStack {
                 List(Workflow.allCases) { state in
+                    let count = issues.filter { $0.status == state }.count
                     HStack(spacing: 13) {
                         IssueStateIcon(value: state)
-                        Text(state.rawValue)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(state.rawValue)
+                            Text(explanation(state)).font(.footnote).foregroundStyle(.secondary)
+                        }
                         Spacer()
-                        Text(explanation(state)).font(.footnote).foregroundStyle(.secondary)
+                        Text(count.formatted()).monospacedDigit().foregroundStyle(.secondary)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(state.rawValue), \(explanation(state))")
+                    .accessibilityValue(count == 1 ? "1 issue" : "\(count) issues")
+                    .accessibilityIdentifier("intro.count." + state.rawValue)
                 }
                 .navigationTitle("Issue status")
                 .navigationBarTitleDisplayMode(.inline)
@@ -93,7 +113,18 @@ struct WorkspaceTip: View {
                         Button("Done") { showingGuide = false }.accessibilityIdentifier("intro.guideDone")
                     }
                 }
-            }.presentationDetents([.medium, .large])
+            }.presentationDetents([.fraction(0.78), .large])
+        }
+    }
+
+    private var guidance: String {
+        switch tab {
+        case .active:
+            "Active issues are ready to start, in progress, or waiting for review. Tap an issue’s status circle to move it to a different stage."
+        case .all:
+            "This list includes every issue in the workspace, even finished work. Tap a status circle to reopen an issue or move it to the backlog."
+        case .backlog:
+            "Save ideas here until you’re ready to work on them. Tap the dashed circle and choose Todo to move an issue into Active."
         }
     }
 
