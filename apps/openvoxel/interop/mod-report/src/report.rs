@@ -67,6 +67,12 @@ impl Evidence {
         let mut mixes = 0;
         if let Some(metadata) = &fabric {
             match metadata.id.as_str() {
+                "fabricloader" => {
+                    hints
+                        .entry("Fabric Loader")
+                        .or_default()
+                        .insert("Fabric ID fabricloader");
+                }
                 "sodium" => {
                     hints
                         .entry("Sodium")
@@ -121,6 +127,12 @@ impl Evidence {
             }
         }
         for (key, value) in &jar_headers {
+            if key == "main-class" && value.starts_with("net.fabricmc.loader.impl.launch.") {
+                hints
+                    .entry("Fabric Loader")
+                    .or_default()
+                    .insert("Fabric Loader launcher namespace in Main-Class");
+            }
             if key == "implementation-title" {
                 for product in ["Sodium", "OptiFine"] {
                     if value.eq_ignore_ascii_case(product) {
@@ -170,6 +182,12 @@ impl Evidence {
             self.fabric.is_some() || self.class_entries > 0 || has_entry || has_mixins;
         if let Some(fabric) = &self.fabric {
             reasons.push("Fabric schema 1 declares a loader-managed mod. OpenVoxel does not initialize these mods. Dependency ranges are shown without resolution.".to_owned());
+            if fabric.id == "fabricloader" {
+                reasons.push("The declared Fabric Loader needs a JVM class loader and a transformed game launch environment. This native process provides neither.".to_owned());
+            }
+            if fabric.id == "sodium" && !fabric.mixins.is_empty() {
+                reasons.push("The declared Sodium Mixins need matching game renderer classes and a transformation runtime. Reading their configurations cannot supply those classes.".to_owned());
+            }
             if fabric.environment.as_slice() == ["client"] {
                 reasons.push("The manifest is client-only. A dedicated server is outside its declared environment.".to_owned());
             }
@@ -191,6 +209,11 @@ impl Evidence {
         if has_entry {
             reasons
                 .push("A JAR launch or transformation header requires a Java runtime.".to_owned());
+        }
+        if self.jar_headers.get("tweakclass").is_some_and(|header| {
+            header.starts_with("optifine.") || header.starts_with("net.optifine.")
+        }) {
+            reasons.push("The OptiFine tweak class needs a compatible launch host and game classes. This process has no Java launch pipeline.".to_owned());
         }
         if has_mixins {
             reasons.push(

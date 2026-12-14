@@ -91,6 +91,63 @@ fn absent_references_are_distinct_from_an_empty_config() {
 }
 
 #[test]
+fn loader_markers_do_not_turn_dependencies_into_installations() {
+    let lab = Lab::new();
+    let doc = r#"{"schemaVersion":1,"id":"fabricloader","version":"0.test"}"#;
+    let result = lab.item(
+        &zip(&[
+            Member::new(ROOT, doc),
+            Member::new("META-INF/MANIFEST.MF",
+                "Manifest-Version: 1.0\r\nMain-Class: net.fabricmc.loader.impl.launch.server.FabricServerLauncher\r\n\r\n"),
+        ]),
+        "inspected",
+    );
+    assert_eq!(result["compatibility"], "unsupported");
+    let hints = &result["evidence"]["product_hints"]["Fabric Loader"];
+    assert_eq!(hints.as_array().unwrap().len(), 2);
+    assert!(result["reasons"].to_string().contains("class loader"));
+
+    let other = lab.manifest(r#"{"schemaVersion":1,"id":"another","version":"1","depends":{"fabricloader":"*"},"provides":["fabricloader"]}"#, "inspected");
+    assert_eq!(other["evidence"]["product_hints"], json!({}));
+    let decoy = lab.item(
+        &zip(&[Member::new("META-INF/MANIFEST.MF",
+            "Manifest-Version: 1.0\r\nMain-Class: net.fabricmc.loader.impl.launcher.Unrelated\r\n\r\n")]),
+        "inspected",
+    );
+    assert_eq!(decoy["evidence"]["product_hints"], json!({}));
+}
+
+#[test]
+fn product_specific_blockers_require_direct_evidence() {
+    let lab = Lab::new();
+    let sodium = lab.item(
+        &zip(&[
+            Member::new(ROOT, r#"{"schemaVersion":1,"id":"sodium","version":"0","mixins":["preview.mixins.json"]}"#),
+            Member::new("preview.mixins.json", "{}"),
+        ]),
+        "inspected",
+    );
+    assert!(sodium["reasons"].to_string().contains("renderer"));
+    let tweak = lab.item(
+        &zip(&[Member::new(
+            "META-INF/MANIFEST.MF",
+            "Manifest-Version: 1.0\r\nTweakClass: optifine.LocalTweak\r\n\r\n",
+        )]),
+        "inspected",
+    );
+    assert!(tweak["reasons"].to_string().contains("tweak class"));
+    let weak = lab.item(
+        &zip(&[
+            Member::new("sodium.mixins.json", "{}"),
+            Member::new("optifine/Example.class", ""),
+        ]),
+        "inspected",
+    );
+    let reasons = weak["reasons"].to_string();
+    assert!(!reasons.contains("renderer") && !reasons.contains("tweak class"));
+}
+
+#[test]
 fn fabric_id_and_both_sodium_namespaces_are_hints() {
     let lab = Lab::new();
     let doc = r#"{"schemaVersion":1,"id":"sodium","version":"synthetic"}"#;

@@ -49,6 +49,7 @@ The JSON document uses `report_version: 1`. Its summary separates inspected, rej
 
 | Product hint | Evidence used |
 | --- | --- |
+| Fabric Loader | Exact Fabric ID `fabricloader` or a `Main-Class` in `net.fabricmc.loader.impl.launch.`. A dependency or alias alone does not qualify. |
 | Sodium | Exact Fabric ID `sodium`, matching implementation title, classes under `net/caffeinemc/mods/sodium/` or `me/jellysquid/mods/sodium/`, or a root `sodium.mixins.json` or `sodium-fabric.mixins.json`. |
 | OptiFine | Exact Fabric ID `optifine`, matching implementation title, a class under `net/optifine/` or `optifine/`, or a corresponding namespace in a JAR launch header. |
 
@@ -69,6 +70,10 @@ The reader implements a conservative subset of the [ZIP specification](https://p
 | JAR main section and Mixin lists | 256 headers, 4 KiB per selected value and 1,024 names per Mixin side |
 
 The decoder checks stream completion, exact sizes and CRC-32 only for the metadata it inspects. The ZIP tail and record headers are scanned in bounded buffers. Other payloads are skipped by offset. No path supplied inside an archive is used as a filesystem destination.
+
+## Published artifacts
+
+The [three-archive check](published-artifacts.md) records the measured input hashes, local process trace result, runtime requirements and limits of each assessment. It includes no mod code.
 
 ## Reproduce the checks
 
