@@ -96,6 +96,133 @@ fn offline_receipt() -> Vec<u8> {
     bytes
 }
 
+// One ASCII code unit makes the complete 0x02 request five bytes. These
+// literal fixtures catch a host suffix or a leaked 1.2 level placeholder.
+fn early_handshake(stream: &mut TcpStream) {
+    assert_eq!(read_n(stream, 5), [0x02, 0, 1, 0, b'Q']);
+}
+
+fn early_request(stream: &mut TcpStream, number: i32) {
+    early_handshake(stream);
+    stream.write_all(&[0x02, 0, 1, 0, b'-']).unwrap();
+    // 1.0 has a zero i64 and eight more zero bytes. 1.1 adds an
+    // empty string's two-byte length between those groups.
+    let (wire, size) = match number {
+        22 => (0x16, 25),
+        23 => (0x17, 27),
+        _ => unreachable!(),
+    };
+    let mut expected = vec![0; size];
+    expected[..9].copy_from_slice(&[1, 0, 0, 0, wire, 0, 1, 0, b'Q']);
+    assert_eq!(read_n(stream, size), expected);
+}
+
+fn early_receipt(number: i32) -> Vec<u8> {
+    // Entity -17, reserved empty string and an arbitrary eight-byte seed.
+    let mut packet = vec![
+        1, 255, 255, 255, 239, 0, 0, 0x92, 0, 0x01, 0x02, 0, 0xff, 0x56, 0x78,
+    ];
+    if number == 23 {
+        packet.extend(text_field("SUPERFLAT"));
+    }
+    // Mode, signed dimension byte, difficulty, height, capacity.
+    packet.extend([0, 0, 0, 1, 0xff, 2, 128, 12]);
+    packet
+}
+
+#[test]
+fn early_seeded_replies_end_exactly_before_the_first_keep_alive() {
+    for (number, id) in [(22, i32::MIN), (23, i32::MAX)] {
+        let result = fixture(
+            move |mut stream| {
+                early_request(&mut stream, number);
+                let mut receipt = early_receipt(number);
+                let mut next = vec![0];
+                next.extend(id.to_be_bytes());
+                receipt.extend(&next);
+                for part in receipt.chunks(3) {
+                    stream.write_all(part).unwrap();
+                }
+                assert_eq!(read_n(&mut stream, 5), next);
+                assert_eq!(stream.read(&mut [0]).unwrap(), 0);
+            },
+            |address| legacy::login(address, number, "Q", BUDGET),
+        )
+        .unwrap();
+        assert_eq!(result.entity_id, -17);
+        assert_eq!(result.keep_alive, Some(id));
+        assert!(result.elapsed < BUDGET);
+    }
+}
+
+fn early_exchange(number: i32, packet: Vec<u8>) -> io::Result<legacy::LegacyLogin> {
+    fixture(
+        move |mut stream| {
+            early_request(&mut stream, number);
+            stream.write_all(&packet).unwrap();
+        },
+        |address| legacy::login(address, number, "Q", BUDGET),
+    )
+}
+
+#[test]
+fn a_seeded_login_requires_every_byte_even_without_an_echo() {
+    for number in [22, 23] {
+        let packet = early_receipt(number);
+        for end in 0..packet.len() {
+            let error = early_exchange(number, packet[..end].to_vec()).unwrap_err();
+            assert_eq!(
+                error.kind(),
+                ErrorKind::UnexpectedEof,
+                "{number} prefix {end}"
+            );
+        }
+        let result = early_exchange(number, packet.clone()).unwrap();
+        assert_eq!(result.entity_id, -17);
+        assert_eq!(result.keep_alive, None);
+        let mut partial = packet;
+        partial.extend([0, 0x7f, 0xff]);
+        let error = early_exchange(number, partial).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::UnexpectedEof);
+    }
+}
+
+#[test]
+fn early_level_and_reserved_fields_are_bounded() {
+    for number in [22, 23] {
+        let error = early_exchange(number, vec![1, 0, 0, 0, 1, 0, 1]).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidData);
+    }
+    // The level type follows the seed in 1.1. A malformed field cannot be
+    // consumed as the first bytes of a 1.0 server mode.
+    for invalid in [&[0, 0][..], &[0, 17], &[0, 1, 0xd8, 0], &[0xff, 0xff]] {
+        let mut packet = early_receipt(23);
+        packet.truncate(15);
+        packet.extend(invalid);
+        let error = early_exchange(23, packet).unwrap_err();
+        assert_eq!(error.kind(), ErrorKind::InvalidData);
+    }
+}
+
+#[test]
+fn early_login_never_answers_a_non_offline_handshake() {
+    for number in [22, 23] {
+        for marker in ["", "+", "--", "- ", "7b"] {
+            let result = fixture(
+                move |mut stream| {
+                    early_handshake(&mut stream);
+                    let mut response = vec![2];
+                    response.extend(text_field(marker));
+                    stream.write_all(&response).unwrap();
+                    assert_eq!(stream.read(&mut [0]).unwrap(), 0);
+                },
+                |address| legacy::login(address, number, "Q", BUDGET),
+            );
+            assert_eq!(result.unwrap_err().kind(), ErrorKind::Unsupported);
+        }
+    }
+}
+
 #[test]
 fn offline_login_and_keep_alive_preserve_signed_ids() {
     for (number, id) in [(28, i32::MIN), (29, 0), (29, 0x10203040)] {
@@ -190,7 +317,7 @@ fn unsupported_logins_and_invalid_names_do_not_connect() {
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
     listener.set_nonblocking(true).unwrap();
     let address = listener.local_addr().unwrap();
-    for n in [22, 23, 39, 47, 78, 778] {
+    for n in [21, 24, 27, 30, 39, 47, 78, 778] {
         assert_eq!(
             legacy::login(address, n, "Bench_09", BUDGET)
                 .unwrap_err()
@@ -205,10 +332,14 @@ fn unsupported_logins_and_invalid_names_do_not_connect() {
         "12345678901234567",
         "nonascii🦀",
     ] {
-        assert_eq!(
-            legacy::login(address, 29, name, BUDGET).unwrap_err().kind(),
-            ErrorKind::InvalidInput
-        );
+        for number in [22, 23, 28, 29] {
+            assert_eq!(
+                legacy::login(address, number, name, BUDGET)
+                    .unwrap_err()
+                    .kind(),
+                ErrorKind::InvalidInput
+            );
+        }
     }
     assert_eq!(listener.accept().unwrap_err().kind(), ErrorKind::WouldBlock);
 }

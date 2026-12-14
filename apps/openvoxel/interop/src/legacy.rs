@@ -321,21 +321,22 @@ fn require_login_packet(exchange: &mut Exchange, expected: u8) -> io::Result<()>
     }
 }
 
-/// Probe one explicit offline loopback peer on protocol 28 or 29.
+/// Probe one explicit offline loopback peer on protocol 22, 23, 28 or 29.
 ///
 /// Never answers an authentication challenge. After accepting a full Login
 /// packet, echo at most one immediately following keep-alive. Stop at the
-/// first other unframed packet rather than scanning its body for control IDs.
+/// first other unframed packet. No packet body is scanned for control IDs.
 pub fn login(
     address: SocketAddr,
     protocol: i32,
     username: &str,
     timeout: Duration,
 ) -> io::Result<LegacyLogin> {
-    if !matches!(protocol, 28 | 29) {
+    let seeded = matches!(protocol, 22 | 23);
+    if !seeded && !matches!(protocol, 28 | 29) {
         return Err(io::Error::new(
             ErrorKind::Unsupported,
-            "legacy login requires protocol 28 or 29",
+            "legacy login requires protocol 22, 23, 28 or 29",
         ));
     }
     if !(1..=16).contains(&username.len())
@@ -349,7 +350,12 @@ pub fn login(
         ));
     }
     let mut handshake = vec![0x02];
-    put_text(&mut handshake, &format!("{username};{address}"))?;
+    if seeded {
+        // The endpoint suffix first appears in the 1.2 series.
+        put_text(&mut handshake, username)?;
+    } else {
+        put_text(&mut handshake, &format!("{username};{address}"))?;
+    }
     let mut exchange = Exchange::connect(address, timeout)?;
     exchange.write_all(&handshake)?;
     require_login_packet(&mut exchange, 0x02)?;
@@ -363,16 +369,35 @@ pub fn login(
     let mut request = vec![0x01];
     request.extend(protocol.to_be_bytes());
     put_text(&mut request, username)?;
-    put_text(&mut request, "default")?;
-    // Two i32 fields and three bytes in the common request/reply layout.
-    request.extend([0; 11]);
+    if seeded {
+        request.extend(0_i64.to_be_bytes());
+        if protocol == 23 {
+            // 1.1 added a level type. The client sends an empty placeholder.
+            put_text(&mut request, "")?;
+        }
+        request.extend([0; 8]); // one i32 and four bytes
+    } else {
+        put_text(&mut request, "default")?;
+        request.extend([0; 11]); // two i32 fields and three bytes
+    }
     exchange.write_all(&request)?;
     require_login_packet(&mut exchange, 0x01)?;
     let entity_id = i32::from_be_bytes(exchange.read_bytes()?);
-    let _name = exchange.read_text(16)?;
-    let _level = exchange.read_text(16)?;
-    // server mode i32, dimension i32, difficulty, height and player limit u8.
-    exchange.read_bytes::<11>()?;
+    if seeded {
+        // The 1.0 and 1.1 reply has a reserved empty string and signed seed.
+        exchange.read_text(0)?;
+        exchange.read_bytes::<8>()?;
+        if protocol == 23 && exchange.read_text(16)?.is_empty() {
+            return Err(invalid("missing legacy level type"));
+        }
+        // Mode i32, dimension i8, difficulty i8, height u8, player limit u8.
+        exchange.read_bytes::<8>()?;
+    } else {
+        exchange.read_text(16)?;
+        exchange.read_text(16)?;
+        // The dimension widened to i32 and the seed left this packet in 1.2.
+        exchange.read_bytes::<11>()?;
+    }
     let elapsed = exchange.elapsed()?;
 
     let keep_alive = match exchange.read_bytes::<1>() {

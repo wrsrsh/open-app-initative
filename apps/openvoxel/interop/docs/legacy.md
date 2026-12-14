@@ -1,6 +1,6 @@
 # Legacy loopback checks
 
-[legacy.rs](../src/legacy.rs) covers server-list status for 20 stable Java Edition labels before 1.7. It also provides a short offline login check for the 1.2 series. A status result reports the counts the peer provided. A login result confirms receipt of a complete login packet. Neither check establishes a playable session.
+[legacy.rs](../src/legacy.rs) covers server-list status for 20 stable Java Edition labels before 1.7. It also provides a short offline login check for seven stable labels from 1.0.0 through 1.2.5. A status result reports the counts the peer provided. A login result confirms receipt of a complete login packet. Neither check establishes a playable session.
 
 ## Select the wire family first
 
@@ -8,8 +8,8 @@
 
 | Protocol | Stable labels | Status request | Offline login probe |
 | ---: | --- | --- | --- |
-| 22 | 1.0.0 | Short | — |
-| 23 | 1.1 | Short | — |
+| 22 | 1.0.0 | Short | Yes |
+| 23 | 1.1 | Short | Yes |
 | 28 | 1.2.1, 1.2.2, 1.2.3 | Short | Yes |
 | 29 | 1.2.4, 1.2.5 | Short | Yes |
 | 39 | 1.3.1, 1.3.2 | Short | — |
@@ -38,19 +38,36 @@ All three replies start with `FF` and one signed-short-length UTF-16BE string. T
 
 ## Offline login and immediate keep-alive
 
-`legacy::login(address, protocol, username, timeout)` accepts only 28 and 29. Use a disposable local label of 1–16 ASCII letters, digits or underscores. The request contains that label and the explicit loopback endpoint. Only an exact `-` response to handshake packet `02` permits the login request. Unexpected responses, key exchanges and rejections terminate the check. No challenge response, credentials, account service, encryption, game content or persistent session is involved.
+`legacy::login(address, protocol, username, timeout)` accepts 22, 23, 28 and 29. Use a disposable local label of 1–16 ASCII letters, digits or underscores. Handshake packet `02` carries the label alone on 22 and 23. On 28 and 29 it also carries the loopback endpoint. Only an exact `-` response permits the login request. A `+`, an empty or padded marker, any other challenge, a key exchange or a rejection ends the check before login. No challenge response, credentials, account service, encryption, game content or persistent session is involved.
 
 The probe sends the protocol number in `01` and consumes the complete corresponding login reply before reporting its entity ID. If the very next packet is keep-alive `00`, the probe reads and echoes its signed 32-bit ID. A partial keep-alive is an error. A normal close, the deadline passing before a further packet, or any other ordinary packet leaves `keep_alive` absent. It never scans the contents of an unknown packet for a zero byte. This family lacks a common packet length prefix. The elapsed value measures time to the login receipt.
 
-The [protocol 29 wire table](https://github.com/lucasrgt/Worldline/blob/a0c952374a10d6e00d4921b615033995f8c5fe38/docs/reference/mc-1.2.5.md#L94-L100) documents both directions of these three packets. The [offline fixture notes](https://github.com/lucasrgt/Worldline/blob/a0c952374a10d6e00d4921b615033995f8c5fe38/docs/reference/protocol-1.2.5.md#L247-L249) document the marker. The [protocol history](https://wikivg.booky.dev/Protocol_History#2012-03-01) records the new host-bearing handshake and login layout at 28. The 29 change adds a separate ability packet. The evidence for 28 comes from the shared packet layout and change history. Neither family was tested against a historical game server. The earlier seed-bearing 22 and 23 layouts remain outside the login probe. Starting at [protocol 39](https://wikivg.booky.dev/Protocol_History#2012-08-01), the listed legacy releases use a key-exchange path that this module does not implement.
+### Historical wire evidence
+
+The [6 January 2012 table for 1.0.0](https://wikivg.booky.dev/index.php?oldid=460&title=Protocol) and the [14 February 2012 table for 1.1](https://wikivg.booky.dev/index.php?oldid=474&title=Protocol) document packets `00`, `01` and `02` in both directions. Their protocol-number example column still shows 20. The release-specific notes give 22 and 23, in agreement with the stable catalogue and [change history](https://wikivg.booky.dev/Protocol_History#2012-01-12). Both tables identify the single hyphen as the offline marker.
+
+| Login field after packet ID | Client request | Server receipt |
+| --- | --- | --- |
+| Signed 32-bit integer | Explicit protocol | Entity ID |
+| Short-prefixed string | Local label | Empty reserved field |
+| Signed 64-bit integer | Zero | Seed, consumed and discarded |
+| String on 23 only | Empty placeholder | Level type |
+| Signed 32-bit integer | Zero | Mode |
+| Four individual bytes | All zero | Dimension, difficulty, height and player limit |
+
+Integers and 16-bit text units are big-endian. A one-character label produces a 25-byte request on 22 and 27 bytes on 23, counting the packet ID. The early reader requires an empty reserved reply field. Its 1.1 level type must contain 1–16 code units. These checks target the documented layout. No field probing, custom server variants or fallback to a different version is supported. The reader checks the presence and widths of the numeric fields and discards everything except the entity ID.
+
+The [13 March table for 28](https://wikivg.booky.dev/index.php?oldid=630&title=Protocol) and [22 July table for 29](https://wikivg.booky.dev/index.php?oldid=668&title=Protocol) show the host suffix, removal of the seed and wider dimension. Their client examples leave an unused string empty. The existing 1.2 probe sends `default` in that field. A peer that insists on the example value could reject it.
+
+The [protocol 29 wire table](https://github.com/lucasrgt/Worldline/blob/a0c952374a10d6e00d4921b615033995f8c5fe38/docs/reference/mc-1.2.5.md#L94-L100) documents both directions of these three packets. The [offline fixture notes](https://github.com/lucasrgt/Worldline/blob/a0c952374a10d6e00d4921b615033995f8c5fe38/docs/reference/protocol-1.2.5.md#L247-L249) document the marker. The [protocol history](https://wikivg.booky.dev/Protocol_History#2012-03-01) records the new host-bearing handshake and login layout at 28. The 29 change adds a separate ability packet. All verification uses local wire fixtures. No historical game server was run. Starting at [protocol 39](https://wikivg.booky.dev/Protocol_History#2012-08-01), the listed legacy releases use a key-exchange path that this module does not implement.
 
 ## Local verification
 
 From `apps/openvoxel/interop`, run the two suites with the Rust toolchain and already-cached crate dependencies.
 
 ```sh
-cargo test --offline --lib legacy::
-cargo test --offline --test legacy
+cargo test --locked --offline --lib legacy::
+cargo test --locked --offline --test legacy
 ```
 
-The [loopback tests](../tests/legacy.rs) bind short-lived IPv4 loopback listeners on ephemeral ports. They check all three request formats, fragmented and malformed responses, one shared timeout budget, login refusal, truncated fields and signed keep-alive echoes. The IPv6 address encoding has a separate byte-level unit check.
+The [loopback tests](../tests/legacy.rs) bind short-lived IPv4 loopback listeners on ephemeral ports. They check all three request formats, fragmented and malformed responses, one shared timeout budget, login refusal, truncated fields and signed keep-alive echoes. For 22 and 23 the fixtures compare complete request bytes, check every proper prefix of each sample reply, and verify zero further client bytes after a refused marker. The IPv6 address encoding has a separate byte-level unit check.
