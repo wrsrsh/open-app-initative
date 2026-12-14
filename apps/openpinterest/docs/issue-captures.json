@@ -45,7 +45,9 @@
     "pinterest-032-related-image",
     "pinterest-033-feed-restored",
     "pinterest-038-minimal-interior",
-    "pinterest-071-zoomed-photo"
+    "pinterest-071-zoomed-photo",
+    "pinterest-023-sample-product",
+    "pinterest-075-product-dimensions"
   ],
   "Search visually and refine a text query": [
     "pinterest-039-visual-matches",
@@ -68,7 +70,8 @@
     "pinterest-051-one-section-pin",
     "pinterest-052-moved",
     "pinterest-053-undone",
-    "pinterest-054-reopened-board"
+    "pinterest-054-reopened-board",
+    "pinterest-076-product-reopened"
   ],
   "Arrange a local collage and cancel a draft": [
     "pinterest-020-collage-start",
@@ -78,7 +81,11 @@
     "pinterest-058-layers",
     "pinterest-059-local-preview",
     "pinterest-060-discard-other",
-    "pinterest-061-reopened-collage"
+    "pinterest-061-reopened-collage",
+    "pinterest-077-editable-templates",
+    "pinterest-078-wild-garden",
+    "pinterest-079-edited-caption",
+    "pinterest-080-reopened-template"
   ],
   "Review profile content and board privacy": [
     "pinterest-022-created-profile",
