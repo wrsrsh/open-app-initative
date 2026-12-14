@@ -247,7 +247,10 @@ extension OpenFloUITests {
 
         reopenCourse(missing: true)
         tap("episode-1")
-        tap("transcript-read")
+        need("lesson-unavailable")
+        let fallback = visible("transcript-read")
+        XCTAssertEqual(fallback.label, "Read transcript")
+        fallback.tap()
         need("transcript-line-1")
         XCTAssertFalse(find("transcript-jump-1").exists)
         proof("transcript-without-video")

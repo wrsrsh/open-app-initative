@@ -254,12 +254,12 @@ struct EpisodePlayer:View {
             if failed {
                 ContentUnavailableView {
                     Label("Lesson unavailable",systemImage:"video.slash")
+                        .accessibilityIdentifier("lesson-unavailable")
                 } description: {Text("You can still read the full lesson here.")}
                 actions:{
                     Button("Read transcript"){transcript=true}.buttonStyle(.borderedProminent)
                         .accessibilityIdentifier("transcript-read")
                 }
-                .accessibilityIdentifier("lesson-unavailable")
             } else if !ready { ProgressView().tint(.white).accessibilityIdentifier("lesson-loading") }
             else if controls {
                 Button(action:toggle) {
