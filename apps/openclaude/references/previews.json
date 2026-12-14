@@ -1,0 +1,82 @@
+[
+  {
+    "title": "Claude iOS Screen",
+    "url": "https://mobbin.com/explore/screens/a5867a0e-b5be-4dbe-a264-b1171573e66d",
+    "kind": "screens",
+    "frames": [
+      {
+        "position": 1,
+        "total": 1,
+        "width": 440,
+        "height": 950,
+        "file": "a5867a0e-b5be-4dbe-a264-b1171573e66d-001.png",
+        "sha256": "7b8794f0877163e56495e2f9c1e414a4c7b54c82f68345588225a3a05b247eea"
+      }
+    ],
+    "completePreview": true
+  },
+  {
+    "title": "Claude iOS Screen",
+    "url": "https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426",
+    "kind": "screens",
+    "frames": [
+      {
+        "position": 1,
+        "total": 1,
+        "width": 440,
+        "height": 950,
+        "file": "160dd19d-0632-49a6-8cff-a00cf361e426-001.png",
+        "sha256": "22c20bc249c5a247f02fc37832ef14555af39fead9d423de0ee0597daeec459a"
+      }
+    ],
+    "completePreview": true
+  },
+  {
+    "title": "Claude iOS Screen",
+    "url": "https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d",
+    "kind": "screens",
+    "frames": [
+      {
+        "position": 1,
+        "total": 1,
+        "width": 440,
+        "height": 950,
+        "file": "5b803dd6-750b-4e13-b1e6-b9fc8b4b767d-001.png",
+        "sha256": "894abd0b5f7d39e14f57206fdfc1d45c17107b048a0c4057172740e52414a127"
+      }
+    ],
+    "completePreview": true
+  },
+  {
+    "title": "Claude iOS Screen",
+    "url": "https://mobbin.com/explore/screens/db22ab00-b734-4c01-b0fa-d84a60306e8c",
+    "kind": "screens",
+    "frames": [
+      {
+        "position": 1,
+        "total": 1,
+        "width": 440,
+        "height": 950,
+        "file": "db22ab00-b734-4c01-b0fa-d84a60306e8c-001.png",
+        "sha256": "91ba449275b019f0f164ea0599b63645ac552538f2971f1809425bede770aaab"
+      }
+    ],
+    "completePreview": true
+  },
+  {
+    "title": "Claude iOS Screen",
+    "url": "https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf",
+    "kind": "screens",
+    "frames": [
+      {
+        "position": 1,
+        "total": 1,
+        "width": 440,
+        "height": 950,
+        "file": "7b603fb2-8d36-4c05-bad5-9185eadebfaf-001.png",
+        "sha256": "1b445e0891685793edb109c7fe938bd19fa9139f0d4519e34840d7224a25a89d"
+      }
+    ],
+    "completePreview": true
+  }
+]
