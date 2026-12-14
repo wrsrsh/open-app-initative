@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **280 paired captures** for **216 of 273 screens**. The planned order covers **53 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **284 paired captures** for **220 of 273 screens**. The planned order covers **56 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [7](#f7), [11](#f11), [15](#f15), [16](#f16), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
+Flows that still need a continuous test in reference order include [15](#f15), [17](#f17), [19](#f19), [20](#f20), [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [29](#f29), [30](#f30), [33](#f33), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
 
 Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -350,6 +350,8 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-035-before-get` | [035](#s035) | [Mobbin](https://mobbin.com/screens/c9043605-b853-45ec-98b1-69fa25604011) |
 | `books-064-confirm-free-edition` | [064](#s064) | [Mobbin](https://mobbin.com/screens/e817e06e-149b-424b-93cf-12b392c17290) |
 | `books-065-ready-to-read` | [065](#s065) | [Mobbin](https://mobbin.com/screens/35e59b12-c274-46ba-ac3b-0c049e56d60f) |
+| `books-066-edition-check` | [066](#s066) | [Mobbin](https://mobbin.com/screens/73c32c36-5261-4083-9c09-67fc2e61bca4) |
+| `books-067-preparing-chapters` | [067](#s067) | [Mobbin](https://mobbin.com/screens/09c1797d-38f0-4116-b478-dafe264d428a) |
 | `books-068-full-edition` | [068](#s068) | [Mobbin](https://mobbin.com/screens/3e8b6690-3b90-4bb5-82b4-f1153caf44fd) |
 
 ### testProfileFromEmptyHome
@@ -465,6 +467,7 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-045-new-nickname` | [045](#s045) | [Mobbin](https://mobbin.com/screens/953636ca-48eb-4680-bab1-a6f831da301a) |
 | `books-046-entered-nickname` | [046](#s046) | [Mobbin](https://mobbin.com/screens/86d7cc9e-0076-4fdc-b9f8-0b0d36e4bdda) |
 | `books-047-signed-review` | [047](#s047) | [Mobbin](https://mobbin.com/screens/83308487-5e47-48fc-bbdb-ca3b3fa1e373) |
+| `books-048-retired-nickname` | [048](#s048) | [Mobbin](https://mobbin.com/screens/b3994538-357d-4c4e-8747-0f0a102b23a3) |
 
 ### testReviews
 
@@ -519,6 +522,7 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-030-series-menu` | [030](#s030) | [Mobbin](https://mobbin.com/screens/e0611949-5250-4a31-9a63-670e8e887452) |
 | `books-031-acquired-editions` | [031](#s031) | [Mobbin](https://mobbin.com/screens/dab36c2a-0d25-44e9-a8c9-7c567b4a2f20) |
 | `books-030-before-title-sort` | [030](#s030) | [Mobbin](https://mobbin.com/screens/e0611949-5250-4a31-9a63-670e8e887452) |
+| `books-032-reordering-titles` | [032](#s032) | [Mobbin](https://mobbin.com/screens/0a1be8e9-1f8c-4de4-8b3d-4fd22ba30a8e) |
 | `books-033-sorted` | [033](#s033) | [Mobbin](https://mobbin.com/screens/14fa0872-5749-4ace-8151-8d41a175a61e) |
 
 ### testStaffReadingGuides

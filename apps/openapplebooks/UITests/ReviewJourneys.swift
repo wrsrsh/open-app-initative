@@ -34,8 +34,11 @@ extension OpenAppleBooksUITests {
         tap("review.body")
         element("review.body").typeText("The letters change everything.")
         snap(43, "private-draft")
-        tap("review.star.5")
-        snap(44, "draft-complete", "review.nickname")
+        tap("review.save")
+        tap("reviews.write")
+        XCTAssertEqual(expect("review.title").value as? String, "A good read")
+        XCTAssertTrue(expect("review.star.5").isSelected)
+        snap(44, "draft-complete", "review.remove")
         tap("review.nickname")
         let prompt = app.alerts.firstMatch
         let field = prompt.textFields.firstMatch
@@ -62,6 +65,14 @@ extension OpenAppleBooksUITests {
         tap("review.nickname")
         XCTAssertTrue(field.waitForExistence(timeout: 4))
         XCTAssertFalse(prompt.buttons["Remove"].exists)
-        prompt.buttons["Cancel"].tap()
+        field.tap()
+        field.typeText("Bluebird")
+        prompt.buttons["OK"].tap()
+        let reuse = app.alerts.buttons["Use Again"]
+        XCTAssertTrue(reuse.waitForExistence(timeout: 5))
+        snap(48, "retired-nickname")
+        app.alerts.buttons["Choose Another"].tap()
+        XCTAssertEqual(expect("review.title").value as? String, "A good read")
+        XCTAssertEqual(expect("review.body").value as? String, "The letters change everything.")
     }
 }

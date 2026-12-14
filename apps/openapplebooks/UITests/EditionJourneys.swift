@@ -65,7 +65,7 @@ extension OpenAppleBooksUITests {
     }
 
     func testPrepareLocalEdition() {
-        start()
+        start(slowNetwork: true)
         XCTAssertTrue(edition())
         snap(35, "before-get", "books.sample")
         tap("books.get")
@@ -77,7 +77,16 @@ extension OpenAppleBooksUITests {
         expect("acquire.done", timeout: 25)
         snap(65, "ready-to-read", "acquire.ready")
         tap("acquire.done")
-        XCTAssertEqual(expect("books.get").label, "Read")
+        snap(66, "edition-check", "acquire.checking", delay: 0.1)
+        snap(67, "preparing-chapters", "acquire.stop", delay: 0.22)
+        tap("acquire.stop")
+        XCTAssertEqual(expect("books.get").label, "Get")
+        XCTAssertTrue(expect("books.sample").isHittable)
+        tap("books.get")
+        tap("acquire.confirm")
+        tap("acquire.done")
+        expect("acquire.checking")
+        XCTAssertEqual(expect("books.get", timeout: 30).label, "Read")
         snap(68, "full-edition")
         app.terminate()
         start(clean: false)

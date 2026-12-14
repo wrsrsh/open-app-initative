@@ -12,9 +12,11 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     enum GoalState: String { case near = "-NearGoal", completed = "-CompletedGoal" }
 
-    func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil) {
+    func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil,
+               slowNetwork: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
+        if slowNetwork { app.launchArguments.append("-SlowBookNetwork") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         if empty { app.launchArguments.append("-EmptyLibrary") }
         if let goal { app.launchArguments.append(goal.rawValue) }
@@ -285,8 +287,8 @@ final class OpenAppleBooksUITests: XCTestCase {
             frame = next
         } while Date() < deadline
         guard tap("acquire.confirm"), tap("acquire.done", timeout: 25) else { return false }
-        let action = expect("books.get")
-        let ready = action.wait(for: \.label, toEqual: "Read", timeout: 5)
+        let action = element("books.get")
+        let ready = action.wait(for: \.label, toEqual: "Read", timeout: 30)
         XCTAssertTrue(ready)
         return ready
     }
@@ -325,7 +327,7 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     func testSeriesFilterAndSort() {
-        start()
+        start(slowNetwork: true)
         bestseller("pride")
         snap(17, "before-series", "books.series")
         tap("books.series")
@@ -354,6 +356,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         tap("series.options")
         snap(30, "before-title-sort")
         choose("Title")
+        snap(32, "reordering-titles", "series.sorting", delay: 0.1)
         let first = expect("row.dracula")
         let second = expect("row.frankenstein")
         XCTAssertLessThan(first.frame.minY, second.frame.minY)
