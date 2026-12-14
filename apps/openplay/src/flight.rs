@@ -1,6 +1,6 @@
 //! Fixed-step third-person platform physics. Pads have one-way upper surfaces.
 //! A player can jump up through an overhang and land on the way down.
-use crate::{bells::Bells, lab::Leg, math::*, yard::*};
+use crate::{bells::Bells, edge::Edge, lab::Leg, math::*, yard::*};
 
 pub(crate) const DT: f32 = 1. / 120.;
 const WALK: f32 = 8.25;
@@ -112,6 +112,18 @@ pub fn trace_at(path: &[TracePoint], time: f32) -> Option<TracePoint> {
     })
 }
 
+/// The last unsupported crossing. Manual returns never count as a miss.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Miss {
+    #[default]
+    None,
+    Step,
+    Jump,
+    Glide,
+    Launch,
+}
+
 pub struct Run {
     pub flyer: Flyer,
     pub bells: Bells,
@@ -134,7 +146,10 @@ pub struct Run {
     pub celebration: f32,
     last_hoop: Option<(usize, f32)>,
     leg: Option<Leg>,
-    brake_at_edges: bool,
+    school_stops: bool,
+    edge: Edge,
+    departure: Miss,
+    pub recovery: Miss,
     broken: Vec<f32>,
     lowest: f32,
     lifts: bool,
@@ -180,7 +195,10 @@ impl Run {
             celebration: 0.,
             last_hoop: None,
             leg: None,
-            brake_at_edges: false,
+            school_stops: false,
+            edge: Edge::default(),
+            departure: Miss::Step,
+            recovery: Miss::None,
             broken: vec![-RESET_DELAY; course.pads.len()],
             lowest,
             lifts: course.pads.iter().any(|p| p.kind == Kind::Tide),
@@ -212,13 +230,22 @@ impl Run {
         run
     }
 
-    /// Only the introductory run brakes at the two takeoff points.
-    /// An imported copy, public race or builder playtest runs unassisted.
+    /// The introductory run uses two fixed takeoff cues, independent of
+    /// the optional edge stops on regular courses.
     pub fn school(course: &Course) -> Self {
         Self {
-            brake_at_edges: true,
+            school_stops: true,
             ..Self::new(course)
         }
+    }
+
+    pub fn edge_stops(&mut self, enabled: bool) {
+        self.edge
+            .enable(enabled && !self.school_stops && self.leg.is_none());
+    }
+
+    pub fn edge_heading(&self) -> Option<V> {
+        self.edge.heading
     }
 
     pub fn next(&self, course: &Course) -> usize {
@@ -282,6 +309,9 @@ impl Run {
             self.broken.fill(-RESET_DELAY);
             self.last_hoop = None;
         }
+        self.edge.clear();
+        self.departure = Miss::Step;
+        self.recovery = Miss::None;
         self.falls = self.falls.saturating_add(1);
         self.respawn_flash = 0.42;
         self.emit(Event::Return);
@@ -299,14 +329,25 @@ impl Run {
             self.respawn_flash = (self.respawn_flash - dt.clamp(0., 0.2)).max(0.);
             return;
         }
+        if input.jump || input.forward.abs() + input.side.abs() >= 0.001 {
+            self.recovery = Miss::None;
+        }
         if input.jump && !self.flyer.held {
             self.flyer.buffered = 0.14;
         }
         self.flyer.held = input.jump;
         self.accumulator += dt.clamp(0., 0.20);
+        let falls = self.falls;
         while self.accumulator >= DT && !self.complete {
             self.accumulator -= DT;
-            self.step(course, input);
+            // A fall can happen halfway through a long frame. The previous
+            // steering command must not move the pilot off the respawn point.
+            let current = if self.falls == falls {
+                input
+            } else {
+                Input::default()
+            };
+            self.step(course, current);
         }
     }
 
@@ -329,14 +370,16 @@ impl Run {
                 self.flyer.wind = MAX_GLIDE;
             }
         }
-        let wish = V(input.side, 0., -input.forward).rotate_y(input.yaw);
-        let mut target = wish / wish.length().max(1.) * WALK;
         let f = &mut self.flyer;
+        let jumping = f.coyote > 0. && f.buffered > 0.;
+        let wish = V(input.side, 0., -input.forward).rotate_y(input.yaw);
+        let wish = self.edge.steer(wish, jumping, f.velocity.1 > 0.);
+        let mut target = wish / wish.length().max(1.) * WALK;
         if f.boost > 0. {
             target = f.boost_axis * 11.8 + target * 0.36;
             f.boost -= DT;
         }
-        if self.brake_at_edges
+        if self.school_stops
             && f.buffered <= 0.
             && let Some(id) = f.grounded
         {
@@ -350,7 +393,13 @@ impl Run {
             }
         }
         let acceleration = if f.grounded.is_some() { 63. } else { 28. };
-        let horizontal = f.velocity.flat().towards(target, acceleration * DT);
+        let mut horizontal = f.velocity.flat().towards(target, acceleration * DT);
+        if !jumping {
+            horizontal = self.edge.brake(course, f, self.seconds, horizontal, |i| {
+                course.pads[i].available(self.bells.active())
+                    && !(BREAK_DELAY..RESET_DELAY).contains(&(self.seconds - self.broken[i]))
+            });
+        }
         f.velocity.0 = horizontal.0;
         f.velocity.2 = horizontal.2;
         let speed = horizontal.length();
@@ -365,7 +414,6 @@ impl Run {
         if f.grounded.is_some() {
             f.stride = (f.stride + speed * DT * 2.45) % std::f32::consts::TAU;
         }
-        let jumping = f.coyote > 0. && f.buffered > 0.;
         if jumping {
             // Jumping off a rising lift carries its upward velocity.
             f.velocity.1 = TAKEOFF + rise;
@@ -465,8 +513,22 @@ impl Run {
                 self.emit(Event::Ribbon);
             }
         }
+        if self.flyer.grounded.is_some() {
+            self.departure = Miss::Step;
+        } else if self.flyer.gliding {
+            self.departure = Miss::Glide;
+        } else if jumping {
+            self.departure = Miss::Jump;
+        } else if self.flyer.boost > 0.
+            || self.flyer.updraft > 0.
+            || previous_ground.is_some_and(|i| course.pads[i].kind == Kind::Paper)
+        {
+            self.departure = Miss::Launch;
+        }
         if self.flyer.feet.1 < self.lowest - 8. {
+            let missed = self.departure;
             self.recover(course);
+            self.recovery = missed;
         }
         if self.ticks.is_multiple_of(6) && self.trace.len() < MAX_TRACE {
             if !self.poses.is_empty() {
@@ -516,6 +578,7 @@ impl Run {
         match course.pads[i].kind {
             Kind::Flag | Kind::Gate if self.leg.is_some() => {}
             Kind::Spring | Kind::Draft => {
+                self.departure = Miss::Launch;
                 self.flyer.grounded = None;
                 self.flyer.coyote = 0.;
                 self.flyer.buffered = 0.;

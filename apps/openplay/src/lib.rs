@@ -4,6 +4,7 @@ pub mod bells;
 mod bridge;
 pub mod codec;
 pub mod courier;
+mod edge;
 pub mod edit;
 pub mod flight;
 pub mod hoops;

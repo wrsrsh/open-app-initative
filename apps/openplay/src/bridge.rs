@@ -26,7 +26,7 @@ struct Session {
     line_info: [f32; 18],
     dirty: bool,
     transfer: Vec<u8>,
-    header: [f32; 42],
+    header: [f32; 45],
     meet: Option<(Meet, usize)>,
     meet_info: [u32; 32],
     plan: Vec<i16>,
@@ -47,7 +47,7 @@ impl Session {
             line_info: [0.; 18],
             dirty: true,
             transfer: vec![],
-            header: [0.; 42],
+            header: [0.; 45],
             meet: None,
             meet_info: [0; 32],
             plan: vec![],
@@ -365,9 +365,10 @@ pub extern "C" fn try_line() -> u32 {
 }
 
 #[unsafe(no_mangle)]
-pub extern "C" fn advance(dt: f32, forward: f32, side: f32, jump: u32, yaw: f32) {
+pub extern "C" fn advance(dt: f32, forward: f32, side: f32, jump: u32, yaw: f32, stops: u32) {
     with(|s| {
         if s.view.mode == Mode::Flight {
+            s.run.edge_stops(stops != 0);
             s.run.advance(
                 s.studio.course(),
                 dt,
@@ -565,6 +566,9 @@ pub extern "C" fn snapshot() -> *const f32 {
             r.bells.bridges as f32,
             r.bells.active() as f32,
             r.bells.last().map_or(-1., |n| n as f32),
+            r.edge_heading().is_some() as u8 as f32,
+            r.edge_heading().map_or(0., |v| v.0.atan2(-v.2)),
+            r.recovery as u8 as f32,
         ];
         s.header.as_ptr()
     })
