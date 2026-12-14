@@ -31,6 +31,22 @@ final class OpenTolanUITests: XCTestCase {
         photo.lifetime = .keepAlways
         add(photo)
     }
+    private func checkTarget(_ id: String, aboveKeyboard: Bool = false, line: UInt = #line) {
+        let button = item(id, line: line)
+        let frame = button.frame
+        XCTAssertGreaterThanOrEqual(frame.width, 44, id, line: line)
+        XCTAssertGreaterThanOrEqual(frame.height, 44, id, line: line)
+        XCTAssertGreaterThanOrEqual(frame.minX, app.frame.minX - 1, id, line: line)
+        XCTAssertLessThanOrEqual(frame.maxX, app.frame.maxX + 1, id, line: line)
+        if aboveKeyboard {
+            let keyboard = app.keyboards.firstMatch
+            XCTAssertTrue(keyboard.waitForExistence(timeout: 3), id, line: line)
+            if keyboard.exists {
+                XCTAssertLessThanOrEqual(frame.maxY, keyboard.frame.minY + 1, id, line: line)
+            }
+        }
+    }
+
     private func send(_ text: String) {
         tap("compose")
         item("compose").typeText(text)
@@ -44,6 +60,8 @@ final class OpenTolanUITests: XCTestCase {
         tap("splash")
         item("motion")
         shot("002-orbit")
+        checkTarget("skip")
+        checkTarget("motion")
         tap("motion")
         tap("motion")
         tap("continue")
@@ -55,17 +73,22 @@ final class OpenTolanUITests: XCTestCase {
         name.tap()
         name.typeText("Alex")
         shot("005-name-ready")
+        checkTarget("continue", aboveKeyboard: true)
         tap("continue")
         item("example")
         shot("006-phone", delay: 0.89)
+        checkTarget("use.example", aboveKeyboard: true)
         tap("use.example")
         shot("007-phone-ready")
+        XCTAssertEqual(item("example").value as? String, "+1 (202) 555-0143")
         tap("continue")
         item("code")
         XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 4))
         shot("008-code", delay: 0.9)
+        checkTarget("use.code")
         tap("use.code")
         shot("009-code-ready")
+        checkTarget("continue", aboveKeyboard: true)
         tap("continue")
         let wheel = app.pickerWheels.firstMatch
         XCTAssertTrue(wheel.waitForExistence(timeout: 5))
@@ -79,6 +102,9 @@ final class OpenTolanUITests: XCTestCase {
             shot(label)
             if index < 4 { tap("continue") }
         }
+        checkTarget("start.text")
+        checkTarget("start.talk")
+        XCTAssertFalse(item("start.text").frame.intersects(item("start.talk").frame))
         tap("start.text")
         item("compose")
         shot("019-first-chat")
@@ -110,7 +136,7 @@ final class OpenTolanUITests: XCTestCase {
         item("entry.error")
         shot("022-wrong-code")
         tap("back")
-        XCTAssertEqual(item("example").value as? String, "2025550143")
+        XCTAssertEqual(item("example").value as? String, "+1 (202) 555-0143")
         tap("continue")
         tap("use.code")
         tap("continue")
@@ -164,6 +190,7 @@ final class OpenTolanUITests: XCTestCase {
         XCTAssertEqual(item("motion").label, "Resume")
         XCTAssertEqual(item("crystal").value as? String, position)
 
+        checkTarget("replay")
         tap("replay")
         item("arrival.6")
         XCTAssertEqual(item("motion").label, "Resume")
@@ -326,6 +353,45 @@ final class OpenTolanUITests: XCTestCase {
         tap("journey.choose")
         XCTAssertEqual(item("question.heading").label,selected)
         XCTAssertEqual(item("sent").label,"I watched the water settle.")
+    }
+
+    func testWaveAndLargeTextCheckIn() {
+        app.launchArguments = ["-study", "-reset", "-arrived", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityL"]
+        app.launch()
+        item("home.scroll")
+        let wave = item("home.wave")
+        checkTarget("home.wave")
+        XCTAssertEqual(wave.value as? String, "Ready")
+        tap("home.wave")
+        let responding = app.buttons.matching(NSPredicate(format: "identifier == %@ AND value == %@",
+                                                          "home.wave", "Waving back")).firstMatch
+        XCTAssertTrue(responding.waitForExistence(timeout: 2))
+        shot("055-waving-back", delay: 0.24)
+        XCTAssertTrue(responding.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(wave.value as? String, "Ready")
+        let message = item("chat")
+        let talk = item("talk")
+        XCTAssertLessThanOrEqual(message.frame.maxY, talk.frame.minY)
+        if !message.isHittable { app.swipeUp(velocity: .slow) }
+        checkTarget("chat")
+        checkTarget("talk")
+        shot("056-large-check-in")
+        tap("chat")
+        checkTarget("leave")
+        checkTarget("mode")
+        checkTarget("send")
+        send("The sun came out.")
+        item("reply", wait: 10)
+        checkTarget("message.more")
+        XCTAssertEqual(item("sent").label, "The sun came out.")
+        shot("057-large-message")
+        tap("leave")
+        app.terminate()
+        launch(fresh: false)
+        XCTAssertEqual(item("home.wave").value as? String, "Ready")
+        tap("chat")
+        XCTAssertEqual(item("sent").label, "The sun came out.")
     }
 
     func testRememberAndForget() {

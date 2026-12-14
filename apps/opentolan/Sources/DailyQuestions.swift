@@ -140,7 +140,7 @@ struct DailyQuestions: View {
                         Spacer()
                         Image(systemName:"chevron.right").font(.footnote)
                     }
-                    .frame(minHeight:42).padding(.horizontal,12).contentShape(Rectangle())
+                    .frame(minHeight:48).padding(.horizontal,12).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("journey.open.\(step.id)")

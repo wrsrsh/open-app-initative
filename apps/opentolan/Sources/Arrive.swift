@@ -3,6 +3,7 @@ import SwiftUI
 struct Arrive: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var path = Arrival()
     @State private var reel = MicaReel()
     @State private var busy = false
@@ -18,6 +19,7 @@ struct Arrive: View {
                 Button("OpenTolan") { advance() }
                     .font(.system(size: 34, weight: .black, design: .rounded))
                     .tracking(-1.8).foregroundStyle(Color.midnight)
+                    .frame(minHeight: 48).contentShape(Rectangle())
                     .accessibilityIdentifier("splash")
                     .task {
                         guard !preview else { return }
@@ -31,12 +33,17 @@ struct Arrive: View {
                 }
                 VStack {
                     HStack {
-                        Button("Skip") { advance() }.accessibilityIdentifier("skip")
+                        Button {
+                            if !busy { path.forward() }
+                        } label: {
+                            Text("Skip").frame(minWidth: 60, minHeight: 48).contentShape(Rectangle())
+                        }
+                        .disabled(busy).accessibilityIdentifier("skip")
                         Spacer()
                         pauseButton
                     }.font(.callout).padding(.horizontal, 20).padding(.top, 8)
                     Spacer()
-                    next.padding(.bottom, 32)
+                    continueButton(side: 78).padding(.bottom, 32)
                 }
             case .name, .phone, .code, .age:
                 Night()
@@ -60,7 +67,8 @@ struct Arrive: View {
             reel.hold(!reel.paused, at: Date.timeIntervalSinceReferenceDate)
         } label: {
             Image(systemName: reel.paused ? "play.fill" : "pause.fill")
-                .frame(width: 42, height: 42).background(.white.opacity(0.09), in: Circle())
+                .frame(width: 48, height: 48).background(.white.opacity(0.12), in: Circle())
+                .contentShape(Rectangle())
         }
         .accessibilityLabel(reel.paused ? "Resume" : "Pause").accessibilityIdentifier("motion")
     }
@@ -81,7 +89,7 @@ struct Arrive: View {
         }
     }
 
-    private var next: some View {
+    private func continueButton(side: Double) -> some View {
         Button(action: advance) {
             ZStack {
                 Circle().fill(Color.white)
@@ -93,7 +101,7 @@ struct Arrive: View {
                         .foregroundStyle(Color.midnight.opacity(path.valid ? 1 : 0.36))
                 }
             }
-            .frame(width: 78, height: 78)
+            .frame(width: side, height: side).contentShape(Circle())
         }
         .disabled(!path.valid || busy)
         .accessibilityIdentifier("continue").accessibilityLabel("Continue")
@@ -109,73 +117,113 @@ struct Arrive: View {
     }
 
     private var introduction: some View {
+        GeometryReader { proxy in
+            let layout = ArrivalLayout(width: proxy.size.width, height: proxy.size.height,
+                                       largeText: textSize.isAccessibilitySize, editing: focused != nil)
+            VStack(spacing: 0) {
+                ScrollViewReader { reader in
+                    ScrollView {
+                        introductionForm(layout)
+                            .frame(maxWidth: 640, minHeight: layout.formHeight, alignment: .top)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .scrollBounceBehavior(.basedOnSize)
+                    .scrollDismissesKeyboard(.interactively)
+                    .onChange(of: path.error) { _, error in
+                        if error != nil { reader.scrollTo("entry.help", anchor: .bottom) }
+                    }
+                    .onChange(of: layout.formHeight) { _, _ in
+                        if layout.compact && focused != nil {
+                            reader.scrollTo("entry.field", anchor: .center)
+                        }
+                    }
+                }
+                continueButton(side: layout.continueSide)
+                    .padding(.bottom, layout.bottomGap)
+            }
+        }
+    }
+
+    private func introductionForm(_ layout: ArrivalLayout) -> some View {
         VStack(spacing: 0) {
             HStack {
                 Button {
                     focused = nil
                     path.back()
                 } label: {
-                    Image(systemName: "chevron.left").font(.title3.bold()).frame(width: 44, height: 44)
+                    Image(systemName: "chevron.left").font(.title3.bold())
+                        .frame(width: 48, height: 48).contentShape(Rectangle())
                 }.accessibilityLabel("Back").accessibilityIdentifier("back")
                 Spacer()
             }.padding(.leading, 10)
-            Text(heading).font(.system(size: 27, weight: .bold))
-                .multilineTextAlignment(.center).frame(minHeight: 64)
-                .padding(.top, path.step == .age ? 0 : 18)
+            Text(heading)
+                .font(.system(.title, design: .rounded, weight: .bold))
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(minHeight: layout.compact ? 36 : 64)
+                .padding(.horizontal, 12)
+                .padding(.top, path.step == .age ? 0 : layout.headingGap)
+                .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("intro.title")
             if path.step == .age {
-                Spacer()
+                Spacer(minLength: 3)
                 PracticeAgeWheel(age: $path.age)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 216)
+                    .frame(height: layout.wheelHeight)
                 Text(path.error ?? "For this practice profile only. Your age is never saved.")
-                    .font(.footnote).foregroundStyle(.white.opacity(0.74))
+                    .font(.footnote).foregroundStyle(.white.opacity(0.80))
                     .multilineTextAlignment(.center).padding(.horizontal)
+                    .id("entry.help")
             } else {
-                Group {
-                    switch path.step {
-                    case .name:
-                        TextField("Name", text: $path.name)
-                            .textInputAutocapitalization(.words).submitLabel(.next)
-                            .accessibilityIdentifier("name")
-                    case .phone:
-                        TextField("Phone number", text: $path.phone)
-                            .keyboardType(.phonePad)
-                            .onChange(of: path.phone) { _, _ in path.phone = path.digits; path.tried = false }
-                            .accessibilityIdentifier("example")
-                    default:
-                        TextField("Verification Code", text: $path.code)
-                            .keyboardType(.numberPad)
-                            .onChange(of: path.code) { _, value in
-                                path.code = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
-                                path.tried = false
-                            }.accessibilityIdentifier("code")
+                entryField
+                    .focused($focused, equals: path.step)
+                    .onSubmit { if path.valid { advance() } }
+                    .autocorrectionDisabled()
+                    .font(.system(.title3, design: .rounded, weight: .semibold))
+                    .foregroundStyle(Color.midnight).tint(Color.midnight)
+                    .multilineTextAlignment(.center)
+                    .frame(minHeight: layout.compact ? 49 : 55)
+                    .background(Color.orbit(0xf2eff4), in: RoundedRectangle(cornerRadius: 8))
+                    .contentShape(Rectangle())
+                    .onTapGesture { focused = path.step }
+                    .environment(\.colorScheme, .light)
+                    .padding(.horizontal, layout.inset).padding(.top, layout.fieldGap(for: path.step))
+                    .id("entry.field")
+                    .task {
+                        guard path.step == .phone else { return }
+                        try? await Task.sleep(for: .milliseconds(380))
+                        if !Task.isCancelled && path.step == .phone { focused = .phone }
                     }
-                }
-                .focused($focused, equals: path.step)
-                .onSubmit { if path.valid { advance() } }
-                .autocorrectionDisabled()
-                .font(.system(size: 19, weight: .semibold))
-                .foregroundStyle(Color.midnight).tint(Color.midnight)
-                .multilineTextAlignment(.center)
-                .frame(height: 55)
-                .background(Color.orbit(0xf2eff4), in: RoundedRectangle(cornerRadius: 8))
-                .environment(\.colorScheme, .light)
-                .padding(.horizontal, 33).padding(.top, path.step == .code ? 62 : 47)
-                .task {
-                    guard path.step == .phone else { return }
-                    try? await Task.sleep(for: .milliseconds(380))
-                    if !Task.isCancelled && path.step == .phone { focused = .phone }
-                }
-                help.padding(.horizontal, 27).padding(.top, 15)
+                help.padding(.horizontal, layout.inset).padding(.top, layout.compact ? 8 : 15)
+                    .id("entry.help")
             }
-            Spacer(minLength: 12)
-            next.padding(.bottom, focused == nil ? 40 : 32)
+            Spacer(minLength: layout.compact ? 6 : 12)
         }
     }
 
-    @ViewBuilder private var help: some View {
-        VStack(spacing: 7) {
+    @ViewBuilder private var entryField: some View {
+        switch path.step {
+        case .name:
+            TextField("Name", text: $path.name)
+                .textInputAutocapitalization(.words).submitLabel(.next)
+                .accessibilityIdentifier("name")
+        case .phone:
+            TextField("Phone number", text: $path.exampleField)
+                .keyboardType(.phonePad)
+                .accessibilityHint("Use the fictional number below. This demo never sends a message.")
+                .accessibilityIdentifier("example")
+        default:
+            TextField("Verification Code", text: $path.code)
+                .keyboardType(.numberPad)
+                .onChange(of: path.code) { _, value in
+                    path.code = String(value.filter { $0.isASCII && $0.isNumber }.prefix(6))
+                    path.tried = false
+                }.accessibilityIdentifier("code")
+        }
+    }
+
+    private var help: some View {
+        VStack(spacing: 4) {
             if let error = path.error {
                 Text(error).foregroundStyle(.yellow).accessibilityIdentifier("entry.error")
             }
@@ -184,18 +232,26 @@ struct Arrive: View {
                 Text("Choose a nickname for this offline example.\nYour profile stays on this device.")
             case .phone:
                 Text("Use this fictional number. No SMS will be sent.")
-                Button("Use (202) 555-0143") { path.phone = Arrival.example }
-                    .font(.callout.bold()).accessibilityIdentifier("use.example")
+                Button {
+                    path.exampleField = Arrival.example
+                } label: {
+                    Text("Use (202) 555-0143").font(.callout.bold())
+                        .frame(minHeight: 46).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("use.example")
             default:
                 Text("This code works only with (202) 555-0143.")
-                Button("Use practice code 471209") {
+                Button {
                     path.code = Arrival.verification
                     focused = .code
+                } label: {
+                    Text("Use practice code 471209").font(.callout.bold())
+                        .frame(minHeight: 46).contentShape(Rectangle())
                 }
-                    .font(.callout.bold()).accessibilityIdentifier("use.code")
+                .buttonStyle(.plain).accessibilityIdentifier("use.code")
             }
         }
-        .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.83))
+        .font(.footnote).multilineTextAlignment(.center).foregroundStyle(.white.opacity(0.86))
     }
 
     private var caption: String {
@@ -220,22 +276,34 @@ struct Arrive: View {
             }
             .clipped()
             .ignoresSafeArea()
-            VStack {
-                HStack {
-                    if path.step != .greeting {
-                        Button("Replay intro", systemImage: "chevron.left") {
-                            reel.rewind(at: Date.timeIntervalSinceReferenceDate)
-                            path.step = .greeting
+            GeometryReader { bounds in
+                let layout = ArrivalLayout(width: bounds.size.width, height: bounds.size.height,
+                                           largeText: textSize.isAccessibilitySize)
+                VStack {
+                    HStack {
+                        if path.step != .greeting {
+                            Button {
+                                reel.rewind(at: Date.timeIntervalSinceReferenceDate)
+                                path.step = .greeting
+                            } label: {
+                                Label("Replay intro", systemImage: "chevron.left")
+                                    .font(.subheadline).padding(.horizontal, 10)
+                                    .frame(minHeight: 48)
+                                    .background(.black.opacity(0.43), in: Capsule())
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain).accessibilityIdentifier("replay")
                         }
-                        .font(.subheadline).accessibilityIdentifier("replay")
-                        .padding(.horizontal, 9).frame(minHeight: 44)
-                        .background(.black.opacity(path.step == .unveiling ? 0.24 : 0), in: Capsule())
+                        Spacer(minLength: 8)
+                        pauseButton.background(.black.opacity(0.43), in: Circle())
+                    }.padding(.horizontal, 17)
+                    Spacer(minLength: 0)
+                    if path.step == .ready {
+                        talkChoices(layout)
+                            .padding(.horizontal, layout.compactChoices ? 16 : 24)
+                            .padding(.bottom, layout.compactChoices ? 10 : 21)
                     }
-                    Spacer()
-                    pauseButton.background(.black.opacity(0.22), in: Circle())
-                }.padding(.horizontal, 17)
-                Spacer()
-                if path.step == .ready { talkChoices.padding(.horizontal, 24).padding(.bottom, 21) }
+                }
             }
         }
     }
@@ -283,7 +351,7 @@ struct Arrive: View {
             let w = g.size.width, h = g.size.height
             if path.step == .greeting || path.step == .gathering {
                 Text(caption)
-                    .font(.system(size: 22, weight: .medium, design: .rounded))
+                    .font(.system(.title2, design: .rounded, weight: .medium))
                     .multilineTextAlignment(.center).minimumScaleFactor(0.78)
                     .lineLimit(2).frame(width: w * 0.88)
                     .shadow(color: .black, radius: 3, y: 1)
@@ -302,7 +370,8 @@ struct Arrive: View {
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(.white)
                         .frame(width: 50, height: 50)
-                        .background(.black.opacity(0.25), in: Circle())
+                        .background(.black.opacity(0.48), in: Circle())
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain).accessibilityIdentifier("continue").accessibilityLabel("Continue")
                 .position(x: w * 0.845, y: h * (path.step == .unveiling ? 0.497 : 0.881))
@@ -310,28 +379,55 @@ struct Arrive: View {
         }
     }
 
-    private var talkChoices: some View {
-        HStack(alignment: .bottom) {
-            Button("Type instead", systemImage: "bubble.left") { complete(path.displayName, false) }
-                .accessibilityIdentifier("start.text").frame(minHeight: 52)
-            Spacer()
-            Image(systemName: "sparkles")
-                .foregroundStyle(.white.opacity(0.55)).frame(height: 52)
-                .accessibilityLabel(caption)
-                .accessibilityIdentifier("arrival.\(path.step.rawValue)")
-            Spacer()
-            Button { complete(path.displayName, true) } label: {
-                VStack(alignment: .trailing, spacing: 5) {
-                    Text("Tap to talk").font(.headline).foregroundStyle(Color.midnight)
-                        .padding(.vertical, 30).padding(.horizontal, 24)
-                        .background(.white, in: RoundedRectangle(cornerRadius: 35))
-                        .rotationEffect(.degrees(7))
-                    Image(systemName: "arrowtriangle.down.fill").padding(.trailing, 20)
-                    Image(systemName: "mic.fill").font(.system(size: 27))
-                        .frame(width: 52, height: 52)
-                }
+    private func talkChoices(_ layout: ArrivalLayout) -> some View {
+        let compact = layout.compactChoices
+        let stack = textSize.isAccessibilitySize ?
+            AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(alignment: .bottom, spacing: 11))
+        return VStack(spacing: 8) {
+            if compact {
+                Text(caption)
+                    .font(.headline)
+                    .accessibilityIdentifier("arrival.\(path.step.rawValue)")
             }
-            .accessibilityLabel("Tap to talk").accessibilityIdentifier("start.talk")
+            stack {
+                Button { complete(path.displayName, false) } label: {
+                    Label("Type instead", systemImage: "bubble.left")
+                        .font(.body.weight(.medium))
+                        .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+                        .padding(.horizontal, 6)
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .background(.black.opacity(compact ? 0.39 : 0), in: Capsule())
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("start.text")
+                if !compact {
+                    Image(systemName: "sparkles")
+                        .foregroundStyle(.white.opacity(0.65)).frame(height: 52)
+                        .accessibilityLabel(caption)
+                        .accessibilityIdentifier("arrival.\(path.step.rawValue)")
+                }
+                Button { complete(path.displayName, true) } label: {
+                    if compact {
+                        Label("Talk", systemImage: "mic.fill")
+                            .font(.headline).foregroundStyle(Color.midnight)
+                            .frame(maxWidth: .infinity, minHeight: 52)
+                            .background(Color.ivory, in: Capsule())
+                            .contentShape(Rectangle())
+                    } else {
+                        VStack(alignment: .trailing, spacing: 5) {
+                            Text("Tap to talk").font(.headline).foregroundStyle(Color.midnight)
+                                .padding(.vertical, 28).padding(.horizontal, 22)
+                                .background(.white, in: RoundedRectangle(cornerRadius: 35))
+                                .rotationEffect(.degrees(7))
+                            Image(systemName: "arrowtriangle.down.fill").padding(.trailing, 20)
+                            Image(systemName: "mic.fill").font(.system(size: 27))
+                                .frame(width: 52, height: 52)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                }
+                .accessibilityLabel("Tap to talk").accessibilityIdentifier("start.talk")
+            }
         }
         .buttonStyle(.plain)
     }

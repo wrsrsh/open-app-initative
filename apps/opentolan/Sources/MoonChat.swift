@@ -6,6 +6,8 @@ struct MoonChat: View {
     @State private var draft = ""
     @FocusState private var focused: Bool
     @Environment(\.scenePhase) private var phase
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.verticalSizeClass) private var verticalSize
     @State private var selected: OrbitNote?
     @State private var pendingDelete: OrbitNote?
     @State private var listPosition = 0
@@ -42,7 +44,7 @@ struct MoonChat: View {
                 }
                 .padding(.horizontal, 15)
                 .padding(.top, 3)
-                if !focused {
+                if !focused && !textSize.isAccessibilitySize && verticalSize != .compact {
                     SkyClock { time in
                         Mica(time: time, speaking: orbit.diary.waiting != nil)
                     }.frame(maxHeight: orbit.voiceMode ? 243 : 158)
@@ -129,7 +131,7 @@ struct MoonChat: View {
                     }
                     Button("Delete", systemImage: "trash", role: .destructive) { pendingDelete = note }
                 } label: {
-                    Image(systemName: "ellipsis").frame(width: 38, height: 38)
+                    Image(systemName: "ellipsis").frame(width: 46, height: 46).contentShape(Rectangle())
                         .background(.ultraThinMaterial, in: Circle())
                 }
                 .accessibilityLabel("Message actions").accessibilityIdentifier("message.more")
@@ -143,15 +145,19 @@ struct MoonChat: View {
                         HStack(spacing: 10) {
                             ProgressView().controlSize(.small)
                             Text("Thinking…")
-                            Button("Stop") { orbit.diary.interrupt() }
-                                .fontWeight(.semibold).accessibilityIdentifier("interrupt")
+                            Button { orbit.diary.interrupt() } label: {
+                                Text("Stop").fontWeight(.semibold).frame(minWidth: 46, minHeight: 46)
+                                    .contentShape(Rectangle())
+                            }.accessibilityIdentifier("interrupt")
                         }
                     case .interrupted:
                         HStack {
                             Text("Reply interrupted").font(.subheadline)
                             if note.canRetry {
-                                Button("Retry") { orbit.diary.retry(note.id) }
-                                    .fontWeight(.semibold).disabled(orbit.diary.waiting != nil)
+                                Button { orbit.diary.retry(note.id) } label: {
+                                    Text("Retry").fontWeight(.semibold).frame(minWidth: 46, minHeight: 46)
+                                        .contentShape(Rectangle())
+                                }.disabled(orbit.diary.waiting != nil)
                                     .accessibilityIdentifier("retry")
                             }
                         }
@@ -169,6 +175,9 @@ struct MoonChat: View {
             TextField("Message Mica", text: $draft, axis: .vertical)
                 .lineLimit(1...4).textFieldStyle(.plain).focused($focused)
                 .autocorrectionDisabled(orbit.study)
+                .frame(minHeight: 46)
+                .contentShape(Rectangle())
+                .onTapGesture { if !isLive { focused = true } }
                 .accessibilityIdentifier("compose")
                 .disabled(isLive)
                 .onChange(of: draft) { _, newValue in
@@ -184,7 +193,8 @@ struct MoonChat: View {
                 }
             } label: {
                 Image(systemName: "arrow.up").font(.title3.bold()).foregroundStyle(.white)
-                    .frame(width: 43, height: 43).background(Color.midnight.opacity(canSend ? 1 : 0.3), in: Circle())
+                    .frame(width: 46, height: 46).background(Color.midnight.opacity(canSend ? 1 : 0.3), in: Circle())
+                    .contentShape(Rectangle())
             }.accessibilityLabel("Send").accessibilityIdentifier("send").disabled(!canSend)
         }
         .padding(.leading, 19).padding(8)
@@ -217,8 +227,10 @@ struct MoonChat: View {
                 Button("Type instead") { voice.stop(); orbit.voiceMode = false; focused = true }
                     .buttonStyle(.borderedProminent).tint(Color.midnight).accessibilityIdentifier("type.instead")
             }
-        }.frame(maxWidth: .infinity).padding(13)
-            .background(Color.ivory, in: RoundedRectangle(cornerRadius: 24)).padding(.horizontal, 16)
+        }
+        .controlSize(.large)
+        .frame(maxWidth: .infinity).padding(13)
+        .background(Color.ivory, in: RoundedRectangle(cornerRadius: 24)).padding(.horizontal, 16)
     }
 }
 

@@ -26,7 +26,8 @@
     "tolan-023-lower-bound",
     "tolan-024-return-age",
     "tolan-047-turned-crystal",
-    "tolan-048-paused-replay"
+    "tolan-048-paused-replay",
+    "tolan-055-waving-back"
   ],
   "Handle typed messages and interrupted replies": [
     "tolan-019-first-chat",
@@ -34,7 +35,9 @@
     "tolan-025-interruption",
     "tolan-026-retried",
     "tolan-027-followup",
-    "tolan-028-persisted"
+    "tolan-028-persisted",
+    "tolan-056-large-check-in",
+    "tolan-057-large-message"
   ],
   "Offer a voice session with an accessible alternative": [
     "tolan-029-talk",
