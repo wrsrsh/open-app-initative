@@ -30,7 +30,14 @@
     "roam-042-capture-reopened",
     "roam-043-sent-outline",
     "roam-044-fold-captured-parent",
-    "roam-045-discarded-draft"
+    "roam-045-discarded-draft",
+    "roam-099-preserve-today-draft",
+    "roam-100-two-unfinished-captures",
+    "roam-101-protect-existing-page-draft",
+    "roam-102-daily-draft-restored",
+    "roam-103-reopen-other-capture",
+    "roam-104-both-captures-sent",
+    "roam-105-page-specific-capture"
   ],
   "Traverse the date stream": [
     "roam-018-calendar",
