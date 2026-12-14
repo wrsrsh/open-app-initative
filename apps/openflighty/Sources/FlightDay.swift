@@ -21,6 +21,18 @@ struct FlightDay: Sendable {
             airport.time(original ? scheduled : current, pattern: hour24 ? "HH:mm" : "h:mm a")
         }
 
+        /// Countdown intervals use absolute instants at both stops. Avoid a
+        /// zero-minute label while there are still seconds left to travel.
+        func countdown(at now: Date) -> String? {
+            let interval = current.timeIntervalSince(now)
+            guard interval >= 0, interval < 86_400 else { return nil }
+            if interval == 0 { return "Now" }
+            let minutes = Int(ceil(interval / 60))
+            return "in " + duration(minutes)
+        }
+
+        var dateAndZone: String { airport.time(current, pattern: "EEE d MMM · z") }
+
         func spoken(hour24: Bool) -> String {
             var words = [airport.city, airport.code]
             if !terminal.isEmpty { words.append("Terminal " + terminal) }

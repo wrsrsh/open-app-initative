@@ -13,7 +13,27 @@ import Foundation
         precondition(FlightDay(sample[0], at: now - 90000).elapsed == 0)
         precondition(FlightDay(sample[0], at: now + 90000).remaining == 0)
 
+        precondition(jl.departure.countdown(at: now) == nil)
+        precondition(jl.arrival.countdown(at: now) == "in 5h 45m")
+        let ua = FlightDay(sample[1], at: now)
+        precondition(ua.departure.countdown(at: now) == "in 8h")
+        precondition(ua.arrival.countdown(at: now) == "in 13h 30m")
+        precondition(ua.departure.countdown(at: ua.departure.current - 60.5) == "in 2m")
+        precondition(ua.departure.countdown(at: ua.departure.current - 1) == "in 1m")
+        precondition(ua.departure.countdown(at: ua.departure.current) == "Now")
+        precondition(ua.departure.countdown(at: ua.departure.current + 1) == nil)
+        precondition(ua.departure.countdown(at: ua.departure.current - 86_400) == nil)
+        precondition(ua.departure.dateAndZone != ua.arrival.dateAndZone)
+        // California changes from PST to PDT at 10:00 UTC on March 8, 2026.
+        let justAfterDST = Date(timeIntervalSince1970: 1_772_964_000)
+        let stop = FlightDay.Stop(airport: ua.departure.airport, scheduled: justAfterDST, current: justAfterDST,
+                                  terminal: "", gate: "")
+        precondition(stop.airport.time(justAfterDST - 3600, pattern: "HH:mm") == "01:00")
+        precondition(stop.clock(hour24: true) == "03:00")
+        precondition(stop.countdown(at: justAfterDST - 3600) == "in 1h")
+
         let aa = FlightDay(sample[2], at: now)
+        precondition(aa.departure.countdown(at: now) == nil)
         precondition(aa.departure.clock(hour24: true, original: true) == "10:10")
         precondition(aa.departure.clock(hour24: true) == "10:35")
         precondition(aa.arrival.clock(hour24: true, original: true) == "13:29")
