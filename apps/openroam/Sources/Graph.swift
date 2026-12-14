@@ -273,6 +273,77 @@ struct OutlinePage: Identifiable, Codable, Equatable {
 
 /// Held only for the current editing session. Graph exports never include
 /// deleted text, and closing the graph discards its block recovery buffer.
+/// A selection must belong to the block's current text. Keep offsets on
+/// character boundaries so a split cannot separate an emoji or a combining mark.
+struct OutlineSelection {
+    let text: String
+    let bounds: Range<String.Index>
+
+    init(_ text: String, range: Range<String.Index>? = nil) {
+        self.text = text
+        if let range,
+           range.lowerBound == text.endIndex || text.indices.contains(range.lowerBound),
+           range.upperBound == text.endIndex || text.indices.contains(range.upperBound) {
+            bounds = range
+        } else {
+            bounds = text.endIndex..<text.endIndex
+        }
+    }
+
+    var before: String { String(text[..<bounds.lowerBound]) }
+
+    func inserting(_ value: String, replacing prefix: String = "") -> (text: String, caret: String.Index)? {
+        var start = bounds.lowerBound
+        if !prefix.isEmpty {
+            guard let trigger = text[..<start].range(of: prefix, options: .backwards) else { return nil }
+            start = trigger.lowerBound
+        }
+        let left = String(text[..<start]) + value
+        let updated = left + text[bounds.upperBound...]
+        let caret = updated.index(updated.startIndex, offsetBy: left.count, limitedBy: updated.endIndex) ?? updated.endIndex
+        return (updated, caret)
+    }
+
+    var split: String { before + "\n" + text[bounds.upperBound...] }
+}
+
+extension OutlinePage {
+    /// Apply an editor Return or multiline paste as one operation. Descendants
+    /// remain attached to the original block, including any hidden by a fold.
+    @discardableResult
+    mutating func splitBlock(_ id: UUID, text: String, child: Bool = false) -> UUID? {
+        guard let index = index(id) else { return nil }
+        let pieces = text.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline)
+        guard pieces.count > 1 else { return nil }
+        let target = branch(index).upperBound
+        let level = blocks[index].level + (child ? 1 : 0)
+        let newBlocks = pieces.dropFirst().map { OutlineBlock(text: String($0), level: level) }
+        blocks[index].text = String(pieces[0])
+        if child { blocks[index].folded = false }
+        blocks.insert(contentsOf: newBlocks, at: target)
+        return newBlocks.last?.id
+    }
+
+    func nextSibling(of id: UUID) -> UUID? {
+        guard let i = index(id) else { return nil }
+        let next = branch(i).upperBound
+        guard next < blocks.count, blocks[next].level == blocks[i].level else { return nil }
+        return blocks[next].id
+    }
+
+    @discardableResult
+    mutating func moveSibling(_ id: UUID, down: Bool) -> Bool {
+        if down {
+            guard let next = nextSibling(of: id) else { return false }
+            move(next, before: id)
+        } else {
+            guard let previous = previousSibling(of: id) else { return false }
+            move(id, before: previous)
+        }
+        return true
+    }
+}
+
 struct RemovedBranch {
     let page: UUID
     let parent: UUID?
