@@ -17,14 +17,14 @@ struct GraphList: View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 4) {
                 GraphEmblem().frame(width: 31, height: 31)
-                Text("Roam").font(.system(size: 32, design: .serif))
+                Text("Roam").font(.system(size: 31, design: .serif))
                 Spacer()
                 Button { name = ""; renaming = nil; naming = true } label: {
                     Image(systemName: "plus").font(.system(size: 19, weight: .medium))
-                        .foregroundStyle(RoamPalette.icon).frame(width: 35, height: 39)
+                        .foregroundStyle(RoamPalette.icon).frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel("New Graph").accessibilityIdentifier("graph.new")
             }
-            .padding(.horizontal, 16).frame(height: 57)
+            .padding(.horizontal, 16).frame(height: 51)
             Divider()
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 20)).foregroundStyle(.secondary)
@@ -103,7 +103,7 @@ struct QuickCapture: View {
     @State private var discarding = false
     @State private var conflict: CaptureDestination?
     @State private var selection: TextSelection?
-    @State private var stamp = Date()
+    @State private var showingDrafts = false
     @FocusState private var active: Bool
     private var graph: NoteGraph { store.library.graphs.first { $0.id == graphID } ?? store.graph }
     private var text: String { graph.captureDraft }
@@ -114,18 +114,24 @@ struct QuickCapture: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Menu {
                         ForEach(store.library.graphs) { item in
-                            Button(item.name) { active = false; selection = nil; graphID = item.id; stamp = Date() }
+                            Button(item.name) { active = false; selection = nil; graphID = item.id }
                         }
                     } label: { menuRow("Graph", name: graph.name) }
                         .accessibilityIdentifier("capture.graph")
-                    destinationPicker
-                    HStack(spacing: 4) {
-                        Text("•").foregroundStyle(RoamPalette.icon).padding(.trailing, 6)
-                        let open = Text("[[").foregroundStyle(RoamPalette.faint)
-                        let close = Text("]]").foregroundStyle(RoamPalette.faint)
-                        let day = Text(RoamDate.title(stamp)).foregroundStyle(RoamPalette.link)
-                        Text("\(open)\(day)\(close) at \(RoamDate.time(stamp))")
-                    }.padding(.leading, 22).padding(.top, 15)
+                    TimelineView(.periodic(from: Calendar.current.dateInterval(of: .minute, for: Date())?.start ?? Date(),
+                                           by: 60)) { clock in
+                        VStack(alignment: .leading, spacing: 8) {
+                            destinationPicker(at: clock.date)
+                            HStack(spacing: 4) {
+                                Text("•").foregroundStyle(RoamPalette.icon).padding(.trailing, 6)
+                                let open = Text("[[").foregroundStyle(RoamPalette.faint)
+                                let close = Text("]]").foregroundStyle(RoamPalette.faint)
+                                let day = Text(RoamDate.title(clock.date)).foregroundStyle(RoamPalette.link)
+                                Text("\(open)\(day)\(close) at \(RoamDate.time(clock.date))")
+                                    .accessibilityIdentifier("capture.timestamp")
+                            }.padding(.leading, 22).padding(.top, 15)
+                        }
+                    }
                     HStack(alignment: .top, spacing: 10) {
                         Rectangle().fill(RoamPalette.faint).frame(width: 1)
                         Text("•").foregroundStyle(RoamPalette.icon).padding(.leading, 12)
@@ -134,6 +140,20 @@ struct QuickCapture: View {
                         .frame(minHeight: 24, alignment: .topLeading)
                     HStack {
                         if !text.isEmpty { draftControls }
+                        let count = graph.drafts.values.filter { !$0.isEmpty }.count
+                        if count > 0 {
+                            Button {
+                                active = false
+                                selection = nil
+                                showingDrafts = true
+                            } label: {
+                                Text("Drafts (\(count))").lineLimit(1).minimumScaleFactor(0.8)
+                                    .padding(.horizontal, 6).frame(minHeight: 42).contentShape(Rectangle())
+                            }
+                            .foregroundStyle(RoamPalette.link)
+                            .accessibilityValue(count == 1 ? "1 draft" : "\(count) drafts")
+                            .accessibilityIdentifier("capture.drafts")
+                        }
                         Spacer()
                         Button("Send") { send() }
                             .font(.system(size: 14)).foregroundStyle(.white)
@@ -142,7 +162,7 @@ struct QuickCapture: View {
                             .overlay { RoundedRectangle(cornerRadius: 3).stroke(.black.opacity(0.25), lineWidth: 1) }
                             .accessibilityIdentifier("capture.send")
                     }
-                    Spacer(minLength: max(65, geo.size.height - 367))
+                    Spacer(minLength: max(65, geo.size.height - 361))
                     Rectangle().fill(RoamPalette.icon.opacity(0.8)).frame(height: 1)
                     Text("Recent Entries").font(.system(size: 14, weight: .bold)).foregroundStyle(RoamPalette.muted)
                         .padding(.vertical, 7)
@@ -168,6 +188,7 @@ struct QuickCapture: View {
             }.scrollDismissesKeyboard(.interactively)
         }
         .sheet(isPresented: $choosing) { calendar }
+        .sheet(isPresented: $showingDrafts) { CaptureDraftList(graphID: graph.id) }
         .alert("Discard this draft?", isPresented: $discarding) {
             Button("Cancel", role: .cancel) {}
             Button("Discard", role: .destructive) { selection = nil; discard() }
@@ -205,7 +226,7 @@ struct QuickCapture: View {
         }
     }
 
-    private var destinationPicker: some View {
+    private func destinationPicker(at stamp: Date) -> some View {
         Menu {
             Button("Today", systemImage: "calendar") { change(.today) }
             Button("Tomorrow", systemImage: "sunrise") { change(.day(offset(1))) }
@@ -300,8 +321,8 @@ struct QuickCapture: View {
         guard store.commit({ book in
             book.mutate(id) { success = $0.selectCapture(destination, carryDraft: carry) }
         }) else { return }
-        if success { stamp = Date() }
-        else if carry { conflict = destination }
+        if success { return }
+        if carry { conflict = destination }
         else { store.error = "Choose another page. The selected page is no longer available." }
     }
 
@@ -325,7 +346,7 @@ struct QuickCapture: View {
         if id == store.graph.id { saved = store.modify(insert) }
         else { saved = store.commit { $0.mutate(id, insert) } }
         guard saved else { return }
-        if inserted != nil { active = false; selection = nil; stamp = now }
+        if inserted != nil { active = false; selection = nil }
         else if !graph.captureDraft.isEmpty {
             store.error = "The destination changed. Choose an available page to send this draft."
         }

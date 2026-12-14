@@ -26,9 +26,9 @@ struct DailyPage: View {
                             Button {
                                 store.add()
                             } label: {
-                                HStack(spacing: 15) {
+                                HStack(spacing: 10) {
                                     Text("•").foregroundStyle(RoamPalette.icon)
-                                    Text("Click here to start writing. Type '/' to see commands.")
+                                    Text("Tap to start writing. Type ‘/’ to see commands.")
                                         .foregroundStyle(RoamPalette.faint).lineLimit(2)
                                 }.font(.system(size: 14)).frame(maxWidth: .infinity, minHeight: 39, alignment: .leading)
                                     .contentShape(Rectangle())
@@ -175,7 +175,7 @@ struct DailyPage: View {
                 }
             } else {
                 Text(page.title)
-                    .font(.system(size: 35, weight: .medium)).tracking(0.2).lineLimit(4)
+                    .font(.system(size: 34, weight: .medium)).tracking(0.15).lineLimit(4)
                     .minimumScaleFactor(0.84).accessibilityAddTraits(.isHeader).accessibilityIdentifier("roam.title")
                     .onTapGesture { store.finishEditing() }
             }
