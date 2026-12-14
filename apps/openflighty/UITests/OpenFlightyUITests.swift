@@ -794,6 +794,68 @@ final class OpenFlightyUITests: XCTestCase {
         tap("passport-close")
     }
 
+    func testReportDestinationsAndPeriodReturn() {
+        launch("-fresh", "-sample")
+        func openReports() {
+            tap("flight-desk")
+            if element("passport").waitForExistence(timeout: 1) { tap("passport") }
+            else { button("Flighty Passport") }
+            tap("passport.reports")
+            XCTAssertTrue(element("reports.go.passport").wait(for: \.isHittable, toEqual: true, timeout: 7))
+        }
+        openReports()
+        XCTAssertTrue(element("reports.share.overview").isHittable)
+        let passport = element("reports.go.passport")
+        XCTAssertTrue(passport.isSelected)
+        var right = app.frame.minX
+        for item in ["personal", "friends", "passport", "search"] {
+            let destination = element("reports.go." + item)
+            XCTAssertTrue(destination.isHittable, item)
+            XCTAssertGreaterThanOrEqual(destination.frame.minX, right - 1, item)
+            XCTAssertLessThanOrEqual(destination.frame.maxX, app.frame.maxX, item)
+            XCTAssertGreaterThanOrEqual(destination.frame.height, 43, item)
+            right = destination.frame.maxX
+        }
+        tap("reports.period.DEC 26")
+        XCTAssertTrue(element("reports.flight-count").label.contains("2"))
+        let aircraft = element("reports.aircraft")
+        for _ in 0..<3 {
+            if aircraft.exists && aircraft.isHittable && aircraft.frame.maxY < passport.frame.minY { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(aircraft.isHittable)
+        XCTAssertLessThanOrEqual(aircraft.frame.maxY, passport.frame.minY)
+        shot("flighty-235-report-destinations")
+        passport.tap()
+        let title = element("passport.caption")
+        XCTAssertTrue(title.wait(for: \.label, toEqual: "DEC 26 FLIGHTY PASSPORT", timeout: 7))
+        XCTAssertTrue(element("passport.score.FLIGHTS").label.contains("2"))
+        shot("flighty-236-report-period-return")
+        tap("passport.reports")
+        XCTAssertTrue(element("reports.period.DEC 26").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("reports.period.DEC 26").isSelected)
+
+        tap("reports.go.friends")
+        XCTAssertTrue(element("friend-filter-Maya").wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertTrue(element("flight-BA117").exists && !element("flight-JL2").exists)
+        openReports()
+        tap("reports.go.personal")
+        XCTAssertTrue(element("flight-JL2").wait(for: \.isHittable, toEqual: true, timeout: 8))
+        XCTAssertFalse(element("friend-filter-Maya").exists)
+        openReports()
+        tap("reports.go.profile")
+        XCTAssertTrue(element("profile.name").waitForExistence(timeout: 8))
+        tap("settings-done")
+        openReports()
+        tap("reports.go.search")
+        let query = element("flight-query")
+        XCTAssertTrue(query.wait(for: \.isHittable, toEqual: true, timeout: 8))
+        query.tap()
+        query.typeText("BA178")
+        XCTAssertTrue(element("result-BA178").waitForExistence(timeout: 6))
+        shot("flighty-237-reports-to-search")
+    }
+
     func testAircraftRankingContributorsAndSavedTimes() {
         launch("-fresh", "-sample")
         tap("flight-desk")

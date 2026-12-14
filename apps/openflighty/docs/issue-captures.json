@@ -41,7 +41,8 @@
     "flighty-165-no-match",
     "flighty-166-enter-missing",
     "flighty-173-recent-query",
-    "flighty-174-recents-removed"
+    "flighty-174-recents-removed",
+    "flighty-237-reports-to-search"
   ],
   "Save a flight once and reopen it across launches": [
     "flighty-005-result",
@@ -221,7 +222,8 @@
     "flighty-024-statistics",
     "flighty-132-annual-passport",
     "flighty-133-monthly-passport",
-    "flighty-134-restored-passport"
+    "flighty-134-restored-passport",
+    "flighty-236-report-period-return"
   ],
   "Check trends by departure date and weekday": [
     "flighty-024-statistics",
@@ -250,7 +252,8 @@
     "flighty-227-december-boeing-contributors",
     "flighty-228-cabin-flights",
     "flighty-229-seat-flights",
-    "flighty-230-registration-flights"
+    "flighty-230-registration-flights",
+    "flighty-235-report-destinations"
   ],
   "Validate the published travel summary and empty Passport": [
     "flighty-058-passport-image",
