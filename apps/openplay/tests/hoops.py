@@ -17,8 +17,7 @@ class Wind(School, Scenarios):
             self.touch = self.page.context.new_cdp_session(self.page)
         self.new_yard("First wind")
         if self.mobile:
-            self.act("browse")
-            assert self.page.eval_on_selector("#palette", "p=>p.scrollLeft+p.clientWidth+2>=p.scrollWidth")
+            self.browse_to(12)
             self.act("kit", 12)
         else:
             self.key("j")

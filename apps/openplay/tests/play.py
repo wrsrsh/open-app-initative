@@ -88,6 +88,20 @@ class Session:
             selector += f'[data-v="{index}"]'
         self.click(selector)
 
+    def browse_to(self, kind):
+        """Page the mobile tray to a fully visible piece before tapping."""
+        target = self.page.locator(f'[data-act="kit"][data-v="{kind}"]')
+        for _ in range(self.page.locator("#palette button").count()):
+            if target.evaluate("""button => {
+                const b = button.getBoundingClientRect();
+                const p = button.parentElement.getBoundingClientRect();
+                return b.left >= p.left - 1 && b.right <= p.right + 1 &&
+                    button.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+            }"""):
+                return
+            self.act("browse")
+        raise AssertionError(f"Piece {kind} never came fully into view")
+
     def still(self, label):
         path = self.output / f"{label}.png"
         data = self.page.screenshot(path=path)

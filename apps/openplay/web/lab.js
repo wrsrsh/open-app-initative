@@ -3,8 +3,8 @@ import { camera, add, mul } from "./view.js";
 import { button, icon } from "./art.js";
 
 const $=id=>document.getElementById(id);
-const start=p=>p&&p.kind<8;
-const aim=p=>p&&(p.kind<=8||p.kind===12);
+const start=p=>p&&(p.kind<8||p.kind===13);
+const aim=p=>start(p)||p?.kind===8||p?.kind===12;
 const lift=p=>p.kind===1||p.kind===5;
 const methods=["Find a line","Jump now","Glide now","Run + jump","Run + glide","Edge jump","Edge glide"];
 const views=["Side","Above","Behind"];
@@ -21,11 +21,12 @@ function nearest(pads,origin,targets,reverse=false){
   let best=-1,cost=Infinity;
   pads.forEach((b,i)=>{
     if(origin===i||!targets(b))return;
-    const dir=(reverse?b:a).turn*Math.PI/2;
+    // A lift's rotation changes the starting time of its vertical travel.
+    const dir=(a.kind===13?0:a.turn)*Math.PI/2;
     const dx=b.x-a.x,dz=b.z-a.z;
-    const ahead=(dx*Math.sin(dir)-dz*Math.cos(dir))*(reverse?-1:1);
+    const ahead=dx*Math.sin(dir)-dz*Math.cos(dir);
     const d=Math.hypot(dx,dz,(b.h-a.h)/2);
-    const score=d+(d-ahead)*.95;
+    const score=reverse?d:d+(d-ahead)*.95;
     if(score<cost){best=i;cost=score;}
   });
   return best;
@@ -88,7 +89,8 @@ export function flightLab(engine,pads,selected,last,reduced){
     const result=arrived?(ring?"Ring crossed":"Landed")+" · "+seconds.toFixed(2)+" s":
       touched>=0?"Lands on "+label(pads[touched],touched):
       closest<.1?"Narrow miss":"Missed by "+closest.toFixed(1)+" units";
-    const advice=arrived?guide(false):
+    const dynamic=pads[to].kind===13||pads[from].kind===13;
+    const advice=arrived?guide(false):dynamic?"Try a different timing or rotate the lift.":
       method?"Try Find a line or adjust the target.":"Try a turn yourself or move the target closer.";
     item.innerHTML=icon(arrived?"check":"arc")+'<div><b>'+result+'</b><p>'+advice+'</p></div>';
   }
@@ -124,7 +126,7 @@ export function flightLab(engine,pads,selected,last,reduced){
     const fov=48;
     const bounds=[report.low,add(report.high,[0,2,0])];
     for(const id of [from,to]){
-      const p=pads[id],r=p.kind===12?Math.max(p.d,p.w)/2:1;
+      const p=pads[id],r=p.kind===13?2.8:p.kind===12?Math.max(p.d,p.w)/2:1;
       const spread=p.kind===2?2:0;
       const half=[p.w*.5+spread,r,p.d*.5+spread];
       const center=[p.x,p.h/2,p.z];

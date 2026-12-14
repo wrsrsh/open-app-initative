@@ -96,7 +96,7 @@ export function card(i) {
     '<span><small>Course 0'+(i%4+1)+'</small>'+trails[i]+'</span></button>';
 }
 
-export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1];
+export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1,6];
 
 function sceneryStamp(i, paint){
   const drawings=[
@@ -118,6 +118,16 @@ function sceneryStamp(i, paint){
 }
 export function stamp(i) {
   const paint=ink[kitColors[i]??0];
+  if (i===13) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
+    '<path stroke="#16284d" stroke-width="4" stroke-linecap="round" d="M7 6v33m50-33v33"/>'+
+    '<path stroke="#fff9ed" stroke-width="4" stroke-dasharray="3 6" d="M7 9v29m50-29v29"/>'+
+    '<path fill="#243555" d="m4 20 28-10 28 10v8L32 38 4 28Z"/>'+
+    '<path fill="'+paint+'" d="m4 19 28-10 28 10v6L32 35 4 25Z"/>'+
+    '<path fill="#ffffff60" d="M4 19 32 9l28 10-28 10Z"/>'+
+    '<ellipse cx="32" cy="19" rx="14" ry="6" fill="#213557" stroke="#213557" stroke-width="4"/>'+
+    '<ellipse cx="32" cy="19" rx="13" ry="5" fill="none" stroke="#fffaf1" stroke-width="4"/>'+
+    '<path stroke="#ff5445" stroke-width="4" d="M18 19h5m9-7v4m9 3h5m-14 3v4"/>'+
+    '<circle cx="7" cy="5" r="3" fill="#ffbe28"/><circle cx="57" cy="5" r="3" fill="#ffbe28"/></svg>';
   if (i===12) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
     '<path d="m16 21-11 8 2-7-4-4 13 1m32 2 11 8-2-7 4-4-13 1" fill="'+paint+'"/>'+
     '<circle cx="32" cy="22" r="17" fill="none" stroke="#27385a" stroke-width="8"/>'+

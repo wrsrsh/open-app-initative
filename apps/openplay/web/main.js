@@ -488,7 +488,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
-          lab:lab?{...lab.pair,...lab.report}:null,
+          lift:state.lift,lab:lab?{...lab.pair,...lab.report}:null,
           meet:meet?{pilot:meet.pilot,leader:meet.leader,round:meet.round}:null,
           repair:job?{id:job.id,used:job.used,installed:job.installed,certified:job.certified}:null,
           pads:state.mode===1?plan.map(p=>({...p})):null,

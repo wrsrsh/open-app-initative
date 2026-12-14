@@ -14,10 +14,26 @@ class Festival(Scenarios):
     def build(self):
         self.new_yard("Wind Festival")
         if self.mobile:
-            self.act("browse")
-            assert self.page.eval_on_selector("#palette", "p=>p.scrollLeft > 0")
-            self.act("browse")
-            assert self.page.eval_on_selector("#palette", "p=>p.scrollLeft === 0")
+            # The number of pages depends on screen width and available parts.
+            # Every button must come fully into reach before the tray wraps.
+            visible = set()
+            offsets = []
+            for _ in range(9):
+                self.act("browse")
+                x, buttons = self.page.eval_on_selector("#palette", """p => {
+                    const {left, right} = p.getBoundingClientRect();
+                    return [p.scrollLeft, [...p.children].filter(button => {
+                        const r = button.getBoundingClientRect();
+                        return r.left >= left - 1 && r.right <= right + 1;
+                    }).map(button => Number(button.dataset.v))];
+                }""")
+                visible.update(buttons)
+                if not x:
+                    break
+                assert not offsets or offsets[-1] < x
+                offsets.append(x)
+            assert offsets and not x
+            assert visible == {0,1,2,3,4,5,6,12,13}, visible
         self.act("kit", 3)
         self.point(0,0)
         self.act("shelf")

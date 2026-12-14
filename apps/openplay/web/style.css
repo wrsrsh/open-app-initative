@@ -140,11 +140,11 @@ footer{bottom:max(env(safe-area-inset-bottom),var(--space))}
 #race button,#builder button,#builder .sheet,#touch>*{pointer-events:auto}
 #lap{display:flex;align-items:center;padding:12px 17px;border-radius:16px;gap:15px;font-size:1.02rem;font-weight:850}
 #time{font-variant-numeric:tabular-nums;font-size:1.3rem;letter-spacing:-.05em;border-right:2px solid var(--line);padding-right:14px}
-#route,#onboard,#lesson,#air,#hint,#toast{
+#route,#onboard,#lesson,#air,#tide,#hint,#toast{
   position:absolute;left:50%;transform:translateX(-50%);
   width:max-content;max-width:90vw;display:flex;align-items:center;justify-content:center;gap:10px;
 }
-#route,#air,#hint,#toast{
+#route,#air,#tide,#hint,#toast{
   color:#fff;background:#162847e6;font-weight:750;
   font-size:.86rem;border-radius:12px;padding:9px 15px;
   box-shadow:0 3px 12px #1220421c;
@@ -169,7 +169,16 @@ footer{bottom:max(env(safe-area-inset-bottom),var(--space))}
 }
 #onboard span{display:flex;gap:5px;align-items:center}
 kbd{font:inherit;font-weight:850;font-size:.84em;background:var(--mist);border:1px solid #b5c4d7;border-bottom-width:3px;padding:3px 7px;border-radius:6px}
-#air{bottom:12vh;padding:6px 13px}
+#air,#tide{bottom:12vh;padding:6px 13px}
+#tide{min-height:39px}
+#tide progress{width:88px}
+#tide[data-up="false"] .icon{transform:rotate(180deg)}
+#tide[data-launch="true"]{color:var(--ink);background:var(--gold);outline:2px solid var(--ink)}
+#tide[data-launch="true"] progress::-webkit-progress-value{background:#165789}
+@media(max-height:420px) and (orientation:landscape){
+  #tide{font-size:.81rem;padding-inline:10px;max-width:calc(100vw - 245px)}
+  #tide progress{width:54px}
+}
 #air .icon{color:var(--gold);width:18px}
 progress{border:0;height:9px;width:110px;border-radius:50px;accent-color:#37ece1;overflow:hidden}
 progress::-webkit-progress-bar{background:#ffffff45}
@@ -187,7 +196,7 @@ progress::-webkit-progress-value{background:#37ece1}
 #jump{right:max(25px,env(safe-area-inset-right));width:84px;height:84px;border:4px solid #fff}
 #jump .icon{width:38px;height:38px}
 .touch #onboard,.touch #lesson{bottom:max(165px,calc(env(safe-area-inset-bottom) + 140px))}
-.touch #air{bottom:155px}
+.touch #air,.touch #tide{bottom:155px}
 #builder .top{top:14px;left:max(14px,env(safe-area-inset-left));right:max(14px,env(safe-area-inset-right))}
 #edit-info{padding:4px 12px 4px 5px;gap:0;border-radius:16px;min-width:0}
 #edit-info button{height:38px}
@@ -443,7 +452,7 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #lap{padding:8px 12px}
   #route{top:max(12px,env(safe-area-inset-top));min-height:37px;padding:6px 12px}
   [data-screen="race"] #toast{top:61px}
-  #onboard,.touch #onboard,.touch #air,#air,#lesson,.touch #lesson{bottom:14px;padding:8px 12px}
+  #onboard,.touch #onboard,.touch #air,#air,#tide,.touch #tide,#lesson,.touch #lesson{bottom:14px;padding:8px 12px}
   .touch #lesson{max-width:calc(100vw - 235px)}
   #lesson-number{width:34px}
   #school{padding:7px 8px}

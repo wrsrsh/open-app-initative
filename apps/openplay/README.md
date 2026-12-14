@@ -84,6 +84,7 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 | Select or place | V or G |
 | Choose a platform | 1 through 7 |
 | Choose a wind hoop | J |
+| Choose a Tide lift | T |
 | Choose a balloon, koi or windmill | 8, 9 or 0 |
 | Pan | WASD, Shift and drag, or the pan tool |
 | Orbit | Right drag or the orbit tool |
@@ -97,6 +98,10 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 | Try the course | Space or Test |
 
 **Hoop** sits in the platform tray. Try a six-unit hoop midway between the start and finish of a blank yard. Its default center is three units above the floor. The center height is measured from the grid. Rotate it a quarter turn for an east–west jump. The dimension across the opening sets its diameter. The other dimension sets the length of its streamers. A hoop has no landing surface.
+
+**Tide lift** moves two units above and below the height in Properties over a four-second cycle. Its striped gauges show how far it travels. Rotate to choose the starting point. Each turn advances the cycle one second, from low to rising, high and falling. The editor keeps this piece at its middle height for placement. Flight Lab shows its motion.
+
+Try one in the middle of a blank yard. Rotate twice so it starts high and raise the finish to height 3. Jump and glide toward the lift. Release movement over its life ring, wait for the tide meter to turn gold, then jump and glide to the arch. Jumping on the way up adds the lift’s upward speed. Leave room above and below when building around a lift. An older version of Kiteyard can’t open a course containing the new piece.
 
 **Scenery** switches the tray to animated decorations. Paint and turn a striped balloon, a koi windsock or a windmill island. Select **Platforms** to return. Decorations are picked in three dimensions and can be resized, duplicated, moved and restored like other pieces. The courier flies through them. Keep them beside the path to leave clear sight lines. Each yard can hold up to 180 pieces in total.
 
@@ -114,7 +119,7 @@ Use **Edit target** to adjust a landing in Properties, then reopen the lab to ch
 
 ### Place and edit without a pointer
 
-On the keyboard, choose a piece with 1 through 0 or press J for a hoop. A green preview can be placed. A red preview includes a reason. Move it with the arrows, or hold Shift to move four grid cells. Press Enter to place. Page Up and Page Down cycle the existing pieces. The bracket keys adjust width. Hold Shift with them to adjust depth. Q and E change height, R rotates, and Escape cancels a preview.
+On the keyboard, choose a piece with 1 through 0, J for a hoop or T for a Tide lift. A green preview can be placed. A red preview includes a reason. Move it with the arrows, or hold Shift to move four grid cells. Press Enter to place. Page Up and Page Down cycle the existing pieces. The bracket keys adjust width. Hold Shift with them to adjust depth. Q and E change height, R rotates, and Escape cancels a preview.
 
 On a standard controller, press A to open the current brush and A again to place. Choose a brush with the shoulders, move a cell with the direction pad or left stick and turn the camera with the right stick. X rotates and the triggers adjust height. Press either stick to cycle existing pieces. Use B to leave the selection or cancel placement, View to undo and Menu to open world options. Y starts a test flight.
 
@@ -138,6 +143,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/controller.py --record
 .venv/bin/python tests/grid.py --record
 .venv/bin/python tests/lab.py --record
+.venv/bin/python tests/tide.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
@@ -150,6 +156,8 @@ Native tests run the actual 120 Hz simulation. A directional controller finishes
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
 
 `tests/lab.py` compares a missed jump with an edge glide. Both desktop and touch players test the recommended path, move the landing higher, undo the edit and fly through a hoop. A simulated controller checks spring launches. The three camera views are tested at seven sizes. Rust tests independently replay the predicted contacts at 120 Hz.
+
+`tests/tide.py` builds a Tide lift below a high finish in the desktop and touch editors, checks both crossings in Flight Lab and flies a scored race. It pauses on the moving deck, uses the rising floor to jump to the finish and verifies that the exported course reimports byte for byte with its record. A simulated controller builds the same lift and rides it through six viewport changes.
 
 `tests/grid.py` places and revises pieces via the keyboard and a synthetic gamepad, verifies a rejected overlap leaves the revision unchanged, then checks camera movement, history and switching to test flight.
 

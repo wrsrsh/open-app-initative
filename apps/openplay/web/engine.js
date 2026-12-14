@@ -1,4 +1,4 @@
-export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost","Start","Finish","Balloon","Koi","Windmill","Hoop"];
+export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost","Start","Finish","Balloon","Koi","Windmill","Hoop","Tide lift"];
 export const ink = ["#10c9c6","#ff794d","#ffce42","#7d72f0","#ff577f","#48dc93","#82b8fb","#f8f5eb"];
 export const paints = ["Seafoam", "Papaya", "Mango", "Iris", "Berry", "Clover", "Sky", "Linen"];
 export const themes = ["Lagoon","Peach peaks","Citrus","Moonrise"];
@@ -82,13 +82,14 @@ export async function createEngine(){
     },
     state(){
       const ptr = w.snapshot();
-      const a = new Float32Array(w.memory.buffer,ptr,36).slice();
+      const a = new Float32Array(w.memory.buffer,ptr,38).slice();
       return {
         mode:a[0],revision:a[1],theme:a[2],length:a[3],flags:a[4],ribbons:a[5],
         selected:a[6],undo:a[7],redo:a[8],isolated:a[9],seconds:a[10],complete:!!a[11],
         passed:a[12],collected:a[13],falls:a[14],feet:a.slice(15,18),velocity:a.slice(18,21),
         facing:a[21],ground:a[22],wind:a[23],gliding:!!a[24],boost:a[25],flash:a[26],
-        event:a[27],next:a[28],marker:a.slice(29,32),safe:a[32],celebration:a[33],outfit:a[34],ticks:a[35]
+        event:a[27],next:a[28],marker:a.slice(29,32),safe:a[32],celebration:a[33],outfit:a[34],ticks:a[35],
+        lift:a[36]<0?null:{level:a[36],rising:!!a[37]}
       };
     },
     plan(length) {

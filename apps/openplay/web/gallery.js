@@ -144,6 +144,17 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
   $("route").firstElementChild.style.transform="rotate("+(direction-Math.PI*.5)+"rad)";
   $("route").lastElementChild.textContent=lab?"Face "+lab.target:state.passed===state.flags?"Face finish":"Face flag "+(state.passed+1);
   $("route").hidden=state.complete||learning;
+  const tide=$("tide");
+  tide.hidden=!state.lift||state.complete||(!prompt.hidden&&lab);
+  if(!tide.hidden){
+    const {level,rising}=state.lift;
+    const phrase=level>.93?"High tide":level<.07?"Low tide":
+      rising?level>.51?"Jump higher!":"Rising":"Going down";
+    tide.dataset.up=String(rising);
+    tide.dataset.launch=String(level>.51&&(rising||level>.93));
+    tide.querySelector("progress").value=level;
+    if(tide.lastElementChild.textContent!==phrase)tide.lastElementChild.textContent=phrase;
+  }
   $("air").hidden=learning||state.ground>=0||state.complete;
   $("air").querySelector("progress").value=state.wind;
   $("flash").style.opacity=state.flash*1.1;
@@ -291,6 +302,7 @@ export function modal(page,context){
     body=state.mode===2?
       '<p>Pick a platform from the bottom tray, then tap the grid to place copies. Use the pointer tool to choose or drag a piece.</p>'+
       '<p>Open Properties for size, height, paint, rotation and optional ribbons. Shuttle paths need room on both sides.</p>'+
+      '<p>Choose Tide lift or press T. The floor moves two units above and below the chosen height. Rotate to change when it rises.</p>'+
       '<p>Choose Hoop or press J. Set its center three units above takeoff and four or five units beyond the edge. Rotate it to face the gap.</p>'+
       '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
@@ -303,6 +315,7 @@ export function modal(page,context){
       '<p>Move with WASD, the arrow keys or the stick. Tap Space or ↑ to jump. Keep holding through the descent to glide. Land to refill your wings.</p>'+
       '<p>Tap the arrow at the top or press F to face the next flag or finish. Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
       '<p>Jump through a striped hoop to catch another gust. Release movement after the ring to land nearby, or keep gliding across a longer gap.</p>'+
+      '<p>Ride a Tide lift up and jump as its meter turns gold to reach a high ledge.</p>'+
       '<p>Springs and updrafts lift you. Arrows add speed. Leave the paper pads before they tear.</p>';
     if(state.mode!==2)body+='<h3>Standard controller</h3>'+
       '<p>Left stick moves, right stick looks. A jumps and glides. X faces the next flag. Y returns to a checkpoint. The shoulders zoom. Menu pauses.</p>'+

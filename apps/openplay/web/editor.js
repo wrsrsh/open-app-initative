@@ -16,6 +16,7 @@ const about = [
   "Fly through the center to lift off and refill your wings. Rotate to turn the opening."
 ];
 const prop=kind=>kind>=9&&kind<=11;
+const tidePhase=turn=>["low","rising","high","falling"][turn];
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const part = (key,title,val,min,max) => '<div class="line"><label>'+title+'</label><div class="adjust">'+
   '<button data-act="dimension" data-v="'+key+'-" aria-label="Decrease '+title+'" '+(val<=min?"disabled":"")+'>'+icon("minus")+'</button>'+
@@ -88,7 +89,7 @@ export function createEditor(engine, canvas, api) {
     const xs=pads.flatMap(p=>[p.x-p.w/2,p.x+p.w/2]);
     const zs=pads.flatMap(p=>[p.z-p.d/2,p.z+p.d/2]);
     const ys=pads.flatMap(p=>{
-      const r=p.kind>=9?Math.max(p.w,p.d)*.84:0;
+      const r=p.kind===13?2.5:p.kind>=9?Math.max(p.w,p.d)*.84:0;
       return [p.h/2-r,p.h/2+r];
     });
     const mid=a=>(Math.min(...a)+Math.max(...a))/2;
@@ -145,7 +146,7 @@ export function createEditor(engine, canvas, api) {
     $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("")+
       (job?"":button("lab","Flight Lab","icon-only bare","arc"));
     const scroll=$("palette").scrollLeft;
-    const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12];
+    const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12,13];
     $("switch-kit").hidden=!!job;
     $("repair-kit").hidden=!job;
     if(job){
@@ -195,7 +196,8 @@ export function createEditor(engine, canvas, api) {
         (job?"":button("duplicate","Duplicate","icon-only bare"))+button("delete","Delete","icon-only bare danger");
       inspector.innerHTML='<div class="piece-intro"><div class="row-title">'+stamp(p.kind)+'<div><small>'+
         (tool==="place"?"Placing":"Selected")+'</small><h3>'+kinds[p.kind]+index+'</h3></div></div><p>'+
-        about[p.kind]+'</p></div>'+order+'<div class="piece-size">'+
+        (p.kind===13?"Starts "+tidePhase(p.turn)+". Rotate to change timing. Height sets the middle of the ride.":about[p.kind])+
+        '</p></div>'+order+'<div class="piece-size">'+
         part("w","Width",p.w,2,14)+part("d","Depth",p.d,2,14)+part("h","Height",p.h,-12,48)+
         '</div><div class="swatches">'+paint+'</div><div class="piece-actions">'+
         (prop(p.kind)?'':'<label class="line">Ribbon<input id="ribbon" type="checkbox" '+
@@ -278,7 +280,7 @@ export function createEditor(engine, canvas, api) {
     }else if(id==="kit"){
       const kind=Number(value);
       if(!allowed(kind))return api.toast(errors[api.job().remaining?12:11]);
-      const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2]};
+      const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2],13:[6,6]};
       const [w,d]=sizes[kind]??(brush.kind>=9?[4,4]:[brush.w,brush.d]);
       const h=kind===12?6:brush.kind===12?0:brush.h;
       scenery=prop(kind);
@@ -413,7 +415,7 @@ export function createEditor(engine, canvas, api) {
   // A precise placement follows the same preview, validation and history
   // path as a drag. Nothing is appended until Enter or A confirms the spot.
   let cursor=null, drawn=false;
-  const kit=[0,1,2,3,4,5,6,12,9,10,11];
+  const kit=[0,1,2,3,4,5,6,12,13,9,10,11];
   function gridStatus(){
     const hint=$("hint");
     const place=tool==="place";
@@ -431,7 +433,7 @@ export function createEditor(engine, canvas, api) {
       return;
     }
     const code=place?engine.pad(p,{preview:true}):0;
-    const title=kinds[p.kind]+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
+    const title=kinds[p.kind]+(p.kind===13?" "+tidePhase(p.turn):"")+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
     const confirm=document.body.hasAttribute("data-pad")?"A":"Enter";
     const note=code?errors[code]:place?job&&document.body.classList.contains("touch")?
       "Preview":confirm+" to place":"Selected";
@@ -551,6 +553,7 @@ export function createEditor(engine, canvas, api) {
     else if(code==="KeyV")setTool("select");
     else if(code==="KeyG")api.job()?suggest():startGrid(brush.kind);
     else if(code==="KeyJ")startGrid(12);
+    else if(code==="KeyT")startGrid(13);
     else if(code==="KeyD"&&shift)action("duplicate");
     else if(code==="Escape"&&$("builder").classList.contains("properties"))properties(false);
     else if(code==="Escape")setTool("select");
