@@ -14,6 +14,24 @@ import Foundation
         precondition(report.ranked(.aircraft).first?.0 == "Airbus A380")
         precondition(report.ranked(.aircraft).first?.1 == 3)
         precondition(report.ranked(.aircraft)[1].0 == "Boeing 737" && report.ranked(.aircraft)[1].1 == 2)
+        for group in FlightReportStatistics.Group.allCases {
+            let indexed = report.buckets(group)
+            let flattened = indexed.flatMap { key, count in
+                let rows = report.members(group, named: key)
+                precondition(rows.count == count)
+                return rows
+            }
+            precondition(indexed.reduce(0) { $0 + $1.1 } == 9)
+            precondition(Set(flattened.map(\.id)) == Set(personal.map(\.id)))
+        }
+        precondition(report.members(.month, named: "2026-07").count == 2)
+        precondition(report.members(.weekday, named: "Sun").count == 5)
+        precondition(report.members(.weekday, named: "Wed").isEmpty)
+        precondition(report.members(.year, named: "2026").count == 9)
+        let summary = report.trendSummary(.weekday, selected: "Sun")
+        precondition(summary.contains("5 flights") && summary.contains("Sun · 5"))
+        precondition(!summary.contains("Mon") && !summary.contains("12A") && !summary.contains("EX-777"))
+        precondition(report.trendSummary(.weekday).contains("Wed · 0"))
         let jl = examples[0]
         var ua = examples[1]
         precondition(FlightStop.interval(jl, ua) == 135 * 60)

@@ -35,20 +35,37 @@ struct FlightReportStatistics: Sendable {
             .sorted { a, b in a.1 == b.1 ? a.0 < b.0 : a.1 > b.1 }
     }
 
+    private func key(_ item: Trip, in group: Group) -> String {
+        let components = item.from.calendar.dateComponents([.year, .month, .weekday], from: item.departure)
+        switch group {
+        case .month: return String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
+        case .year: return String(components.year ?? 0)
+        case .weekday: return Self.weekdays[((components.weekday ?? 1) + 5) % 7]
+        }
+    }
+
     func buckets(_ group: Group) -> [(String, Int)] {
         var counts = [String: Int]()
-        for item in trips {
-            let components = item.from.calendar.dateComponents([.year, .month, .weekday], from: item.departure)
-            let key: String
-            switch group {
-            case .month: key = String(format: "%04d-%02d", components.year ?? 0, components.month ?? 0)
-            case .year: key = String(components.year ?? 0)
-            case .weekday: key = Self.weekdays[((components.weekday ?? 1) + 5) % 7]
-            }
-            counts[key, default: 0] += 1
-        }
+        for item in trips { counts[key(item, in: group), default: 0] += 1 }
         let keys = group == .weekday ? Self.weekdays : counts.keys.sorted()
         return keys.map { ($0, counts[$0] ?? 0) }
+    }
+
+    func members(_ group: Group, named label: String) -> [Trip] {
+        trips.filter { key($0, in: group) == label }.sorted {
+            $0.departure == $1.departure ? $0.flight < $1.flight : $0.departure > $1.departure
+        }
+    }
+
+    /// Public trend summaries expose aggregate counts only.
+    func trendSummary(_ group: Group, selected: String? = nil) -> String {
+        let rows = buckets(group).filter { selected == nil || $0.0 == selected }
+        let count = rows.reduce(0) { $0 + $1.1 }
+        var lines = ["Flights by " + group.rawValue.lowercased(),
+                     String(count) + (count == 1 ? " flight" : " flights")]
+        lines += rows.map { $0.0 + " · " + String($0.1) }
+        if trips.contains(where: { $0.source == .example }) { lines.append("Includes example flights.") }
+        return lines.joined(separator: "\n")
     }
 
     private static let weekdays = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
