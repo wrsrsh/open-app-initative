@@ -10,18 +10,10 @@ struct Passport:View {
     @State private var period="ALL TIME"
     @State private var detail=false
     @State private var sharing=false
-    private var periods:[String] {
-        var seen=Set<String>()
-        let years=library.history.map{$0.from.time($0.departure,pattern:"yyyy")}.filter{seen.insert($0).inserted}
-        let months=library.history.map{$0.from.time($0.departure,pattern:"MMM yy").uppercased()}.filter{seen.insert($0).inserted}
-        return ["ALL TIME"]+years+months
-    }
-    private var active:[Trip] {
-        library.history.filter { t in
-            period=="ALL TIME" || t.from.time(t.departure,pattern:"yyyy")==period ||
-            t.from.time(t.departure,pattern:"MMM yy").uppercased()==period
-        }
-    }
+    @State private var reports = false
+    @State private var archive = PassportArchive(history: [])
+    private var periods: [String] { archive.periods }
+    private var active: [Trip] { archive.trips(in: period) }
     private var stats:TripSummary { TripSummary(trips:active) }
     private var summary:String {
         "My Flighty Passport · \(period)\n\(active.count) flights · \(library.preferences.distance(stats.miles)) · \(duration(stats.minutes))\n\(stats.airports.count) airports in \(stats.countries.count) countries and territories" +
@@ -39,12 +31,18 @@ struct Passport:View {
                     } else {
                         world
                         passport
+                        Button { reports = true } label: {
+                            Image(systemName: "chevron.down").font(.title2.bold())
+                                .frame(width: 86, height: 42)
+                        }
+                        .accessibilityIdentifier("passport.overview")
+                        .accessibilityLabel("Passport reports")
                         Button {detail=true} label:{
                             HStack {
                                 Label("Flight statistics",systemImage:"chart.bar.fill")
                                 Spacer();Image(systemName:"chevron.right")
                             }.font(.headline).padding().background(.white.opacity(0.1),in:.rect(cornerRadius:18))
-                        }.buttonStyle(.plain).padding(.horizontal,21).padding(.top,24).accessibilityIdentifier("passport-stats")
+                        }.buttonStyle(.plain).padding(.horizontal,21).padding(.top,4).accessibilityIdentifier("passport-stats")
                         HStack {
                             Text("Flights").font(.title2.bold());Spacer()
                         }.padding(.horizontal,24).padding(.top,30)
@@ -68,6 +66,10 @@ struct Passport:View {
         .background(LinearGradient(colors:[ink,indigo,ink],startPoint:.top,endPoint:.bottom).ignoresSafeArea())
         .preferredColorScheme(.dark)
         .sheet(isPresented:$detail){TravelGraphs(stats:stats)}
+        .sheet(isPresented: $reports) { PassportReports(period: $period, archive: archive) }
+        .onChange(of: library.history, initial: true) { _, history in
+            archive = PassportArchive(history: history)
+        }
         .sheet(isPresented: $sharing) {
             PassportExport(summary: summary) {
                 VStack(spacing: 0) {
@@ -81,14 +83,26 @@ struct Passport:View {
         }
         .onChange(of: periods) { _, options in
             if !options.contains(period) { period = "ALL TIME" }
-            if library.history.isEmpty { sharing = false; detail = false }
+            if library.history.isEmpty { sharing = false; detail = false; reports = false }
         }
     }
     private var top:some View {
         HStack {
             Button {dismiss()} label:{ Image(systemName:"xmark").frame(width:43,height:43).background(.white.opacity(0.11),in:Circle()) }
                 .accessibilityIdentifier("passport-close").accessibilityLabel("Close passport")
-            Spacer();Text("Flighty Passport").font(.headline);Spacer()
+            Spacer()
+            if active.isEmpty {
+                Text("Flighty Passport").font(.headline)
+            } else {
+                Button { reports = true } label: {
+                    HStack(spacing: 5) {
+                        Text("Flighty Passport").font(.headline)
+                        Image(systemName: "chevron.down").font(.caption.bold())
+                    }.frame(minHeight: 43)
+                }
+                .accessibilityIdentifier("passport.reports").accessibilityHint("Opens the reports overview")
+            }
+            Spacer()
             if active.isEmpty { Color.clear.frame(width: 43, height: 43) }
             else {
                 Button { sharing = true } label: {
@@ -98,18 +112,7 @@ struct Passport:View {
         }.padding(.horizontal,16).padding(.top,12).padding(.bottom,10)
     }
     private var periodBar:some View {
-        ScrollView(.horizontal,showsIndicators:false) {
-            HStack(spacing:4) {
-                ForEach(periods,id:\.self){ label in
-                    Button { withAnimation(.snappy){period=label} } label: {
-                        Text(label).font(.system(size:13,weight:.bold,design:.rounded))
-                            .padding(.vertical,10).padding(.horizontal,11)
-                            .foregroundStyle(.white.opacity(period==label ? 1 : 0.55))
-                            .background(.white.opacity(period==label ? 0.13 : 0),in:.rect(cornerRadius:11))
-                    }.accessibilityIdentifier("period." + label).accessibilityAddTraits(period == label ? .isSelected : [])
-                }
-            }.padding(.horizontal,14)
-        }
+        PassportPeriodStrip(periods: periods, selection: $period, prefix: "period.", dark: true)
     }
     private var world:some View {
         VStack(spacing:9) {
@@ -127,12 +130,20 @@ struct Passport:View {
             }.clipped().accessibilityHidden(true)
             WorldMap(routes:active).accessibilityIdentifier("passport.map").aspectRatio(1.92,contentMode:.fit).padding(.horizontal,10)
             if !stats.countries.isEmpty {
-                HStack(spacing:-3) {
-                    ForEach(Array(stats.countries.prefix(13))){ a in
-                        Text(a.flag).font(.system(size:28)).frame(width:24,height:24)
-                            .clipShape(Circle()).overlay(Circle().stroke(ink,lineWidth:1.5))
+                let places = stats.countries
+                HStack(spacing: places.count > 10 ? -7 : -3) {
+                    ForEach(Array(places.prefix(13))) { airport in
+                        Text(airport.flag).font(.system(size: 32)).frame(width: 26, height: 26)
+                            .clipShape(Circle()).overlay(Circle().stroke(ink, lineWidth: 1.5))
                     }
-                }.padding(.vertical,15)
+                    if places.count > 13 {
+                        Text("+\(places.count - 13)").font(.caption.bold()).padding(.horizontal, 5)
+                            .frame(minHeight: 26).background(.indigo, in: Capsule())
+                    }
+                }
+                .padding(.vertical, 15)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(places.count) countries and territories")
             }
         }.frame(maxWidth:.infinity).padding(.vertical,9)
         .background(LinearGradient(colors:[indigo,ink.opacity(0.32)],startPoint:.top,endPoint:.bottom),in:.rect(cornerRadius:30))
@@ -143,7 +154,7 @@ struct Passport:View {
             Divider().overlay(.white.opacity(0.12))
             HStack {
                 VStack(alignment:.leading,spacing:4){
-                    Text(period == "ALL TIME" ? "MY FLIGHTY PASSPORT" : period + " FLIGHTY PASSPORT").font(.system(size:19,weight:.medium,design:.rounded))
+                    Text(period == "ALL TIME" ? "MY FLIGHTY PASSPORT" : period + " FLIGHTY PASSPORT").font(.system(size:19,weight:.medium,design:.rounded)).lineLimit(2).minimumScaleFactor(0.75)
                     Label("PASSPORT · PASS · PASAPORTE",systemImage:"person.text.rectangle").font(.caption2.bold()).opacity(0.65)
                 }
                 Spacer()
@@ -153,7 +164,7 @@ struct Passport:View {
             HStack(alignment:.top,spacing:12){
                 VStack(alignment:.leading,spacing:20) {
                     score("FLIGHTS","\(active.count)")
-                    score("FLIGHT TIME",passportTime,size:26)
+                    score("FLIGHT TIME",stats.compactDuration,size:26)
                 }.frame(maxWidth:.infinity,alignment:.leading)
                 VStack(alignment:.leading,spacing:20) {
                     score("FLIGHT DISTANCE",library.preferences.distance(stats.miles),size:32)
@@ -167,22 +178,18 @@ struct Passport:View {
                 .frame(height:3).opacity(0.46)
             let signature=active.prefix(7).map(\.origin).joined(separator:"<<")
             Text("\(period.replacingOccurrences(of:" ",with:"<"))<<OPENFLIGHTY<<<<\(signature)\n\(active.count)<<\(stats.miles)<<<\(stats.minutes)<<<\(signature)")
-                .font(.system(size:10,design:.monospaced)).tracking(1).foregroundStyle(.white.opacity(0.6)).lineLimit(2).minimumScaleFactor(0.70)
+                .font(.system(size:10,design:.monospaced)).tracking(1).foregroundStyle(LinearGradient(colors:[.white.opacity(0.72),.cyan.opacity(0.73),.white.opacity(0.61)],startPoint:.leading,endPoint:.trailing)).lineLimit(2).minimumScaleFactor(0.70)
             if active.contains(where:{$0.source == .example}) {
                 Text("Includes sample flights · " + duration(stats.minutes)).font(.caption).opacity(0.7)
             }
         }.padding(.horizontal,21)
     }
-    private var passportTime: String {
-        let minutes = stats.minutes
-        return minutes < 1440 ? duration(minutes) : "\(minutes / 1440)d \((minutes % 1440) / 60)h"
-    }
-
     func score(_ title:String,_ value:String,size:CGFloat=37)->some View {
         VStack(alignment:.leading,spacing:4){
-            Text(title).font(.system(size:11,weight:.semibold)).opacity(0.63)
+            Text(title).font(.caption2.weight(.semibold)).opacity(0.72)
             Text(value).font(.system(size:size,weight:.semibold,design:.rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.5)
-        }
+        }.accessibilityElement(children: .combine)
+        .accessibilityIdentifier("passport.score." + title)
     }
 }
 
