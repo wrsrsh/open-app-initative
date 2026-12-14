@@ -47,8 +47,50 @@ enum Markdown {
         return Array(Set(ranges.map { (source as NSString).substring(with: $0) })).sorted()
     }
 
-    static func links(_ source: String) -> [String] {
-        ranges(#"\[\[([^\]\n]+)\]\]"#, in: source, group: 1).map { (source as NSString).substring(with: $0) }
+    struct Wikilink {
+        let range: NSRange
+        let destination: String
+        let label: String
+    }
+
+    static func wikilinks(_ source: String) -> [Wikilink] {
+        let string = source as NSString
+        let pattern = #"(?<!\\)\[\[([^\[\]\r\n]+)\]\]"#
+        // Literal code spans and fenced samples may contain examples of link syntax.
+        let literals = ranges("(?s)`{3}.*?(?:`{3}|$)|`[^`\\n]*`", in: source)
+        return ranges(pattern, in: source).compactMap { span in
+            guard !literals.contains(where: { NSLocationInRange(span.location, $0) }) else { return nil }
+            let body = string.substring(with: NSRange(location: span.location + 2, length: span.length - 4))
+            let parts = body.split(separator: "|", maxSplits: 1, omittingEmptySubsequences: false)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            guard let name = parts.first, !name.isEmpty else { return nil }
+            let label = parts.count == 2 && !parts[1].isEmpty ? parts[1] : name
+            return Wikilink(range: span, destination: name, label: label)
+        }
+    }
+
+    static func links(_ source: String) -> [String] { wikilinks(source).map(\.destination) }
+
+    static func displayingLinks(_ source: String) -> String {
+        let result = NSMutableString(string: source)
+        for match in wikilinks(source).reversed() {
+            result.replaceCharacters(in: match.range, with: match.label)
+        }
+        return result as String
+    }
+
+    static func unfinishedLink(_ source: String, caret: NSRange) -> (query: String, span: NSRange)? {
+        let text = source as NSString
+        guard caret.length == 0, caret.location > 1, caret.location <= text.length else { return nil }
+        let line = text.lineRange(for: caret)
+        let before = NSRange(location: line.location, length: caret.location - line.location)
+        let start = text.range(of: "[[", options: .backwards, range: before)
+        guard start.location != NSNotFound else { return nil }
+        let query = text.substring(with: NSRange(location: NSMaxRange(start), length: caret.location - NSMaxRange(start)))
+        guard !query.contains("]") && !query.contains("[") && !query.contains("|") else { return nil }
+        let autoClosed = caret.location + 2 <= text.length && text.substring(with: NSRange(location: caret.location, length: 2)) == "]]"
+        let span = NSRange(location: start.location, length: caret.location - start.location + (autoClosed ? 2 : 0))
+        return (query, span)
     }
 
     static func blocks(_ source: String) -> [MarkdownBlock] {
@@ -118,7 +160,7 @@ enum Markdown {
                 .replacingOccurrences(of: "\"", with: "&quot;")
         }
         func inline(_ text: String) -> String {
-            escape(text)
+            escape(displayingLinks(text))
                 .replacingOccurrences(of: #"\*\*([^*]+)\*\*"#, with: "<strong>$1</strong>", options: .regularExpression)
                 .replacingOccurrences(of: #"\*([^*]+)\*"#, with: "<em>$1</em>", options: .regularExpression)
                 .replacingOccurrences(of: #"\[([^\]]+)\]\((https?://[^() ]+)\)"#, with: #"<a href="$2">$1</a>"#, options: .regularExpression)

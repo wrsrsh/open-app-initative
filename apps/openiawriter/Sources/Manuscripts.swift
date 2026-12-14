@@ -66,6 +66,7 @@ struct Manuscript: Identifiable, Codable, Equatable {
     var deleted: Date?
     var sources: [Attribution] = []
     var versions: [WriterRevision] = []
+    var formerNames: [String]?
 
     var stem: String { (name as NSString).deletingPathExtension }
     var synopsis: String {
@@ -147,10 +148,76 @@ struct WriterLibrary: Codable, Equatable {
     func file(_ id: UUID) -> Manuscript? { files.first { $0.id == id } }
     func folder(_ id: UUID) -> WriterFolder? { folders.first { $0.id == id } }
 
+    func folderPath(_ id: UUID?) -> [String] {
+        var result: [String] = []
+        var node = id
+        var visited: Set<UUID> = []
+        while let current = node, visited.insert(current).inserted, let item = folder(current) {
+            result.insert(item.name, at: 0)
+            node = item.parent
+        }
+        return result
+    }
+
+    func linkCandidates(_ reference: String, from source: UUID?) -> [Manuscript] {
+        var target = reference.components(separatedBy: "|")[0].trimmingCharacters(in: .whitespacesAndNewlines)
+        let prefix = "On My iPhone:"
+        let fromRoot = target.hasPrefix("/") || target.lowercased().hasPrefix(prefix.lowercased())
+        if target.lowercased().hasPrefix(prefix.lowercased()) {
+            target = String(target.dropFirst(prefix.count)).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        let path = target.lowercased().split(separator: "/").map(String.init)
+        guard let name = path.last, !path.contains(".."), !path.contains(".") else { return [] }
+        let folders = Array(path.dropLast())
+        let context = fromRoot ? [] : folderPath(source).map { $0.lowercased() }
+        struct Rank: Comparable {
+            let alias: Int
+            let group: Int
+            let steps: Int
+            let extensionMatch: Int
+
+            static func < (lhs: Rank, rhs: Rank) -> Bool {
+                (lhs.alias, lhs.group, lhs.steps, lhs.extensionMatch)
+                    < (rhs.alias, rhs.group, rhs.steps, rhs.extensionMatch)
+            }
+        }
+        var closest: Rank?
+        var matches: [Manuscript] = []
+        for file in files where file.deleted == nil {
+            let exact = name == file.name.lowercased()
+            let alias = !exact && name != file.stem.lowercased()
+            if alias && !(file.formerNames ?? []).contains(where: {
+                $0.lowercased() == name || ($0 as NSString).deletingPathExtension.lowercased() == name
+            }) { continue }
+            let destination = folderPath(file.parent).map { $0.lowercased() }
+            if target.hasPrefix("/") {
+                guard destination == folders else { continue }
+            } else if !folders.isEmpty && Array(destination.suffix(folders.count)) != folders { continue }
+            let common = zip(context, destination).prefix { $0.0 == $0.1 }.count
+            let up = context.count - common, down = destination.count - common
+            let group = up == 0 ? (down == 0 ? 0 : 1) : (down == 0 ? 2 : 3)
+            let rank = Rank(alias: alias ? 1 : 0, group: group, steps: up + down, extensionMatch: exact ? 0 : 1)
+            if let closest, rank > closest { continue }
+            if rank != closest { closest = rank; matches = [] }
+            matches.append(file)
+        }
+        return matches.sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
     func linked(_ name: String, from parent: UUID?) -> Manuscript? {
-        let key = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let matches = files.filter { $0.deleted == nil && ($0.stem.lowercased() == key || $0.name.lowercased() == key) }
-        return matches.first { $0.parent == parent } ?? matches.first
+        let options = linkCandidates(name, from: parent)
+        return options.count == 1 ? options.first : nil
+    }
+
+    func shortestLink(to destination: Manuscript, from source: UUID?) -> String {
+        let parts = folderPath(destination.parent)
+        for count in 0...parts.count {
+            for name in [destination.stem, destination.name] {
+                let proposed = (Array(parts.suffix(count)) + [name]).joined(separator: "/")
+                if linked(proposed, from: source)?.id == destination.id { return proposed }
+            }
+        }
+        return "/" + (parts + [destination.name]).joined(separator: "/")
     }
 
     func uniqueName(_ input: String, in parent: UUID?, except id: UUID? = nil) -> String {
@@ -183,6 +250,13 @@ struct WriterLibrary: Codable, Equatable {
         guard let index = files.firstIndex(where: { $0.id == value.id }) else { return }
         var item = value
         item.name = uniqueName(value.name, in: value.parent, except: value.id)
+        let previous = files[index]
+        if previous.name != item.name {
+            let history = [previous.name] + (previous.formerNames ?? []).filter { $0 != previous.name && $0 != item.name }
+            item.formerNames = Array(history.prefix(12))
+        } else {
+            item.formerNames = previous.formerNames
+        }
         files[index] = item
     }
 
