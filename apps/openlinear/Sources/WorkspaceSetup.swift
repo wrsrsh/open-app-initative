@@ -72,7 +72,8 @@ private struct SetupFlow: View {
     @State private var practice = SetupPractice()
     @State private var region = "United States"
     @State private var theme = "Light"
-    @State private var member = ""
+    @State private var teammates = Set<PracticeTeammate>()
+    @State private var lesson = PullRequestLesson.draft
     @State private var notify = true
     @State private var changes = false
     @State private var openCommands = false
@@ -87,7 +88,9 @@ private struct SetupFlow: View {
         let name = personal.trimmingCharacters(in: .whitespacesAndNewlines)
         return name.isEmpty ? "You" : name
     }
-    private var teammate: String { member.trimmingCharacters(in: .whitespacesAndNewlines) }
+    private var teammateNames: String {
+        PracticeTeammate.allCases.filter(teammates.contains).map(\.rawValue).formatted(.list(type: .and))
+    }
 
     var body: some View {
         NavigationStack {
@@ -101,9 +104,12 @@ private struct SetupFlow: View {
                     case .tour: welcome
                     case .theme: appearance
                     case .commands: commands
-                    case .tools: tools
-                    case .team: teammates
-                    case .updates: preferences
+                    case .tools:
+                        PullRequestStep(prefix: prefix, lesson: $lesson) { step = .team }
+                    case .team:
+                        LocalTeammatesStep(owner: $personal, selected: $teammates) { step = .updates }
+                    case .updates:
+                        IssuePreferencesStep(updates: $changes, assignments: $notify) { step = .finish }
                     case .finish: finish
                     case .issues: StarterIssueList(workspace: tutorial) { desk.begin($0) }
                     }
@@ -179,6 +185,7 @@ private struct SetupFlow: View {
         case .workspace: naming || editingPrefix ? 0 : 27
         case .tour: 117
         case .theme, .commands: 81
+        case .tools, .updates: 21
         case .finish: 16
         default: 68
         }
@@ -447,42 +454,6 @@ private struct SetupFlow: View {
         }
     }
 
-    private var tools: some View {
-        VStack(spacing: 23) {
-            Image(systemName: "link").font(.largeTitle)
-            intro("Connect your work", "Copy a local issue link, reference a project, or share a Markdown description.")
-            VStack(alignment: .leading, spacing: 16) {
-                Label("Local links open this workspace", systemImage: "checkmark")
-                Label("No external accounts are connected", systemImage: "checkmark")
-            }.padding(18).background(LinearColor.surface, in: RoundedRectangle(cornerRadius: 10))
-            primary("Continue offline", id: "intro.tools") { step = .team }
-        }
-    }
-
-    private var teammates: some View {
-        VStack(spacing: 20) {
-            intro("Set up your team", "Add local names to assign issues. No emails or invitations will be sent.")
-            TextField("Your name", text: $personal).textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("intro.profile")
-            TextField("Optional teammate", text: $member).textFieldStyle(.roundedBorder)
-                .accessibilityIdentifier("intro.member")
-            primary("Continue", id: "intro.teammates") { step = .updates }
-            Button("I’ll do this later") { member = ""; step = .updates }.accessibilityIdentifier("intro.skip")
-        }
-    }
-
-    private var preferences: some View {
-        VStack(spacing: 24) {
-            intro("Choose your updates", "Decide what appears in this workspace’s inbox.")
-            VStack(spacing: 18) {
-                Toggle("Issue assignments", isOn: $notify)
-                Divider()
-                Toggle("Project updates", isOn: $changes).accessibilityIdentifier("intro.updatesToggle")
-            }.padding(20).background(LinearColor.surface, in: RoundedRectangle(cornerRadius: 11))
-            primary("Continue", id: "intro.preferences") { step = .finish }
-        }
-    }
-
     private var finish: some View {
         VStack(spacing: 21) {
             intro("You’re good to go", "Explore the sidebar and try creating your first issue.")
@@ -491,9 +462,9 @@ private struct SetupFlow: View {
                          "Your issues start with " + prefix + "-1. Use the sidebar to find your team and projects.",
                          icon: "person.crop.square", key: "workspace")
                 Divider()
-                let people = teammate.isEmpty
+                let people = teammates.isEmpty
                     ? "Assign issues to yourself or add teammates later in Settings."
-                    : "Assign issues to " + teammate + " or to yourself."
+                    : "Assign issues to " + teammateNames + " or to yourself."
                 setupRow("Organize your team", people, icon: "person.2", key: "team")
                 Divider()
                 let updates = switch (notify, changes) {
@@ -523,7 +494,8 @@ private struct SetupFlow: View {
     private var tutorial: LinearWorkspace {
         var data = LinearWorkspace.local(name: clean, team: clean, prefix: prefix,
                                          user: profile, theme: theme)
-        if !teammate.isEmpty { data.members.append(.init(id: "teammate", name: teammate, hue: 0.13)) }
+        PracticeTeammate.add(teammates, to: &data)
+        lesson.apply(to: &data)
         data.notifyAssigned = notify
         data.notifyProjects = changes
         data.regionalDates = region
