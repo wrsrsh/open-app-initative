@@ -94,8 +94,15 @@ struct FlightHome: View {
         if let t=selected {return [t]}
         return Array(visible.filter{$0.reportedPhase != .cancelled}.prefix(10))
     }
-    private func present(_ t:Trip) {
-        withAnimation(reducedMotion ? nil : .snappy) { selectedID=t.id; snap=t.phase(at:library.now) == .scheduled ? 0.555 : 0.64 }
+    private func restingHeight(for trip: Trip) -> CGFloat {
+        trip.phase(at: library.now).actionsAboveClocks ? 0.555 : 0.64
+    }
+
+    private func present(_ t: Trip) {
+        withAnimation(reducedMotion ? nil : .snappy) {
+            selectedID = t.id
+            snap = restingHeight(for: t)
+        }
     }
     private func follow(_ trip: Trip, showDetails: Bool) {
         let saved = library.trip(trip.id) ?? trip
@@ -117,7 +124,7 @@ struct FlightHome: View {
     }
     private var restingStop: CGFloat {
         guard let selected else { return 0.575 }
-        return selected.phase(at: library.now) == .scheduled ? 0.555 : 0.64
+        return restingHeight(for: selected)
     }
     private var stopName: String { snap < 0.3 ? "Collapsed" : snap > 0.8 ? "Expanded" : "Resting" }
     private func movePanel(to value: CGFloat) {
@@ -219,6 +226,10 @@ struct FlightHome: View {
                 passportVisible = false
                 present(trip)
             }
+        }
+        .onChange(of: restingStop) { _, next in
+            // Preserve an explicit expansion or collapse as the flight reaches a new phase.
+            if snap > 0.3 && snap < 0.8 && snap != next { movePanel(to: next) }
         }
         .onChange(of: names) { _, _ in
             if let friend { self.friend = library.roster.selected(friend) }

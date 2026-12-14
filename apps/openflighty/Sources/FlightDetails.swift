@@ -20,6 +20,10 @@ struct DetailTitle:View {
         }.foregroundStyle(.primary).padding(.top,22).padding(.horizontal,19).padding(.bottom,12)
     }
 }
+extension FlightPhase {
+    var actionsAboveClocks: Bool { self == .scheduled || self == .landed }
+}
+
 struct FlightDetails:View {
     @EnvironmentObject var library:FlightLibrary
     let t:Trip
@@ -47,9 +51,11 @@ struct FlightDetails:View {
     }
     var body:some View {
         VStack(spacing:0){
+            if phase.actionsAboveClocks {
+                quickFlightActions.padding(.horizontal, 14).padding(.bottom, 6)
+            }
             ScrollView {
                 VStack(alignment:.leading,spacing:17){
-                    if phase == .scheduled { quickFlightActions }
                     FlightClockCard(trip: t) { open(.airport($0)) }
                     if let next=library.nextLeg(t){ connection(to:next) }
                     Button { report = true } label: {
@@ -92,7 +98,7 @@ struct FlightDetails:View {
                         .foregroundStyle(.secondary).font(.footnote)
                 }.padding(.horizontal,18).padding(.top,4).padding(.bottom,15)
             }
-            toolbar
+            if !phase.actionsAboveClocks { toolbar }
         }
         .sheet(item:$sharing){FlightShare(brief:$0)}
         .sheet(isPresented:$calendar){CalendarExport(trip:t)}
@@ -112,23 +118,51 @@ struct FlightDetails:View {
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
     private var quickFlightActions: some View {
-        ScrollView(.horizontal,showsIndicators:false) {
-            HStack(spacing:7) {
-                Button { showBrief() } label: { Label("Share",systemImage:"square.and.arrow.up") }
-                    .accessibilityIdentifier("flight.share.quick")
-                    .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
-                    .background(Color.flightBlue,in:Capsule())
+        HStack(spacing: 5) {
+            Button { showBrief() } label: {
+                HStack(spacing: 5) {
+                    Image(systemName: "square.and.arrow.up")
+                    Text("Share")
+                }.padding(.horizontal, 10).frame(height: 35)
+                    .foregroundStyle(.white).background(Color.flightBlue, in: Capsule())
+            }
+            .accessibilityIdentifier("flight.share")
+            .fixedSize()
+            if phase == .scheduled {
                 Button { open(.move(t)) } label: {
-                    Label(t.travelerLabel,systemImage:"person.fill")
-                        .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
-                }.accessibilityIdentifier("flight.traveler").accessibilityLabel(t.travelerLabel)
+                    pill(t.isFriend ? t.travelerLabel : "My Flight", icon: "person.fill")
+                }
+                .accessibilityIdentifier("flight.traveler").accessibilityLabel(t.travelerLabel)
                 Button { open(.alternatives(t)) } label: {
-                    Label("Alternatives",systemImage:"arrow.triangle.branch")
-                        .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
-                }.accessibilityIdentifier("alternatives")
-            }.font(.system(size:14,weight:.semibold)).buttonStyle(.plain)
+                    pill("Alternatives", icon: "arrow.triangle.branch")
+                }
+                .accessibilityLabel("Alternatives").accessibilityIdentifier("alternatives")
+                reminders
+                flightActions
+            } else {
+                flightActions
+                Spacer(minLength: 0)
+                reminders
+            }
         }
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(Color.primary)
+        .frame(minHeight: 42)
+        .buttonStyle(.plain)
     }
+
+    private func pill(_ title: String, icon: String) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
+            Text(title).lineLimit(1).minimumScaleFactor(0.78)
+        }
+        .padding(.horizontal, 6)
+        .frame(maxWidth: .infinity, minHeight: 35)
+        .background(Color.flightBackground.opacity(0.38), in: Capsule())
+        .overlay(Capsule().stroke(Color.secondary.opacity(0.18), lineWidth: 0.7))
+        .contentShape(Capsule())
+    }
+
     private var progress:some View {
         VStack(alignment:.leading,spacing:9){
             let portion=t.portion(library.now)
@@ -230,29 +264,57 @@ struct FlightDetails:View {
             }.padding(16).background(Color.flightBackground,in:.rect(cornerRadius:18))
         }.buttonStyle(.plain).accessibilityIdentifier("aircraft")
     }
+    private var flightActions: some View {
+        Menu {
+            Button("Edit flight", systemImage: "pencil") { open(.edit(t)) }
+            Button("Flight updates", systemImage: "arrow.clockwise") { report = true }
+            Button("Flight widgets", systemImage: "rectangle.3.group") { surfaces = true }
+            if canPlan { Button("Time to Leave", systemImage: "figure.walk") { planning = true } }
+            Button("Change traveler", systemImage: "person.crop.circle") { open(.move(t)) }
+            Button("Add to Calendar", systemImage: "calendar.badge.plus") { calendar = true }
+            Button("Remove flight", systemImage: "trash", role: .destructive) { remove(t) }
+        } label: {
+            if phase == .landed {
+                Label("More", systemImage: "ellipsis").padding(.horizontal, 12).frame(height: 35)
+                    .background(Color.flightBackground.opacity(0.45), in: Capsule())
+                    .overlay(Capsule().stroke(Color.secondary.opacity(0.18), lineWidth: 0.7))
+            } else {
+                menuIcon("ellipsis")
+            }
+        }
+        .accessibilityIdentifier("detail-actions").accessibilityLabel("Flight actions")
+    }
+
+    private func menuIcon(_ symbol: String) -> some View {
+        let side: CGFloat = phase.actionsAboveClocks ? 35 : 42
+        return Image(systemName: symbol)
+            .frame(width: side, height: side)
+            .background(Color.flightBackground, in: Circle())
+            .frame(height: 42).contentShape(Rectangle())
+    }
+
+    private var reminders: some View {
+        Menu {
+            ForEach(t.isFriend ? ["All", "Basics", "Arrival only", "Off"] : ["All", "Basics", "Off"], id: \.self) { level in
+                Button(level, systemImage: t.alertLevel == level ? "checkmark" : "bell") {
+                    var updated = t
+                    updated.alertLevel = level
+                    library.save(updated)
+                }
+            }
+            if !library.preferences.notifications {
+                Button("Enable device reminders") { open(.settings) }
+            }
+        } label: {
+            menuIcon(t.alertLevel == "Off" ? "bell.slash" : "bell")
+        }
+        .accessibilityLabel("Reminders").accessibilityValue(t.alertLevel).accessibilityIdentifier("alert-options")
+    }
+
     private var toolbar:some View {
         HStack(spacing:13){
-            Menu {
-                Button("Edit flight",systemImage:"pencil"){open(.edit(t))}
-                Button("Flight updates",systemImage:"arrow.clockwise"){report=true}
-                Button("Flight widgets",systemImage:"rectangle.3.group"){surfaces=true}
-                if canPlan { Button("Time to Leave", systemImage:"figure.walk"){planning = true} }
-                Button("Change traveler",systemImage:"person.crop.circle"){open(.move(t))}
-                Button("Add to Calendar",systemImage:"calendar.badge.plus"){calendar=true}
-                Button("Remove flight",systemImage:"trash",role:.destructive){remove(t)}
-            } label:{Image(systemName:"ellipsis").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
-                .accessibilityIdentifier("detail-actions").accessibilityLabel("Flight actions")
-            Menu {
-                ForEach(t.isFriend ? ["All", "Basics", "Arrival only", "Off"] : ["All", "Basics", "Off"],id:\.self) { level in
-                    Button(level,systemImage:t.alertLevel == level ? "checkmark" : "bell"){
-                        var updated=t;updated.alertLevel=level;library.save(updated)
-                    }
-                }
-                if !library.preferences.notifications {
-                    Button("Enable device reminders"){open(.settings)}
-                }
-            } label:{Image(systemName:t.alertLevel=="Off" ? "bell.slash" : "bell").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
-                .accessibilityLabel("Reminders").accessibilityValue(t.alertLevel).accessibilityIdentifier("alert-options")
+            flightActions
+            reminders
             Spacer()
             Button { showBrief() } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
                 .accessibilityIdentifier("flight.share")
