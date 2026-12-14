@@ -3,6 +3,16 @@ import SwiftUI
 /// An original, neutral airliner illustration. It makes no claims about
 /// aircraft configuration or the livery operating a particular service.
 struct AirframeIllustration: View {
+    var type: String = ""
+
+    private var tones: (Color, Color, Color) {
+        if type.contains("A380") { return (.orange, .red, .indigo) }
+        if type.contains("A3") { return (.cyan, .teal, .blue) }
+        if type.contains("737") { return (.yellow, .orange, .red) }
+        if type.contains("787") { return (.mint, .blue, .purple) }
+        return (.cyan, .blue, .indigo)
+    }
+
     var body: some View {
         Canvas { graphics, size in
             let s = min(size.width / 350, size.height / 92)
@@ -14,11 +24,13 @@ struct AirframeIllustration: View {
                 path.closeSubpath()
                 return path
             }
+            let (light, accent, dark) = tones
+            let twoDecks = type.contains("A380")
             let tail = shape([.init(x: 267, y: 49), .init(x: 305, y: 6), .init(x: 317, y: 5), .init(x: 312, y: 46)])
-            graphics.fill(tail, with: .linearGradient(Gradient(colors: [.blue, .indigo]),
+            graphics.fill(tail, with: .linearGradient(Gradient(colors: [accent, dark]),
                                                      startPoint: .init(x: 291, y: 9), endPoint: .init(x: 295, y: 50)))
             let stripe = shape([.init(x: 275, y: 41), .init(x: 315, y: 18), .init(x: 314, y: 25), .init(x: 272, y: 46)])
-            graphics.fill(stripe, with: .color(.cyan))
+            graphics.fill(stripe, with: .color(light))
             let farWing = shape([.init(x: 129, y: 44), .init(x: 200, y: 20), .init(x: 208, y: 20), .init(x: 177, y: 46)])
             graphics.fill(farWing, with: .color(.gray))
             var fuselage = Path()
@@ -39,6 +51,10 @@ struct AirframeIllustration: View {
             for i in 0..<40 where i != 17 && i != 18 {
                 let frame = CGRect(x: 64 + CGFloat(i) * 5.3, y: 44, width: 2.5, height: 3.6)
                 graphics.fill(Path(roundedRect: frame, cornerRadius: 0.9), with: .color(.black.opacity(0.68)))
+                if twoDecks {
+                    let upper = CGRect(x: frame.origin.x, y: 39, width: 2.5, height: 2.4)
+                    graphics.fill(Path(roundedRect: upper, cornerRadius: 0.8), with: .color(.black.opacity(0.65)))
+                }
             }
             for x in [51, 155, 161, 278] {
                 graphics.stroke(Path(roundedRect: CGRect(x: CGFloat(x), y: 41, width: 5, height: 14), cornerRadius: 1.2),
@@ -48,12 +64,20 @@ struct AirframeIllustration: View {
                                   .init(x: 262, y: 58), .init(x: 266, y: 58), .init(x: 262, y: 72), .init(x: 135, y: 64)])
             graphics.fill(nearWing, with: .linearGradient(.init(colors: [Color(white: 0.5), Color(white: 0.85)]),
                                                          startPoint: .init(x: 181, y: 56), endPoint: .init(x: 182, y: 72)))
-            let nacelle = Path(roundedRect: CGRect(x: 105, y: 57, width: 42, height: 21), cornerRadius: 8)
-            graphics.fill(nacelle, with: .linearGradient(.init(colors: [.cyan, .blue, .indigo]),
-                                                        startPoint: .init(x: 121, y: 58), endPoint: .init(x: 121, y: 79)))
-            let fan = Path(ellipseIn: CGRect(x: 103, y: 57, width: 11, height: 21))
-            graphics.fill(fan, with: .color(Color(white: 0.16)))
-            graphics.stroke(fan, with: .color(.gray), lineWidth: 1.3)
+            func engine(at x: CGFloat, y: CGFloat, scale: CGFloat) {
+                let box = CGRect(x: x, y: y, width: 42 * scale, height: 21 * scale)
+                let nacelle = Path(roundedRect: box, cornerRadius: 8 * scale)
+                graphics.fill(nacelle, with: .linearGradient(.init(colors: [light, accent, dark]),
+                    startPoint: .init(x: box.midX, y: box.minY), endPoint: .init(x: box.midX, y: box.maxY)))
+                let intake = CGRect(x: x - 2 * scale, y: y, width: 11 * scale, height: box.height)
+                let fan = Path(ellipseIn: intake)
+                graphics.fill(fan, with: .color(Color(white: 0.16)))
+                graphics.stroke(fan, with: .color(.gray), lineWidth: 1.3)
+                let hub = CGRect(x: intake.midX - scale, y: intake.midY - scale, width: 2 * scale, height: 2 * scale)
+                graphics.fill(Path(ellipseIn: hub), with: .color(.white.opacity(0.72)))
+            }
+            if twoDecks { engine(at: 173, y: 61, scale: 0.83) }
+            engine(at: 105, y: 57, scale: 1)
         }.aspectRatio(350 / 92, contentMode: .fit).accessibilityHidden(true)
     }
 }

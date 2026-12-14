@@ -265,7 +265,7 @@ struct AircraftPage: View {
                     VStack(alignment: .leading, spacing: 11) {
                         Text(trip.aircraft.isEmpty ? "Aircraft unknown" : trip.aircraft)
                             .font(.title2.weight(.bold)).accessibilityIdentifier("aircraft.model")
-                        AirframeIllustration()
+                        AirframeIllustration(type: trip.aircraft)
                         HStack {
                             field("Registration", value: trip.tail.isEmpty ? "Unavailable" : trip.tail)
                                 .accessibilityElement(children: .combine).accessibilityIdentifier("aircraft.tail")

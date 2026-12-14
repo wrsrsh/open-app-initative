@@ -55,7 +55,7 @@ struct AircraftReport: View {
                 Text(leader.id).font(.largeTitle.weight(.medium)).lineLimit(1).minimumScaleFactor(0.6)
                 Text("\(leader.flights) flights · \(duration(leader.minutes))")
                     .font(.subheadline).opacity(0.74)
-                AirframeIllustration().shadow(color: .black.opacity(0.2), radius: 6, y: 5)
+                AirframeIllustration(type: leader.id).shadow(color: .black.opacity(0.21), radius: 6, y: 5)
                 ForEach(Array(planes.dropFirst().prefix(2))) { item in
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
@@ -63,8 +63,21 @@ struct AircraftReport: View {
                             Text("\(item.flights) flights").font(.caption)
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
-                        AirframeIllustration().frame(maxWidth: 164)
+                        AirframeIllustration(type: item.id).frame(maxWidth: 174)
                     }
+                }
+                if let frequent = tails.first {
+                    HStack {
+                        Image(systemName: "airplane").font(.title2)
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(frequent.flights == 1 ? "Recorded registration" : "Most frequent registration")
+                                .font(.caption.weight(.medium))
+                            Text(frequent.id + "  ·  " + (frequent.flights == 1 ? "1 flight" : "\(frequent.flights) flights"))
+                                .font(.headline.monospacedDigit())
+                        }
+                        Spacer()
+                    }.padding(11)
+                        .background(.white.opacity(0.23), in: RoundedRectangle(cornerRadius: 12))
                 }
                 Button { reader.scrollTo("types", anchor: .top) } label: {
                     HStack {
@@ -113,16 +126,21 @@ struct AircraftReport: View {
             ForEach(rows) { entry in
                 let fraction = Double(entry.value(for: metric)) / Double(peak)
                 let value = display(entry)
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline) {
-                        Text(entry.id).font(.subheadline.weight(.semibold))
-                        Spacer()
-                        Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                    }
+                let layout = type.isAccessibilitySize
+                    ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                    : AnyLayout(HStackLayout(spacing: 9))
+                layout {
+                    Text(entry.id).font(.subheadline.weight(.semibold))
+                        .lineLimit(type.isAccessibilitySize ? 2 : 1)
+                        .minimumScaleFactor(0.7)
+                        .frame(width: type.isAccessibilitySize ? nil : 112, alignment: .leading)
                     GeometryReader { g in
-                        RoundedRectangle(cornerRadius: 4).fill(Color.blue.gradient)
+                        Capsule().fill(Color.blue.gradient)
                             .frame(width: max(2, g.size.width * fraction))
-                    }.frame(height: 10)
+                    }.frame(height: 11)
+                    Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                        .frame(width: type.isAccessibilitySize ? nil : (metric == .flights ? 27 : 80), alignment: .trailing)
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel("\(entry.id), \(value)")
@@ -147,8 +165,12 @@ struct AircraftReport: View {
                 Text(title).font(.title3.bold())
                 Text("Recorded on \(total) of \(report.trips.count) flights")
                     .font(.caption).foregroundStyle(.secondary)
-                ForEach(rows) { item in
+                ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
                     HStack {
+                        RoundedRectangle(cornerRadius: 3)
+                            .fill(field == .cabin ? Color.blue.opacity(max(0.35, 1 - Double(index) * 0.16)) :
+                                    [Color.teal, .orange, .indigo, .green, .blue][index % 5])
+                            .frame(width: 12, height: 12).accessibilityHidden(true)
                         Text(item.id)
                         Spacer()
                         Text("\(item.flights)").fontWeight(.semibold).monospacedDigit()
