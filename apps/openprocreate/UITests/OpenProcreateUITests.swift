@@ -91,6 +91,106 @@ final class OpenProcreateUITests: XCTestCase {
         XCTAssertFalse(element("rail-redo").isEnabled)
     }
 
+    func testBrushStudioTouchPracticeAndPerTipRecall() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Square")
+        verifyCanvas("1 layers, 0 strokes")
+        tap("desk-brush")
+        tap("brush-group-Inking")
+        tap("brush-Brush script")
+        tap("desk-brush")
+        tap("brush-open-studio")
+
+        func expectPad(_ count: Int) {
+            let canvas = element("brush-practice")
+            XCTAssertTrue(canvas.waitForExistence(timeout: 6))
+            let expected = NSPredicate(format: "value CONTAINS %@", "\(count) strokes")
+            let state = XCTNSPredicateExpectation(predicate: expected, object: canvas)
+            XCTAssertEqual(XCTWaiter.wait(for: [state], timeout: 5), .completed)
+        }
+
+        func adjust(_ id: String, to value: CGFloat) -> String {
+            let slider = element(id)
+            XCTAssertTrue(slider.waitForExistence(timeout: 5))
+            let readout = element(id + "-readout")
+            let before = readout.label
+            slider.adjust(toNormalizedSliderPosition: value)
+            XCTAssertNotEqual(readout.label, before)
+            return readout.label
+        }
+
+        let practice = element("brush-practice")
+        expectPad(0)
+        XCTAssertEqual(element("brush-name").label, "Brush script")
+        // The simulator changes the control and verifies its persistence.
+        // Physical pressure sensitivity can only be assessed with a Pencil.
+        let pressure = adjust("brush-firmness", to: 0.22)
+        let taper = adjust("brush-taper", to: 0.88)
+        shot("065-response-controls")
+        tap("Stroke")
+        let width = adjust("brush-size", to: 0.71)
+        let alpha = adjust("brush-flow", to: 0.62)
+        let smoothing = adjust("brush-smoothing", to: 0.56)
+
+        func compare(_ canvas: XCUIElement, x: Double, span: Double) {
+            func at(_ dx: Double, _ dy: Double) -> XCUICoordinate {
+                canvas.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
+            }
+            at(x, 0.50).tap()
+            at(x + 0.12, 0.5 - span).press(forDuration: 0.06, thenDragTo: at(0.80, 0.48),
+                                           withVelocity: .fast, thenHoldForDuration: 0)
+            at(x + 0.12, 0.5 + span).press(forDuration: 0.06, thenDragTo: at(0.80, 0.54),
+                                           withVelocity: .slow, thenHoldForDuration: 0)
+        }
+        compare(practice, x: 0.17, span: 0.29)
+        expectPad(3)
+        shot("066-practice-strokes")
+        tap("pad-undo")
+        expectPad(2)
+        tap("pad-redo")
+        expectPad(3)
+        tap("pad-clear")
+        expectPad(0)
+        tap("brush-save")
+        XCTAssertTrue(element("brush-save").waitForNonExistence(timeout: 6))
+        XCTAssertTrue(element("brush-open-studio").waitForNonExistence(timeout: 6))
+        verifyCanvas("1 layers, 0 strokes")
+        compare(element("paint-canvas"), x: 0.22, span: 0.135)
+        verifyCanvas("1 layers, 3 strokes, brush")
+        tap("desk-brush")
+        tap("brush-group-Sketching")
+        tap("brush-Graphite")
+        stroke(CGVector(dx: 0.30, dy: 0.67), CGVector(dx: 0.70, dy: 0.63))
+        verifyCanvas("1 layers, 4 strokes, brush")
+        shot("067-script-and-graphite")
+        tap("desk-gallery")
+        XCTAssertTrue(element("art-Untitled Artwork").waitForExistence(timeout: 8))
+        app.terminate()
+        launch(fresh: false)
+        tap("art-Untitled Artwork")
+        verifyCanvas("1 layers, 4 strokes, brush")
+        tap("desk-brush")
+        tap("brush-group-Inking")
+        tap("brush-Brush script")
+        tap("desk-brush")
+        tap("brush-open-studio")
+        expectPad(0)
+        XCTAssertEqual(element("brush-firmness-readout").label, pressure)
+        XCTAssertEqual(element("brush-taper-readout").label, taper)
+        tap("brush-reset")
+        XCTAssertNotEqual(element("brush-taper-readout").label, taper)
+        tap("brush-cancel")
+        tap("brush-open-studio")
+        expectPad(0)
+        XCTAssertEqual(element("brush-taper-readout").label, taper)
+        tap("Stroke")
+        XCTAssertEqual(element("brush-size-readout").label, width)
+        XCTAssertEqual(element("brush-flow-readout").label, alpha)
+        XCTAssertEqual(element("brush-smoothing-readout").label, smoothing)
+        shot("068-reopened-brush")
+    }
+
     func testPencilOnlyKeepsFingerNavigationAvailable() {
         launch()
         tap("art-Golden hour")
