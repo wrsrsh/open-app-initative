@@ -128,8 +128,8 @@ struct Album: Identifiable, Codable, Hashable, Sendable {
 
 enum Shelf: String, CaseIterable, Codable, Identifiable, Sendable {
     case memories = "Memories", pinned = "Pinned", albums = "Albums", people = "People & Pets"
-    case shared = "Shared Albums"
-    case days = "Recent Days", trips = "Trips", featured = "Featured Photos", media = "Media Types"
+    case featured = "Featured Photos", shared = "Shared Albums"
+    case days = "Recent Days", trips = "Trips", media = "Media Types"
     case utilities = "Utilities"
     var id: Self { self }
 }

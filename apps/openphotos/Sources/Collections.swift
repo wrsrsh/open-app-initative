@@ -37,12 +37,6 @@ struct CollectionsScreen: View {
         NavigationStack {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 29) {
-                    HStack(spacing: 12) {
-                        Text("Collections").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.7)
-                        Spacer(minLength: 4)
-                        menu
-                        CircleControl("Profile", "person.fill") { profile = true }.accessibilityIdentifier("profile")
-                    }.padding(.horizontal, 16)
                     ForEach(library.state.shelves) { shelf in
                         VStack(alignment: .leading, spacing: 8) {
                             title(shelf)
@@ -50,9 +44,22 @@ struct CollectionsScreen: View {
                         }
                     }
                     Button("Reorder") { order = true }
-                        .buttonStyle(.glass).controlSize(.large).frame(maxWidth: .infinity)
+                        .font(.title3.weight(.medium)).padding(.horizontal, 26).frame(minHeight: 44)
                 }
-                .padding(.bottom, 26)
+                .padding(.top, 11).padding(.bottom, 26)
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack(spacing: 12) {
+                    Text("Collections").font(.largeTitle.bold()).lineLimit(1).minimumScaleFactor(0.7)
+                        .accessibilityAddTraits(.isHeader)
+                    Spacer(minLength: 4)
+                    menu
+                    CircleControl("Profile", "person.fill") { profile = true }
+                        .accessibilityIdentifier("profile")
+                }
+                .padding(.horizontal, 20).padding(.vertical, 6)
+                .frame(minHeight: 59)
+                .background(.regularMaterial)
             }
             .scrollIndicators(.hidden)
             .toolbarVisibility(.hidden, for: .navigationBar)
@@ -148,7 +155,7 @@ struct CollectionsScreen: View {
             }
             .accessibilityLabel("\(collapsed ? "Expand" : "Collapse") \(shelf.rawValue)")
         }
-        .font(.title2.bold()).padding(.horizontal, 16)
+        .font(.title2.bold()).padding(.horizontal, 26)
     }
 
     @ViewBuilder private func contents(_ shelf: Shelf) -> some View {
@@ -186,8 +193,21 @@ struct CollectionsScreen: View {
             }
         case .shared:
             if library.sharedAlbums.isEmpty {
-                Button("Start Sharing",systemImage:"person.2.fill"){ shared=true }
-                    .buttonStyle(.glass).padding(.horizontal,16).accessibilityIdentifier("sharing.new")
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack {
+                        Image(systemName: "person.2.fill").font(.title2).foregroundStyle(.tertiary)
+                        Spacer()
+                        Button("Start Sharing") { shared = true }
+                            .smallPill().accessibilityIdentifier("sharing.new")
+                    }
+                    Spacer(minLength: 18)
+                    Text("Shared Albums").font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    Text("Collect photos for friends and family, then share a copy with the people you choose.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                .padding(20).frame(maxWidth: .infinity, minHeight: 155, alignment: .leading)
+                .background(Color(uiColor: .systemGray6), in: .rect(cornerRadius: 22))
+                .padding(.horizontal, 26)
             } else {
                 strip {
                     ForEach(library.sharedAlbums) {album in
@@ -229,16 +249,19 @@ struct CollectionsScreen: View {
             if let feature = library.items(.featured).last {
                 NavigationLink(value: CollectionRoute.folder(.featured)) {
                     Thumbnail(item: feature, size: 1200).frame(height: 192).frame(maxWidth: .infinity)
-                        .clipShape(.rect(cornerRadius: 22)).padding(.horizontal, 16)
+                        .clipShape(.rect(cornerRadius: 22)).padding(.horizontal, 26)
                 }.buttonStyle(.plain).accessibilityLabel("Featured Photos, \(feature.title)")
                     .accessibilityIdentifier("featured.cover")
             } else {
                 hint("sparkles", "No Featured Photos", "Photos from your library will appear here.")
             }
         case .media:
-            folderList([.videos, .photos, .portraits, .panorama, .screenshots])
+            let types: [Folder] = [.videos, .portraits, .panorama, .screenshots]
+            let present = types.filter { !library.items($0).isEmpty }
+            folderList(present.isEmpty ? [.photos] : present)
         case .utilities:
-            folderList([.hidden, .trash, .duplicate, .imports, .edited, .rated, .viewed, .shared, .noAlbum]
+            folderList([.favorites, .hidden, .trash, .saved, .viewed, .imports,
+                        .map, .shared, .edited, .duplicate, .rated, .noAlbum]
                 .filter { $0 != .hidden || library.state.showHidden })
         }
     }
@@ -266,7 +289,7 @@ struct CollectionsScreen: View {
             }
             .scrollTargetLayout()
         }
-        .contentMargins(.horizontal, 16, for: .scrollContent)
+        .contentMargins(.horizontal, 26, for: .scrollContent)
         .scrollTargetBehavior(.viewAligned)
         .scrollIndicators(.hidden)
         .scrollClipDisabled()
@@ -285,28 +308,53 @@ struct CollectionsScreen: View {
         .foregroundStyle(.secondary)
         .padding(20).frame(maxWidth: .infinity, minHeight: create ? 160 : 155, alignment: .leading)
         .background(Color(uiColor: .systemGray6), in: .rect(cornerRadius: 22))
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 26)
     }
+    // Keep private folders in the first visible column, even in a full library.
+    // Protected counts remain hidden until the collection is unlocked.
     private func folderList(_ folders: [Folder]) -> some View {
-        VStack(spacing: 0) {
-            ForEach(folders) { folder in
-                NavigationLink(value: CollectionRoute.folder(folder)) {
-                    HStack {
-                        Image(systemName: folder.symbol).frame(width: 26).foregroundStyle(Color.accentColor)
-                        Text(folder.rawValue).foregroundStyle(.primary)
-                        Spacer()
-                        if folder.protected && library.state.lockCollections {
-                            Image(systemName: "lock.fill").font(.subheadline)
-                        } else { Text("\(library.items(folder).count)") }
-                        Image(systemName: "chevron.right").font(.subheadline.bold()).foregroundStyle(.tertiary)
-                    }.padding(.horizontal, 16).frame(minHeight: 48).contentShape(Rectangle())
+        let count = 3
+        let columns = stride(from: 0, to: folders.count, by: count).map { index in
+            Array(folders[index..<min(index + count, folders.count)])
+        }
+        return ScrollView(.horizontal) {
+            HStack(alignment: .top, spacing: 9) {
+                ForEach(columns.indices, id: \.self) { column in
+                    VStack(spacing: 6) {
+                        ForEach(columns[column]) { folder in
+                            folderLink(folder)
+                        }
+                    }
+                    .containerRelativeFrame(.horizontal, count: 7, span: 4, spacing: 9)
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("folder.\(folder.rawValue)")
-                if folder != folders.last { Divider().padding(.leading, 52) }
             }
-        }.background(Color(uiColor: .systemGray6), in: .rect(cornerRadius: 20))
-            .padding(.horizontal, 16)
+            .scrollTargetLayout()
+        }
+        .contentMargins(.horizontal, 26, for: .scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollIndicators(.hidden)
+    }
+
+    private func folderLink(_ folder: Folder) -> some View {
+        let locked = folder.protected && library.state.lockCollections
+        return NavigationLink(value: CollectionRoute.folder(folder)) {
+            HStack(spacing: 8) {
+                Image(systemName: folder.symbol)
+                    .font(.body).foregroundStyle(.secondary).frame(width: 22)
+                Text(folder.rawValue).font(.subheadline.weight(.medium))
+                    .lineLimit(1).minimumScaleFactor(0.8)
+                Spacer(minLength: 0)
+                if locked { Image(systemName: "lock.fill").font(.caption).foregroundStyle(.secondary) }
+            }
+            .padding(.horizontal, 11)
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .background(Color(uiColor: .systemGray6), in: .rect(cornerRadius: 11))
+            .contentShape(.rect(cornerRadius: 11))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(folder.rawValue)
+        .accessibilityValue(locked ? "Locked" : "\(library.items(folder).count) items")
+        .accessibilityIdentifier("folder.\(folder.rawValue)")
     }
 }
 
