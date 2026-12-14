@@ -320,6 +320,12 @@ impl Run {
     /// Elapsed race time begins on the first movement or jump, after the
     /// player has had a chance to inspect the course.
     pub fn advance(&mut self, course: &Course, dt: f32, input: Input) {
+        self.advance_with_press(course, dt, input, false);
+    }
+
+    /// A held wing control can span an entire flight. A fresh button press
+    /// on landing still counts, even without a sampled frame at rest.
+    pub fn advance_with_press(&mut self, course: &Course, dt: f32, input: Input, pressed: bool) {
         if self.complete {
             self.celebration += dt.clamp(0., 0.2);
             return;
@@ -332,7 +338,7 @@ impl Run {
         if input.jump || input.forward.abs() + input.side.abs() >= 0.001 {
             self.recovery = Miss::None;
         }
-        if input.jump && !self.flyer.held {
+        if input.jump && (pressed || !self.flyer.held) {
             self.flyer.buffered = 0.14;
         }
         self.flyer.held = input.jump;

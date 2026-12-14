@@ -369,15 +369,16 @@ pub extern "C" fn advance(dt: f32, forward: f32, side: f32, jump: u32, yaw: f32,
     with(|s| {
         if s.view.mode == Mode::Flight {
             s.run.edge_stops(stops != 0);
-            s.run.advance(
+            s.run.advance_with_press(
                 s.studio.course(),
                 dt,
                 Input {
                     forward,
                     side,
-                    jump: jump != 0,
+                    jump: jump & 1 != 0,
                     yaw,
                 },
+                jump & 2 != 0,
             );
         }
     })

@@ -174,11 +174,14 @@ export function controls(canvas,api,editor,options){
     // A wing latch is local to one jump. Tapping again folds the wings.
     const ground=api.state().ground>=0;
     if(ground)latched=false;
-    if(options.tapGlide&&held&&!previousJump)latched=!latched;
+    const tapped=pressedJump||held&&!previousJump;
+    if(options.tapGlide&&tapped)latched=!latched;
     previousJump=held;
     const jump=options.tapGlide?(latched||held&&ground):held;
     pressedJump=false;
-    return [dt,forward,side,Number(jump),yaw];
+    // Rust needs the physical press separately from a held glide. They can
+    // otherwise look identical on the first rendered frame after landing.
+    return [dt,forward,side,Number(jump)|(tapped&&ground?2:0),yaw];
   }
   return {poll,read,stop,reset,face,camera:()=>({yaw,pitch,radius})};
 }

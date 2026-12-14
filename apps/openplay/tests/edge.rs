@@ -82,6 +82,24 @@ fn let_go_then_hop_to_the_first_deck_with_or_without_gliding() {
 }
 
 #[test]
+fn a_new_press_can_launch_on_the_landing_frame_but_holding_cannot() {
+    let c = trails::trail(0);
+    for pressed in [false, true] {
+        let mut r = Run::new(&c);
+        brace(&c, &mut r, -Z);
+        hop(&c, &mut r, true);
+        assert_eq!(r.flyer.grounded, Some(1));
+        let input = Input {
+            jump: true,
+            ..Input::default()
+        };
+        r.advance_with_press(&c, 0.08, input, pressed);
+        assert_eq!(r.flyer.grounded.is_none(), pressed);
+        assert_eq!(r.flyer.velocity.1 > 0., pressed);
+    }
+}
+
+#[test]
 fn stop_in_any_direction_and_welcome_manual_steering() {
     let c = trails::trail(0);
     for direction in [X, -X, Z, -Z, X + Z, X - Z, -X - Z, Z - X] {

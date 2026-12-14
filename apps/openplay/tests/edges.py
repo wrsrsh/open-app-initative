@@ -292,6 +292,17 @@ class Hopper(Lab, Pilot):
         assert state["ground"] == 1 and not state["falls"] and glided
         self.evidence["glide_after_reload"] = state["position"]
         self.still("11-glide-landing")
+        # No intervening idle tick. The wings were still latched on the
+        # previous frame, but the player deliberately tapped Jump again.
+        if self.pad:
+            self.tap(0)
+        elif self.mobile:
+            self.click("#jump")
+        else:
+            self.key("Space")
+        state = self.mark()
+        assert state["ground"] < 0 and state["speed"][1] > 0, state
+        self.still("11-immediate-jump")
 
 
 def main():
