@@ -1,3 +1,4 @@
+import { fauna } from "./animals.js";
 import { precipitation } from "./precipitation.js";
 import { beacons } from "./signals.js";
 import { projectOverlay } from "./overlay.js";
@@ -271,6 +272,7 @@ export function renderView(canvas, engine) {
     landFragment.replace("#version 300 es", "#version 300 es\n#define SOLID"));
   const depth = pipeline(gl, landVertex, depthFragment);
   const signals = beacons(gl, pipeline);
+  const animals = fauna(gl,pipeline);
   const sunMap = framebuffer(gl, true);
   const mirror = framebuffer(gl, false);
   const empty = gl.createTexture();
@@ -286,6 +288,7 @@ export function renderView(canvas, engine) {
   return function render(state, time, { quality = 2, fov = 65, hideAim = false, cull = true, plan = null } = {}) {
     const w = canvas.width, h = canvas.height;
     const changed = engine.mesh((id, layer, bytes) => chunks[id].layers[layer].upload(bytes));
+    animals.upload(engine.animals());
     const cameraView = camera(state, w, h, fov);
     const snow = clamp((state.eye[1] - state.snowline)*.5 + .5);
     const light = atmosphere(state.hour, state.clouds, snow);
@@ -340,6 +343,7 @@ export function renderView(canvas, engine) {
       gl.frontFace(gl.CCW);
       if (!uniforms.reflected) land(uniforms);
       for (const chunk of ordered) chunk.layers[2].paint(planes);
+      animals.paint(uniforms);
       // The backdrop is at the far plane. Let the terrain's depth buffer
       // reject hidden sky fragments before evaluating stars and clouds.
       gl.depthFunc(gl.LEQUAL);

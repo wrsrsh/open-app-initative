@@ -206,6 +206,16 @@ impl Session {
     }
 }
 
+/// Packed block instances borrowed until the next engine call.
+#[unsafe(no_mangle)]
+pub extern "C" fn animals() -> *const f32 {
+    with(|s| {
+        let sites = s.habitats();
+        crate::fauna::draw(&s.game, sites, &mut s.planning);
+        s.planning.as_ptr()
+    })
+}
+
 /// Each row holds current focus coordinates, followed by the first sighting.
 #[unsafe(no_mangle)]
 pub extern "C" fn wildlife() -> *const f32 {

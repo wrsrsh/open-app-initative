@@ -1,6 +1,7 @@
 //! Duskvale simulation. The same code builds natively for tests and to Wasm for play.
 
 mod bridge;
+mod fauna;
 pub mod game;
 pub mod guide;
 pub mod material;

@@ -22,7 +22,7 @@ def main():
                 const gl = canvas.getContext("webgl2");
                 const draw = gl.drawArraysInstanced.bind(gl);
                 let skip=false;
-                gl.drawArraysInstanced = (...a) => { if(!skip) draw(...a); };
+                gl.drawArraysInstanced = (...a) => { if(!skip || a[2]!==6) draw(...a); };
 
                 engine.start(7031,1);
                 const room=engine.proposal(3);

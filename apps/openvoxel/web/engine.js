@@ -44,6 +44,22 @@ export async function createEngine() {
         return {id, day:a[i], hour:a[i+1], rain:a[i+2], clouds:a[i+3], snowline:a[i+4]};
       });
     },
+    animals() {
+      const ptr=wasm.animals();
+      const data=new Float32Array(wasm.memory.buffer,ptr);
+      return data.subarray(1,1+data[0]*16);
+    },
+    wildlife() {
+      const ptr=wasm.wildlife();
+      const data=new Float32Array(wasm.memory.buffer,ptr,24);
+      return Array.from({length:4},(_,id)=>{
+        const i=id*6;
+        return {id,center:data[i]<0 ? null : [...data.subarray(i,i+3)],
+          day:data[i+3],minute:data[i+4],sky:data[i+5]};
+      });
+    },
+    watchAnimal:(id,revisit=false)=>!!wasm.watch_animal(id,Number(revisit)),
+    sighting:wasm.sighting,
     pinSite: wasm.pin_site,
     pinRoute(site, walk=false) {
       const ptr = wasm.pin_route(site,Number(walk));
@@ -130,7 +146,7 @@ export async function createEngine() {
         swimming: !!s[27], items: s.subarray(28, 50),
         sites: [s.subarray(50, 53), s.subarray(53, 56), s.subarray(56, 59)],
         lights: s.subarray(60, 108), belt: [...s.subarray(108,115)], objective: s[115],
-        atTrailEnd: !!s[116], speed: s.subarray(117,120), cellAfterEdit: s[123],
+        atTrailEnd: !!s[116], speed: s.subarray(117,120), observed: s[120], cellAfterEdit: s[123],
         rain: s[124], clouds: s[125], snowline: s[126], shelter: s[127]
       };
     },
