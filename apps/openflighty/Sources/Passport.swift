@@ -153,7 +153,7 @@ struct Passport:View {
             HStack(alignment:.top,spacing:12){
                 VStack(alignment:.leading,spacing:20) {
                     score("FLIGHTS","\(active.count)")
-                    score("FLIGHT TIME",duration(stats.minutes),size:26)
+                    score("FLIGHT TIME",passportTime,size:26)
                 }.frame(maxWidth:.infinity,alignment:.leading)
                 VStack(alignment:.leading,spacing:20) {
                     score("FLIGHT DISTANCE",library.preferences.distance(stats.miles),size:32)
@@ -164,15 +164,20 @@ struct Passport:View {
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
             Rectangle().fill(LinearGradient(colors:[.purple,.cyan,.purple],startPoint:.leading,endPoint:.trailing))
-                .frame(height:2).opacity(0.46)
+                .frame(height:3).opacity(0.46)
             let signature=active.prefix(7).map(\.origin).joined(separator:"<<")
             Text("\(period.replacingOccurrences(of:" ",with:"<"))<<OPENFLIGHTY<<<<\(signature)\n\(active.count)<<\(stats.miles)<<<\(stats.minutes)<<<\(signature)")
                 .font(.system(size:10,design:.monospaced)).tracking(1).foregroundStyle(.white.opacity(0.6)).lineLimit(2).minimumScaleFactor(0.70)
             if active.contains(where:{$0.source == .example}) {
-                Text("Includes sample flights").font(.caption).opacity(0.7)
+                Text("Includes sample flights · " + duration(stats.minutes)).font(.caption).opacity(0.7)
             }
         }.padding(.horizontal,21)
     }
+    private var passportTime: String {
+        let minutes = stats.minutes
+        return minutes < 1440 ? duration(minutes) : "\(minutes / 1440)d \((minutes % 1440) / 60)h"
+    }
+
     func score(_ title:String,_ value:String,size:CGFloat=37)->some View {
         VStack(alignment:.leading,spacing:4){
             Text(title).font(.system(size:11,weight:.semibold)).opacity(0.63)
@@ -225,21 +230,14 @@ struct TravelGraphs:View {
     @EnvironmentObject var library:FlightLibrary
     @Environment(\.dismiss) var dismiss
     let stats:TripSummary
-    @State private var mode=0
-    @State private var series=0
-    var chronological: [(String, Int)] {
-        let rows = stats.ranked(by: { $0.from.time($0.departure, pattern: ["yyyy-MM","EEE","yyyy"][series]) })
-        if series != 1 { return rows.sorted { $0.0 < $1.0 } }
-        let weekdays = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
-        let counts = Dictionary(uniqueKeysWithValues: rows)
-        return weekdays.map { ($0, counts[$0, default: 0]) }
-    }
-    var ranked:[(String,Int)] {
-        switch mode {
-        case 1:stats.ranked(by:{$0.compact})
-        case 2:stats.ranked(by:{$0.aircraft})
-        default:stats.ranked(by:{$0.airline})
-        }
+    @State private var mode = FlightReportStatistics.Rank.airline
+    @State private var series = FlightReportStatistics.Group.month
+    @State private var secondary = FlightReportStatistics.Rank.cabin
+    private var report: FlightReportStatistics { FlightReportStatistics(trips: stats.trips) }
+    private var ranked: [(String,Int)] { report.ranked(mode) }
+    private var chronological: [(String,Int)] { report.buckets(series) }
+    private var details: [FlightReportStatistics.Rank] {
+        [.cabin, .seat, .registration].filter { !report.ranked($0).isEmpty }
     }
     var body:some View {
         NavigationStack {
@@ -247,7 +245,7 @@ struct TravelGraphs:View {
                 Section {
                     Text("\(stats.trips.count) flights").font(.title.bold())
                     Picker("Group",selection:$series) {
-                        Text("Month").tag(0);Text("Weekday").tag(1);Text("Year").tag(2)
+                        ForEach(FlightReportStatistics.Group.allCases) { item in Text(item.rawValue).tag(item) }
                     }.pickerStyle(.segmented)
                     let rows = chronological
                     let high = max(1, rows.map(\.1).max() ?? 1)
@@ -268,11 +266,14 @@ struct TravelGraphs:View {
                     Text(library.preferences.distance(stats.miles)).font(.title.bold())
                     LabeledContent("Flight time",value:duration(stats.minutes))
                     LabeledContent("Late arrivals",value:"\(stats.trips.filter{$0.arrivalDelay>0}.count)")
-                    LabeledContent("Arrival delay total",value:duration(stats.lateMinutes))
+                    LabeledContent("Arrival delay total",value:duration(report.late))
+                    LabeledContent("Arrived early", value: duration(report.early))
                 }
                 Section {
                     Picker("Most flown",selection:$mode){
-                        Text("Airline").tag(0);Text("Route").tag(1);Text("Aircraft").tag(2)
+                        Text("Airline").tag(FlightReportStatistics.Rank.airline)
+                        Text("Route").tag(FlightReportStatistics.Rank.route)
+                        Text("Aircraft").tag(FlightReportStatistics.Rank.aircraft)
                     }.pickerStyle(.segmented)
                     if ranked.isEmpty { Text("No aircraft information saved.").foregroundStyle(.secondary) }
                     ForEach(ranked,id:\.0){ label,count in
@@ -282,6 +283,26 @@ struct TravelGraphs:View {
                         }
                     }
                 } header:{Text("Most flown")}
+                if !details.isEmpty {
+                    Section {
+                        Picker("Detail", selection: Binding(get: {
+                            details.contains(secondary) ? secondary : details.first ?? .cabin
+                        }, set: { secondary = $0 })) {
+                            ForEach(details) { field in Text(field.rawValue).tag(field) }
+                        }.pickerStyle(.segmented)
+                        let active = details.contains(secondary) ? secondary : details.first ?? .cabin
+                        ForEach(report.ranked(active), id: \.0) { value, count in
+                            HStack {
+                                Text(value)
+                                Spacer()
+                                Text("\(count)").monospacedDigit()
+                                Text((Double(count) / Double(max(1, stats.trips.count))).formatted(.percent.precision(.fractionLength(0))))
+                                    .foregroundStyle(.secondary).frame(width: 60, alignment: .trailing)
+                            }
+                        }
+                    } header: { Text("Cabin and aircraft details") }
+                      footer: { Text("Only recorded values appear here. Percentages use all flights in the selected period.") }
+                }
             }.navigationTitle("Flights")
                 .toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){dismiss()}}}
         }
