@@ -112,6 +112,20 @@ Results follow the current team, exact identifier matches lead, and the saved fi
 
 [HUG-436](https://linear.app/taicu/issue/HUG-436) · [Mobbin screen](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706) · [Mobbin screen](https://mobbin.com/explore/screens/a21f91de-1eab-484b-9c3c-4036a287de53) · [Mobbin screen](https://mobbin.com/explore/screens/1598facf-55ad-4ba2-9991-305fad5cdeb9) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/f0/f0/69f0f075-ea8f-4e7b-4037-ba50a9f2f03a/notifications.png/320x480bb.jpg)
 
+## Project updates
+
+### Discuss a project update and resume a draft after relaunch
+
+[HUG-438](https://linear.app/taicu/issue/HUG-438) · [Mobbin screen 023](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706)
+
+Start from an Inbox notification for a project. In the project header, select Updates. The tabs keep the parent project visible while the list changes beneath them. The published capture shows the Updates tab and its comment action. The following interaction states document the behavior of this build.
+
+1. At 088, choose a reaction on the latest update. Check that the count changes only on that update and the selected reaction has an accessible name.
+2. Open Comments. At 089, write a short reply and close the sheet without sending. The Draft indicator on the same card distinguishes unfinished work from the comment count.
+3. Restart the example workspace and return through Inbox. At 090, check the draft text and the selected reaction before editing. Verify a second project has neither.
+4. At 091, send the comment once. Confirm there is one new row and one editable menu for the current person. Cancel a deletion and confirm the text remains visible after closing the sheet.
+5. At 092, remove the reaction from the card. The sent comment should remain. Check that posting and removing reactions did not change the linked issue’s comment history.
+
 ## What to verify in a build
 
 Review the public setup sequence and native screens as different surfaces. Compare only like-for-like local states. Verify task history, filters, project links, saved views and archive recovery against persisted issue identities. An example login or invitation does not demonstrate a live integration.

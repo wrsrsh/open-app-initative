@@ -93,5 +93,13 @@
     "linear-068-unfinished-reply",
     "linear-069-reply-in-search",
     "linear-070-reply-after-relaunch"
+  ],
+  "Discuss a project update and resume a draft after relaunch": [
+    "linear-023-project-updates",
+    "linear-088-reacted-to-project-update",
+    "linear-089-update-comment-draft",
+    "linear-090-update-draft-reopened",
+    "linear-091-update-discussion",
+    "linear-092-reaction-removed"
   ]
 }

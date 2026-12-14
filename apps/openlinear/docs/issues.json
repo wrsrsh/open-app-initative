@@ -48,6 +48,12 @@
     "reference": "https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706"
   },
   {
+    "title": "Discuss a project update and resume a draft after relaunch",
+    "description": "Open a project from Inbox and choose Updates. The [reference screen](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706) shows the project tabs and a comment action. Check alignment and the counts before opening a discussion.\n\n- React to one update, draft a short comment, close the sheet and restart the app. Verify the reaction and the exact draft are still on that update.\n- Send the draft once. Confirm the card shows one comment. Cancel a deletion, review the text and remove the reaction. Check that another project is unchanged.\n- Verify that another member’s text cannot be edited. Exercise malformed project IDs in the model tests.\n\nKeep the project discussion separate from comments on an individual issue. Record the five interaction states 088 through 092. Use the published screen for the starting point only. Additional interactions need behavioral evidence.",
+    "milestone": "Project updates",
+    "reference": "https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706"
+  },
+  {
     "title": "Verify the end-to-end build and publish screen and flow comparisons",
     "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/linear-mobile/id1645587184)",
     "milestone": "Build and verification",
