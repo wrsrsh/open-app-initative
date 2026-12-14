@@ -1,0 +1,44 @@
+[
+  {
+    "protocol": 4,
+    "version": "1.7.2",
+    "source": "https://raw.githubusercontent.com/PrismarineJS/minecraft-data/f389277c216ea12241899bc2229f24ad891ca425/data/pc/1.7/protocol.json",
+    "sha256": "19180cb9c022933e0db0965383faede37f8babbda4c4e23c2c560b34435178a1",
+    "scope": "shared 1.7 family"
+  },
+  {
+    "protocol": 108,
+    "version": "1.9.1",
+    "source": "https://raw.githubusercontent.com/milutinke/minecraft-data/d3de6fc08153fac8ac5f5bef36fcbd084e4b8059/data/pc/1.9.1/protocol.json",
+    "sha256": "eb50a9d83cbbab6036f75b663c3523a192d80137eb521685892e0847285d60a6",
+    "scope": "release schema cross-check"
+  },
+  {
+    "protocol": 485,
+    "version": "1.14.2",
+    "source": "https://raw.githubusercontent.com/milutinke/minecraft-data/d3de6fc08153fac8ac5f5bef36fcbd084e4b8059/data/pc/1.14.2/protocol.json",
+    "sha256": "4cfb0c0bf393cf3275078cf990751646e905ba1fb49552786c95777ce75c28fb",
+    "scope": "community release schema"
+  },
+  {
+    "protocol": 776,
+    "version": "26.2",
+    "source": "https://raw.githubusercontent.com/Cyverno/minecraft-data/6cff26d8dd4cc3fe8c54728695124b95e3c8e0ae/data/pc/26.2/protocol.json",
+    "sha256": "fd9cae1f9ff58518fc574440ea48bc8cca2b9321d71acc438034102cf0859511",
+    "scope": "community release schema"
+  },
+  {
+    "protocol": 777,
+    "version": "26.3",
+    "source": "https://raw.githubusercontent.com/suisarbre/minecraft-data/312f3cada17a7d9e2e1a1834fe26f17296163096/data/pc/26.3/protocol.json",
+    "sha256": "c2182c8a0c00fa9767fcf34fedac683de1aef7acd113f64a9b375586c1a38fba",
+    "scope": "community release schema"
+  },
+  {
+    "protocol": 778,
+    "version": "26.4",
+    "source": "https://raw.githubusercontent.com/VolmitSoftware/minecraft-data/a2dc0aedf163d9aa386d9acc1b8d5ff3448113f8/data/pc/26.4/protocol.json",
+    "sha256": "819da6d0254e56733c992fb0cfc4db57f72d6ea30f7f50c82eacb6c9297d4470",
+    "scope": "community release schema"
+  }
+]
