@@ -67,9 +67,7 @@ struct MuseHome: View {
                 } catch { library.notice = error.localizedDescription }
             }
         }
-        .fileImporter(isPresented:$library.wantsFile,allowedContentTypes:[.item]) { result in
-            if case .success(let url) = result { library.acceptFile(url) }
-        }
+        .sheet(isPresented:$library.wantsFile) { DocumentImport(library:library) }
     }
 }
 

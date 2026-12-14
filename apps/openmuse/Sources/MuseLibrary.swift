@@ -1,5 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import PDFKit
+import ImageIO
 
 enum MuseSheet: Hashable, Identifiable {
     case capture, text(UUID?), title(UUID?), search, inbox, settings, export, record(Bool)
@@ -208,25 +210,39 @@ final class MuseLibrary {
         } catch { notice = "The attachment couldn’t be saved. \(error.localizedDescription)" }
     }
 
-    func acceptFile(_ url: URL) {
+    func acceptFile(_ url: URL) throws {
+        guard canSave else { throw CocoaError(.fileWriteNoPermission) }
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
-        do {
-            let metadata = try url.resourceValues(forKeys:[.fileSizeKey,.contentTypeKey])
-            guard (metadata.fileSize ?? 0) <= 64_000_000 else { throw CocoaError(.fileReadTooLarge) }
-            let type = metadata.contentType ?? UTType.data
-            let data = try Data(contentsOf:url)
-            if type.conforms(to:.plainText), let text = String(data:data,encoding:.utf8) {
-                submitText(text)
-                return
+        let data = try MuseDocument.contents(of: url)
+        let metadata = try url.resourceValues(forKeys: [.contentTypeKey])
+        let type = metadata.contentType ?? UTType(filenameExtension: url.pathExtension) ?? .data
+        if type.conforms(to: .plainText), let text = String(data: data, encoding: .utf8) {
+            guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                throw CocoaError(.fileReadCorruptFile)
             }
-            let kind: MuseDelivery.Kind
-            if type.conforms(to:.image) { kind = .image }
-            else if type.conforms(to:.pdf) { kind = .pdf }
-            else if type.conforms(to:.audio) { kind = .audio }
-            else { kind = .file }
-            accept(MuseDelivery(kind:kind,name:url.lastPathComponent,type:type.identifier,bytes:data))
-        } catch { notice = "Couldn’t open that file. \(error.localizedDescription)" }
+            submitText(text)
+            return
+        }
+        let kind: MuseDelivery.Kind
+        if type.conforms(to: .image) {
+            guard CGImageSourceCreateWithData(data as CFData, nil) != nil else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            kind = .image
+        } else if type.conforms(to: .pdf) {
+            guard let document = PDFDocument(data: data), document.pageCount > 0, !document.isLocked else {
+                throw CocoaError(.fileReadCorruptFile)
+            }
+            kind = .pdf
+        } else if type.conforms(to: .audio) {
+            kind = .audio
+        } else {
+            kind = .file
+        }
+        let item = MuseDelivery(kind: kind, name: url.lastPathComponent, type: type.identifier, bytes: data)
+        try archive.saveBytes(item)
+        add(MuseCard(delivery: item))
     }
 
     func bytes(_ card: MuseCard) -> Data? {
