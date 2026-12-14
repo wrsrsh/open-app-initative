@@ -13,3 +13,31 @@ enum MuseDocument {
         return bytes
     }
 }
+
+extension MuseWorkspace {
+    /// Start each page or text excerpt at the original document. Repeatedly
+    /// keeping a page must not build a chain of titles or duplicate file bytes.
+    func excerpt(of id: UUID, page: Int, count: Int, text: String = "") -> MuseCard? {
+        guard page >= 0, page < count, var source = cards[id],
+              source.kind == .pdf || source.kind == .fieldPaper else { return nil }
+        var seen: Set<UUID> = [source.id]
+        while let parent = source.excerptSource {
+            guard seen.insert(parent).inserted, let next = cards[parent], next.kind == source.kind else {
+                return nil
+            }
+            source = next
+        }
+        if source.kind == .pdf && source.asset == nil { return nil }
+        if source.kind == .fieldPaper && page > 1 { return nil }
+        let selection = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        var item = MuseCard(selection.isEmpty ? source.kind : .text,
+                            "\(source.title) · p. \(page + 1)", text: selection)
+        item.page = page
+        item.excerptSource = source.id
+        if selection.isEmpty {
+            item.asset = source.asset
+            item.type = source.type
+        }
+        return item
+    }
+}

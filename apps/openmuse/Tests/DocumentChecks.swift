@@ -38,5 +38,43 @@ enum DocumentChecks {
         let savedBytes = try Data(contentsOf: archive.file(for: fileCard))
         precondition(persisted == work && savedBytes == original)
         print("Verified local document and URL copies after missing, empty, oversized and directory imports")
+
+        let paper = work.store(MuseCard(.fieldPaper, "Field journal"))
+        let page = work.excerpt(of: paper, page: 1, count: 2)!
+        precondition(page.kind == .fieldPaper && page.page == 1 && page.title == "Field journal · p. 2")
+        precondition(work.excerpt(of: paper, page: -1, count: 2) == nil)
+        precondition(work.excerpt(of: paper, page: 2, count: 2) == nil)
+        precondition(work.excerpt(of: paper, page: 3, count: 4) == nil)
+        let ref = work.store(page)
+        work.place(ref, on: work.root)
+        let firstPage = work.excerpt(of: ref, page: 0, count: 2)!
+        precondition(firstPage.title == "Field journal · p. 1" && firstPage.excerptSource == paper)
+        precondition(work.excerpt(of: web.id, page: 0, count: 2) == nil)
+        work.discardUnreferenced()
+        precondition(work.cards[paper] != nil && work.valid)
+
+        var document = MuseCard(.pdf, "Transect")
+        document.asset = fileCard
+        document.type = "com.adobe.pdf"
+        let source = work.store(document)
+        let pageCard = work.excerpt(of: source, page: 3, count: 17, text: "\n ")!
+        precondition(pageCard.kind == .pdf && pageCard.asset == document.asset)
+        precondition(pageCard.type == document.type && pageCard.excerptSource == source)
+        let kept = work.store(pageCard)
+        work.place(kept, on: work.root)
+        let quote = work.excerpt(of: kept, page: 6, count: 17, text: "   Incoming tide. \n")!
+        precondition(quote.kind == .text && quote.text == "Incoming tide." && quote.asset == nil)
+        precondition(quote.title == "Transect · p. 7" && quote.excerptSource == source)
+        work.store(quote, capture: true)
+        var corrupted = work
+        corrupted.cards[source]?.excerptSource = kept
+        precondition(corrupted.excerpt(of: kept, page: 0, count: 17) == nil)
+        corrupted.cards[source]?.excerptSource = web.id
+        precondition(corrupted.excerpt(of: kept, page: 0, count: 17) == nil)
+        try archive.save(work)
+        let reopened = try archive.load()
+        precondition(reopened.cards[ref] == page && reopened.cards[kept] == pageCard)
+        precondition(reopened.cards[paper]?.page == nil && reopened.cards[source] == document)
+        print("Verified repeatable page references, quote text, source integrity and rejected document cycles")
     }
 }
