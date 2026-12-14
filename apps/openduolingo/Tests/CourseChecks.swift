@@ -5,6 +5,24 @@ struct CourseChecks {
     static func main() throws {
         ContentChecks.check()
         BonusChecks.check()
+        var transition = Learner()
+        transition.language = .french
+        precondition(transition.beginPlacement())
+        transition.answer(transition.expected)
+        precondition(transition.check() == true && transition.advance())
+        precondition(transition.phrase?.id == 5)
+        for index in [5, 4, 1, 2, 3] { transition.toggleTile(index) }
+        precondition(transition.check() == true)
+        let leaving = WordChoices(bank: transition.bank, order: transition.round!.tiles)
+        let sentence = transition.round!.selection
+        precondition(transition.advance() && transition.phrase?.id == 13)
+        let arriving = WordChoices(bank: transition.bank, order: transition.round!.tiles)
+        precondition(arriving.answer.isEmpty && arriving.bank.count < leaving.bank.count)
+        precondition(leaving.answer.map(\.word).joined(separator: " ") == sentence)
+        precondition(leaving.answer.map(\.id) == [5, 4, 1, 2, 3])
+        precondition(leaving.bank.filter(\.chosen).count == 5)
+        let repeats = WordChoices(bank: ["a", "b", "a"], order: [2, 1, 0, 3, -1])
+        precondition(repeats.answer.map(\.id) == [2, 1, 0])
         var profile = SetupAnswers()
         profile.choose(.french)
         profile.knowledge = 1

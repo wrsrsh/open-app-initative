@@ -100,7 +100,8 @@ struct School: View {
                 if let receipt = academy.learner.track.receipt {
                     ResultPage(academy: academy, receipt: receipt)
                 } else if let round = academy.learner.round, let word = academy.learner.phrase {
-                    ExercisePage(academy: academy, round: round, phrase: word)
+                    ExercisePage(academy: academy, round: round, phrase: word,
+                                 words: WordChoices(bank: academy.learner.bank, order: round.tiles))
                         .id("\(round.id)/\(round.cursor)")
                 } else {
                     Color.white.onAppear { academy.exit() }

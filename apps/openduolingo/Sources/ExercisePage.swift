@@ -4,6 +4,7 @@ struct ExercisePage: View {
     @ObservedObject var academy: Academy
     let round: Round
     let phrase: Phrase
+    let words: WordChoices
     @FocusState private var editing: Bool
     @State private var pause = false
     @State private var needHint = false
@@ -164,28 +165,32 @@ struct ExercisePage: View {
 
     private var wordBank: some View {
         VStack(alignment: .leading, spacing: 16) {
-            if round.tiles.isEmpty {
+            if words.answer.isEmpty {
                 Text("Tap words below").foregroundStyle(.secondary).font(.callout)
                     .frame(minHeight: 47).padding(.horizontal, 10)
             } else {
                 TileRun {
-                    ForEach(round.tiles, id: \.self) { i in
-                        tile(i, above: true)
+                    ForEach(words.answer) { chip in
+                        tile(chip, above: true)
                     }
                 }
             }
             Divider()
             TileRun {
-                ForEach(learner.bank.indices, id: \.self) { i in
-                    tile(i, above: false)
+                ForEach(words.bank) { chip in
+                    tile(chip, above: false)
                 }
             }
         }.disabled(round.nextAvailable)
     }
-    private func tile(_ i: Int, above: Bool) -> some View {
-        let taken = !above && round.tiles.contains(i)
-        return Button { academy.learner.toggleTile(i) } label: {
-            Text(learner.bank[i])
+    private func tile(_ chip: WordChoices.Tile, above: Bool) -> some View {
+        let taken = !above && chip.chosen
+        return Button {
+            guard let shown = academy.learner.round,
+                  shown.id == round.id, shown.cursor == round.cursor else { return }
+            academy.learner.toggleTile(chip.id)
+        } label: {
+            Text(chip.word)
                 .font(.system(.body, design: .rounded, weight: .semibold))
                 .padding(.horizontal, 13).padding(.vertical, 11)
                 .opacity(taken ? 0 : 1)
@@ -195,7 +200,7 @@ struct ExercisePage: View {
                 .contentShape(Rectangle())
         }.buttonStyle(.plain).disabled(taken).accessibilityHidden(taken)
             .accessibilityHint(above ? "Return to word bank" : "Add to answer")
-            .accessibilityIdentifier((above ? "return." : "tile.") + String(i))
+            .accessibilityIdentifier((above ? "return." : "tile.") + String(chip.id))
     }
     private func feedback(_ right: Bool) -> some View {
         let color = right ? Color.forest : Color.coral

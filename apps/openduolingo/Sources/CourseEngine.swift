@@ -97,6 +97,26 @@ struct CourseTrack: Codable, Equatable {
     var hasPlaced = false
 }
 
+/// SwiftUI may finish laying out a disappearing answer after the course advances.
+/// Keep its words and indices from the same question throughout that transition.
+struct WordChoices: Equatable {
+    struct Tile: Identifiable, Equatable {
+        let id: Int
+        let word: String
+        let chosen: Bool
+    }
+
+    let bank: [Tile]
+    let answer: [Tile]
+
+    init(bank: [String], order: [Int]) {
+        let selected = Set(order)
+        let tiles = bank.enumerated().map { Tile(id: $0.offset, word: $0.element, chosen: selected.contains($0.offset)) }
+        self.bank = tiles
+        answer = order.compactMap { tiles.indices.contains($0) ? tiles[$0] : nil }
+    }
+}
+
 struct Learner: Codable, Equatable {
     var profile = SetupAnswers()
     var started = false
