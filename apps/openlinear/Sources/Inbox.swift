@@ -69,8 +69,10 @@ struct LinearInbox: View {
     private func row(_ entry: InboxEntry) -> some View {
         let item = book.issue(entry.issue)
         let project = book.project(entry.project)
+        let pending = entry.isReminder && segment == "Snoozed"
+        let rowID = pending ? "reminder." : entry.isReminder ? "delivered." : "notification."
         return Button {
-            desk.change { $0.updateInbox(entry.id) { $0.read = true } }
+            if !pending { desk.change { $0.updateInbox(entry.id) { $0.read = true } } }
             if let item { desk.show(.issue(item.id)) }
             else if let project { desk.show(.project(project.id)) }
         } label: {
@@ -87,8 +89,13 @@ struct LinearInbox: View {
                         Text(item?.title ?? project?.title ?? "").font(.system(size: 15, weight: entry.read ? .regular : .semibold))
                             .lineLimit(1)
                     }
-                    Text(entry.summary).font(.system(size: 13)).foregroundStyle(.secondary)
-                        .lineLimit(2).multilineTextAlignment(.leading)
+                    if pending, let when = entry.snoozed {
+                        Label(when.formatted(date: .abbreviated, time: .shortened), systemImage: "bell")
+                            .font(.system(size: 13, weight: .medium)).foregroundStyle(LinearColor.violet)
+                    } else {
+                        Text(entry.summary).font(.system(size: 13)).foregroundStyle(.secondary)
+                            .lineLimit(2).multilineTextAlignment(.leading)
+                    }
                     HStack {
                         Text(book.member(entry.actor)?.name ?? entry.actor)
                         Text("·")
@@ -97,7 +104,7 @@ struct LinearInbox: View {
                 }.frame(maxWidth: .infinity, alignment: .leading)
             }.padding(.vertical, 8).contentShape(Rectangle())
         }.buttonStyle(.plain)
-            .accessibilityIdentifier("notification." + (item?.code ?? project?.code ?? "item"))
+            .accessibilityIdentifier(rowID + (item?.code ?? project?.code ?? "item"))
             .listRowSeparator(.hidden)
             .swipeActions(edge: .leading) {
                 Button(entry.read ? "Unread" : "Read", systemImage: "envelope") {
@@ -108,10 +115,23 @@ struct LinearInbox: View {
                 Button("Archive", systemImage: "archivebox") {
                     desk.change { $0.updateInbox(entry.id) { $0.archived = true } }
                 }.tint(.gray)
-                Button(segment == "Snoozed" ? "Unsnooze" : "Snooze", systemImage: "clock") {
-                    let until = segment == "Snoozed" ? nil : Date().addingTimeInterval(3600)
-                    desk.change { $0.updateInbox(entry.id) { $0.snoozed = until } }
-                }.tint(.orange)
+                if pending {
+                    Button("Deliver now", systemImage: "bell") {
+                        desk.change {
+                            $0.updateInbox(entry.id) { value in
+                                value.reminder = true
+                                value.snoozed = nil
+                                value.created = Date()
+                                value.read = false
+                            }
+                        }
+                    }.tint(LinearColor.violet)
+                } else if !entry.isReminder {
+                    Button(segment == "Snoozed" ? "Unsnooze" : "Snooze", systemImage: "clock") {
+                        let until = segment == "Snoozed" ? nil : Date().addingTimeInterval(3600)
+                        desk.change { $0.updateInbox(entry.id) { $0.snoozed = until } }
+                    }.tint(.orange)
+                }
             }
     }
 }

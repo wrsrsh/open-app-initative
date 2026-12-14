@@ -629,6 +629,82 @@ final class OpenLinearUITests: XCTestCase {
         capture("034-reopened-issue")
     }
 
+    func testIssueReminderDeliveryAndRemoval() {
+        let app = launch()
+        let date = app.buttons["issue.reminderDate"]
+        let queued = app.buttons["reminder.HBT-1"]
+        let delivered = app.buttons["delivered.HBT-1"]
+        func choose(_ preset: String) {
+            let row = visible(app.buttons["reminder." + preset])
+            row.tap()
+            XCTAssertTrue(row.wait(for: \.isSelected, toEqual: true, timeout: 5))
+        }
+        func openEditor() {
+            tap(app, "issue.options")
+            tap(app, "Remind me")
+            visible(app.buttons["reminder.save"])
+        }
+        tap(app, "notification.HBT-1")
+        openEditor()
+        choose("Tomorrow morning")
+        capture("112-choose-reminder")
+        tap(app, "reminder.save")
+        let firstDate = visible(date).label
+        XCTAssertTrue(firstDate.hasPrefix("Reminder, "))
+        capture("113-reminder-on-issue")
+        date.tap()
+        XCTAssertFalse(visible(app.buttons["reminder.save"]).isEnabled)
+        choose("In one week")
+        tap(app, "reminder.cancel")
+        XCTAssertEqual(visible(date).label, firstDate)
+        date.tap()
+        choose("In one week")
+        tap(app, "reminder.save")
+        XCTAssertTrue(app.buttons["reminder.save"].waitForNonExistence(timeout: 6))
+        let newDate = visible(date).label
+        XCTAssertNotEqual(newDate, firstDate)
+        capture("114-updated-reminder")
+
+        app.terminate()
+        app.launch()
+        tap(app, "segment.Snoozed")
+        visible(queued)
+        XCTAssertEqual(app.buttons.matching(identifier: "reminder.HBT-1").count, 1)
+        capture("115-snoozed-after-relaunch")
+        queued.tap()
+        XCTAssertEqual(visible(date).label, newDate)
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        visible(queued).swipeLeft()
+        tap(app, "Deliver now")
+        XCTAssertTrue(queued.waitForNonExistence(timeout: 5))
+        visible(app.staticTexts["inbox.empty"])
+        capture("116-snoozed-cleared")
+        tap(app, "segment.Priority")
+        visible(delivered)
+        visible(app.buttons["notification.HBT-1"])
+        capture("117-delivered-reminder")
+        delivered.tap()
+        visible(app.buttons["issue.options"])
+        XCTAssertFalse(date.exists)
+        openEditor()
+        tap(app, "reminder.save")
+        visible(date).tap()
+        let remove = visible(app.buttons["reminder.remove"])
+        if !remove.isHittable { app.swipeUp() }
+        remove.tap()
+        let confirmation = visible(app.alerts.buttons["Remove"])
+        capture("118-remove-reminder")
+        confirmation.tap()
+        XCTAssertTrue(date.waitForNonExistence(timeout: 5))
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        tap(app, "segment.Snoozed")
+        visible(app.staticTexts["inbox.empty"])
+        XCTAssertFalse(queued.exists)
+        tap(app, "segment.Priority")
+        visible(delivered)
+        capture("119-preserved-delivery")
+    }
+
     func testInboxTriageAndRecovery() {
         let app = launch()
         tap(app, "notification.HBT-1")

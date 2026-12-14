@@ -68,7 +68,15 @@
     "linear-046-snoozed",
     "linear-047-triaged",
     "linear-048-archive",
-    "linear-049-restored"
+    "linear-049-restored",
+    "linear-112-choose-reminder",
+    "linear-113-reminder-on-issue",
+    "linear-114-updated-reminder",
+    "linear-115-snoozed-after-relaunch",
+    "linear-116-snoozed-cleared",
+    "linear-117-delivered-reminder",
+    "linear-118-remove-reminder",
+    "linear-119-preserved-delivery"
   ],
   "Add a comment, edit it and inspect issue history": [
     "linear-038-comment-draft",

@@ -11,7 +11,6 @@ struct IssueDetail: View {
     @State private var reply: UUID?
     @State private var deleting = false
     @State private var reminder = false
-    @State private var remindAt = Date().addingTimeInterval(3600)
     @State private var editingLink = false
     @State private var url = ""
     private struct Notice: Identifiable {
@@ -107,24 +106,10 @@ struct IssueDetail: View {
                 Button("Cancel", role: .cancel) {}
             }
             .sheet(isPresented: $reminder) {
-                NavigationStack {
-                    Form {
-                        DatePicker("Remind me", selection: $remindAt, in: Date()...)
-                        Text("The issue will appear in your local inbox at the selected time.")
-                            .font(.footnote).foregroundStyle(.secondary)
-                    }.navigationTitle("Remind me").navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            Button("Save") {
-                                if desk.change({ book in
-                                    book.inbox.insert(InboxEntry(issue: id, actor: book.me, summary: "Reminder",
-                                                                 priority: true, snoozed: remindAt, created: remindAt), at: 0)
-                                }) {
-                                    notice = Notice(symbol: "bell", text: "Reminder saved")
-                                    reminder = false
-                                }
-                            }
-                        }
-                }.presentationDetents([.medium])
+                IssueReminderEditor(issue: item, existing: book.reminder(for: id)?.snoozed) { message in
+                    notice = Notice(symbol: "bell", text: message)
+                    reminder = false
+                }
             }
             .alert("Add link", isPresented: $editingLink) {
                 TextField("https://", text: $url).textInputAutocapitalization(.never)
@@ -152,6 +137,19 @@ struct IssueDetail: View {
             Text(item.code).font(.system(size: 13, weight: .medium)).foregroundStyle(.secondary)
             Text(item.title).font(.system(size: 25, weight: .semibold)).tracking(-0.55)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier("issue.heading")
+            if let when = book.reminder(for: id)?.snoozed {
+                TimelineView(.periodic(from: .now, by: 60)) { clock in
+                    if when > clock.date {
+                        Button { reminder = true } label: {
+                            Label(when.formatted(date: .abbreviated, time: .shortened), systemImage: "bell")
+                                .font(.subheadline.weight(.medium)).frame(minHeight: 40)
+                        }
+                        .accessibilityLabel("Reminder, " + when.formatted(date: .abbreviated, time: .shortened))
+                        .accessibilityHint("Changes or removes this reminder")
+                        .accessibilityIdentifier("issue.reminderDate")
+                    }
+                }
+            }
         }
     }
 
@@ -253,7 +251,10 @@ struct IssueDetail: View {
         Button(item.subscribed ? "Unsubscribe" : "Subscribe", systemImage: "bell") {
             desk.edit(item) { $0.subscribed.toggle() }
         }
-        Button("Remind me", systemImage: "clock") { reminder = true }
+        Button(book.reminder(for: id) == nil ? "Remind me" : "Edit reminder", systemImage: "clock") {
+            reminder = true
+        }
+        .accessibilityIdentifier("issue.reminder")
         Button("Edit issue", systemImage: "pencil") { desk.modal = .create(item) }
         Divider()
         Button("Add link…", systemImage: "link.badge.plus") { url = ""; editingLink = true }
