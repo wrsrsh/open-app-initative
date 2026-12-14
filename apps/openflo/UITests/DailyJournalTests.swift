@@ -12,7 +12,12 @@ extension OpenFloUITests {
         tap("period-log");shot(75,"log-period","period-save");tap("period-save")
         shot(76,"updating","updating");shot(77,"updated","updated")
         shot(64,"assistant","skip-assistant")
-        tap("skip-assistant")
+        let assistant = need("skip-assistant")
+        assistant.tap()
+        XCTAssertTrue(assistant.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(need("battery-open").wait(for: \.isHittable, toEqual: true, timeout: 4))
+        // The card's exit animation may finish after its accessibility node disappears.
+        RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.7))
         shot(65,"period","battery-open")
         app.swipeUp(velocity:.slow);visible("hero-article")
         shot(66,"learning")
