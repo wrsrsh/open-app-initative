@@ -1,0 +1,422 @@
+import SwiftUI
+
+private struct BoardWindow {
+    let size: CGSize
+    var center: CGPoint
+    var scale: CGFloat
+
+    static func fit(_ box: CGRect, in size: CGSize) -> BoardWindow {
+        let factor = min((size.width-42)/max(1,box.width),(size.height-105)/max(1,box.height))
+        return BoardWindow(size:size,center:CGPoint(x:box.midX,y:box.midY+18),scale:max(0.09,min(1.35,factor)))
+    }
+
+    func project(_ point: CGPoint) -> CGPoint {
+        CGPoint(x:(point.x-center.x)*scale+size.width/2,y:(point.y-center.y)*scale+size.height/2)
+    }
+    func world(_ point: CGPoint) -> CGPoint {
+        CGPoint(x:center.x+(point.x-size.width/2)/scale,y:center.y+(point.y-size.height/2)/scale)
+    }
+}
+
+private extension CGRect {
+    var centerPoint: CGPoint { CGPoint(x:midX,y:midY) }
+}
+
+struct BoardDesk: View {
+    @Bindable var library: MuseLibrary
+    @State private var center: CGPoint?
+    @State private var zoom: CGFloat?
+    @GestureState private var pinching: CGFloat = 1
+    @GestureState private var panning: CGSize = .zero
+    @State private var stroke: BoardInk?
+    @State private var erased: Set<UUID> = []
+    @State private var hideChrome = false
+    private var dark: Bool { library.workspace.dark }
+    private var drawing: Bool { [.pen,.highlight,.erase].contains(library.tool) }
+
+    var body: some View {
+        VStack(spacing:0) {
+            if !hideChrome { header }
+            GeometryReader { geo in
+                let size = geo.size
+                let box = library.board.bounds
+                let viewport = window(size:size)
+                ZStack {
+                    content(viewport)
+                    if !hideChrome {
+                        bottomBar
+                        if library.tool == .connection {
+                            Text(library.anchor == nil ? "Tap the first card" : "Tap a second card to connect")
+                                .font(.footnote.bold()).padding(11).glassEffect()
+                                .frame(maxHeight:.infinity,alignment:.top).padding(.top,9)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                }
+                .background(Color.museCanvas(dark))
+                .onAppear { fit(box,in:size) }
+                .onChange(of:size) { _,next in fit(box,in:next) }
+                .onChange(of:library.fitRequest) { _,_ in fit(library.board.bounds,in:size) }
+                .onChange(of:library.focus) { _,id in
+                    guard let spot = library.board.placements.first(where:{ $0.id == id }) else { return }
+                    let frame = spot.frame
+                    withAnimation(.snappy) {
+                        center = frame.centerPoint
+                        zoom = min(1.2,(size.width-64)/max(1,frame.width),(size.height-148)/max(1,frame.height))
+                    }
+                    library.lastCenter = center
+                }
+            }
+        }
+        .background(Color.museCanvas(dark).ignoresSafeArea())
+        .statusBarHidden(hideChrome)
+    }
+
+    private func window(size: CGSize) -> BoardWindow {
+        let fallback = BoardWindow.fit(library.board.bounds,in:size)
+        let k = min(4,max(0.08,(zoom ?? fallback.scale)*pinching))
+        let c = center ?? fallback.center
+        return BoardWindow(size:size,center:CGPoint(x:c.x-panning.width/k,y:c.y-panning.height/k),scale:k)
+    }
+
+    private func fit(_ box: CGRect, in size: CGSize) {
+        let view = BoardWindow.fit(box,in:size)
+        center = view.center
+        zoom = view.scale
+        library.lastCenter = center
+    }
+
+    private func content(_ viewport: BoardWindow) -> some View {
+        let board = library.board
+        return ZStack(alignment:.topLeading) {
+            Color.clear.contentShape(Rectangle())
+                .gesture(pan(viewport))
+                .onTapGesture(count:2) { library.sheet = .text(nil) }
+                .onTapGesture {
+                    if library.selected != nil { library.selected = nil }
+                    else { hideChrome.toggle() }
+                }
+            if library.workspace.drawGrid { grid(viewport).allowsHitTesting(false) }
+            BoardPaths(board:board,view:viewport,showInk:false).allowsHitTesting(false)
+            ForEach(board.placements) { spot in
+                if let item = library.workspace.cards[spot.card] {
+                    BoardSpot(library:library,spot:spot,item:item,viewport:viewport)
+                }
+            }
+            BoardPaths(board:board,view:viewport,showInk:true,current:stroke,erased:erased).allowsHitTesting(false)
+            if drawing {
+                Color.clear.contentShape(Rectangle()).gesture(annotate(viewport))
+                    .accessibilityElement().accessibilityLabel("Draw on board").accessibilityIdentifier("board-ink")
+            }
+        }
+        .frame(width:viewport.size.width,height:viewport.size.height)
+        .clipped()
+        .coordinateSpace(name:"MuseDesk")
+        .simultaneousGesture(
+            MagnifyGesture().updating($pinching) { value,state,_ in state = value.magnification }
+                .onEnded { value in
+                    if value.magnification < 0.53 && library.path.count > 1 { library.back() }
+                    else { zoom = min(4,max(0.08,(zoom ?? 1)*value.magnification)) }
+                }
+        )
+    }
+
+    private func pan(_ viewport: BoardWindow) -> some Gesture {
+        DragGesture(minimumDistance:7).updating($panning) { value,state,_ in
+            state = value.translation
+        }.onEnded { drag in
+            let c = center ?? viewport.center
+            let k = zoom ?? viewport.scale
+            center = CGPoint(x:c.x-drag.translation.width/k,y:c.y-drag.translation.height/k)
+            library.lastCenter = center
+        }
+    }
+
+    private func annotate(_ viewport: BoardWindow) -> some Gesture {
+        DragGesture(minimumDistance:0).onChanged { value in
+            let point = viewport.world(value.location)
+            if library.tool == .erase {
+                for mark in library.board.ink where mark.near(point,radius:15/viewport.scale) { erased.insert(mark.id) }
+            } else {
+                let highlighter = library.tool == .highlight
+                if stroke == nil {
+                    stroke = BoardInk(color:highlighter ? "lemon" : library.inkColor,
+                                      width:highlighter ? 20 : library.penWidth,points:[],highlight:highlighter)
+                }
+                stroke?.points.append(point)
+            }
+        }.onEnded { _ in
+            if let stroke { library.editBoard { $0.ink.append(stroke) } }
+            if !erased.isEmpty { library.editBoard { $0.ink.removeAll { erased.contains($0.id) } } }
+            erased.removeAll()
+            stroke = nil
+        }
+    }
+
+    private func grid(_ viewport: BoardWindow) -> some View {
+        Canvas { context,size in
+            let space = max(12,24*viewport.scale)
+            let origin = viewport.project(.zero)
+            var path = Path()
+            for x in stride(from:origin.x.truncatingRemainder(dividingBy:space),to:size.width,by:space) {
+                for y in stride(from:origin.y.truncatingRemainder(dividingBy:space),to:size.height,by:space) {
+                    path.addEllipse(in:CGRect(x:x,y:y,width:1.8,height:1.8))
+                }
+            }
+            context.fill(path,with:.color(.secondary.opacity(0.42)))
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing:1) {
+            control("sidebar.left","Workspace") { library.sheet = .shelf }
+            control("magnifyingglass","Search") { library.sheet = .search }
+            control("chevron.backward","Back") { library.back() }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing:6) {
+                        ForEach(Array(library.path.enumerated()),id:\.element) { index,id in
+                            if index > 0 { Image(systemName:"chevron.forward").font(.caption2).foregroundStyle(.secondary) }
+                            Button {
+                                if id == library.boardID { library.sheet = .title(id) }
+                                else { library.crumb(index) }
+                            } label: {
+                                Text(library.workspace.cards[id]?.title ?? "")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(id == library.boardID ? Color.primary : Color.museAccent(dark))
+                                    .lineLimit(1)
+                            }.accessibilityIdentifier("crumb-"+(library.workspace.cards[id]?.title ?? "")).id(id)
+                        }
+                    }.frame(height:42)
+                }
+                .scrollIndicators(.hidden)
+                .onChange(of:library.boardID,initial:true) { _,id in proxy.scrollTo(id,anchor:.trailing) }
+            }
+            control("arrow.uturn.backward","Undo") { library.undo() }.disabled(!library.history.canUndo)
+            control("arrow.uturn.forward","Redo") { library.redo() }.disabled(!library.history.canRedo)
+            Menu {
+                Button("Fit board",systemImage:"arrow.up.left.and.arrow.down.right") { library.fitRequest += 1 }
+                Button("Export",systemImage:"square.and.arrow.up") { library.sheet = .export }
+                Button("Rename board",systemImage:"pencil") { library.sheet = .title(library.boardID) }
+                Button("Outbox",systemImage:"tray") { library.page = .outbox }
+                Button("Settings",systemImage:"gearshape") { library.sheet = .settings }
+            } label: { Image(systemName:"ellipsis").frame(width:37,height:43) }
+            .accessibilityLabel("Board options").accessibilityIdentifier("board-options")
+        }
+        .padding(.horizontal,6)
+        .padding(.vertical,1)
+        .background(.regularMaterial)
+    }
+
+    private func control(_ icon: String, _ label: String, selected: Bool = false,
+                         perform: @escaping () -> Void) -> some View {
+        Button(action:perform) {
+            Image(systemName:icon).font(.system(size:17,weight:.medium))
+                .frame(width:37,height:40)
+                .background(selected ? Color.museAccent(dark).opacity(0.18) : .clear,in:Circle())
+                .contentShape(Rectangle())
+        }.accessibilityLabel(label).accessibilityIdentifier("board-"+label)
+    }
+
+    private var bottomBar: some View {
+        VStack(spacing:7) {
+            Spacer()
+            if drawing {
+                HStack(spacing:7) {
+                    ForEach(["graphite","violet","forest","brick","blue"],id:\.self) { name in
+                        Button { library.inkColor = name; library.tool = .pen } label: {
+                            Circle().fill(Color.ink(name)).frame(width:22,height:22)
+                                .overlay { if library.inkColor == name { Circle().stroke(.white,lineWidth:2).padding(3) } }
+                        }.accessibilityLabel(name)
+                    }
+                    Slider(value:$library.penWidth,in:1...13).frame(width:95).accessibilityLabel("Pen width")
+                    control("highlighter","Highlight",selected:library.tool == .highlight) { library.toggleTool(.highlight) }
+                    control("eraser","Erase",selected:library.tool == .erase) { library.toggleTool(.erase) }
+                }.padding(.horizontal,11).glassEffect()
+            }
+            HStack(spacing:0) {
+                control("rectangle.3.group","New board") { library.sheet = .title(nil) }
+                control("textformat","Text") { library.sheet = .text(nil) }
+                control("tray.full","Inbox") { library.sheet = .inbox }
+                control("photo","Photo") { library.wantsPhoto = true }
+                control("doc","File") { library.wantsFile = true }
+                control("plus.square","Capture") { library.sheet = .capture }
+                control("point.topleft.down.to.point.bottomright.curvepath","Connect",selected:library.tool == .connection) {
+                    library.toggleTool(.connection)
+                }
+                control("pencil.tip","Pen",selected:drawing) {
+                    if drawing { library.tool = .pan } else { library.toggleTool(.pen) }
+                }
+            }.padding(.horizontal,8).padding(.vertical,4).glassEffect()
+        }
+        .padding(.bottom,10)
+    }
+}
+
+private struct BoardSpot: View {
+    let library: MuseLibrary
+    let spot: Placement
+    let item: MuseCard
+    let viewport: BoardWindow
+    @GestureState private var drag: CGSize = .zero
+    @GestureState private var resize: CGSize = .zero
+    @State private var confirmDelete = false
+    var selected: Bool { library.selected == spot.id || library.anchor == spot.id }
+
+    var body: some View {
+        let k = viewport.scale
+        let origin = viewport.project(spot.frame.origin)
+        let width = max(92,spot.frame.width+resize.width/k)
+        let height = max(52,spot.frame.height+resize.height/k)
+        let visualW = width*k, visualH = height*k
+        return ZStack(alignment:.topLeading) {
+            Button { library.openCard(item.id,spot:spot.id) } label: {
+                MuseCardFace(library:library,card:item)
+                    .frame(width:width,height:height)
+                    .background(Color.museCard(library.workspace.dark,item.tone))
+                    .clipShape(RoundedRectangle(cornerRadius:item.kind == .board ? 8 : 4))
+                    .shadow(color:.black.opacity(0.077),radius:5,y:2)
+                    .scaleEffect(k,anchor:.topLeading)
+                    .frame(width:visualW,height:visualH,alignment:.topLeading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.title).accessibilityIdentifier("card-"+item.title)
+            .overlay {
+                if selected { RoundedRectangle(cornerRadius:4).stroke(Color.museAccent(library.workspace.dark),lineWidth:2) }
+            }
+            .simultaneousGesture(move)
+            .contextMenu { commands }
+            HStack(spacing:1) {
+                if [.board,.pdf,.file,.fieldPaper].contains(item.kind) {
+                    Text(item.title).font(.system(size:max(9,min(15,15*k)),weight:.semibold)).lineLimit(1)
+                }
+                Spacer(minLength:0)
+                Menu { commands } label: {
+                    Image(systemName:"ellipsis").font(.system(size:14,weight:.semibold))
+                        .foregroundStyle(.secondary).frame(width:32,height:22).contentShape(Rectangle())
+                }
+                .accessibilityLabel("Options for "+item.title).accessibilityIdentifier("card-options-"+item.title)
+            }
+            .frame(width:visualW,height:22).offset(y:-22)
+            if selected {
+                Image(systemName:"arrow.down.right").font(.caption.weight(.bold))
+                    .foregroundStyle(.white).frame(width:26,height:26)
+                    .background(Color.museAccent(library.workspace.dark),in:Circle())
+                    .offset(x:visualW-14,y:visualH-14)
+                    .gesture(handle)
+                    .accessibilityLabel("Resize card")
+            }
+        }
+        .frame(width:visualW,height:visualH,alignment:.topLeading)
+        .position(x:origin.x+visualW/2+drag.width,y:origin.y+visualH/2+drag.height)
+        .confirmationDialog("Remove this card?",isPresented:$confirmDelete) {
+            Button("Remove",role:.destructive) { library.remove(spot.id) }
+            Button("Cancel",role:.cancel) {}
+        } message: { Text("Other linked copies will stay on their boards.") }
+    }
+
+    @ViewBuilder private var commands: some View {
+        Button("Open",systemImage:"arrow.up.right.square") { library.openCard(item.id,spot:spot.id) }
+        Button("Resize",systemImage:"arrow.up.left.and.arrow.down.right") { library.selected = spot.id }
+        Button("Link or move",systemImage:"link") { library.sheet = .transfer(spot.id) }
+        Button("Add comment",systemImage:"text.bubble") { library.sheet = .comment(item.id) }
+        Button("Send to Inbox",systemImage:"tray") { library.remove(spot.id,toInbox:true) }
+        Button("Remove",systemImage:"trash",role:.destructive) { confirmDelete = true }
+    }
+
+    private var move: some Gesture {
+        DragGesture(minimumDistance:8,coordinateSpace:.named("MuseDesk"))
+            .updating($drag) { value,state,_ in state = value.translation }
+            .onEnded { value in
+                var frame = spot.frame.offsetBy(dx:value.translation.width/viewport.scale,dy:value.translation.height/viewport.scale)
+                if library.workspace.snap {
+                    frame.origin.x = (frame.origin.x/8).rounded()*8
+                    frame.origin.y = (frame.origin.y/8).rounded()*8
+                }
+                library.editBoard { $0.adjust(spot.id,frame:frame) }
+                library.selected = spot.id
+            }
+    }
+
+    private var handle: some Gesture {
+        DragGesture(minimumDistance:2,coordinateSpace:.named("MuseDesk"))
+            .updating($resize) { value,state,_ in state = value.translation }
+            .onEnded { value in
+                var frame = spot.frame
+                frame.size.width += value.translation.width/viewport.scale
+                frame.size.height += value.translation.height/viewport.scale
+                frame.size.width = max(92,frame.size.width)
+                frame.size.height = max(52,frame.size.height)
+                library.editBoard { $0.adjust(spot.id,frame:frame) }
+            }
+    }
+}
+
+private struct BoardPaths: View {
+    var board: MuseBoard
+    var view: BoardWindow
+    var showInk: Bool
+    var current: BoardInk?
+    var erased: Set<UUID> = []
+
+    var body: some View {
+        Canvas { context,_ in
+            if showInk {
+                for mark in board.ink + (current.map { [$0] } ?? []) where !erased.contains(mark.id) {
+                    guard let initial = mark.points.first else { continue }
+                    var path = Path()
+                    path.move(to:view.project(initial))
+                    if mark.points.count == 1 {
+                        path.addLine(to:view.project(CGPoint(x:initial.x+0.1,y:initial.y+0.1)))
+                    } else { for pt in mark.points.dropFirst() { path.addLine(to:view.project(pt)) } }
+                    let width = max(0.65,mark.width*view.scale)
+                    let color = Color.ink(mark.color).opacity(mark.highlight ? 0.29 : 0.96)
+                    context.stroke(path,with:.color(color),style:StrokeStyle(lineWidth:width,lineCap:.round,lineJoin:.round))
+                }
+            } else {
+                for link in board.connections {
+                    guard let a = board.placements.first(where: { $0.id == link.from }),
+                          let b = board.placements.first(where: { $0.id == link.to }) else { continue }
+                    let x = view.project(a.frame.centerPoint), y = view.project(b.frame.centerPoint)
+                    let mid = CGPoint(x:(x.x+y.x)/2,y:(x.y+y.y)/2)
+                    var path = Path()
+                    path.move(to:x)
+                    path.addCurve(to:y,control1:CGPoint(x:mid.x,y:x.y),control2:CGPoint(x:mid.x,y:y.y))
+                    context.stroke(path,with:.color(.secondary),lineWidth:max(1.3,2.4*view.scale))
+                    context.fill(Path(ellipseIn:CGRect(x:mid.x-3,y:mid.y-3,width:6,height:6)),with:.color(.secondary))
+                }
+            }
+        }
+    }
+}
+
+struct BoardSnapshot: View {
+    let library: MuseLibrary
+    let board: MuseBoard
+    var miniature = false
+
+    var body: some View {
+        GeometryReader { geo in
+            let bounds = board.bounds.insetBy(dx:-21,dy:-12)
+            let k = min(geo.size.width/bounds.width,geo.size.height/bounds.height)
+            let window = BoardWindow(size:geo.size,center:bounds.centerPoint,scale:k)
+            ZStack(alignment:.topLeading) {
+                BoardPaths(board:board,view:window,showInk:false)
+                ForEach(board.placements) { spot in
+                    if let card = library.workspace.cards[spot.card] {
+                        MuseCardFace(library:library,card:card,miniature:miniature)
+                            .frame(width:spot.frame.width,height:spot.frame.height)
+                            .background(Color.museCard(library.workspace.dark,card.tone))
+                            .clipShape(RoundedRectangle(cornerRadius:5))
+                            .scaleEffect(k)
+                            .position(window.project(spot.frame.centerPoint))
+                    }
+                }
+                BoardPaths(board:board,view:window,showInk:true)
+            }
+        }
+        .clipped()
+        .allowsHitTesting(false)
+    }
+}
