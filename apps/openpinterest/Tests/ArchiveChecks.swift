@@ -21,6 +21,24 @@ enum ArchiveChecks {
         archive = try DiscoveryArchive.load(file,shelf:shelf)
         precondition(archive.setup.address.isEmpty && archive.setup.step == .address)
         precondition(archive.collections.containing(photo).map(\.id) == [ids[1]])
+
+        // A real-looking address cannot move ahead, even outside the form.
+        var profile = archive
+        profile.setup.address = "someone@invalid.test"
+        precondition((try? profile.savingExampleAddress(to:file)) == nil)
+        profile.setup.address = "new@example.net"
+        let blocked = file.appendingPathComponent("inside-a-file.plist")
+        precondition((try? profile.savingExampleAddress(to:blocked)) == nil)
+        let unchanged = try DiscoveryArchive.load(file,shelf:shelf)
+        precondition(profile.setup.step == .address && unchanged == archive)
+        let next = try profile.savingExampleAddress(to:file)
+        let restored = try DiscoveryArchive.load(file,shelf:shelf)
+        precondition(restored == next && next.setup.step == .handle)
+        precondition(restored.setup.address == "new@example.net")
+        precondition((try? next.savingExampleAddress(to:file)) == nil)
+        precondition(restored.collections == archive.collections)
+        print("Passed interrupted address save, invalid example, recovery and repeat submission")
+
         archive.undo()
         precondition(archive.collections.containing(photo).map(\.id) == [ids[0]])
         var editor = PageHistory()

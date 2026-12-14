@@ -93,6 +93,19 @@ struct DiscoveryArchive: Codable, Equatable, Sendable {
             Set(setup.topics).count == setup.topics.count && setup == setup.draft
     }
 
+    /// Only advance the form once its new position can be recovered after a restart.
+    func savingExampleAddress(to file: URL) throws -> Self {
+        guard setup.step == .address, setup.validExampleAddress else {
+            throw AddressDraftError.invalidExample
+        }
+        var next = self
+        next.setup.next()
+        try next.write(file)
+        return next
+    }
+
+    enum AddressDraftError: Error { case invalidExample, readOnly }
+
     func write(_ file: URL) throws {
         var local = self
         local.setup = setup.draft

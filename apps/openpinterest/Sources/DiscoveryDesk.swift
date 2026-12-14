@@ -75,6 +75,7 @@ final class DiscoveryDesk {
     let testing: Bool
     private(set) var archive: DiscoveryArchive
     private(set) var readOnly = false
+    private(set) var savingAddress = false
     var tab = IdeaTab.home
     var path: [DiscoveryRoute] = []
     var overlay: DiscoverySheet?
@@ -153,7 +154,26 @@ final class DiscoveryDesk {
         return catalog.results(query,saved:savedIDs)
     }
 
+    func continueFromAddress() async throws {
+        guard !savingAddress else { return }
+        guard !readOnly else { throw DiscoveryArchive.AddressDraftError.readOnly }
+        savingAddress = true
+        defer { savingAddress = false }
+        let current = archive
+        let target = file
+        #if DEBUG
+        // The UI test holds a slow disk write open to capture the progress state.
+        if testing && ProcessInfo.processInfo.arguments.contains("-slow-profile-save") {
+            try await Task.sleep(for: .seconds(3))
+        }
+        #endif
+        archive = try await Task.detached(priority: .userInitiated) {
+            try current.savingExampleAddress(to: target)
+        }.value
+    }
+
     func update(_ change: (inout DiscoveryArchive) -> Void) {
+        guard !savingAddress else { return }
         change(&archive)
         persist()
     }
