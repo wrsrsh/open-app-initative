@@ -48,6 +48,8 @@ xcodegen generate --spec project.yml
 .venv/bin/python scripts/linear_sync.py
 ```
 
+For a partial transfer, run `.venv/bin/python scripts/ios_inputs.py manifest > ios-inputs.json` on the source checkout. Transfer the listed committed files and the manifest. On the build machine run `.venv/bin/python scripts/ios_inputs.py verify ios-inputs.json` before XcodeGen. This checks the bytes of every tracked item in the synchronized source folders, including EPUBs, bundled audio, fonts and license notices. A missing resource can leave a shelf empty even when the app compiles.
+
 The bootstrap script creates a root environment and one environment per app. The last command exports the plan to `checkpoints/linear/` without contacting Linear. Publishing uses an authorized MCP session scoped to Hug. No account sessions belong in this repository.
 
 ## Reviewing a run
