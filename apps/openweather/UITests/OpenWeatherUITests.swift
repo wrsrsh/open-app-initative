@@ -100,6 +100,24 @@ final class OpenWeatherUITests: XCTestCase {
         shot("010-cloudy-week")
     }
 
+    private func acknowledgeIcon(capture: Bool) {
+        let springboard = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+        let systemPrompt = springboard.alerts.firstMatch
+        let inAppPrompt = app.alerts.firstMatch
+        // SpringBoard can present this several seconds after setAlternateIconName
+        // completes. The weather view underneath already exposes its controls.
+        if systemPrompt.waitForExistence(timeout:10) || inAppPrompt.exists {
+            let alert = systemPrompt.exists ? systemPrompt : inAppPrompt
+            let ok = alert.buttons["OK"]
+            XCTAssertTrue(ok.wait(for:\.isHittable,toEqual:true,timeout:5))
+            if capture && !alert.staticTexts["OpenWeather"].exists {
+                shot("014-icon-updated",delay:0.75)
+            }
+            ok.tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout:7))
+        }
+    }
+
     func test2SkinsHoursAndMetrics() {
         launch(options:["-lisbon"])
         expect("weather-places","Lisbon")
@@ -110,23 +128,10 @@ final class OpenWeatherUITests: XCTestCase {
         tap("preview-Playmates")
         shot("013-playmates-preview",delay:1.25)
         tap("skin-wear")
-        let springboard = XCUIApplication(bundleIdentifier:"com.apple.springboard")
-        let systemPrompt = springboard.alerts.firstMatch
-        let inAppPrompt = app.alerts.firstMatch
-        // SpringBoard can present this several seconds after setAlternateIconName
-        // completes. The weather view underneath already exposes its controls.
-        if systemPrompt.waitForExistence(timeout:10) || inAppPrompt.exists {
-            let alert = systemPrompt.exists ? systemPrompt : inAppPrompt
-            let ok = alert.buttons["OK"]
-            XCTAssertTrue(ok.wait(for:\.isHittable,toEqual:true,timeout:5))
-            shot("014-icon-updated",delay:0.75)
-            ok.tap()
-            XCTAssertTrue(alert.waitForNonExistence(timeout:7))
-        }
+        acknowledgeIcon(capture:true)
         expect("weather-places","Lisbon")
         expect("weather-details","21°C")
         scrub(0)
-        XCTAssertTrue(systemPrompt.waitForNonExistence(timeout:4))
         shot("015-mostly-cloudy",delay:1.25)
         scrub(4)
         expect("weather-condition","Drizzle")
@@ -151,12 +156,34 @@ final class OpenWeatherUITests: XCTestCase {
         tap("skin-Playmates")
         XCTAssertEqual(element("skin-wear").label,"CURRENT")
         shot("022-current-skin")
-        tap("skin-back"); tap("options-close")
+        tap("skin-info")
+        shot("047-type-only")
+        tap("skin-info")
+        tap("skin-back")
+        tap("skin-Graphite")
+        tap("skin-wear")
+        acknowledgeIcon(capture:false)
+        expect("weather-places","Lisbon")
+        expect("weather-details","21°C")
+        shot("048-graphite-restored")
+        tap("weather-options")
+        tap("skin-Graphite")
+        expect("skin-wear","CURRENT")
+        tap("skin-back")
+        tap("options-close")
     }
 
     func test3SavedPlaceSearchAndNight() {
         launch(options:["-offline"])
+        tap("weather-places")
+        tap("saved-place-example-lisbon")
+        expect("weather-details","21°C")
+        tap("weather-places")
+        tap("saved-place-example-seattle")
+        expect("weather-places","Seattle")
         expect("weather-condition","Cloudy")
+        expect("weather-details","9°C")
+        XCTAssertTrue(element("forecast-day-6").waitForExistence(timeout:5))
         shot("020-cloudy-return",delay:1)
         tap("weather-places")
         tap("place-nearby")

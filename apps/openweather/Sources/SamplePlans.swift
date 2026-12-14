@@ -51,13 +51,21 @@ struct SamplePlans: View {
             .foregroundStyle(.black)
             .buttonStyle(.plain)
             .clipShape(.rect(topLeadingRadius:13,topTrailingRadius:13))
-            .padding(.top,7)
+            .padding(.top,11)
         }
-        .background(Color.black.ignoresSafeArea())
+        .background {
+            VStack(spacing:0) {
+                Color.black
+                if stage == .choose || stage == .checking { Color.white }
+                else { Color(weather:0xD2CFD2) }
+            }
+            .ignoresSafeArea()
+        }
+        .environment(\.colorScheme,.light)
         .alert(item:$alert) { outcome in
             switch outcome {
             case .selected:
-                Alert(title:Text("Demo unlocked"),message:Text("You tried \(plan). No payment was made."),
+                Alert(title:Text("Demo unlocked"),message:Text("No payment was made."),
                       dismissButton:.default(Text("OK")) { stage = .coin })
             case .restored:
                 Alert(title:Text("Demo restored"),message:Text(desk.atlas.demoPlan ?? ""),
@@ -81,9 +89,10 @@ struct SamplePlans: View {
                 Button { desk.pane = .settings } label: {
                     Image(systemName:"xmark").font(.system(size:19*s)).frame(width:44,height:44)
                 }.accessibilityLabel("Close demo").accessibilityIdentifier("demo-close")
-            }.padding(.leading,19*s).padding(.trailing,8*s)
+            }.padding(.leading,20*s).padding(.trailing,13*s).padding(.top,7*s)
             VStack(alignment:.leading,spacing:5*s) {
-                Text("Any forecast.\nYour style.").font(.display(42*s)).tracking(-1.2*s).lineSpacing(-7*s)
+                Text("Your weather.\nYour colors.").font(.display(41*s)).tracking(-1.2*s).lineSpacing(-9*s)
+                    .lineLimit(2).minimumScaleFactor(0.87)
                     .padding(.bottom,9*s)
                 feature("cloud.sun.rain.fill","Daily weather",.blue,s)
                 feature("hexagon.fill","Skins",.purple,s)
@@ -96,7 +105,7 @@ struct SamplePlans: View {
                     Text("SEE PLAN DETAILS  ↗").font(.weatherMono(12*s)).opacity(0.65).padding(.leading,35*s).padding(.vertical,9*s)
                 }
             }
-            .frame(width:263*s,alignment:.leading).padding(.top,8*s)
+            .frame(width:267*s,alignment:.leading).padding(.top,6*s)
             Spacer(minLength:0)
         }
     }
@@ -125,8 +134,8 @@ struct SamplePlans: View {
                         .padding(.horizontal,15*s).padding(.vertical,7*s).background(accent,in:Capsule())
                     Text("Demo · $19.98/year ($1.67/month)").font(.system(size:15*s))
                 }
-            }.opacity(checking ? 0.4 : 1).disabled(checking)
-            Button { stage = .checking } label: {
+            }.opacity(checking ? 0.36 : 1).allowsHitTesting(!checking)
+            Button { if !checking { stage = .checking } } label: {
                 Group {
                     if checking { ProgressView().tint(.white) }
                     else { Text("Continue").font(.display(17*s)).foregroundStyle(.white) }
@@ -134,7 +143,7 @@ struct SamplePlans: View {
                 .frame(maxWidth:.infinity).frame(height:55*s)
                 .background(.black,in:Capsule())
             }
-            .disabled(checking)
+            .allowsHitTesting(!checking)
             .accessibilityLabel(checking ? "Preparing demo" : "Continue")
             .accessibilityIdentifier("demo-continue")
             Button {
@@ -151,13 +160,14 @@ struct SamplePlans: View {
             }
             .accessibilityIdentifier("demo-plans")
         }
-        .padding(.horizontal,17*s).padding(.top,21*s).padding(.bottom,11*s)
-        .background { Color.white.ignoresSafeArea(edges:.bottom) }
-        .shadow(color:.black.opacity(0.07),radius:20,y:-5)
+        .padding(.horizontal,17*s).padding(.top,20*s).padding(.bottom,6*s)
+        .background {
+            Color.white.shadow(color:.black.opacity(0.07),radius:20,y:-5)
+        }
     }
 
     private func option(_ superPlan: Bool,_ label: String,_ s: CGFloat) -> some View {
-        Button { bundle = superPlan; yearly = true } label: {
+        Button { guard !checking else { return }; bundle = superPlan; yearly = true } label: {
             Text(label)
                 .font(.system(size:14*s,weight:bundle == superPlan ? .heavy : .medium))
                 .foregroundStyle(bundle && superPlan ? .white : .black)
@@ -169,7 +179,7 @@ struct SamplePlans: View {
 
     private func choice(_ annual:Bool,_ s:CGFloat) -> some View {
         let selected = yearly == annual
-        return Button { yearly = annual } label: {
+        return Button { if !checking { yearly = annual } } label: {
             VStack(alignment:.leading,spacing:8*s) {
                 HStack {
                     Image(systemName:selected ? "checkmark.circle.fill" : "circle.fill")
@@ -201,7 +211,7 @@ struct SamplePlans: View {
                 Rectangle().fill(Color(white:0.2)).frame(width:123*s,height:9*s).offset(y:3*s)
             }
             .rotationEffect(.degrees(-16))
-            .position(x:w/2,y:h*0.698)
+            .position(x:w/2,y:h*0.708)
             TimelineView(.animation(minimumInterval:1.0/30,paused:reduced)) { tick in
                 let seconds = reduced ? 0.0 : tick.date.timeIntervalSince(moved)
                 let progress = stage == .drop ? min(1,max(0,seconds/1.1)) : 0
@@ -209,7 +219,7 @@ struct SamplePlans: View {
                     Glints(seconds:reduced ? 1 : tick.date.timeIntervalSince(began))
                     if stage == .coin || stage == .drop {
                         PlanToken(turn:0.8+0.22*sin(seconds*2.1),side:188*s)
-                            .position(x:w*0.5,y:h*(0.415+0.225*progress*progress))
+                            .position(x:w*0.5,y:h*(0.427+0.206*progress*progress))
                             .mask {
                                 Rectangle().frame(height:h*0.715).frame(height:h,alignment:.top)
                             }
@@ -234,14 +244,17 @@ struct SamplePlans: View {
                     .foregroundStyle(Color(white:0.4))
                     .frame(width:226*s).contentShape(Rectangle())
                 }
-                .position(x:w*0.5,y:h*0.307)
+                .position(x:w*0.5,y:h*0.346)
                 .accessibilityLabel("Insert coin")
                 .accessibilityIdentifier("demo-insert")
             }
         }
         .overlay(alignment:.topTrailing) {
             Button { desk.pane = nil } label: {
-                Text("SKIP").font(.weatherMono(13*s,bold:true))
+                HStack(spacing:5*s) {
+                    Text("SKIP").font(.weatherMono(12*s))
+                    Image(systemName:"xmark").font(.system(size:15*s,weight:.medium))
+                }
                     .frame(width:max(76*s,68),height:48)
                     .contentShape(Rectangle())
             }
@@ -270,7 +283,8 @@ struct SamplePlans: View {
                 try await Task.sleep(for:.seconds(2.2))
                 guard stage == .checking else { return }
                 desk.change { $0.demoPlan = plan }
-                stage = .choose
+                // Keep the chosen card and spinner in place until the local
+                // confirmation is acknowledged. Nothing is charged or sent.
                 alert = .selected
             case .drop:
                 try await Task.sleep(for:.seconds(1.18))
