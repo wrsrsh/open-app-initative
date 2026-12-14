@@ -7,18 +7,18 @@ struct WorkspaceSetup: View {
     var body: some View {
         ZStack {
             Canvas { context, size in
-                for x in stride(from: CGFloat(0), to: size.width, by: 20) {
-                    for y in stride(from: CGFloat(0), to: size.height, by: 20) {
+                for x in stride(from: CGFloat(0), to: size.width, by: 24) {
+                    for y in stride(from: CGFloat(0), to: size.height, by: 24) {
                         context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.7, height: 1.7)),
-                                     with: .color(.secondary.opacity(0.20)))
+                                     with: .color(.secondary.opacity(0.26)))
                     }
                 }
             }.ignoresSafeArea()
             VStack(spacing: 0) {
                 Spacer()
                 LinearMark(size: 210)
-                    .shadow(color: .black.opacity(0.16), radius: 40, y: 12)
-                Text("Welcome to").font(.system(size: 17)).foregroundStyle(.secondary).padding(.top, 51)
+                    .shadow(color: .black.opacity(0.21), radius: 40, y: 11)
+                Text("Welcome to").font(.system(size: 17)).foregroundStyle(.secondary).padding(.top, 62)
                 Text("OpenLinear").font(.system(size: 24, weight: .medium)).padding(.top, 5)
                 Spacer()
                 Button { sheet = true } label: {
@@ -44,7 +44,7 @@ private struct LinearMark: View {
                     let w = bounds.width
                     let disk = Path(ellipseIn: CGRect(x: w * 0.14, y: w * 0.14, width: w * 0.72, height: w * 0.72))
                     context.clip(to: disk)
-                    context.fill(disk, with: .linearGradient(.init(colors: [.white, .gray, .white]),
+                    context.fill(disk, with: .linearGradient(.init(colors: [.white, Color(white: 0.94), Color(white: 0.54), Color(white: 0.90)]),
                                                              startPoint: .zero, endPoint: .init(x: w * 0.3, y: w)))
                     for line in 0...3 {
                         let offset = w * (0.11 + CGFloat(line) * 0.11)
@@ -76,6 +76,7 @@ private struct SetupFlow: View {
     @State private var notify = true
     @State private var changes = false
     @State private var openCommands = false
+    @State private var setupInfo = false
     @State private var tip = true
     @State private var initialWorkspace: LinearWorkspace?
     @State private var firstTab = "Active"
@@ -114,35 +115,62 @@ private struct SetupFlow: View {
                     CommandGesture { openCommands.toggle() }.allowsHitTesting(false)
                 }
             }
-            .navigationTitle("OpenLinear · On this device")
+            .navigationTitle("OpenLinear")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("Close").accessibilityIdentifier("intro.close")
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { setupInfo = true } label: { Image(systemName: "info.circle") }
+                        .accessibilityLabel("About local setup").accessibilityIdentifier("intro.info")
+                }
+            }
+            .alert("On this iPhone", isPresented: $setupInfo) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Workspace data is stored here. The region only changes date formatting. No account is created, and no invitations are sent.")
             }
             .safeAreaInset(edge: .bottom) {
                 if step.rawValue >= Step.tour.rawValue && step != .issues {
-                    HStack(spacing: 12) {
-                        ForEach(0..<7, id: \.self) { n in
-                            Circle().fill(step.rawValue - Step.tour.rawValue == n ? Color.secondary : Color.secondary.opacity(0.2))
-                                .frame(width: 7, height: 7)
+                    HStack(spacing: 0) {
+                        Button { back() } label: {
+                            Image(systemName: "chevron.left").frame(width: 44, height: 44)
                         }
-                    }.padding(.vertical, 22)
+                        .buttonStyle(.plain).accessibilityLabel("Previous setup step").accessibilityIdentifier("intro.previous")
+                        Spacer()
+                        HStack(spacing: 14) {
+                            ForEach(0..<7, id: \.self) { n in
+                                Circle().fill(step.rawValue - Step.tour.rawValue == n ? Color.secondary : Color.secondary.opacity(0.17))
+                                    .frame(width: 7, height: 7)
+                            }
+                        }
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Step \(step.rawValue - Step.tour.rawValue + 1) of 7")
+                        Spacer()
+                        Color.clear.frame(width: 44, height: 44)
+                    }.padding(.horizontal, 18).padding(.vertical, 15)
                 }
             }
         }
         .preferredColorScheme(theme == "Dark" ? .dark : .light)
     }
 
+    private func back() {
+        naming = false
+        openCommands = false
+        if step == .workspace { step = .choice }
+        else if let previous = Step(rawValue: step.rawValue - 1) { step = previous }
+    }
+
     private var topInset: CGFloat {
         switch step {
-        case .issues: 10
-        case .workspace: naming ? 6 : 83
-        case .tour: 155
+        case .issues: 0
+        case .workspace: naming ? 0 : 18
+        case .tour: 117
         case .theme, .commands: 92
-        case .finish: 46
+        case .finish: 16
         default: 68
         }
     }
@@ -180,6 +208,16 @@ private struct SetupFlow: View {
 
     private var workspace: some View {
         VStack(spacing: 20) {
+            if !naming {
+                HStack(alignment: .top) {
+                    Button("Back") { back() }.buttonStyle(.plain).accessibilityIdentifier("intro.workspaceBack")
+                    Spacer()
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Local profile").foregroundStyle(.secondary)
+                        Text(personal.isEmpty ? "You" : personal).fontWeight(.medium).lineLimit(1)
+                    }
+                }.font(.subheadline).frame(minHeight: 43)
+            }
             intro("Create a new workspace", "Bring your issues, projects and cycles together in a private workspace on this iPhone.")
                 .padding(.bottom, 11)
             VStack(alignment: .leading, spacing: 14) {
@@ -201,7 +239,7 @@ private struct SetupFlow: View {
                     } label: { Label(region, systemImage: "chevron.down") }
                         .accessibilityIdentifier("intro.region")
                 }.font(.subheadline)
-                Text("Controls local date formatting. Your data stays on this device.")
+                Text(region == "United States" ? "Example date  03/14/2026" : "Example date  14/03/2026")
                     .foregroundStyle(.secondary).font(.footnote)
             }
             .padding(18).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 9))
@@ -213,7 +251,7 @@ private struct SetupFlow: View {
 
     private var welcome: some View {
         VStack(spacing: 27) {
-            LinearMark(size: 101)
+            LinearMark(size: 105)
             Text("Welcome to OpenLinear").font(.system(size: 32, weight: .medium))
                 .tracking(-0.9).minimumScaleFactor(0.85).lineLimit(1)
             Text("Bring your roadmap, active projects and team’s issues together in one workspace.")
@@ -231,17 +269,7 @@ private struct SetupFlow: View {
                         theme = value
                     } label: {
                         VStack(spacing: 12) {
-                            HStack(spacing: 6) {
-                                Rectangle().fill(Color.gray.opacity(0.24)).frame(width: 20)
-                                VStack(alignment: .leading, spacing: 9) {
-                                    ForEach(0..<5, id: \.self) { _ in
-                                        Capsule().fill(Color.gray.opacity(0.31)).frame(height: 4)
-                                    }
-                                }
-                            }
-                            .padding(8).frame(height: 84).background(value == "Light" ? Color.white : Color(white: 0.12))
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .overlay { RoundedRectangle(cornerRadius: 6).stroke(value == theme ? LinearColor.violet : .clear, lineWidth: 2) }
+                            WorkspaceAppearanceSample(dark: value == "Dark", selected: theme == value)
                             Text(value).font(.subheadline.bold()).foregroundStyle(.primary)
                         }
                         .padding(.horizontal, 17).padding(.vertical, 32).background(theme == value ? LinearColor.fill : .clear)
@@ -266,14 +294,16 @@ private struct SetupFlow: View {
                 .foregroundStyle(.primary).frame(maxWidth: .infinity, minHeight: 164)
                 .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 10))
                 .overlay { RoundedRectangle(cornerRadius: 10).stroke(LinearColor.separator) }
-            }.accessibilityIdentifier("intro.shortcut").keyboardShortcut("k", modifiers: .command)
+            }.buttonStyle(.plain).accessibilityIdentifier("intro.shortcut").keyboardShortcut("k", modifiers: .command)
             if openCommands {
                 VStack(alignment: .leading, spacing: 18) {
                     Button("Change appearance", systemImage: "circle.lefthalf.filled") { step = .theme }
                     Button("Edit workspace name", systemImage: "pencil") { step = .workspace }
                 }
             }
-            primary("Continue", id: "intro.commands") { step = .tools }
+            Button("Continue") { step = .tools }
+                .buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: 7))
+                .controlSize(.large).accessibilityIdentifier("intro.commands")
         }
     }
 
@@ -313,8 +343,8 @@ private struct SetupFlow: View {
 
     private var finish: some View {
         VStack(spacing: 24) {
-            intro("You’re good to go", "Explore the workspace and try creating an issue.")
-            VStack(alignment: .leading, spacing: 20) {
+            intro("You’re good to go", "Use the sidebar to explore your workspace, then try creating your first issue.")
+            VStack(alignment: .leading, spacing: 18) {
                 setupRow("Set up your teams", "Add local teammates and assign the first issues.", icon: "person.crop.square")
                 Divider()
                 setupRow("Organize your projects", "Group related issues and choose a lead and target date.", icon: "cube")
@@ -328,14 +358,14 @@ private struct SetupFlow: View {
     private func setupRow(_ title: String, _ detail: String, icon: String) -> some View {
         VStack(alignment: .leading, spacing: 7) {
             Label(title, systemImage: icon).font(.system(size: 16, weight: .medium))
-            Text(detail).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(detail).font(.body).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
         }
     }
 
     private var issues: some View {
         let data = initialWorkspace ?? tutorial
         let visible = data.visible(firstTab == "All issues" ? .all : firstTab == "Active" ? .active : .backlog)
-        return VStack(alignment: .leading, spacing: 14) {
+        return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Label(clean, systemImage: "square.grid.2x2").font(.subheadline.weight(.medium))
                 Spacer()
@@ -346,7 +376,7 @@ private struct SetupFlow: View {
             Divider()
             HStack {
                 IssueStateIcon(value: firstTab == "Backlog" ? .backlog : .todo)
-                Text(firstTab == "Backlog" ? "Backlog" : "Issues")
+                Text(firstTab == "Backlog" ? "Backlog" : visible.allSatisfy { $0.status == .todo } ? "Todo" : "Issues")
                 Text(String(visible.count)).foregroundStyle(.secondary)
             }.font(.subheadline.weight(.medium))
             if visible.isEmpty { Text("No issues").foregroundStyle(.secondary) }
@@ -367,15 +397,7 @@ private struct SetupFlow: View {
                 }.frame(minHeight: 27)
             }
             if tip {
-                VStack(alignment: .leading, spacing: 13) {
-                    Image(systemName: "rectangle.stack").font(.system(size: 31)).foregroundStyle(.secondary)
-                    Text("Active issues").font(.headline)
-                    Text("Only work that’s ready to start or in progress appears here. Change an issue’s status with the circle next to its title.")
-                        .font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    Button("Got it") { tip = false }.buttonStyle(.borderedProminent).accessibilityIdentifier("intro.gotIt")
-                }.padding(18).background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 10))
-                    .overlay { RoundedRectangle(cornerRadius: 10).stroke(LinearColor.separator) }
-                    .shadow(color: .black.opacity(0.07), radius: 12, y: 5)
+                WorkspaceTip { tip = false }
             } else { primary("Go to Inbox", id: "intro.inbox") { desk.begin(data) } }
         }
     }
@@ -392,7 +414,7 @@ private struct SetupFlow: View {
 
     private func intro(_ title: String, _ body: String) -> some View {
         VStack(spacing: 15) {
-            Text(title).font(.system(size: 26, weight: .semibold)).tracking(-0.5)
+            Text(title).font(.system(size: 26, weight: .medium)).tracking(-0.45)
             Text(body).foregroundStyle(.secondary).lineSpacing(2)
         }.multilineTextAlignment(.center)
     }
