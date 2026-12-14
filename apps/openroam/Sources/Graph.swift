@@ -539,6 +539,22 @@ struct NoteGraph: Identifiable, Codable, Equatable {
 
     var captureTarget: CaptureDestination { captureTarget(in: .current) }
 
+    /// Resolve by stable page identity when chosen, even when a title changes
+    /// between opening the picker and sending a note.
+    func capturePages(matching query: String) -> [OutlinePage] {
+        let words = query.split(whereSeparator: \.isWhitespace).map(String.init)
+        return available.filter { page in
+            words.allSatisfy { page.title.localizedCaseInsensitiveContains($0) }
+        }.sorted { lhs, rhs in
+            if lhs.modified != rhs.modified { return lhs.modified > rhs.modified }
+            return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+        }
+    }
+
+    func hasDraft(at target: CaptureDestination) -> Bool {
+        !drafts[target.key, default: ""].isEmpty
+    }
+
     var savedCaptureDrafts: [CaptureDraft] {
         let activeKey = captureTarget.key
         let pagesByID = Dictionary(pages.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
@@ -607,7 +623,7 @@ struct NoteGraph: Identifiable, Codable, Equatable {
     mutating func selectCapture(_ target: CaptureDestination, carryDraft: Bool = true) -> Bool {
         if case .page(let id) = target, !available.contains(where: { $0.id == id }) { return false }
         if carryDraft && target.key != captureTarget.key && !captureDraft.isEmpty {
-            guard drafts[target.key, default: ""].isEmpty else { return false }
+            guard !hasDraft(at: target) else { return false }
             let previous = captureTarget.key
             drafts[target.key] = drafts[previous]
             drafts[previous] = nil

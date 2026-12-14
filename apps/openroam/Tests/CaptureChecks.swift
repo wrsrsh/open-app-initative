@@ -48,6 +48,54 @@ struct CaptureChecks {
         precondition(pageUndo.applying(to: outline).captureDraft == "Unrelated note")
     }
 
+    static func checkSeparateDrafts(at now: Date) throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("RoamDrafts-" + UUID().uuidString)
+        let disk = RoamDisk(url: directory.appendingPathComponent("Library.json"))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        var book = try disk.open(sample: true)
+        let field = book.graph.page(named: "Field Notes")!
+        let destination = CaptureDestination.page(field.id)
+        let journal = "Check the morning tide"
+        let research = "Return the field guide"
+        book.mutate { graph in
+            let removed = graph.ensure("Field Notes in Trash")
+            graph.update(removed) { $0.trashed = now }
+            precondition(graph.capturePages(matching: "  NOTES field ").map(\.id) == [field.id])
+            precondition(graph.capturePages(matching: "missing page").isEmpty)
+            precondition(!graph.capturePages(matching: " ").contains { $0.id == removed })
+            precondition(!graph.hasDraft(at: destination))
+            graph.setCaptureDraft(journal, for: .today)
+            precondition(graph.selectCapture(destination, carryDraft: false))
+            graph.setCaptureDraft(research, for: destination)
+            precondition(graph.hasDraft(at: .today) && graph.hasDraft(at: destination))
+            precondition(graph.resumeCapture("today"))
+            // A late callback from the previous text field must be ignored.
+            graph.setCaptureDraft("", for: destination)
+            let original = graph
+            precondition(!graph.selectCapture(destination) && graph == original)
+            precondition(graph.captureDraft == journal && graph.drafts[destination.key] == research)
+            precondition(graph.savedCaptureDrafts.map(\.active) == [true, false])
+        }
+        try disk.save(book)
+        var reopened = try disk.open(sample: false)
+        precondition(reopened == book)
+        reopened.mutate { graph in
+            precondition(graph.captureDraft == journal && graph.captureTarget == .today)
+            precondition(graph.sendCapture(journal, to: .today, at: now) != nil)
+            precondition(graph.drafts == [destination.key: research])
+            precondition(graph.resumeCapture(destination.key))
+            precondition(graph.captureDraft == research)
+            precondition(graph.sendCapture(research, to: destination, at: now) != nil)
+        }
+        try disk.save(reopened)
+        let saved = try disk.open(sample: false).graph
+        let today = saved.page(named: RoamDate.title(now))!
+        precondition(saved.drafts.isEmpty && saved.captures.map(\.page) == [field.id, today.id])
+        precondition(today.blocks.last?.text == journal && !today.blocks.contains { $0.text == research })
+        let notes = saved.page(field.id)!
+        precondition(notes.blocks.last?.text == research && !notes.blocks.contains { $0.text == journal })
+    }
+
     static func main() throws {
         let calendar = Calendar.current
         let now = calendar.date(from: .init(year: 2026, month: 12, day: 31, hour: 23, minute: 58))!
@@ -132,6 +180,7 @@ struct CaptureChecks {
             precondition(otherGraph.captureDraft.isEmpty && otherGraph.captures.isEmpty)
         }
         precondition(library.graphs.first == graph)
+        try checkSeparateDrafts(at: now)
         try checkDraftHistory(at: now)
         print("Captures passed across time zones, year rollover, nesting, double send, draft recovery and graph boundaries")
     }
