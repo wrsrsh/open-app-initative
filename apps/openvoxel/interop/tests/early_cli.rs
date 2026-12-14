@@ -33,7 +33,7 @@ fn version_namespaces_keep_the_two_protocol_47s_distinct() {
             .iter()
             .filter(|r| r["offline_login"] == true)
             .count(),
-        2
+        4
     );
     assert_eq!(
         earlier
@@ -165,9 +165,11 @@ fn every_legacy_release_selects_the_expected_wire_format() {
 }
 
 #[test]
-fn all_five_early_login_labels_stop_at_login() {
+fn all_seven_early_login_labels_stop_at_login() {
     for (n, release) in [
-        (28_i32, "1.2.1"),
+        (22_i32, "1.0.0"),
+        (23, "1.1"),
+        (28, "1.2.1"),
         (28, "1.2.2"),
         (28, "1.2.3"),
         (29, "1.2.4"),
@@ -176,7 +178,11 @@ fn all_five_early_login_labels_stop_at_login() {
         let doc = with_listener("legacy-login", release, move |stream| {
             let addr = stream.local_addr().unwrap();
             let mut expect = vec![2];
-            expect.extend(u16_text(&format!("LabVisitor;{addr}")));
+            if n <= 23 {
+                expect.extend(u16_text("LabVisitor"));
+            } else {
+                expect.extend(u16_text(&format!("LabVisitor;{addr}")));
+            }
             let mut bytes = vec![0; expect.len()];
             stream.read_exact(&mut bytes).unwrap();
             assert_eq!(bytes, expect);
@@ -184,17 +190,34 @@ fn all_five_early_login_labels_stop_at_login() {
             expect = vec![1];
             expect.extend(n.to_be_bytes());
             expect.extend(u16_text("LabVisitor"));
-            expect.extend(u16_text("default"));
-            expect.extend([0; 11]);
+            if n <= 23 {
+                expect.extend(0_i64.to_be_bytes());
+                if n == 23 {
+                    expect.extend(u16_text(""));
+                }
+                expect.extend([0; 8]);
+            } else {
+                expect.extend(u16_text("default"));
+                expect.extend([0; 11]);
+            }
             bytes.resize(expect.len(), 0);
             stream.read_exact(&mut bytes).unwrap();
             assert_eq!(bytes, expect);
             let mut reply = vec![1];
             reply.extend(51_i32.to_be_bytes());
             reply.extend(u16_text(""));
-            reply.extend(u16_text("default"));
-            reply.extend([0; 8]);
-            reply.extend([1, 0, 9]);
+            if n <= 23 {
+                reply.extend((-2_i64).to_be_bytes());
+                if n == 23 {
+                    reply.extend(u16_text("DEFAULT"));
+                }
+                reply.extend(1_i32.to_be_bytes());
+                reply.extend([0xff, 1, 128, 9]);
+            } else {
+                reply.extend(u16_text("default"));
+                reply.extend([0; 8]);
+                reply.extend([1, 0, 9]);
+            }
             reply.extend([0, 0xff, 0xff, 0xff, 0xce]);
             stream.write_all(&reply).unwrap();
             let mut echo = [0; 5];

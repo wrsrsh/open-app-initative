@@ -12,7 +12,7 @@ use voxel_link::{
 const USAGE: &str = "\
 voxel-link versions [--json]
 voxel-link legacy-status HOST:PORT --protocol NUMBER|RELEASE [--timeout-ms N] [--json]
-voxel-link legacy-login HOST:PORT --protocol 28|29|RELEASE [--name PROFILE] [--timeout-ms N] [--json]
+voxel-link legacy-login HOST:PORT --protocol 22|23|28|29|RELEASE [--name PROFILE] [--timeout-ms N] [--json]
 voxel-link status HOST:PORT [--protocol auto|NUMBER|RELEASE] [--timeout-ms N] [--json]
 voxel-link join HOST:PORT [--name PROFILE] [--protocol auto|NUMBER|RELEASE]
                 [--until join|keepalive|disconnect] [--timeout-ms N] [--json|--stream]
@@ -68,7 +68,7 @@ fn run(args: &[String]) -> io::Result<Value> {
             .iter()
             .map(|p| {
                 json!({
-                "protocol":p.number,"releases":p.releases,"offline_login":matches!(p.number,28|29)
+                "protocol":p.number,"releases":p.releases,"offline_login":matches!(p.number,22|23|28|29)
                 })
             })
             .collect();
@@ -225,7 +225,7 @@ fn main() -> ExitCode {
                 }
                 println!("\nLegacy status (separate numbers, * supports offline login)");
                 for p in legacy::PROTOCOLS {
-                    let marker = if matches!(p.number, 28 | 29) {
+                    let marker = if matches!(p.number, 22 | 23 | 28 | 29) {
                         "*"
                     } else {
                         " "
