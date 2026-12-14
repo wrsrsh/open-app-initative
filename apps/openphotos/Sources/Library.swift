@@ -193,6 +193,7 @@ struct LibraryState: Codable, Sendable {
     var cutouts: [PhotoCutout]?
     var savedSignatures: [SavedSignature]?
     var copyJob: PhotoCopyJob?
+    var soundtracks: [MemoryTrack]?
 
     static func seeded(audible: Bool = false) throws -> Self {
         guard let url = Bundle.main.photoResource("sample-library.json")
@@ -303,6 +304,11 @@ final class Library {
                     }
                 }
                 #if DEBUG && targetEnvironment(simulator)
+                if testing && inputs.contains("-memory-film-example") {
+                    state.photos = state.photos.filter { ["IMG_6384", "IMG_6385", "IMG_6376"].contains($0.id) }
+                    guard let file = Bundle.main.photoResource("Footsteps.m4a") else { throw MediaError.missingResource }
+                    try fs.copyItem(at: file, to: root.appendingPathComponent("Morning Walk.m4a"))
+                }
                 if testing && inputs.contains("-reflection-example") {
                     state.photos = [try ReflectionExample.make(in: root)]
                 }
