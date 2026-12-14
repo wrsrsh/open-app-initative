@@ -45,6 +45,7 @@ struct Photo: Identifiable, Codable, Hashable, Sendable {
     var rating = 0
     var favorite = false
     var excludedFromFeatured: Bool?
+    var wallpaperCopy: Bool?
     var hidden = false
     var deletedAt: Date?
     var viewed: Date?
@@ -130,7 +131,7 @@ enum Shelf: String, CaseIterable, Codable, Identifiable, Sendable {
     case memories = "Memories", pinned = "Pinned", albums = "Albums", people = "People & Pets"
     case featured = "Featured Photos", shared = "Shared Albums"
     case days = "Recent Days", trips = "Trips", media = "Media Types"
-    case utilities = "Utilities"
+    case utilities = "Utilities", wallpapers = "Wallpaper Suggestions"
     var id: Self { self }
 }
 

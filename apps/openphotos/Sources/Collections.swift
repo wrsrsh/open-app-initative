@@ -6,7 +6,7 @@ enum CollectionRoute: Hashable {
     case folder(Folder)
     case album(String)
     case group(title: String, ids: [String])
-    case albums, pinned, map, sharing, activity
+    case albums, pinned, map, sharing, activity, wallpapers
 }
 
 struct CollectionDestination: View {
@@ -20,6 +20,7 @@ struct CollectionDestination: View {
         case .sharing: AlbumsList(.shared)
         case .activity: AlbumsList(.activity)
         case .pinned: PinnedGrid()
+        case .wallpapers: WallpaperSuggestions()
         default: CollectionDetail(route: route)
         }
     }
@@ -38,9 +39,26 @@ struct CollectionsScreen: View {
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 29) {
                     ForEach(library.state.shelves) { shelf in
-                        VStack(alignment: .leading, spacing: 8) {
-                            title(shelf)
-                            if !library.state.collapsed.contains(shelf) { contents(shelf) }
+                        if shelf == .wallpapers {
+                            NavigationLink(value: CollectionRoute.wallpapers) {
+                                HStack {
+                                    Text(shelf.rawValue).font(.title2.bold())
+                                    Spacer(minLength: 4)
+                                    Image(systemName: "chevron.right").font(.footnote.bold())
+                                        .foregroundStyle(Color.accentColor)
+                                        .frame(width: 28, height: 28)
+                                        .background(Color(uiColor: .systemGray6), in: .circle)
+                                }
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                            }
+                            .padding(.horizontal, 26)
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("collection.Wallpapers")
+                        } else {
+                            VStack(alignment: .leading, spacing: 8) {
+                                title(shelf)
+                                if !library.state.collapsed.contains(shelf) { contents(shelf) }
+                            }
                         }
                     }
                     Button("Reorder") { order = true }
@@ -259,6 +277,8 @@ struct CollectionsScreen: View {
             let types: [Folder] = [.videos, .portraits, .panorama, .screenshots]
             let present = types.filter { !library.items($0).isEmpty }
             folderList(present.isEmpty ? [.photos] : present)
+        case .wallpapers:
+            EmptyView()
         case .utilities:
             folderList([.favorites, .hidden, .trash, .saved, .viewed, .imports,
                         .map, .shared, .edited, .duplicate, .rated, .noAlbum]
