@@ -27,6 +27,49 @@ struct ContentBlockChecks {
         precondition(book.resolveContent("../../Outside.md", from: folder.id) == nil)
         let fenced = Manuscript(name: "Code.md", text: "~~~\n/Outline.md\n~~~")
         precondition(book.assemble(fenced).document == fenced)
-        print("OpenIAWriter include paths, origin offsets, attribution, cycles and missing documents passed")
+        precondition(result.includedIDs == [one, two])
+        let starter = "📗\n/Chapters/On"
+        let pending = WriterLibrary.pendingContent(in: starter, caret: NSRange(location: starter.utf16.count, length: 0))
+        precondition(pending?.query == "Chapters/On" && pending?.span.location == 3)
+        for literal in [" /One", "//One", "https://example.com", "~~~\n/One", "Sentence /One"] {
+            let caret = NSRange(location: literal.utf16.count, length: 0)
+            precondition(WriterLibrary.pendingContent(in: literal, caret: caret) == nil)
+        }
+
+        var library = WriterLibrary(folders: [folder])
+        let mainID = library.add("Atlas.md", text: "# Book\n/Chapters/One.md")
+        let chapterID = library.add("One.md", text: "## Tide\nAtlas.md", in: folder.id)
+        let secondID = library.add("Atlas.md", text: "Low water", in: folder.id)
+        let root = library.file(mainID)!
+        let chapter = library.file(chapterID)!
+        precondition(library.assemble(root).document.text == "# Book\n## Tide\nLow water")
+        precondition(library.assemble(root).includedIDs == [chapterID, secondID])
+        precondition(library.resolveContent("/Atlas.md", from: folder.id)?.id == mainID)
+        precondition(library.resolveContent("Atlas.md", from: folder.id)?.id == secondID)
+        var edit = WriterSourceEdit(chapter)
+        precondition(edit.changeHeading("Reef 🐚"))
+        precondition(edit.appendContent("Absent.md"))
+        precondition(edit.appendContent(library.contentPath(root)))
+        precondition(!edit.appendContent("https://example.org/Atlas.md"))
+        var live = library
+        live.put(edit.working)
+        let withErrors = live.assemble(root)
+        precondition(withErrors.document.text.contains("## Reef 🐚\nLow water"))
+        precondition(withErrors.problems == ["Missing content · Absent.md", "Circular content · Atlas.md"])
+        precondition(library.file(chapterID) == chapter && library.file(mainID) == root)
+        edit.undo()
+        edit.undo()
+        var stale = chapter
+        stale.updateText("Changed elsewhere")
+        precondition(edit.saved(over: stale) == nil && edit.saved(over: root) == nil)
+        var starred = chapter
+        starred.starred = true
+        let saved = edit.saved(over: starred)!
+        precondition(saved.starred && saved.versions.first?.text == chapter.text)
+        library.put(saved)
+        let recovered = library.assemble(root)
+        precondition(recovered.problems.isEmpty && recovered.document.text == "# Book\n## Reef 🐚\nLow water")
+        precondition(library.file(mainID) == root)
+        print("OpenIAWriter content sources, same-name paths, completion, live updates, cycle recovery and versions passed")
     }
 }
