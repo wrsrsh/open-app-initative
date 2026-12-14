@@ -188,41 +188,45 @@ struct Passport:View {
 
 private struct WorldMap:View {
     let routes:[Trip]
-    static let rings:[[[Double]]] = {
-        guard let url=Bundle.main.url(forResource:"Coasts",withExtension:"json"),let data=try? Data(contentsOf:url) else {return []}
-        return (try? JSONDecoder().decode([[[Double]]].self,from:data)) ?? []
-    }()
     var body:some View {
+        let density = FlightDensity(routes)
         Canvas { context,size in
-            func point(_ lon:Double,_ lat:Double)->CGPoint {
-                .init(x:(180+lon)/360*size.width,y:(84-lat)/150*size.height)
+            func point(_ p: WorldPoint) -> CGPoint {
+                CGPoint(x: (180 + p.lon) / 360 * size.width, y: (84 - p.lat) / 150 * size.height)
             }
-            for ring in Self.rings {
-                var path=Path()
-                for (index,xy) in ring.enumerated() {
-                    let pt=point(xy[0],xy[1])
-                    if index==0 {path.move(to:pt)} else {path.addLine(to:pt)}
-                }
+            let land = Gradient(colors: [Color(red: 0.53, green: 0.12, blue: 1),
+                                         Color(red: 0.31, green: 0.18, blue: 0.92)])
+            for ring in WorldOutline.rings {
+                guard let start = ring.first else { continue }
+                var path = Path()
+                path.move(to: point(start))
+                for p in ring.dropFirst() { path.addLine(to: point(p)) }
                 path.closeSubpath()
-                context.fill(path,with:.linearGradient(.init(colors:[Color(red:0.47,green:0,blue:1),.indigo]),startPoint:.zero,endPoint:.init(x:0,y:size.height)))
+                context.fill(path, with: .linearGradient(land, startPoint: .zero, endPoint: .init(x: 0, y: size.height)))
             }
-            for t in routes.prefix(250) {
-                var path=Path()
-                var previous:CGPoint?
-                for k in 0...40 {
-                    let c=t.waypoint(Double(k)/40)
-                    let p=point(c.longitude,c.latitude)
-                    if let previous,abs(p.x-previous.x)<size.width/2 {path.addLine(to:p)}
-                    else {path.move(to:p)}
-                    previous=p
+            for t in density.routes {
+                var path = Path()
+                for segment in t.arc.flatSegments() {
+                    guard let start = segment.first else { continue }
+                    path.move(to: point(start))
+                    for p in segment.dropFirst() { path.addLine(to: point(p)) }
                 }
-                context.stroke(path,with:.color(.white.opacity(0.68)),lineWidth:1)
-                for a in [t.from,t.to] {
-                    let p=point(a.lon,a.lat)
-                    context.fill(Path(ellipseIn:.init(x:p.x-2,y:p.y-2,width:4,height:4)),with:.color(.yellow))
-                }
+                context.stroke(path, with: .color(.white.opacity(0.18)), lineWidth: 3.5)
+                context.stroke(path, with: .color(.white.opacity(0.87)), lineWidth: 1.1)
             }
-        }.clipped().accessibilityLabel("Completed routes").accessibilityValue("\(routes.count) flights")
+            let visited = Set(density.routes.flatMap { [$0.from, $0.to] })
+            for a in visited {
+                let p = point(WorldPoint(a))
+                context.fill(Path(ellipseIn: CGRect(x: p.x-3, y: p.y-3, width: 6, height: 6)), with: .color(.orange.opacity(0.48)))
+                context.fill(Path(ellipseIn: CGRect(x: p.x-2, y: p.y-2, width: 4, height: 4)), with: .color(.yellow))
+            }
+        }
+        .clipped().accessibilityLabel("Completed routes")
+        .accessibilityValue("\(routes.count) flights, \(density.routes.count) routes shown")
+        if density.omitted > 0 {
+            Text("Showing the \(density.routes.count) most traveled routes of \(density.frequencies.count).")
+                .font(.caption).foregroundStyle(.white.opacity(0.78))
+        }
     }
 }
 
