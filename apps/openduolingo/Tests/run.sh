@@ -12,5 +12,5 @@ swiftc -frontend -parse -target arm64-apple-ios26.0-simulator Sources/Lessons.sw
 swiftc -swift-version 6 -module-cache-path "$work/modules" \
     Sources/Lessons.swift Sources/CourseEngine.swift Sources/Puzzles.swift \
     Sources/StudyPicture.swift Sources/LessonNote.swift Sources/AnswerNote.swift \
-    Sources/RecallRecord.swift Tests/*.swift -o "$work/checks"
+    Sources/RecallRecord.swift Sources/LearningFocus.swift Tests/*.swift -o "$work/checks"
 "$work/checks"
