@@ -262,6 +262,10 @@ final class Bookshelf {
                     initial.reads["gatsby"] = ReadingState(position: 0, completed: Date(timeIntervalSince1970: 1_740_000_000))
                     initial.collections = [CollectionItem(name: "2024 Reads", members: ["garden"])]
                     initial.groupSeries = true
+                    if arguments.contains("-UnfiledSeries") {
+                        initial.want.removeAll()
+                        initial.collections.removeAll()
+                    }
                 }
             }
             #endif

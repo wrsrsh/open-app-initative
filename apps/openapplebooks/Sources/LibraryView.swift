@@ -296,84 +296,38 @@ struct ShelfView: View {
     @Environment(Bookshelf.self) private var shelf
     var section: Shelf?
     var customID: UUID?
-    @State private var adding = false
-    private var collection: CollectionItem? { shelf.data.collections.first { $0.id == customID } }
-    private var books: [Book] {
-        if let section { return shelf.items(in: section) }
-        return shelf.visibleBooks(collection?.members ?? [])
-    }
+
     var body: some View {
-        List {
-            ForEach(books) { book in
-                if section == .notes {
-                    Section(book.title) {
-                        ForEach(shelf.state(book).annotations) { entry in
-                            Button { shelf.open(book, anchor: entry.location) } label: {
-                                VStack(alignment: .leading, spacing: 8) {
-                                    Text(entry.excerpt).font(.system(.body, design: .serif)).background(annotationColors[entry.color].opacity(0.35))
-                                    if !entry.note.isEmpty { Text(entry.note).foregroundStyle(.secondary) }
-                                }
-                            }.buttonStyle(.plain)
-                        }
-                    }
-                } else {
-                    BookRow(book: book, openOnTap: shelf.owns(book) || shelf.isSample(book))
-                        .swipeActions {
-                            if let id = collection?.id {
-                                Button("Remove", role: .destructive) {
-                                    guard let index = shelf.data.collections.firstIndex(where: { $0.id == id }) else { return }
-                                    shelf.data.collections[index].members.removeAll { $0 == book.id }
-                                }
-                            } else if section == .want {
-                                Button("Remove", role: .destructive) { shelf.toggleWant(book) }
+        if let section, section != .want {
+            let books = shelf.items(in: section)
+            List {
+                ForEach(books) { book in
+                    if section == .notes {
+                        Section(book.title) {
+                            ForEach(shelf.state(book).annotations) { entry in
+                                Button { shelf.open(book, anchor: entry.location) } label: {
+                                    VStack(alignment: .leading, spacing: 8) {
+                                        Text(entry.excerpt).font(.system(.body, design: .serif)).background(annotationColors[entry.color].opacity(0.35))
+                                        if !entry.note.isEmpty { Text(entry.note).font(.subheadline) }
+                                    }
+                                }.buttonStyle(.plain)
                             }
                         }
-                }
-            }.onMove(perform: (customID != nil || section == .want) ? moveBooks : nil)
-        }
-        .listStyle(.plain)
-        .navigationTitle(section?.rawValue ?? collection?.name ?? "Collection")
-        .overlay {
-            if books.isEmpty {
-                ContentUnavailableView("No Items", systemImage: section?.icon ?? "rectangle.stack",
-                                       description: Text(customID == nil ? "Books that match this collection appear here." : "Tap Add to choose from your library."))
-            }
-        }
-        .toolbar {
-            if customID != nil { Button("Add") { adding = true } }
-            if customID != nil || section == .want { EditButton() }
-        }
-        .sheet(isPresented: $adding) {
-            NavigationStack {
-                List(shelf.library) { book in
-                    let included = collection?.members.contains(book.id) == true
-                    Button {
-                        guard let index = shelf.data.collections.firstIndex(where: { $0.id == customID }) else { return }
-                        if included { shelf.data.collections[index].members.removeAll { $0 == book.id } }
-                        else { shelf.data.collections[index].members.append(book.id) }
-                    } label: {
-                        HStack {
-                            Cover(book: book, width: 36)
-                            Text(book.title)
-                            Spacer()
-                            if included { Image(systemName: "checkmark").foregroundStyle(.blue) }
-                        }
+                    } else {
+                        BookRow(book: book, openOnTap: shelf.owns(book) || shelf.isSample(book))
                     }
-                }.navigationTitle("Choose Books")
-                    .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { adding = false } } }
+                }
             }
-        }
-    }
-    private func moveBooks(_ offsets: IndexSet, _ destination: Int) {
-        var order = books.map(\.id)
-        order.move(fromOffsets: offsets, toOffset: destination)
-        let visible = Set(order)
-        let original = section == .want ? shelf.data.want : collection?.members ?? []
-        var next = order.makeIterator()
-        let result = original.map { id in visible.contains(id) ? next.next() ?? id : id }
-        if section == .want { shelf.data.want = result }
-        else if let index = shelf.data.collections.firstIndex(where: { $0.id == customID }) {
-            shelf.data.collections[index].members = result
+            .listStyle(.plain)
+            .navigationTitle(section.rawValue)
+            .overlay {
+                if books.isEmpty {
+                    ContentUnavailableView("No Items", systemImage: section.icon,
+                                           description: Text("Books that match this collection appear here."))
+                }
+            }
+        } else {
+            ReadingList(customID: customID)
         }
     }
 }
