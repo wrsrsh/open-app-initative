@@ -22,7 +22,8 @@
     "chantlings-002-ensemble",
     "chantlings-003-phrase",
     "chantlings-007-reduced-motion",
-    "chantlings-008-visual-cue"
+    "chantlings-008-visual-cue",
+    "chantlings-024-full-performance"
   ],
   "Record, replay and remove a performance": [
     "chantlings-014-recording",
@@ -30,6 +31,7 @@
     "chantlings-016-second-take",
     "chantlings-017-playing",
     "chantlings-018-seek",
+    "chantlings-024-full-performance",
     "chantlings-020-saved",
     "chantlings-023-deleted"
   ],

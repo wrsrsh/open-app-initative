@@ -20,7 +20,7 @@ Use original voices and creatures, on-device pitch estimation, local audio playb
 
 A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.
 
-The [publisher listing](https://apps.apple.com/us/app/chantlings/id1560632579) identifies IORAMA AB and version 1.3. The first two publisher images show the title and the ensemble on stage. Compare them with the clearing and ensemble captures. The third image is a close playback view, so leave it unpaired until the framing and player state agree.
+The [publisher listing](https://apps.apple.com/us/app/chantlings/id1560632579) identifies IORAMA AB and version 1.3. The first two publisher images show the title and the ensemble on stage. Compare them with the clearing and ensemble captures. The third image shows playback in close-up. Compare it with the full performance after collapsing the controls and check that the singers hold the expected poses during a pause.
 
 [Harmony playground](https://www.iorama.studio/chantlings) · [Publisher media](https://www.iorama.studio/press/chantlings)
 
