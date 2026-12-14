@@ -31,11 +31,20 @@ Move with WASD or the left stick. Turn with the mouse, arrows or a swipe.
 Hold the left mouse button, Q or the hand button to gather. Use right click,
 V or the cube button to place a block. Pause to open the field camera.
 
+Press N or use Satchel > Plans to preview structures. Start with the
+lantern arch. Build it, then choose Keep. Look for your new haven on the
+map. Restore towers to unlock the cabin and observatory.
+
 Kiteyard
 
 Try Flight school on Sunfish Pier to learn the first jump. Use WASD, the
 arrow keys or the stick. Tap Space or the jump button to leap. Hold it on
-the way down to glide. Visit every flag before reaching the arch.
+the way down to glide. Visit every flag before reaching the arch. Press F
+or tap the direction button to turn toward the next flag or the finish.
+
+Go to Wind Tour for four hoop races. Jump near the edge of the deck and
+glide through the first hoop for fresh lift. In both tours, collect all
+ribbons in a single run with no falls or resets to earn a gold seal.
 
 Build a world starts an editable course. Use Test to fly it. Remix makes
 a copy of a gallery course. Choose the helmet to change your pilot colors.
@@ -49,7 +58,7 @@ backup of each world you want to take with you.
 
 Duskvale    Pause > Save file. Import a .dusk file through Worlds.
 Kiteyard    Open the course in the editor and download its .kite file.
-            Use Build a world to import it. Times, rewards and replays
+            Use My worlds to import it. Times, rewards and replays
             belong to the current browser profile.
 
 Use your browser's Back action to return to the collection.

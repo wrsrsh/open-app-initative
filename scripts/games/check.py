@@ -141,6 +141,22 @@ def launcher(browser, stage, out, w, h):
         assert page.evaluate('document.body.classList.contains("touch")') == mobile
         if w == 768:
             page.screenshot(path=out / f"{w}-{name}.png")
+            if name == "Duskvale":
+                page.locator('[data-action="bag"]:visible').tap()
+                page.locator('[data-action="plans"]:visible').tap()
+                page.locator('[data-action="design"][data-value="0"]').tap()
+                page.locator("#construct").tap()
+                page.wait_for_selector('#site-status:has-text("Built · haven")')
+                page.screenshot(path=out / f"{w}-haven.png")
+            else:
+                page.locator('[data-act="pause"]:visible').tap()
+                page.locator('dialog [data-act="home"]').tap()
+                page.locator('[data-act="tour"][data-v="1"]').tap()
+                page.wait_for_selector('#course-name:has-text("Pinwheel Bay")')
+                page.screenshot(path=out / f"{w}-tour.png")
+                page.locator('[data-act="play"]:visible').tap()
+                page.wait_for_selector('#onboard:has-text("hoops")')
+                page.screenshot(path=out / f"{w}-hoops.png")
         visits.append(name)
         page.go_back()
         page.wait_for_selector("main a")

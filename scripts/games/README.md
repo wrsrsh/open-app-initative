@@ -22,7 +22,7 @@ With Playwright for Python and Chromium available, run
 python3 scripts/games/check.py checkpoints/rust-games --out checkpoints/rust-games-play --record
 ```
 
-The test verifies the manifest and archive entries, checks the optional launcher over loopback, then runs Chromium in offline mode. At 1200 × 750, 390 × 844 and 768 × 1024 it opens both games from the gallery and returns with Back. Each game is then copied alone into an empty folder. Its standard desktop and touch walkthroughs run directly from the file URL. The report includes loaded documents and any unexpected requests. The phone and tablet checks use emulation.
+The test verifies the manifest and archive entries, checks the optional launcher over loopback, then runs Chromium in offline mode. At 1200 × 750, 390 × 844 and 768 × 1024 it opens both games from the gallery and returns with Back. At tablet size it also builds a lantern arch and enters the first Wind Tour race. Each game is then copied alone into an empty folder. Its standard desktop and touch walkthroughs run directly from the file URL. The report includes loaded documents and any unexpected requests. The phone and tablet checks use emulation.
 
 ## Maintaining the build
 
