@@ -23,6 +23,52 @@ enum AtlasStyle: String, CaseIterable, Codable, Sendable {
     }
 }
 
+/// A geometric approximation for the offline atlas. The subsolar point is
+/// computed in UTC, independent of the device and either airport's time zone.
+/// Equations adapted from https://aa.usno.navy.mil/faq/sun_approx
+struct FlightSunlight: Sendable {
+    let subsolar: WorldPoint
+    let direction: SIMD3<Double>
+
+    init(at date: Date) {
+        let radians = Double.pi / 180
+        let day = (date.timeIntervalSince1970 - 946_728_000) / 86_400
+        let anomaly = (357.529 + day * 0.98560028) * radians
+        let mean = 280.459 + day * 0.98564736
+        let ecliptic = (mean + 1.915 * sin(anomaly) + 0.020 * sin(2 * anomaly)) * radians
+        let tilt = (23.439 - day * 0.00000036) * radians
+        let rightAscension = atan2(cos(tilt) * sin(ecliptic), cos(ecliptic)) / radians
+        let latitude = asin(sin(tilt) * sin(ecliptic)) / radians
+        subsolar = WorldPoint(latitude, rightAscension - mean - day * 360)
+        direction = subsolar.vector
+    }
+
+    func isDark(at location: SIMD3<Double>) -> Bool {
+        (location * direction).sum() < 0
+    }
+
+    /// In an orthographic projection the day/night boundary is half an ellipse.
+    /// Close its visible half along the far, unlit edge of the planet.
+    func night(in camera: GlobeProjection, feather: Double = 0) -> [SIMD3<Double>] {
+        let light = camera.project(direction)
+        let length = hypot(light.x, light.y)
+        let x = length < 1e-9 ? 1.0 : light.x / length
+        let y = length < 1e-9 ? 0.0 : light.y / length
+        let depth = min(1, max(-1, light.z + feather * length))
+        var boundary: [SIMD3<Double>] = []
+        let steps = 80
+        boundary.reserveCapacity(2 * steps + 1)
+        for i in 0..<(2 * steps) {
+            let a = Double.pi * (Double(i) / Double(steps) - 0.5)
+            let along = i < steps ? -depth * cos(a) : cos(a)
+            let across = sin(a)
+            boundary.append(SIMD3(x * along - y * across, y * along + x * across, 0))
+        }
+        boundary.append(boundary[0])
+        return boundary
+    }
+}
+
 struct WorldPoint: Hashable, Sendable {
     var lat, lon: Double
 

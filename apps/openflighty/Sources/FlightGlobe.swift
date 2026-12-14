@@ -92,7 +92,7 @@ private struct GlobeFrame {
         return .radians(atan2(b.y - a.y, b.x - a.x))
     }
 
-    func paintEarth(_ context: inout GraphicsContext) {
+    func paintEarth(_ context: inout GraphicsContext, sunlight: FlightSunlight) {
         let r = radius
         let globe = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: 2 * r, height: 2 * r))
         var stars = Path()
@@ -128,17 +128,27 @@ private struct GlobeFrame {
         ])
         context.fill(land, with: .linearGradient(terrain, startPoint: north, endPoint: south))
         context.stroke(land, with: .color(.mint.opacity(0.25)), lineWidth: 0.65)
+        for feather in [-0.10, -0.05, 0.0, 0.05, 0.10] {
+            var shade = Path()
+            let night = sunlight.night(in: camera, feather: feather)
+            if let first = night.first {
+                shade.move(to: point(first))
+                for p in night.dropFirst() { shade.addLine(to: point(p)) }
+                shade.closeSubpath()
+                context.fill(shade, with: .color(Color(red: 0.01, green: 0.01, blue: 0.055).opacity(0.20)))
+            }
+        }
         var lights = Path()
         for v in WorldOutline.stations {
             let place = camera.project(v)
-            guard place.z > 0 else { continue }
+            guard place.z > 0, sunlight.isDark(at: v) else { continue }
             let p = point(place)
-            lights.addEllipse(in: CGRect(x: p.x, y: p.y, width: 1.07, height: 1.07))
+            lights.addEllipse(in: CGRect(x: p.x, y: p.y, width: 1.3, height: 1.3))
         }
         context.fill(lights, with: .color(Color(red: 1, green: 0.79, blue: 0.40).opacity(0.66)))
-        let rim = Gradient(colors: [.clear, .cyan.opacity(0.04), .cyan.opacity(0.30)])
+        let rim = Gradient(colors: [.clear, .blue.opacity(0.03), .blue.opacity(0.08), .white.opacity(0.28)])
         context.fill(globe, with: .radialGradient(rim, center: center, startRadius: r * 0.86, endRadius: r))
-        context.stroke(globe, with: .color(.cyan.opacity(0.82)), lineWidth: 0.85)
+        context.stroke(globe, with: .color(.white.opacity(0.48)), lineWidth: 1.3)
     }
 }
 
@@ -184,14 +194,15 @@ struct FlightGlobe: View {
         GeometryReader { geometry in
             let globe = GlobeFrame(size: geometry.size, trips: trips, stations: stations, rotation: shifted(drag),
                                    zoom: clamped(zoom * magnification))
+            let sunlight = FlightSunlight(at: date)
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in
-                    globe.paintEarth(&context)
+                    globe.paintEarth(&context, sunlight: sunlight)
                     for t in trips {
                         let line = globe.path(t.arc)
                         let frequency = density?.frequencies[FlightDensity.key(t)] ?? 1
                         let weight = FlightDensity.Weight(frequency)
-                        let blue = Color(red: 0.20, green: 0.60, blue: 1)
+                        let blue = Color(red: 0.42, green: 0.70, blue: 1)
                         let color = density == nil ? blue : Color(uiColor: weight.color(dark: true))
                         let width = density == nil ? 2.4 : weight.line
                         if density == nil {

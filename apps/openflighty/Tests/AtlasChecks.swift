@@ -58,6 +58,26 @@ import Foundation
         let clipped = camera.coastline(ring.map(\.vector))
         precondition(clipped.count > 8 && clipped.first == clipped.last)
         precondition(clipped.allSatisfy { $0.z >= 0 && abs(($0 * $0).sum() - 1) < 1e-8 })
-        print("Atlas endpoint, 200 route, hemisphere, rim and date line checks passed.")
+        let march = Date(timeIntervalSince1970: 1_774_008_000)
+        let noon = FlightSunlight(at: march)
+        let midnight = FlightSunlight(at: march + 43_200)
+        precondition(abs(noon.subsolar.lat) < 0.5 && abs(noon.subsolar.lon) < 3)
+        precondition(!noon.isDark(at: WorldPoint(51.48, 0).vector))
+        precondition(midnight.isDark(at: WorldPoint(51.48, 0).vector))
+        precondition(noon.isDark(at: WorldPoint(35.69, 139.69).vector))
+        precondition(FlightSunlight(at: Date(timeIntervalSince1970: 1_782_043_200)).subsolar.lat > 23.4)
+        precondition(FlightSunlight(at: Date(timeIntervalSince1970: 1_797_854_400)).subsolar.lat < -23.4)
+        func darkArea(_ center: WorldPoint) -> Double {
+            let polygon = noon.night(in: GlobeProjection(center: center))
+            precondition(polygon.first == polygon.last)
+            precondition(polygon.allSatisfy { $0.x.isFinite && $0.y.isFinite && hypot($0.x, $0.y) <= 1.0001 })
+            var area = 0.0
+            for (a, b) in zip(polygon, polygon.dropFirst()) { area += a.x * b.y - a.y * b.x }
+            return abs(area) / 2
+        }
+        precondition(darkArea(noon.subsolar) < 0.001)
+        precondition(darkArea(WorldPoint(vector: -noon.direction)) > 3.13)
+        precondition(abs(darkArea(WorldPoint(0, noon.subsolar.lon + 90)) - .pi / 2) < 0.002)
+        print("Atlas checks passed for automatic maps, 200 routes, UTC daylight, rim and date line.")
     }
 }
