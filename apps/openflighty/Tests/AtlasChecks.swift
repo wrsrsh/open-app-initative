@@ -22,6 +22,24 @@ import Foundation
             let placement = style.placement(for: flight, at: now - 600)
             precondition(placement.style == style && placement.focus == nil)
         }
+        let complete = automatic.placement(for: flight, at: now - 300, framing: .route)
+        precondition(complete.style == .globe && complete.focus == nil)
+        for style in AtlasStyle.allCases {
+            let origin = style.placement(for: flight, at: now, framing: .departure)
+            let destination = style.placement(for: flight, at: now, framing: .arrival)
+            let local: AtlasStyle = [.globe, .automatic].contains(style) ? .satellite : style
+            precondition(origin.style == local && origin.focus?.code == "HND")
+            precondition(destination.style == local && destination.focus?.code == "SFO")
+            let standard = style.placement(for: flight, at: now, framing: .route)
+            precondition(standard.style == (style == .automatic ? .globe : style) && standard.focus == nil)
+            let deselected = style.placement(for: nil, at: now, framing: .departure)
+            precondition(deselected.focus == nil && deselected.style == (style == .automatic ? .terrain : style))
+        }
+        precondition(FlightFraming.arrival.title(for: nearby, at: now) == "Original destination · SFO")
+        nearby.reportedPhase = .diverted
+        precondition(FlightFraming.arrival.title(for: nearby, at: now) == "Original destination · SFO")
+        precondition(FlightFraming.arrival.title(for: flight, at: now) == "Destination · SFO")
+        precondition(FlightFraming.departure.title(for: flight, at: now) == "Departure · HND")
         let arc = flight.arc
         precondition(arc.point(-1) == WorldPoint(flight.from))
         precondition(arc.point(2) == WorldPoint(flight.to))
@@ -78,6 +96,6 @@ import Foundation
         precondition(darkArea(noon.subsolar) < 0.001)
         precondition(darkArea(WorldPoint(vector: -noon.direction)) > 3.13)
         precondition(abs(darkArea(WorldPoint(0, noon.subsolar.lon + 90)) - .pi / 2) < 0.002)
-        print("Atlas checks passed for automatic maps, 200 routes, UTC daylight, rim and date line.")
+        print("Atlas checks passed for route framing, temporary airport views, 200 routes, UTC daylight, rim and date line.")
     }
 }

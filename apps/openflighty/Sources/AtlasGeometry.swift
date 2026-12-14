@@ -1,19 +1,44 @@
 import Foundation
 
+/// Per-flight framing is transient. A user can inspect a terminal and then
+/// return to their saved globe or map without changing any preferences.
+enum FlightFraming: String, CaseIterable, Sendable {
+    case automatic, route, departure, arrival
+
+    func title(for trip: Trip, at date: Date) -> String {
+        switch self {
+        case .automatic: "Automatic"
+        case .route: "Entire route"
+        case .departure: "Departure · " + trip.origin
+        case .arrival:
+            switch trip.phase(at: date) {
+            case .diverted, .cancelled: "Original destination · " + trip.destination
+            default: "Destination · " + trip.destination
+            }
+        }
+    }
+}
+
 enum AtlasStyle: String, CaseIterable, Codable, Sendable {
     case automatic = "Automatic", terrain = "Terrain", satellite = "Satellite", street = "Standard", globe = "Globe"
 
     var hasDarkWater: Bool { self == .satellite || self == .globe }
 
-    /// A fixed map choice always wins, including a saved choice from an older library.
-    func placement(for trip: Trip?, at date: Date) -> (style: AtlasStyle, focus: Airport?) {
+    func placement(for trip: Trip?, at date: Date,
+                   framing: FlightFraming = .automatic) -> (style: AtlasStyle, focus: Airport?) {
+        guard let trip else { return (self == .automatic ? .terrain : self, nil) }
+        if framing == .departure || framing == .arrival {
+            // The globe has no terminal-level detail. Use the airport map
+            // temporarily while preserving any explicit two-dimensional style.
+            let local: AtlasStyle = self == .automatic || self == .globe ? .satellite : self
+            return (local, framing == .departure ? trip.from : trip.to)
+        }
         guard self == .automatic else { return (self, nil) }
-        guard let trip else { return (.terrain, nil) }
         switch trip.phase(at: date) {
         case .cancelled, .diverted:
             return (.terrain, nil)
         case .boarding, .scheduled, .late:
-            if trip.takeoff.timeIntervalSince(date) <= 90 * 60 {
+            if framing == .automatic && trip.takeoff.timeIntervalSince(date) <= 90 * 60 {
                 return (.satellite, trip.from)
             }
         case .aloft, .landed: break
