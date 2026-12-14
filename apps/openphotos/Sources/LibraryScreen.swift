@@ -42,7 +42,8 @@ struct LibraryScreen: View {
                 } else if period == .all {
                     grid(items, width: bounds.size.width, safeTop: bounds.safeAreaInsets.top)
                 } else {
-                    PeriodGrid(items: items, viewport: bounds.size, period: $period, lastTarget: $lastTarget)
+                    PeriodGrid(items: items, headerInset: max(62, bounds.safeAreaInsets.top + 3),
+                               period: $period, lastTarget: $lastTarget)
                         .id(period)
                 }
             }
@@ -57,7 +58,7 @@ struct LibraryScreen: View {
                     SelectionControls(actions: actions, rows: items)
                         .padding(.bottom, bounds.safeAreaInsets.bottom)
                 } else if collapsed || period != .all {
-                    periodBar.padding(.bottom, bounds.safeAreaInsets.bottom + 7)
+                    periodBar.padding(.bottom, max(12, bounds.safeAreaInsets.bottom - 5))
                 }
             }
             .ignoresSafeArea()
@@ -217,9 +218,16 @@ struct LibraryScreen: View {
     }
     private var periodBar: some View {
         HStack(spacing: 14) {
-            CircleControl("Library", "photo.fill.on.rectangle.fill", size: 48) {
+            Button {
                 withAnimation(.snappy) { collapsed = false; period = .all }
+            } label: {
+                Image(systemName: "photo.fill.on.rectangle.fill")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(Color.cyan)
+                    .frame(width: 48, height: 48).contentShape(Circle())
+                    .glassEffect(.regular.interactive(), in: .circle)
             }
+            .buttonStyle(.plain).accessibilityLabel("Library")
             Picker("Time Scale", selection: Binding(get: { period }, set: { next in
                 let current = rows
                 if period == .all && !current.isEmpty {
@@ -247,28 +255,14 @@ struct LibraryScreen: View {
 private struct PeriodGrid: View {
     @Environment(Library.self) private var library
     let items: [Photo]
-    let viewport: CGSize
+    let headerInset: CGFloat
+    @ScaledMetric(relativeTo: .title2) private var captionHeight: CGFloat = 26
     @Binding var period: Period
     @Binding var lastTarget: String?
     @State private var changing: CoverSelection?
     @State private var reached = Set<Date>()
     @State private var browsing = false
-    // First estimate the offset from the repeated card heights. This brings
-    // the previous month to the top before the lazy stack resolves its IDs.
     @State private var restored = false
-    @State private var visibleDate: Date?
-
-    private func anchor(_ date: Date?, in dates: [Date], isYear: Bool) -> UnitPoint {
-        guard let date, let index = dates.firstIndex(of: date), dates.count > 1 else { return .bottom }
-        if isYear && dates.count - index <= 3 { return .bottom }
-        if !isYear {
-            let step = max(0, viewport.width - 40) / 1.5 + 26 + 9 + 30
-            let length = 70 + CGFloat(dates.count) * step - 30 + 52
-            let available = max(1, length - viewport.height)
-            return UnitPoint(x: 0.5, y: min(1, CGFloat(index) * step / available))
-        }
-        return UnitPoint(x: 0.5, y: CGFloat(index) / CGFloat(dates.count - 1))
-    }
 
     private struct CoverSelection: Identifiable {
         let id: String
@@ -277,49 +271,80 @@ private struct PeriodGrid: View {
     }
 
     var body: some View {
+        GeometryReader { geo in
+            gallery(in: geo.size)
+        }
+    }
+
+    private func gallery(in viewport: CGSize) -> some View {
         let isYear = period == .years
         let groups = Dictionary(grouping: items) { $0.periodStart(yearOnly: isYear) }
         let dates = groups.keys.sorted()
         let destination = items.first { $0.id == lastTarget }?.periodStart(yearOnly: isYear)
-        let initial = anchor(destination, in: dates, isYear: isYear)
-        ZStack {
+        let layout = PeriodPlacement(viewport: viewport, isYear: isYear,
+                                     titleHeight: captionHeight, topInset: headerInset)
+        let index = destination.flatMap { dates.firstIndex(of: $0) }
+        let initial = layout.initialAnchor(index: index, count: dates.count)
+        return ZStack {
             if let last = items.last {
                 Color.clear
                     .overlay { Thumbnail(item: last, size: 160).blur(radius: 48).opacity(0.18) }
                     .clipped().ignoresSafeArea().allowsHitTesting(false)
             }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 30) {
-                    ForEach(dates, id: \.self) { date in
-                        if let group = groups[date], let photo = representative(group, isYear: isYear) {
-                            tile(date, photo: photo, group: group, isYear: isYear).id(date)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: layout.gap) {
+                        ForEach(dates, id: \.self) { date in
+                            if let group = groups[date], let photo = representative(group, isYear: isYear) {
+                                tile(date, photo: photo, group: group, isYear: isYear).id(date)
+                            }
+                        }
+                    }
+                    .scrollTargetLayout()
+                    .padding(.horizontal, layout.sideInset)
+                    .padding(.top, layout.topInset).padding(.bottom, layout.bottomInset)
+                }
+                .defaultScrollAnchor(UnitPoint(x: 0.5, y: initial), for: .initialOffset)
+                .defaultScrollAnchor(.top, for: .alignment)
+                .scrollIndicators(.hidden)
+                .accessibilityIdentifier("period.grid")
+                .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { visible in
+                    reached = Set(visible)
+                    guard !restored, !visible.isEmpty else { return }
+                    restored = true
+                    guard !browsing, let destination, !isYear || !reached.contains(destination) else { return }
+                    // A partly visible month can still be in the middle of the
+                    // viewport. Align the selected heading once the stack has IDs.
+                    Task { @MainActor in
+                        await Task.yield()
+                        guard !browsing else { return }
+                        let cursor = UnitPoint(x: 0.5, y: layout.destinationAnchor)
+                        proxy.scrollTo(destination, anchor: cursor)
+                    }
+                }
+                .onScrollPhaseChange { _, phase in
+                    if phase == .interacting { browsing = true }
+                    if phase == .idle && browsing {
+                        browsing = false
+                        if let date = reached.min(), let group = groups[date] {
+                            lastTarget = representative(group, isYear: isYear)?.id
                         }
                     }
                 }
-                .scrollTargetLayout()
-                .padding(.horizontal, 20).padding(.top, 70).padding(.bottom, 52)
             }
-            .defaultScrollAnchor(initial, for: .initialOffset)
-            .scrollPosition(id: $visibleDate, anchor: UnitPoint(x: 0.5, y: isYear ? 0.24 : 0.12))
-            .defaultScrollAnchor(.top, for: .alignment)
-            .accessibilityIdentifier("period.grid")
-            .onScrollTargetVisibilityChange(idType: Date.self, threshold: 0.55) { visible in
-                reached = Set(visible)
-                guard !restored, !visible.isEmpty else { return }
-                restored = true
-                if !browsing, let destination, !reached.contains(destination) {
-                    visibleDate = destination
-                }
-            }
-            .onScrollPhaseChange { _, phase in
-                if phase == .interacting { browsing = true }
-                if phase == .idle && browsing {
-                    browsing = false
-                    if let date = reached.min(), let group = groups[date] {
-                        lastTarget = representative(group, isYear: isYear)?.id
-                    }
-                }
-            }
+        }
+        .overlay(alignment: .top) {
+            Rectangle().fill(.ultraThinMaterial)
+                .frame(height: headerInset + 30)
+                .mask(LinearGradient(colors: [.white, .white.opacity(0.8), .clear],
+                                     startPoint: .top, endPoint: .bottom))
+                .allowsHitTesting(false).accessibilityHidden(true)
+        }
+        .overlay(alignment: .bottom) {
+            Rectangle().fill(.ultraThinMaterial)
+                .frame(height: 90)
+                .mask(LinearGradient(colors: [.white, .clear], startPoint: .bottom, endPoint: .top))
+                .allowsHitTesting(false).accessibilityHidden(true)
         }
         .sheet(item: $changing) { choice in
             NavigationStack {

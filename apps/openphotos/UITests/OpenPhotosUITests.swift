@@ -186,7 +186,8 @@ final class OpenPhotosUITests: XCTestCase {
 
         open()
         require(pier)
-        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.83),
+        // Reveal the first complete row of November and its neighboring days.
+        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.895),
                                 withVelocity: .slow, thenHoldForDuration: 0.12)
         require("Years")
         record("calendar")
@@ -195,9 +196,9 @@ final class OpenPhotosUITests: XCTestCase {
         record("years")
         tap("Months")
         require("period.grid")
-        record("months", settle: 0.85)
         let november = require("period.month.1.2024.11")
-        XCTAssertTrue(november.isHittable)
+        XCTAssertTrue(november.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        record("months", settle: 0.85)
         november.tap()
         let dinner = require("photo.IMG_6365")
         XCTAssertTrue(dinner.wait(for: \.isHittable, toEqual: true, timeout: 6))
