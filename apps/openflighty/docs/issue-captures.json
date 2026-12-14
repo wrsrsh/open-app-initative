@@ -69,7 +69,13 @@
     "flighty-211-reopened-correction",
     "flighty-212-remove-review",
     "flighty-213-removal-cancelled",
-    "flighty-214-no-flights-after-relaunch"
+    "flighty-214-no-flights-after-relaunch",
+    "flighty-243-unknown-gates",
+    "flighty-244-departure-assignment",
+    "flighty-245-baggage-draft",
+    "flighty-246-updated-assignments",
+    "flighty-248-cleared-arrival",
+    "flighty-249-cleared-timetable"
   ],
   "Verify the airborne card and local clocks": [
     "flighty-009-home",
@@ -291,7 +297,8 @@
     "flighty-156-traffic-unavailable",
     "flighty-157-maya-ba117",
     "flighty-158-heathrow-arrivals",
-    "flighty-159-sq322-landed"
+    "flighty-159-sq322-landed",
+    "flighty-247-saved-arrival-board"
   ],
   "Check optional station weather, caching and missing reports": [
     "flighty-002-map",

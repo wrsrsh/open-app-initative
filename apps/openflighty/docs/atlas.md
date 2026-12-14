@@ -110,6 +110,16 @@ Open the aircraft card. [Flighty’s aircraft guide](https://flighty.com/help/wh
 
 Open Flight timeline. Read from scheduled departure through updated departure, observation time when supplied, planned arrival, revised arrival and baggage. [The timetable under a Boeing 787-9](https://runway-media-production.global.ssl.fastly.net/us/originals/2024/05/Flighty-detailed-timetable.-FLIGHTY.jpg), [detailed dark timeline](https://thriftytraveler.com/wp-content/uploads/2023/01/Detailed-timeline-scaled.jpeg) and [event summary](https://going-cms-strapi.s3.amazonaws.com/Flighty_4_4f0c242735.webp) include taxi, gate and airborne distinctions. Preserve the difference between an airport gate event and movement in the air. The study has a smaller set of events and uses a dedicated modal. Compare only rows representing the same thing. Check the clock format here separately because this view formats its own times.
 
+### Check gate and baggage assignments
+
+The scheduled card in 035 has no saved gate. The terminal, gate and baggage rows still have a place on the card. A dash means no value was recorded. A yellow badge always carries a saved assignment. The neutral Add gate action is available for editable flights without a gate. The airport code opens the saved airport board and the clock still opens the time comparison. Select the terminal and gate line to inspect or edit that end of the itinerary.
+
+The [gate sheet](../Sources/FlightGatePanel.swift) keeps both airports in one draft. Switching between airports preserves the entries. Cancel discards the entire draft. For the test itinerary UA 128 from SFO to LAX, enter terminal 2 and gate C12 at departure, terminal B and gate D6 at arrival and belt 17. These are manual test inputs. Reopen the flight and check the local airport arrivals board. Clearing D6 and 17 should leave terminal B and the SFO assignments intact.
+
+The [draft](../Sources/FlightDay.swift) supports saved manual, calendar and example itineraries. The calendar event stays untouched. The provider view is read-only here. A competing edit to the same field requires reopening the sheet. A cancellation or diversion hides obsolete assignments in the clock, airport row and timetable, including accessibility text. The airport board only describes saved itineraries.
+
+For comparison, 035 and 145 show the scheduled layout and 149 shows a completed flight. Check both airport blocks on a narrow phone and with large text. The flight number, route, gate data and underlying map vary across the public examples. The focused captures below document the local workflow and carry no new preview scores.
+
 ### Compare saved arrivals over 60 days
 
 Open JL2, scroll past Flight timeline and choose Arrival History. [The cropped distribution in FX02](https://going-cms-strapi.s3.amazonaws.com/Flighty_3_cdb08c9d50.webp) shows a carrier forecast. Use it to compare the row order, summary metrics and bar arrangement only. The [local history](../Sources/ArrivalHistory.swift) describes saved outcomes. It cannot predict the next arrival or describe an airline’s full operation.
@@ -221,6 +231,7 @@ The focused checks below extend the baseline. These numbers describe planned att
 | `testWeatherMapAndObservationHandoff` | 231–234 | An example station observation on the globe and map, station details and clearing the reading. |
 | `testReportDestinationsAndPeriodReturn` | 235–237 | Bottom bar clearance, the selected period on return, personal and friend itineraries, profile and flight search. |
 | `testArrivalHistoryScopeAndSavedTimeline` | 238–242 | An empty flight match, destination and all-flight distributions, a contributing late flight and its saved timetable. |
+| `testGateAssignmentsAndBaggageAcrossLaunch` | 243–249 | Unknowns, manual departure and arrival assignments, saved details, the local arrivals board and clearing two fields in the timetable. |
 
 Each screenshot is retained with its checkpoint name and a `--at-` suffix carrying Unix milliseconds. Preserve the suffix to align a recording with the screen transitions. Check each artifact before scoring. A menu animation caught mid-transition, an empty tile while the map is loading and a permission alert all need investigation. Do not infer that every state was reached by counting test declarations.
 
