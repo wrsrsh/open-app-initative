@@ -20,7 +20,7 @@ h1,h2,h3{line-height:1.09;letter-spacing:-.04em;font-weight:600}
 h1{font-size:clamp(38px,5.6vw,71px)}
 h2{font-size:clamp(27px,3.2vw,40px)}
 h3{font-size:22px}
-p{max-width:66ch}
+p{max-width:62ch}
 code,.mono{font-family:var(--mono);font-size:.92em}
 code{overflow-wrap:anywhere}
 .wrap{width:min(1192px,91%);margin:auto}
@@ -173,12 +173,12 @@ section{margin:24px 0}
 <div class="mast">
 <div><div class="eyebrow">Rust client &nbsp;/&nbsp; Local TCP tests</div>
 <h1>Protocol coverage</h1>
-<p class="lede">104 release names tested against isolated peers. The furthest verified exchange varies by release. No account login or gameplay was tested.</p></div>
-<div class="tally"><b id="count">971</b><small>checks passed</small></div>
+<p class="lede">104 release names tested against isolated peers. Each release is labeled by the furthest exchange verified. No account login or gameplay was tested.</p></div>
+<div class="tally"><b id="count">1,255</b><small>checks passed</small></div>
 </div>
 <div class="facts" id="facts"></div><div id="rail" aria-hidden="true"></div>
 </div>
-<noscript>Enable JavaScript to explore the embedded results. 84 release names reached Play, seven reached login and 13 reached status.</noscript>
+<noscript>Enable JavaScript to explore the embedded results. 84 release names reached Play, seven reached offline login and 13 reached a first reply.</noscript>
 <section id="coverage" aria-labelledby="ct">
 <div class="bar">
 <h2 id="ct">Find a release</h2>
@@ -229,7 +229,7 @@ section{margin:24px 0}
 <h2 id="mt">How to read the results</h2>
 <p class="sub">A check is one expected outcome, including an expected refusal. Multiple checks cover the same release. All connections were confined to IPv4 or IPv6 loopback on Linux.</p>
 <div class="split" style="margin-top:24px">
-<div class="paper"><h3>What ran</h3><p>The Rust executable opened sockets without a JVM. The tests used 144 primary peer checks, 18 supplementary checks, 359 stress cases, 294 release selection cases, 138 early protocol cases and 18 checks with a second implementation.</p><p>Modern tests included a complete Play entry, position replies and exact keepalive echoes. The peer checked delivery. Every authentication challenge was refused.</p></div>
+<div class="paper"><h3>What ran</h3><p>The Rust executable opened sockets without a JVM. The tests used 144 primary peer checks, 18 supplementary checks, 359 stress cases, 294 release selection cases, 138 early protocol cases, 18 checks with a second implementation and 284 first-reply checks.</p><p>Modern tests included a complete Play entry, position replies and exact keepalive echoes. The peer checked delivery. No authentication challenge was answered. The first-reply suite included 262 connections and 22 argument checks that stopped before connecting.</p></div>
 <div class="paper"><h3>What remains untested</h3><p>No public or retail server was exercised. There was no signed-in session, world simulation or rendering. These measurements cannot predict frame rates or internet latency.</p><p>Fabric Loader, Sodium and OptiFine were inspected separately as archives. Unmodified execution remains unsupported. No third-party code ran from those archives.</p></div>
 </div>
 <details><summary>Executable and source reports · SHA-256</summary>
@@ -237,25 +237,27 @@ section{margin:24px 0}
 </details>
 </section>
 </main>
-<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 82828cb</span><a href="#coverage">Back to releases ↑</a></footer>
+<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 7551311</span><a href="#coverage">Back to releases ↑</a></footer>
 </div>
 <script type="application/json" id="evidence">{
   "schema": 1,
-  "client": "2f5dc9000c25262de7ed263f439ec140830f93738bb9ced995b1333f7f130da1",
-  "checks": 971,
+  "client": "a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
+  "checks": 1255,
   "sources": {
     "versions": "57b6709c817cc9914694bbb9381f30b733d4ced8facb5ca6fd85b2059cd8c490",
-    "peer": "28e1f82805ab51e21f21cdda929d06efc3a734c2f9cd2810dd95809ffe38d4d0",
-    "supplement": "676d0ac7f49ccc0ffe8507307abb70ebb5896e918e488a7a70c7e9007a33008e",
-    "stress": "edab750263e05ec3a9e143fe3801f61b5e060c6f1e542924d70af1a94a6833e7",
-    "aliases-final": "97193a480a8fa84d87ba854a99a63e9c2d050d279fbb2781c6ba12cd6e9f0096",
-    "early": "a4189d388429ad6368699a24217760070c561d45fd0fe7a7c3ac61175e8954b9",
-    "audit": "d844131c74433f6cfddd60e43966892e3e4118d61a09fc654b9219308da71312",
-    "timing": "31b99a928627a4462d92722940d099afb7803cc3351bdf6f50da82a1c7c5ddb4",
-    "goAudit": "0f40b515cd27b1c33e442c840e3c210523efdef6c8cf09cc28c20898b78ac3d2",
-    "go": "e65bb8346ee7329d32ad8d641f2d75b34faa3d0c4ab87594296e4ba3ef1018e7",
-    "reproduction-1024": "830614faf71ca89ddbe9c6fe50a60150672f5972d21615a303b5e452ce2d364d",
-    "reproduction-2048": "e9c094d603cdb1b5b297421083083f7d534ba65dbdfa4ce6359bb06b6b007748"
+    "peer": "6fbe632b5d6ba8e2446ef5abc694dbcefb7dd01125913d854b308e6da235f1dd",
+    "supplement": "f8516bac351a7dae0a5b147a232847eb8e72ad80f64695423f2a187e16f92211",
+    "stress": "c576371c7840a3f3bda3abedbb2271ac5c36f19f80590570d95fd6a63566d547",
+    "aliases-final": "938352fa8356694a1763dc640dd9c7354138df2195be7e86c55a38963b6a0422",
+    "early": "4941137bd9406459099056e29a82f6cbbf812921c7581f7380403e2aa794b857",
+    "audit": "b8a97830b81de9904d47511ad15e44635722f4ecf73c2e8c545ef6763f9e328f",
+    "timing": "b8b426efc6d1bb4127a9c53ab25b6b2fb840d2c1fe0c430d63f9b9852fdf2b8b",
+    "greeting": "54cbcbf695eb58c085a226794c1b440f9338ffabbb547ecc4b155389ab74e284",
+    "greetingAudit": "7a794f33008a405f0032f7f99a029ea0f33925910daabd60885d39072db0844a",
+    "goAudit": "575d681963fcd236782cbf48f5e4f41d206f5fabab6bcba7eedcc820810506a1",
+    "go": "b166467050250310ef5353166475e7d09ead1b65da12c7fed15f656e13121b60",
+    "reproduction-1024": "34ae0037a49200d2ab4e3e4a6279d4f662efddc59daf28e59a0fb5d8ae13f958",
+    "reproduction-2048": "2449be32c7282d10a7bb604113d564a3c843e8149605ea1e9326fc2829da04b5"
   },
   "rows": [
     {
@@ -300,7 +302,8 @@ section{margin:24px 0}
         "1.3.2"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 47,
@@ -308,7 +311,8 @@ section{margin:24px 0}
         "1.4.2"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 49,
@@ -317,7 +321,8 @@ section{margin:24px 0}
         "1.4.5"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 51,
@@ -326,7 +331,8 @@ section{margin:24px 0}
         "1.4.7"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 60,
@@ -335,7 +341,8 @@ section{margin:24px 0}
         "1.5.1"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 61,
@@ -343,7 +350,8 @@ section{margin:24px 0}
         "1.5.2"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 73,
@@ -351,7 +359,8 @@ section{margin:24px 0}
         "1.6.1"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 74,
@@ -359,7 +368,8 @@ section{margin:24px 0}
         "1.6.2"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 78,
@@ -367,7 +377,8 @@ section{margin:24px 0}
         "1.6.4"
       ],
       "peer": "legacy",
-      "stage": "status"
+      "stage": "status",
+      "greeting": true
     },
     {
       "id": 4,
@@ -1091,125 +1102,132 @@ section{margin:24px 0}
     }
   ],
   "timing": {
-    "peak": 3144,
-    "startup": 3554,
+    "peak": 3148,
+    "startup": 3707,
     "groups": [
       {
         "id": 5,
         "join": [
-          407,
-          578,
-          604
+          419,
+          594,
+          838
         ],
         "keepalive": [
-          414,
-          649,
-          703
+          483,
+          740,
+          881
         ],
         "soak": [
-          359714,
-          362540,
-          362902
+          358052,
+          362007,
+          362780
         ],
         "status": [
-          65,
-          103,
-          142
+          70,
+          124,
+          248
         ]
       },
       {
         "id": 47,
         "join": [
-          531,
-          816,
-          970
+          631,
+          1274,
+          1859
         ],
         "keepalive": [
-          767,
-          1048,
-          1245
+          807,
+          1144,
+          5141
         ],
         "soak": [
-          363148,
-          366099,
-          367879
+          362442,
+          366027,
+          375574
         ],
         "status": [
-          65,
-          207,
-          302
+          67,
+          300,
+          377
         ]
       },
       {
         "id": 764,
         "join": [
-          774,
-          1075,
-          1146
+          782,
+          1269,
+          3083
         ],
         "keepalive": [
-          801,
-          1129,
-          1247
+          864,
+          1926,
+          2838
         ],
         "soak": [
-          361977,
-          364801,
-          365659
+          360190,
+          365064,
+          383958
         ],
         "status": [
-          64,
-          164,
-          348
+          73,
+          286,
+          349
         ]
       },
       {
         "id": 775,
         "join": [
-          834,
-          1423,
-          1491
+          873,
+          1296,
+          6739
         ],
         "keepalive": [
-          832,
-          1211,
-          1861
+          857,
+          1608,
+          1771
         ],
         "soak": [
-          362412,
-          365557,
-          366864
+          361013,
+          364658,
+          388869
         ],
         "status": [
-          72,
-          90,
-          190
+          71,
+          139,
+          206
         ]
       },
       {
         "id": 778,
         "join": [
-          789,
-          1095,
-          1219
+          820,
+          1220,
+          1678
         ],
         "keepalive": [
-          929,
-          1237,
-          1410
+          987,
+          1562,
+          3526
         ],
         "soak": [
-          363939,
-          368309,
-          370594
+          362996,
+          366065,
+          382779
         ],
         "status": [
-          66,
-          173,
-          311
+          67,
+          230,
+          292
         ]
       }
     ]
+  },
+  "greeting": {
+    "cases": 284,
+    "connected": 262,
+    "beforeConnect": 22,
+    "selectors": 22,
+    "exchanges": 88
   },
   "go": [
     776,
@@ -1223,26 +1241,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          15655.0,
-          11423.5,
-          28
+          15272.5,
+          11171.5,
+          27
         ],
         "cpu_us": [
-          17087.0,
-          12758.0,
-          28
+          16584.5,
+          12611.5,
+          27
         ]
       },
       "json": {
         "session_us": [
-          8938.0,
-          8920.5,
-          15
+          8687.0,
+          8727.0,
+          12
         ],
         "cpu_us": [
-          10554.0,
-          10590.5,
-          16
+          10289.5,
+          10217.5,
+          18
         ]
       }
     },
@@ -1252,26 +1270,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          31532.0,
-          22748.5,
-          24
+          30696.5,
+          22250.0,
+          22
         ],
         "cpu_us": [
-          32953.0,
-          24184.0,
-          24
+          32053.0,
+          23579.0,
+          22
         ]
       },
       "json": {
         "session_us": [
-          17498.0,
-          17539.0,
-          12
+          17391.5,
+          17433.0,
+          11
         ],
         "cpu_us": [
-          19035.5,
-          19130.5,
-          13
+          18794.0,
+          18708.0,
+          12
         ]
       }
     }
@@ -1282,7 +1300,7 @@ section{margin:24px 0}
 'use strict';
 const el=id=>document.getElementById(id);
 const evidence=JSON.parse(el('evidence').textContent);
-const stages={play:'Play entry',login:'Login only',status:'Status only'};
+const stages={play:'Play entry',status:'First reply',login:'Login only'};
 const names={peer:'Protocol library',schema:'Supplementary schema',both:'Protocol library and supplementary schema',shared:'Shared 1.7 schema',legacy:'Independent early peer'};
 const poses={coordinates:'Coordinates',id:'Teleport ID','id+pose':'Teleport ID and pose'};
 const versions=evidence.rows.flatMap(row=>row.releases.map(label=>({label,row}))).reverse();
@@ -1329,7 +1347,7 @@ function detail({row:r,label}){
   const intro={
     play:'The peer confirmed Play entry, the position reply and the exact keepalive echo. Each release name was selected both explicitly and automatically.',
     login:'The early client read a complete offline login reply. Status was checked separately. No Play session was exercised.',
-    status:'The early peer returned a server-list response. Login and Play were not tested for this release.'
+    status:'After a server-list check, separate connections received a challenge and a disconnect. The client closed without replying. No login or Play entry was established.'
   };
   add(info,'p',intro[r.stage]);
   const dl=add(info,'dl');
@@ -1341,11 +1359,16 @@ function detail({row:r,label}){
     pair(dl,'Wire tests',r.stress+' stress cases · '+r.rounds+' rounds');
   }else{
     pair(dl,'Connections','IPv4 and IPv6 loopback');
+    if(r.greeting){
+      pair(dl,'Selectors','Release name and protocol ID');
+      pair(dl,'First reply','Challenge and disconnect');
+      pair(dl,'Login','No reply sent');
+    }
     if(r.stage==='login'&&r.id>=28) pair(dl,'Fixture limit','Default world type placeholder');
   }
   const others=r.releases.filter(x=>x!==label);
   if(others.length) pair(dl,'Same layout',others.join(', '));
-  if(r.id===47) add(info,'p','ID 47 also appears in a different packet family. Select 1.4.2 for early status or a 1.8 release for Play entry.','small');
+  if(r.id===47) add(info,'p','ID 47 also appears in a different packet family. Select 1.4.2 for an early reply or a 1.8 release for Play entry.','small');
   if(evidence.go.includes(r.id)) add(info,'p','A second implementation exercised this protocol over IPv4 and IPv6.','small');
 }
 function activate(button,item,move=false){

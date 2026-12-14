@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "27be86e2691096a0096279aed6c39ea5daab19d8af5d0349b19260a6a698937f"
+DIGEST = "d5802290a2d484a3eeb3df422049df64823e0b18e2ddf955bc864843f65124cb"
 
 
 def verify_input(source):
@@ -23,8 +23,10 @@ def verify_input(source):
     if source:
         assert raw == source.read_bytes()
     report = json.loads(raw)
-    assert report["schema"] == 1 and report["checks"] == 971
-    assert len(report["sources"]) == 12
+    assert report["schema"] == 1 and report["checks"] == 1255
+    assert len(report["sources"]) == 14
+    assert report["greeting"] == dict(cases=284, connected=262, beforeConnect=22,
+                                      selectors=22, exchanges=88)
     return report
 
 
@@ -49,7 +51,7 @@ def verify_browser(browser, report, width):
     search = page.locator("#release")
     assert cards.count() == 104
     assert page.locator("#rail i").count() == 104
-    assert page.locator("#count").inner_text() == "971"
+    assert page.locator("#count").inner_text() == "1,255"
     verify_size(page)
     for stage, count in (("status", 13), ("login", 7), ("play", 84), ("all", 104)):
         page.locator(f"#stages [data-value={stage}]").click()
@@ -62,6 +64,8 @@ def verify_browser(browser, report, width):
     cards.last.click()
     assert detail.get_attribute("data-stage") == "status"
     assert "1.4.2 · ID 47" in detail.inner_text()
+    assert "Challenge and disconnect" in detail.inner_text()
+    assert "No reply sent" in detail.inner_text()
     page.keyboard.press("Home")
     assert "1.8.9 · ID 47" in detail.inner_text()
     assert detail.get_attribute("data-stage") == "play"
@@ -69,6 +73,8 @@ def verify_browser(browser, report, width):
     assert "1.8.8 · ID 47" in detail.inner_text()
     page.keyboard.press("End")
     assert "1.4.2 · ID 47" in detail.inner_text()
+    assert "Challenge and disconnect" in detail.inner_text()
+    assert "No reply sent" in detail.inner_text()
     verify_size(page)
     search.fill("v1.2.5")
     assert cards.count() == 1 and detail.get_attribute("data-stage") == "login"
@@ -106,9 +112,9 @@ def verify_browser(browser, report, width):
                 amount, unit = value.replace(",", "").split()
                 assert abs(float(amount) * {"ms": 1000, "µs": 1}[unit] - us) <= 5
         verify_size(page)
-    assert page.locator("#delta").inner_text() == "27.0–27.9%"
+    assert page.locator("#delta").inner_text() == "26.9–27.5%"
     page.locator("summary").click()
-    assert page.locator("#digests code").count() == 14
+    assert page.locator("#digests code").count() == 16
     verify_size(page)
     page.emulate_media(media="print")
     assert page.locator("#list").evaluate("node => node.scrollHeight <= node.clientHeight + 1")

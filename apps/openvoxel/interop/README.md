@@ -37,22 +37,23 @@ Use `--json` for machine-readable results. The modern join also supports [live p
 
 Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
 
-| Furthest successful exchange in build `82828cb` | Stable names | Protocol groups |
+| Furthest observed exchange in build `7551311` | Stable names | Protocol groups |
 | --- | ---: | ---: |
 | Play entry with verified control replies | 84 | 53 |
 | Early offline login | 7 | 4 |
-| Earlier server-list status | 13 | 9 |
+| Earlier status and first reply, without login | 13 | 9 |
 
-The 971 cases include expected refusals, malformed input and interruptions. All passed. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. The table counts release names and groups, not independent installations.
+The 1,255 cases include expected refusals, malformed input and interruptions. All passed. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. Each group can share a peer implementation. No actual server distribution was installed.
 
-The measured release took 407–834 µs at the median for local Play entry in five sampled groups, with a maximum of 1,491 µs across those entries. The startup control took 3.554 ms at the median. The summary contains all 20 protocol and operation groups with 40 samples each. Across the 800 sessions the highest per-process resident memory was 3,144 KiB. In a separate comparison on protocol 47, emitting progress to a memory file took 27.0–27.9% less median session time after buffer reuse. Neither measurement predicts performance over the internet.
+The measured release took 419–873 µs at the median for local Play entry in five sampled groups, with a maximum of 6,739 µs across those entries. The startup control took 3.707 ms at the median. The summary contains all 20 protocol and operation groups with 40 samples each. Across the 800 sessions the highest per-process resident memory was 3,148 KiB. In a separate comparison on protocol 47, emitting progress to a memory file took 26.9–27.5% less median session time after buffer reuse. The current build completed 49 of 52 paired streams faster. Neither measurement predicts performance over the internet.
 
-Seven overlapping paced connections on the same executable verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
+A separate endurance study used build `82828cb`. Seven overlapping paced connections verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
 
 ## Review evidence
 
 - [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
 - [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
+- [First-reply checks on protocols 39–78](harness/greeting/README.md)
 - [Second implementation for protocols 776–778](harness/secondary/README.md) and [paced concurrent sessions](harness/endurance/README.md)
 - [Per-release provenance](harness/provenance/README.md) with exact label disagreements and packet layout checks
 - [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)
