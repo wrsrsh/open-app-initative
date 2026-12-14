@@ -222,7 +222,8 @@ struct StudioBrushes: View {
     @State private var family = ""
     @State private var tuning = false
     @State private var applied = false
-    let families = ["Sketching","Inking","Painting","Spraypaints"]
+    private var tablet: Bool { UIDevice.current.userInterfaceIdiom == .pad }
+    private let families = ["All tips", "My brushes", "Sketching", "Inking", "Painting", "Spraypaints"]
 
     var body: some View {
         VStack(spacing:0) {
@@ -238,54 +239,14 @@ struct StudioBrushes: View {
             }
             Divider()
             HStack(alignment:.top,spacing:0) {
-                VStack(alignment:.leading,spacing:4) {
-                    ForEach(families,id:\.self) { group in
-                        Button { family = group } label: {
-                            HStack(spacing:6) {
-                                Image(systemName:groupIcon(group)).frame(width:19)
-                                Text(group).font(.footnote.weight(.semibold))
-                            }
-                            .frame(maxWidth:.infinity,alignment:.leading).padding(9)
-                            .background(family == group ? Color.blue : .clear,in:RoundedRectangle(cornerRadius:7))
-                        }
-                        .buttonStyle(.plain).accessibilityIdentifier("brush-group-"+group)
-                    }
-                }
-                .padding(.vertical,9).padding(.horizontal,5).frame(width:131)
-                .frame(maxHeight:.infinity,alignment:.top)
-                .background(.black.opacity(0.16))
-                ScrollView {
-                    VStack(spacing:4) {
-                        ForEach(Nib.allCases.filter { $0.family == family },id:\.self) { nib in
-                            Button { session.brush(nib) } label: {
-                                VStack(alignment:.leading,spacing:1) {
-                                    Text(nib.rawValue).font(.footnote.bold())
-                                    Image(uiImage:preview(nib)).resizable().scaledToFit().frame(height:60)
-                                }
-                                .frame(maxWidth:.infinity,alignment:.leading)
-                                .padding(9)
-                                .background(session.tools.nib == nib ? Color.blue : Color.white.opacity(0.045),
-                                            in:RoundedRectangle(cornerRadius:8))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel(nib.rawValue).accessibilityIdentifier("brush-"+nib.rawValue)
-                        }
-                        Divider().padding(.vertical,6)
-                        VStack(alignment:.leading) {
-                            Text("Stabilization").font(.subheadline.weight(.semibold))
-                            Slider(value:$session.tools.smoothing,in:0...1).accessibilityLabel("Stabilization").accessibilityIdentifier("stabilization")
-                            HStack {
-                                Text("Streamline")
-                                Spacer()
-                                Text("\(Int(session.tools.smoothing*100))%")
-                            }.font(.caption).foregroundStyle(.secondary)
-                        }.padding(8)
-                    }.padding(7)
-                }
+                navigation
+                tips
             }
         }
-        .onAppear { family = session.tools.nib.family }
-        .sheet(isPresented: $tuning, onDismiss: {
+        .onAppear { family = tablet ? "All tips" : session.tools.nib.family }
+        // Vertical strokes belong to the pad. A draggable sheet could
+        // intercept them as an interactive dismissal on compact screens.
+        .fullScreenCover(isPresented: $tuning, onDismiss: {
             if applied { session.panel = nil }
             applied = false
         }) {
@@ -293,8 +254,82 @@ struct StudioBrushes: View {
         }
     }
 
+    private var navigation: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(families, id: \.self) { group in
+                    if group == "Sketching" { Divider().padding(.vertical, 4) }
+                    Button { family = group } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: groupIcon(group)).frame(width: 19)
+                            Text(group).font(.footnote.weight(.semibold))
+                                .lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.vertical, 11).padding(.horizontal, 8)
+                        .background(family == group ? Color.blue : .clear, in: RoundedRectangle(cornerRadius: 7))
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("brush-group-" + group)
+                    .accessibilityAddTraits(family == group ? .isSelected : [])
+                }
+            }
+            .padding(.vertical, 9).padding(.horizontal, 5)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(width: 132)
+        .background(.black.opacity(0.16))
+    }
+
+    private var tips: some View {
+        ScrollView {
+            if family == "My brushes" {
+                SavedBrushList(session: session).padding(7)
+            } else {
+                LazyVStack(spacing: 4) {
+                    ForEach(Nib.allCases.filter { family == "All tips" || $0.family == family }, id: \.self) { nib in
+                        tip(nib)
+                    }
+                    Divider().padding(.vertical, 6)
+                    VStack(alignment: .leading) {
+                        Text("Stabilization").font(.subheadline.weight(.semibold))
+                        Slider(value: $session.tools.smoothing, in: 0...1, onEditingChanged: { active in
+                            if !active { session.save() }
+                        })
+                        .accessibilityLabel("Stabilization").accessibilityIdentifier("stabilization")
+                        HStack {
+                            Text("Streamline")
+                            Spacer()
+                            Text("\(Int(session.tools.smoothing * 100))%")
+                        }.font(.caption).foregroundStyle(.secondary)
+                    }.padding(8)
+                }.padding(7)
+            }
+        }.id(family)
+    }
+
+    private func tip(_ nib: Nib) -> some View {
+        let active = session.tools.nib == nib
+        return Button { session.brush(nib) } label: {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(nib.rawValue).font(.footnote.bold())
+                Image(uiImage: preview(nib)).resizable().scaledToFit().frame(height: tablet ? 50 : 60)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 9).padding(.vertical, tablet ? 6 : 9)
+            .background(active ? Color.blue : Color.white.opacity(0.045), in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(nib.rawValue).accessibilityIdentifier("brush-" + nib.rawValue)
+        .accessibilityAddTraits(active ? .isSelected : [])
+    }
+
     private func groupIcon(_ group: String) -> String {
         switch group {
+        case "All tips": "paintbrushes"
+        case "My brushes": "star.fill"
         case "Sketching": "pencil"
         case "Inking": "pencil.tip"
         case "Painting": "paintbrush.fill"
@@ -314,6 +349,7 @@ struct StudioBrushes: View {
         return PaintRenderer.image(CGSize(width:216,height:65),scale:2) { ctx in PaintRenderer.draw(stroke,in:ctx) }
     }
 }
+
 
 private enum SwatchMode: String, CaseIterable {
     case disc = "Disc"
