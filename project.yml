@@ -92,6 +92,8 @@ targets:
     templates: [iPhone]
     settings:
       base:
+        INFOPLIST_KEY_UIFileSharingEnabled: YES
+        INFOPLIST_KEY_LSSupportsOpeningDocumentsInPlace: YES
         TARGETED_DEVICE_FAMILY: "1,2"
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
     sources:
@@ -263,6 +265,68 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenLinear
+  OpenWeather:
+    templates: [iPhone]
+    settings:
+      base:
+        ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES: AppIconPlay
+        INFOPLIST_KEY_NSLocationWhenInUseUsageDescription: "Show the forecast for your current location when you choose Nearby."
+    sources:
+      - path: apps/openweather/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenWeatherUITests
+  OpenWeatherUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openweather/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenWeather
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenWeather
+  OpenMercury:
+    templates: [iPhone]
+    sources:
+      - path: apps/openmercury/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenMercuryUITests
+  OpenMercuryUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openmercury/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenMercury
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenMercury
+  OpenClaude:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Record a voice draft when you tap the microphone."
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Turn a spoken draft into text on your device."
+    sources:
+      - path: apps/openclaude/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenClaudeUITests
+  OpenClaudeUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openclaude/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenClaude
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenClaude
   OpenFlighty:
     templates: [iPhone]
     settings:
