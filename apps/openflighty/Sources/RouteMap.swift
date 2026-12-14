@@ -72,9 +72,14 @@ struct RouteMap: UIViewRepresentable {
     var bottom:CGFloat
     var airportTapped:(Airport)->Void
     var planeTapped:(Trip)->Void
+    var density: FlightDensity? = nil
     var visibleKey:String {
         let tripKey=trips.map{$0.id.uuidString+$0.origin+$0.destination}.joined()
-        return "\(reset)-\(focus?.code ?? "")-\(tripKey)"
+        let weightKey = density.map { report in
+            report.frequencies.keys.sorted().map { $0 + String(report.frequencies[$0] ?? 0) }.joined() +
+            report.visits.keys.sorted().map { $0 + String(report.visits[$0] ?? 0) }.joined()
+        } ?? ""
+        return "\(reset)-\(focus?.code ?? "")-\(tripKey)-\(weightKey)"
     }
     func makeCoordinator() -> Delegate { Delegate(self) }
     func makeUIView(context: Context) -> MKMapView {
@@ -106,7 +111,7 @@ struct RouteMap: UIViewRepresentable {
             }
         }
         let fingerprint=visibleKey
-        let routeKey=fingerprint + trips.map{"\($0.refreshed?.timeIntervalSince1970 ?? 0)-\($0.phase(at:date).rawValue)"}.joined()
+        let routeKey=fingerprint + String(map.traitCollection.userInterfaceStyle.rawValue) + trips.map{"\($0.refreshed?.timeIntervalSince1970 ?? 0)-\($0.phase(at:date).rawValue)"}.joined()
             + weather.sorted{$0.key<$1.key}.map{$0.key+$0.value}.joined() + "-\(Int(date.timeIntervalSince1970/60))"
         if delegate.frameKey != routeKey {
             delegate.frameKey=routeKey
@@ -119,7 +124,10 @@ struct RouteMap: UIViewRepresentable {
                 airports.insert(t.to)
                 var coords=[t.from.coordinate,t.to.coordinate]
                 let line=MKGeodesicPolyline(coordinates:&coords,count:2)
-                line.title="route"
+                if let density {
+                    let visits = density.frequencies[FlightDensity.key(t)] ?? 1
+                    line.title = "history-" + String(visits)
+                } else { line.title = "route" }
                 map.addOverlay(line,level:.aboveRoads)
                 if t.phase(at:date) == .aloft {
                     let marker=RoutePin(t,at:date)
@@ -178,6 +186,13 @@ struct RouteMap: UIViewRepresentable {
         func mapView(_ map:MKMapView,rendererFor overlay:MKOverlay) -> MKOverlayRenderer {
             guard let line=overlay as? MKPolyline else { return MKOverlayRenderer(overlay:overlay) }
             let renderer=MKPolylineRenderer(polyline:line)
+            if let title = line.title, title.hasPrefix("history-"), let count = Int(title.dropFirst(8)) {
+                let weight = FlightDensity.Weight(count)
+                renderer.lineWidth = weight.line
+                renderer.lineCap = .round
+                renderer.strokeColor = weight.color(dark: parent.style == .satellite || map.traitCollection.userInterfaceStyle == .dark)
+                return renderer
+            }
             let flown=line.title == "flown"
             renderer.lineWidth=flown ? 4.5 : 3
             renderer.lineCap = .round
@@ -190,15 +205,25 @@ struct RouteMap: UIViewRepresentable {
             view.accessibilityLabel=pin.title
             view.isAccessibilityElement=true
             if pin.flight != nil {
-                let symbol=UIImage(systemName:"airplane",withConfiguration:UIImage.SymbolConfiguration(pointSize:27,weight:.bold))?
-                    .withTintColor(.white,renderingMode:.alwaysOriginal)
-                view.image=symbol
-                view.transform=CGAffineTransform(rotationAngle:pin.bearing - .pi/2)
+                view.frame = CGRect(x: 0, y: 0, width: 34, height: 34)
+                let spot = UIView(frame: view.bounds)
+                spot.backgroundColor = UIColor.systemBlue
+                spot.layer.cornerRadius = 17
+                spot.layer.borderWidth = 2
+                spot.layer.borderColor = UIColor.white.cgColor
+                spot.isUserInteractionEnabled = false
+                let plane = UIImageView(image: UIImage(systemName:"airplane"))
+                plane.tintColor = .white
+                plane.contentMode = .scaleAspectFit
+                plane.frame = view.bounds.insetBy(dx: 6, dy: 6)
+                plane.transform = CGAffineTransform(rotationAngle: pin.bearing - .pi / 2)
+                spot.addSubview(plane)
+                view.addSubview(spot)
                 view.displayPriority = .required
-                view.layer.shadowColor=UIColor.black.cgColor
-                view.layer.shadowOpacity=0.9
-                view.layer.shadowRadius=3
-                view.layer.shadowOffset = .init(width:0,height:1)
+                view.layer.shadowColor = UIColor.black.cgColor
+                view.layer.shadowOpacity = 0.30
+                view.layer.shadowRadius = 4
+                view.layer.shadowOffset = .init(width: 0, height: 2)
             } else if let weather=pin.weather {
                 let tag=UILabel()
                 tag.font = .systemFont(ofSize:12,weight:.bold)
@@ -214,9 +239,18 @@ struct RouteMap: UIViewRepresentable {
                 view.displayPriority = .required
             } else {
                 view.frame=CGRect(x:0,y:0,width:30,height:30)
-                let point=UIView(frame:CGRect(x:10,y:10,width:10,height:10))
-                point.backgroundColor=UIColor.systemBlue;point.layer.borderColor=UIColor.white.cgColor
-                point.layer.borderWidth=2; point.layer.cornerRadius=5;point.isUserInteractionEnabled=false
+                let count = pin.airport.flatMap { parent.density?.visits[$0.code] }
+                let weight = FlightDensity.Weight(count ?? 1)
+                let side: CGFloat = count == nil ? 10 : weight.dot
+                let offset = (30 - side) / 2
+                let point = UIView(frame: CGRect(x: offset, y: offset, width: side, height: side))
+                let dark = parent.style == .satellite || mapView.traitCollection.userInterfaceStyle == .dark
+                point.backgroundColor = count == nil ? .systemBlue : weight.color(dark: dark)
+                point.layer.borderColor = (dark ? UIColor.black : .white).cgColor
+                point.layer.borderWidth = count == nil ? 2 : 1
+                point.layer.cornerRadius = side / 2
+                point.isUserInteractionEnabled = false
+                if let count { view.accessibilityValue = "\(count) visits" }
                 view.addSubview(point)
             }
             return view

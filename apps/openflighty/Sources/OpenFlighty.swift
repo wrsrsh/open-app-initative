@@ -68,6 +68,8 @@ struct FlightHome: View {
     @State private var filter=""
     @State private var deleting:Trip?
     @State private var cancelSample=false
+    @State private var keyVisible = false
+    @Environment(\.accessibilityReduceMotion) private var reducedMotion
     private var selected:Trip? { selectedID.flatMap(library.trip) }
     private var names:[String] {Array(Set(library.friends.map(\.friend))).sorted()}
     private var visible:[Trip] {
@@ -82,16 +84,16 @@ struct FlightHome: View {
     }
     private var mapped:[Trip] {
         if let t=selected {return [t]}
-        return Array(visible.filter{$0.reportedPhase != .cancelled}.prefix(desk == .past ? 50 : 10))
+        return Array(visible.filter{$0.reportedPhase != .cancelled}.prefix(10))
     }
     private func present(_ t:Trip) {
-        withAnimation(.snappy) { selectedID=t.id; snap=t.phase(at:library.now) == .scheduled ? 0.555 : 0.64 }
+        withAnimation(reducedMotion ? nil : .snappy) { selectedID=t.id; snap=t.phase(at:library.now) == .scheduled ? 0.555 : 0.64 }
     }
     private func back() {
-        withAnimation(.snappy) { selectedID=nil; snap=0.575 }
+        withAnimation(reducedMotion ? nil : .snappy) { selectedID=nil; snap=0.575 }
     }
     private func change(_ next:FlightDesk) {
-        withAnimation(.snappy) {
+        withAnimation(reducedMotion ? nil : .snappy) {
             friend=nil;filter="";desk=next;selectedID=nil;snap=0.575
         }
     }
@@ -102,7 +104,7 @@ struct FlightHome: View {
             let predicted=snap - event.predictedEndTranslation.height/total
             let detail: CGFloat = selected?.phase(at:library.now) == .scheduled ? 0.555 : 0.64
             let options:[CGFloat]=[0.18, selected==nil ? 0.575 : detail,0.92]
-            withAnimation(.spring(response:0.42,dampingFraction:0.86)) {
+            withAnimation(reducedMotion ? nil : .spring(response:0.42,dampingFraction:0.86)) {
                 snap=options.min{ abs($0-predicted)<abs($1-predicted) } ?? 0.575
             }
         }
@@ -114,12 +116,13 @@ struct FlightHome: View {
             ZStack(alignment:.bottom) {
                 let exposed=max(140,h-height)
                 let style=library.preferences.atlas
+                let density = desk == .past && selected == nil ? FlightDensity(visible) : nil
                 let water=style == .satellite ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
                 LinearGradient(colors:[water,water.opacity(0.68),Color(uiColor:.systemGray3)],startPoint:.top,endPoint:.bottom)
                 TimelineView(.periodic(from:.now,by:60)) { _ in
-                    RouteMap(trips:mapped,style:style,date:library.now,focus:nil,
+                    RouteMap(trips:density?.routes ?? mapped,style:style,date:library.now,focus:nil,
                              weather:library.preferences.showClouds ? weather : [:],reset:mapReset,bottom:0,
-                             airportTapped:{sheet = .airport($0)}, planeTapped:present)
+                             airportTapped:{sheet = .airport($0)}, planeTapped:present,density:density)
                 }
                 // Make the actual viewport match the interactive part of the map.
                 // A full-height portrait map cannot zoom far enough out to frame
@@ -155,7 +158,7 @@ struct FlightHome: View {
                     Capsule().fill(Color.secondary.opacity(0.25)).frame(width:38,height:4)
                         .padding(.top,7).frame(width:130,height:22,alignment:.top)
                         .contentShape(Rectangle()).gesture(drag(h))
-                        .onTapGesture {withAnimation(.snappy){snap=snap>0.8 ? 0.575 : 0.92}}
+                        .onTapGesture {withAnimation(reducedMotion ? nil : .snappy){snap=snap>0.8 ? 0.575 : 0.92}}
                         .accessibilityLabel("Resize panel")
                 }
             }
@@ -163,6 +166,7 @@ struct FlightHome: View {
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
         .sheet(item:$sharing) { FlightShare(brief: $0) }
+        .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas == .satellite) }
         .onOpenURL { url in
             guard let id = FlightGlance.tripID(url), let trip = library.trip(id) else { return }
             sheet = nil
@@ -271,14 +275,19 @@ struct FlightHome: View {
     @ViewBuilder private var board:some View {
         if desk == .airports {
             AirportDirectory(select:{sheet = .airport($0)}, beginSearch:{
-                withAnimation(.snappy) { snap = 0.92 }
+                withAnimation(reducedMotion ? nil : .snappy) { snap = 0.92 }
             })
         } else {
             if desk == .past {
-                SearchToken(title:"Filter flights",query:$filter)
-                    .padding(.horizontal,15).padding(.bottom,5)
+                HStack(spacing: 10) {
+                    SearchToken(title:"Filter flights",query:$filter)
+                    Button { keyVisible = true } label: {
+                        Image(systemName: "map").frame(width: 44, height: 44)
+                            .background(Color.flightBackground, in: Circle())
+                    }.accessibilityIdentifier("map.key").accessibilityLabel("Map key")
+                }.padding(.horizontal,15).padding(.bottom,5)
                     .onChange(of:filter) { _,value in
-                        if !value.isEmpty { withAnimation(.snappy) { snap = 0.92 } }
+                        if !value.isEmpty { withAnimation(reducedMotion ? nil : .snappy) { snap = 0.92 } }
                     }
             } else {
                 Button { sheet = .search } label:{
@@ -313,7 +322,8 @@ struct FlightHome: View {
                     if visible.isEmpty { emptyBoard }
                     ForEach(visible) { t in
                         Button { present(t) } label: {
-                            FlightRow(trip:t,day:library.now,preferences:library.preferences)
+                            if desk == .past { PastFlightRow(trip: t) }
+                            else { FlightRow(trip:t,day:library.now,preferences:library.preferences) }
                         }.buttonStyle(.plain).accessibilityIdentifier("flight-"+t.flight.replacingOccurrences(of:" ",with:""))
                             .contextMenu {
                                 Button("Edit Flight",systemImage:"pencil"){sheet = .edit(t)}
@@ -324,7 +334,7 @@ struct FlightHome: View {
                                 Button("Share",systemImage:"square.and.arrow.up") { sharing = FlightBrief(visible:[t],title:t.flight) }
                                 Button("Delete Flight",systemImage:"trash",role:.destructive){deleting=t}
                             }
-                        Divider().padding(.leading,92)
+                        Divider().padding(.leading,desk == .past ? 63 : 92)
                     }
                     if !visible.isEmpty || !library.history.isEmpty {
                         Button {sheet = .passport} label:{
@@ -468,7 +478,7 @@ struct FlightRow:View {
                 }
             }
         }
-        .padding(.vertical,24).padding(.leading,10).padding(.trailing,16)
+        .padding(.vertical,trip.isFriend ? 21 : 28).padding(.leading,10).padding(.trailing,16)
         .contentShape(Rectangle())
     }
     func ticketTime(_ code:String,_ time:Date,_ airport:Airport,delay:Int,departing:Bool)->some View {
