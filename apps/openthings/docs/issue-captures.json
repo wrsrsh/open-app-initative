@@ -32,6 +32,15 @@
     "things-012-logbook",
     "things-011-dark-home"
   ],
+  "Handle repeats, reminders and calendar access": [
+    "things-027-calendar-denied",
+    "things-028-example-calendar",
+    "things-029-daily-reminder",
+    "things-030-scheduled",
+    "things-031-next-occurrence",
+    "things-032-reopened-schedule",
+    "things-033-edited-reminder"
+  ],
   "Keep a small widget and deep link consistent": [
     "things-024-widget-preview",
     "things-025-widget-task",

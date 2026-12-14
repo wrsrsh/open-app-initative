@@ -145,7 +145,7 @@ struct TodoEditor: View {
                         if let reminder = draft.reminder { Text(reminder, style: .time) }
                         if draft.rule != .never { Image(systemName: "repeat"); Text(draft.rule.rawValue) }
                     }
-                }
+                }.accessibilityIdentifier("editor.schedule")
             } else if draft.someday {
                 Button("Someday", systemImage: "archivebox") { panel = .when }
             }

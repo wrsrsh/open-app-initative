@@ -95,6 +95,8 @@ final class Planner: ObservableObject {
     @Published private(set) var today = Calendar.current.startOfDay(for: Date())
     @Published private(set) var agenda: [Date: [AgendaItem]] = [:]
     @Published private(set) var calendarEnabled = false
+    @Published private(set) var calendarNotice: String?
+    @Published private(set) var sampleCalendarDenied = false
     @Published var appearance = Appearance.system {
         didSet { if !sample { UserDefaults.standard.set(appearance.rawValue, forKey: "appearance") } }
     }
@@ -131,7 +133,8 @@ final class Planner: ObservableObject {
             appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
         }
         let practice = sample && args.contains("--practice")
-        calendarEnabled = sample ? !practice && !tour : UserDefaults.standard.bool(forKey: "calendarEvents")
+        sampleCalendarDenied = sample && args.contains("--calendar-denied")
+        calendarEnabled = sample ? !practice && !tour && !sampleCalendarDenied : UserDefaults.standard.bool(forKey: "calendarEvents")
         do {
             let file = try PlannerDisk.library(sampleID: id)
             book = try file.read(default: id == nil || tour ? TaskBook() : (practice ? .practice() : .sample()))
@@ -221,16 +224,29 @@ final class Planner: ObservableObject {
     }
 
     func showCalendar(_ show: Bool) async {
+        calendarNotice = nil
+        if show && sampleCalendarDenied {
+            calendarNotice = "Calendar access is off. Tasks and reminders still work."
+            return
+        }
         if show && !sample {
             do {
                 guard try await events.requestFullAccessToEvents() else {
-                    error = "Allow calendar access in Settings to see your events."
+                    calendarNotice = "Allow calendar access in Settings to see your events."
                     return
                 }
-            } catch { self.error = error.localizedDescription; return }
+            } catch { calendarNotice = error.localizedDescription; return }
         }
         calendarEnabled = show
         if !sample { UserDefaults.standard.set(show, forKey: "calendarEvents") }
+        reloadAgenda()
+    }
+
+    func useSampleEvents() {
+        guard sample else { return }
+        sampleCalendarDenied = false
+        calendarNotice = nil
+        calendarEnabled = true
         reloadAgenda()
     }
 
@@ -298,8 +314,7 @@ final class Planner: ObservableObject {
     private func syncReminders() {
         guard !sample, disk != nil else { return }
         reminders?.cancel()
-        let pending = book.todos.filter { $0.active && ($0.reminder ?? .distantPast) > Date() }
-            .sorted { ($0.reminder ?? .distantFuture) < ($1.reminder ?? .distantFuture) }
+        let pending = book.pendingReminders()
         reminders = Task {
             let center = UNUserNotificationCenter.current()
             let old = await center.pendingNotificationRequests()

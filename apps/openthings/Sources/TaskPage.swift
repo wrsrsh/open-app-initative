@@ -154,7 +154,8 @@ struct TaskPage: View {
                 HStack {
                     Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
                     Text("Repeat " + recurring.rule.rawValue.lowercased())
-                    if let next = recurring.rule.next(after: recurring.start ?? planner.today, relativeTo: planner.today) {
+                    if let next = recurring.rule.next(after: recurring.repeatOrigin ?? recurring.start ?? planner.today,
+                                                      relativeTo: max(recurring.start ?? planner.today, planner.today)) {
                         Text(next, format: .dateTime.weekday(.wide).day().month(.abbreviated)).foregroundStyle(.secondary)
                     }
                 }.font(.subheadline)

@@ -307,7 +307,14 @@ private struct PlannerSettings: View {
                     }
                     Toggle("Calendar Events", isOn: Binding(
                         get: { planner.calendarEnabled }, set: { show in Task { await planner.showCalendar(show) } }
-                    ))
+                    )).accessibilityIdentifier("things.calendar")
+                    if let message = planner.calendarNotice {
+                        Text(message).font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier("calendar.denied")
+                        if planner.sampleCalendarDenied {
+                            Button("Use Example Calendar", systemImage: "calendar") { planner.useSampleEvents() }
+                                .accessibilityIdentifier("calendar.example")
+                        }
+                    }
                 } header: { Text("General") } footer: {
                     Text("Display events for the next seven days in Today and Upcoming.")
                 }

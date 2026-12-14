@@ -42,23 +42,54 @@ struct DatePanel: View {
                         }
                     }
                 }
+                if !deadline {
+                    Section {
+                        Toggle("Add Reminder", isOn: Binding(get: { value.reminder != nil }, set: { enabled in
+                            let later = Calendar.current.date(byAdding: .hour, value: 1, to: Date()) ?? Date()
+                            value.reminder = enabled ? later : nil
+                        })).accessibilityIdentifier("when.reminder")
+                        if value.reminder != nil {
+                            HStack {
+                                DatePicker("Time", selection: Binding(get: { value.reminder ?? Date() },
+                                            set: { value.reminder = $0 }), displayedComponents: .hourAndMinute)
+                                Menu {
+                                    ForEach([8, 9, 12, 15, 18, 20], id: \.self) { hour in
+                                        let time = Calendar.current.date(bySettingHour: hour, minute: 0, second: 0,
+                                                                         of: selectedDate) ?? selectedDate
+                                        Button(time.formatted(date: .omitted, time: .shortened)) { value.reminder = time }
+                                            .accessibilityIdentifier("when.hour.\(hour)")
+                                    }
+                                } label: { Image(systemName: "clock").frame(width: 28, height: 30) }
+                                    .accessibilityLabel("Common times").accessibilityIdentifier("when.quickTime")
+                            }
+                        }
+                        Menu {
+                            ForEach(RepeatRule.allCases) { rule in
+                                Button { value.rule = rule } label: {
+                                    if value.rule == rule { Label(rule.rawValue, systemImage: "checkmark") }
+                                    else { Text(rule.rawValue) }
+                                }
+                            }
+                        } label: {
+                            HStack {
+                                Label("Repeat", systemImage: "repeat").foregroundStyle(.primary)
+                                Spacer()
+                                Text(value.rule.rawValue).foregroundStyle(.secondary)
+                                Image(systemName: "chevron.up.chevron.down").font(.caption).foregroundStyle(.secondary)
+                            }.contentShape(Rectangle())
+                        }.accessibilityIdentifier("when.repeat")
+                        if value.rule != .never, let next = value.rule.next(after: value.repeatOrigin ?? selectedDate,
+                                                              relativeTo: max(selectedDate, planner.today)) {
+                            LabeledContent("Next occurrence") {
+                                Text(next, format: .dateTime.month().day().year())
+                            }.font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("when.next")
+                        }
+                    }
+                }
                 Section {
                     DatePicker(deadline ? "Deadline" : "When", selection: $selectedDate, displayedComponents: .date)
                         .datePickerStyle(.graphical)
-                        .onChange(of: selectedDate) { _, _ in custom = true }
-                    if !deadline {
-                        Toggle("Add Reminder", isOn: Binding(get: { value.reminder != nil }, set: { enabled in
-                            value.reminder = enabled ? Calendar.current.date(byAdding: .hour, value: 1, to: Date()) : nil
-                            custom = true
-                        }))
-                        if value.reminder != nil {
-                            DatePicker("Time", selection: Binding(get: { value.reminder ?? Date() },
-                                                                  set: { value.reminder = $0 }), displayedComponents: .hourAndMinute)
-                        }
-                        Picker("Repeat", selection: $value.rule) {
-                            ForEach(RepeatRule.allCases) { rule in Text(rule.rawValue).tag(rule) }
-                        }.onChange(of: value.rule) { _, _ in custom = true }
-                    }
+                        .onChange(of: selectedDate) { _, _ in custom = true; value.repeatOrigin = nil }
                 }
                 Button("Clear", role: .destructive) {
                     if deadline { value.deadline = nil } else { value.plan() }
@@ -71,6 +102,7 @@ struct DatePanel: View {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { apply(selectedDate, evening: !custom && value.evening) }
+                        .accessibilityIdentifier("when.done")
                 }
             }
         }
