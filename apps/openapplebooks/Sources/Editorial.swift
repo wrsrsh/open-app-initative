@@ -10,7 +10,7 @@ enum Feature: String, CaseIterable, Hashable {
     var ink: Color {
         switch self {
         case .month: Color(rgb: 0x93C9F5)
-        case .staff: Color(rgb: 0xEF6B60)
+        case .staff: Color(rgb: 0xDA6158)
         case .club: Color(rgb: 0xE9D9A9)
         case .firsts: Color(rgb: 0xFFCF59)
         case .listen: Color(rgb: 0xFFCA52)
@@ -84,13 +84,7 @@ struct FeatureArt: View {
                     }
                 }
             case .staff:
-                HStack(spacing: -22) {
-                    ForEach(Array(feature.books.prefix(3).enumerated()), id: \.element.id) { i, book in
-                        Cover(book: book, width: 84)
-                            .rotationEffect(.degrees(Double(i - 1) * 12))
-                            .offset(y: i == 1 ? -8 : 4)
-                    }
-                }
+                StaffBookplate(paper: feature.ink)
             case .club:
                 HStack(spacing: 30) {
                     ZStack {
