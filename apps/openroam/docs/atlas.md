@@ -20,11 +20,11 @@ Give blocks durable identifiers. Index references from actual content. Check ind
 
 A complete Mobbin catalog has not been verified. Use the linked publisher documentation and App Store images for context. Only score an explicitly matched screen or unobstructed region.
 
-The [publisher listing](https://apps.apple.com/us/app/roam-mobile/id1609277273) identifies Roam Research Inc. and version 1.1.22. The linked store illustrations show the product in context. They do not establish a pixel comparison.
+The [publisher listing](https://apps.apple.com/us/app/roam-mobile/id1609277273) identifies Roam Research Inc. and version 1.1.22. The three full-screen publisher views show Quick Capture, an empty Daily Note and the graph list. Compare each with its corresponding initial view. The example date and graph name may differ.
 
 [Roam Research](https://roamresearch.com/) · [Help and demonstrations](https://roamresearch.com/#/app/help/page/2h9V-FtAO)
 
-The available public pages did not establish a matching Mobbin sequence. Start with the publisher links below. Keep original walkthroughs as behavioral evidence until the same state can be identified in a reference.
+The listing images support individual visual comparisons only. Their display order does not establish a navigation sequence. The walkthroughs preserve timing and behavior separately.
 
 ## Capture and daily notes
 
