@@ -191,6 +191,7 @@ private struct SourcePanel: View {
 struct WeatherPlaces: View {
     let desk: ForecastDesk
     @State private var search = ""
+    @State private var searching = false
     @State private var matches: [Place] = []
     @State private var loading = false
     @State private var locating = false
@@ -248,7 +249,7 @@ struct WeatherPlaces: View {
                 if term.isEmpty {
                     Section("Saved") {
                         ForEach(desk.atlas.places) { place in
-                            placeRow(place).swipeActions {
+                            placeRow(place).swipeActions(allowsFullSwipe:false) {
                                 if desk.atlas.places.count > 1 {
                                     Button("Remove",role:.destructive) { desk.remove(place) }
                                 }
@@ -261,7 +262,7 @@ struct WeatherPlaces: View {
                 }
             }
             .navigationTitle("Places").navigationBarTitleDisplayMode(.inline)
-            .searchable(text:$search,placement:.navigationBarDrawer(displayMode:.always),prompt:"Search a city")
+            .searchable(text:$search,isPresented:$searching,placement:.navigationBarDrawer(displayMode:.always),prompt:"Search a city")
             .toolbar { Button("Done") { desk.pane = nil }.accessibilityIdentifier("places-close") }
             .task(id:term) { await find(term) }
             .onDisappear { locator.cancel() }
@@ -269,7 +270,10 @@ struct WeatherPlaces: View {
     }
 
     private func placeRow(_ place: Place) -> some View {
-        Button { desk.choose(place) } label: {
+        Button {
+            searching = false
+            desk.choose(place)
+        } label: {
             HStack(spacing:12) {
                 VStack(alignment:.leading,spacing:4) {
                     Text(place.name).font(.headline)
@@ -281,7 +285,7 @@ struct WeatherPlaces: View {
             }.contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("place-"+place.id)
+        .accessibilityIdentifier((desk.atlas.places.contains(where: { $0.id == place.id }) ? "saved-place-" : "place-")+place.id)
     }
 
     @MainActor private func find(_ query: String) async {

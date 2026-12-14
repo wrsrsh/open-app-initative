@@ -145,17 +145,19 @@ struct WeatherOverview: View {
                     Button { desk.togglePeriod() } label: {
                         Image(systemName:"ellipsis").rotationEffect(.degrees(90))
                             .font(.system(size:21,weight:.medium))
-                            .frame(width:28,height:51).contentShape(Rectangle())
+                            .frame(width:46,height:58).contentShape(Rectangle())
                     }
                     .accessibilityLabel(desk.atlas.period == .days ? "Hourly forecast" : "Daily forecast")
                     .accessibilityIdentifier("period-toggle")
                     .opacity(0.62)
                 }
                 .foregroundStyle(desk.ink).buttonStyle(.plain)
-                .position(x:w*0.5+11,y:h*0.891)
-                .gesture(DragGesture(minimumDistance:18).onEnded { drag in
+                .frame(height:max(84*ratio,78))
+                .contentShape(Rectangle())
+                .simultaneousGesture(DragGesture(minimumDistance:18).onEnded { drag in
                     if abs(drag.translation.height) > abs(drag.translation.width) { desk.togglePeriod() }
                 })
+                .position(x:w*0.5+16,y:h*0.891)
                 if desk.loading { ProgressView().position(x:31,y:max(61,h*0.093)) }
                 if desk.failure != nil && !desk.sample {
                     Button("Refresh") { desk.requestRefresh() }

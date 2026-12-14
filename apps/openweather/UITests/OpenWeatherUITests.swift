@@ -36,6 +36,26 @@ final class OpenWeatherUITests: XCTestCase {
         XCTAssertEqual(XCTWaiter.wait(for:[query],timeout:6),.completed,"Expected \(label) in \(name)",file:file,line:line)
     }
 
+    private func acknowledge(_ title:String,file:StaticString = #filePath,line:UInt = #line) {
+        let alert = app.alerts.firstMatch
+        XCTAssertTrue(alert.staticTexts[title].waitForExistence(timeout:9),file:file,line:line)
+        let ok = alert.buttons["OK"]
+        XCTAssertTrue(ok.wait(for:\.isHittable,toEqual:true,timeout:5),file:file,line:line)
+        // A system alert can be hittable while the sheet is still animating in.
+        var stable = 0
+        var last = ok.frame
+        let deadline = Date(timeIntervalSinceNow:4)
+        while stable < 3 && Date() < deadline {
+            RunLoop.current.run(until:Date(timeIntervalSinceNow:0.18))
+            let next = ok.frame
+            stable = !next.isEmpty && next == last && ok.isHittable ? stable+1 : 0
+            last = next
+        }
+        XCTAssertEqual(stable,3,file:file,line:line)
+        ok.tap()
+        XCTAssertTrue(alert.waitForNonExistence(timeout:6),file:file,line:line)
+    }
+
     private func scrub(_ hour:Int) {
         let rail = element("hour-rail")
         XCTAssertTrue(rail.waitForExistence(timeout:6))
@@ -68,7 +88,7 @@ final class OpenWeatherUITests: XCTestCase {
         XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout:7))
         XCTAssertTrue(app.alerts.firstMatch.staticTexts["Demo unlocked"].exists)
         shot("006-demo-confirmation")
-        app.alerts.firstMatch.buttons["OK"].tap()
+        acknowledge("Demo unlocked")
         XCTAssertTrue(element("demo-insert").waitForExistence(timeout:6))
         shot("007-insert-token")
         tap("demo-insert")
@@ -142,8 +162,13 @@ final class OpenWeatherUITests: XCTestCase {
         tap("place-example-jaipur")
         expect("weather-places","Jaipur")
         expect("weather-condition","Sunny")
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout:8))
         shot("025-sunny-day",delay:1.1)
-        tap("period-toggle")
+        expect("period-toggle","Hourly forecast")
+        let period = element("period-toggle")
+        XCTAssertTrue(period.wait(for: \.isHittable,toEqual:true,timeout:6))
+        period.tap()
+        expect("period-toggle","Daily forecast")
         scrub(8)
         expect("weather-condition","Clear")
         shot("026-clear-night",delay:1)
@@ -152,12 +177,13 @@ final class OpenWeatherUITests: XCTestCase {
         expect("weather-places","Jaipur")
         tap("weather-places")
         shot("027-saved-city")
-        tap("place-example-lisbon")
+        tap("saved-place-example-lisbon")
         expect("weather-places","Lisbon")
         tap("weather-places")
-        element("place-example-jaipur").swipeLeft()
+        element("saved-place-example-jaipur").swipeLeft()
         app.buttons["Remove"].firstMatch.tap()
-        XCTAssertTrue(element("place-example-lisbon").exists)
+        XCTAssertTrue(element("saved-place-example-lisbon").exists)
+        XCTAssertTrue(element("saved-place-example-jaipur").waitForNonExistence(timeout:4))
         shot("028-removed-from-saved")
         tap("places-close")
         app.terminate()
@@ -243,16 +269,18 @@ final class OpenWeatherUITests: XCTestCase {
         tap("demo-restore")
         XCTAssertTrue(app.alerts.firstMatch.staticTexts["No saved demo"].waitForExistence(timeout:5))
         shot("045-no-demo-to-restore")
-        app.alerts.firstMatch.buttons["OK"].tap()
+        acknowledge("No saved demo")
         tap("demo-continue")
-        XCTAssertTrue(app.alerts.firstMatch.waitForExistence(timeout:6))
-        app.alerts.firstMatch.buttons["OK"].tap()
+        acknowledge("Demo unlocked")
+        XCTAssertTrue(element("demo-insert").waitForExistence(timeout:6))
         tap("demo-skip")
+        expect("weather-condition","Cloudy")
         app.terminate(); launch(fresh:false)
         tap("weather-options"); tap("options-plans"); tap("demo-restore")
         XCTAssertTrue(app.alerts.firstMatch.staticTexts["Demo restored"].waitForExistence(timeout:5))
         shot("046-demo-restored")
-        app.alerts.firstMatch.buttons["OK"].tap()
+        acknowledge("Demo restored")
+        XCTAssertTrue(element("demo-insert").waitForExistence(timeout:6))
         tap("demo-skip")
         expect("weather-condition","Cloudy")
     }

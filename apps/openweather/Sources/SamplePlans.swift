@@ -238,15 +238,15 @@ struct SamplePlans: View {
                 .accessibilityLabel("Insert coin")
                 .accessibilityIdentifier("demo-insert")
             }
-            VStack {
-                HStack {
-                    Spacer()
-                    Button("SKIP") { desk.pane = nil }
-                        .font(.weatherMono(13*s)).frame(width:70,height:44)
-                        .accessibilityIdentifier("demo-skip")
-                }
-                Spacer()
+        }
+        .overlay(alignment:.topTrailing) {
+            Button { desk.pane = nil } label: {
+                Text("SKIP").font(.weatherMono(13*s,bold:true))
+                    .frame(width:max(76*s,68),height:48)
+                    .contentShape(Rectangle())
             }
+            .accessibilityLabel("Skip animation")
+            .accessibilityIdentifier("demo-skip")
         }
     }
 
