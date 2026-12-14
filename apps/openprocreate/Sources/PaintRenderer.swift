@@ -39,13 +39,7 @@ struct ToneAdjustment: Equatable {
     var contrast = 1.0
 }
 
-struct LayerPose: Equatable {
-    var translation: CGSize = .zero
-    var scale = 1.0
-    var angle = 0.0
-    var flipX = false
-    var flipY = false
-
+extension LayerPose {
     func transform(in bounds: CGRect) -> CGAffineTransform {
         CGAffineTransform(translationX:bounds.midX+translation.width, y:bounds.midY+translation.height)
             .rotated(by: angle * .pi / 180)

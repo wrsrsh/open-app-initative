@@ -187,7 +187,7 @@ struct CanvasDesk: View {
     private func toneSlider(_ text: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
         HStack {
             Text(text).frame(width:96,alignment:.leading)
-            Slider(value:value,in:range).accessibilityLabel(text)
+            Slider(value:value,in:range).accessibilityLabel(text).accessibilityIdentifier("studio-slider-"+text)
             Text(value.wrappedValue.formatted(.number.precision(.fractionLength(2))))
                 .monospacedDigit().frame(width:46,alignment:.trailing)
         }

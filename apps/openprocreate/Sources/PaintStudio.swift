@@ -132,6 +132,7 @@ final class CanvasSession: Identifiable {
     }
     var panel: StudioPanel?
     var selection: CGRect?
+    private var copiedBounds: CGRect?
     var pose = LayerPose()
     var tone = ToneAdjustment()
     var fitTick = 0
@@ -162,11 +163,13 @@ final class CanvasSession: Identifiable {
 
     func edit(_ name: String, _ update: (inout Artwork) -> Void) {
         guard history.edit(name,update) else { return }
+        copiedBounds = nil
         save()
     }
 
     func select(_ id: UUID) {
         history.select(id)
+        copiedBounds = nil
         selection = nil
         pose = LayerPose()
         tone = ToneAdjustment()
@@ -191,6 +194,7 @@ final class CanvasSession: Identifiable {
     }
 
     private func resetTransient() {
+        copiedBounds = nil
         tone = ToneAdjustment()
         pose = LayerPose()
         selection = nil
@@ -207,7 +211,10 @@ final class CanvasSession: Identifiable {
             return
         }
         panel = nil
-        if next != .transform { selection = nil }
+        if next == .transform {
+            selection = selection ?? copiedBounds
+        } else { selection = nil }
+        copiedBounds = nil
         tool = next
         if next == .sample { tell("Touch the canvas to pick a color") }
         if next == .drop { tell("Tap a region to fill") }
@@ -321,9 +328,13 @@ final class CanvasSession: Identifiable {
             source.draw(in:art.bounds)
             if !copy { ctx.clear(selected) }
         }
-        if copy, let bytes = rendered.pngData() {
-            addLayer(PaintLayer(name:"From selection",bitmap:bytes))
-        } else if !copy { replace(with:rendered,name:"Clear selection") }
+        if copy {
+            guard let bytes = rendered.pngData() else { tell("Couldn’t copy the selection"); return }
+            let layer = PaintLayer(name:"From selection",bitmap:bytes)
+            addLayer(layer)
+            guard art.selected == layer.id else { return }
+            copiedBounds = selected
+        } else { replace(with:rendered,name:"Clear selection") }
         selection = nil
         tool = .brush
     }

@@ -130,6 +130,7 @@ struct StudioActions: View {
             Text("Finish a line, arc or shape and hold still until the outline snaps. Keep dragging to resize or turn it. Tap another finger for a regular shape or a 15° step.")
             Text("Hold one finger still before drawing, or tap the square between the sliders to pick a color. Slide across the artwork and lift to keep it. Drag the color button onto a region to fill it. Hold still before lifting and slide left or right to adjust the threshold.")
             Text("A Pencil double tap or squeeze follows your choice in Settings. Tilt the Graphite tip to shade with its side.")
+            Text("Drag a blue corner to resize a selection. In Transform, use the green handle to rotate, or drag inside to move.")
             Text("Tap a selected layer to change opacity, blending, order or its name. Adjustments and transforms flatten just that layer.")
         }.font(.subheadline).padding(.vertical,14)
     }

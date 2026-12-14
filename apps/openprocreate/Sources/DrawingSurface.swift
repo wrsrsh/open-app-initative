@@ -55,7 +55,8 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     }
     private var selection: CGRect?
     private var pose = LayerPose()
-    private var poseStart = LayerPose()
+    private var dragFrame: TransformFrame?
+    private var grip = TransformFrame.Grip.move
 
     override init(frame: CGRect) {
         super.init(frame:frame)
@@ -293,23 +294,40 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
             ctx.strokePath()
         }
         ctx.restoreGState()
-        if tool == .select || tool == .transform {
-            let selected = selection ?? art.bounds
-            let area = selected.applying(pose.transform(in:selected)).applying(transform)
-            ctx.saveGState()
-            ctx.setStrokeColor(UIColor.white.cgColor)
-            ctx.setLineWidth(2)
-            ctx.stroke(area)
-            ctx.setLineDash(phase:0,lengths:[5,5])
-            ctx.setStrokeColor(UIColor.black.cgColor)
-            ctx.stroke(area)
-            ctx.setFillColor(UIColor.systemBlue.cgColor)
-            for x in [area.minX,area.maxX] {
-                for y in [area.minY,area.maxY] {
-                    ctx.fillEllipse(in:CGRect(x:x-5,y:y-5,width:10,height:10))
+        if tool == .transform || (tool == .select && selection != nil) {
+            let area = selection ?? art.bounds
+            if area.width > 1 && area.height > 1 {
+                let frame = TransformFrame(area:area,pose:pose,displayScale:scale)
+                let corners = frame.corners.map { $0.applying(transform) }
+                let turn = frame.rotationHandle.applying(transform)
+                let top = frame.top.applying(transform)
+                ctx.saveGState()
+                ctx.setLineJoin(.round)
+                func outline(_ color: UIColor, width: CGFloat) {
+                    ctx.setStrokeColor(color.cgColor)
+                    ctx.setLineWidth(width)
+                    ctx.move(to:corners[0])
+                    for vertex in corners.dropFirst() { ctx.addLine(to:vertex) }
+                    ctx.closePath()
+                    if tool == .transform { ctx.move(to:top); ctx.addLine(to:turn) }
+                    ctx.strokePath()
                 }
+                outline(.white,width:2.5)
+                ctx.setLineDash(phase:0,lengths:[5,5])
+                outline(.black,width:1.2)
+                ctx.setLineDash(phase:0,lengths:[])
+                func grip(_ point: CGPoint, tint: UIColor, radius: CGFloat) {
+                    let dot = CGRect(x:point.x-radius,y:point.y-radius,width:2*radius,height:2*radius)
+                    ctx.setFillColor(tint.cgColor)
+                    ctx.fillEllipse(in:dot)
+                    ctx.setStrokeColor(UIColor.white.cgColor)
+                    ctx.setLineWidth(1.4)
+                    ctx.strokeEllipse(in:dot)
+                }
+                for vertex in corners { grip(vertex,tint:.systemBlue,radius:5.5) }
+                if tool == .transform { grip(turn,tint:.systemGreen,radius:6.5) }
+                ctx.restoreGState()
             }
-            ctx.restoreGState()
         }
         if sampling, let cursor {
             let target = cursor.applying(transform)
@@ -466,7 +484,11 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         }
         motion = StrokeMotion()
         let pt = inkPoint(touch)
-        guard art.bounds.contains(pt.cg) else { return }
+        let frame = TransformFrame(area:selection ?? art.bounds,pose:pose,
+                                   displayScale:viewport.scale(page:art.size,in:bounds))
+        grip = frame.grip(at:pt.cg,allowTurn:tool == .transform)
+        let onHandle = grip != .move && (tool == .transform || (tool == .select && selection != nil))
+        guard art.bounds.contains(pt.cg) || onHandle else { return }
         if [.brush,.eraser,.smudge,.drop].contains(tool) && !session.editable() { return }
         if [.brush,.eraser,.smudge].contains(tool) && prefs.pencilOnly && touch.type != .pencil {
             session.tell("Pencil only is enabled in Preferences")
@@ -475,8 +497,11 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         finger = touch
         start = pt.cg
         switch tool {
-        case .select: selection = CGRect(origin:pt.cg,size:.zero)
-        case .transform: poseStart = pose
+        case .select:
+            if selection != nil, case .corner(let i) = grip {
+                start = frame.corners[(i+2)%4]
+            } else { selection = CGRect(origin:pt.cg,size:.zero) }
+        case .transform: dragFrame = frame
         case .sample: beginSampling(art,at:pt.cg)
         case .drop: break
         default:
@@ -500,8 +525,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
             let area = CGRect(x:start.x,y:start.y,width:point.x-start.x,height:point.y-start.y)
             selection = area.standardized.intersection(art.bounds)
         case .transform:
-            pose.translation = CGSize(width:poseStart.translation.width+point.x-start.x,
-                                      height:poseStart.translation.height+point.y-start.y)
+            if let dragFrame { pose = dragFrame.dragged(grip,from:start,to:point.cg) }
         case .sample,.drop: break
         default: stroke?.append(point,smoothing:prefs.smoothing,final:final)
         }
@@ -553,6 +577,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     private func cancelTouch() {
         holdTask?.cancel()
         holdTask = nil; assisted = nil; restingAt = nil
+        dragFrame = nil; grip = .move
         sampling = false; hasDrawn = false; constrained = false
         predictions.removeAll(keepingCapacity:true)
         stroke = nil; start = nil; finger = nil
