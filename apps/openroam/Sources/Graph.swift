@@ -165,6 +165,74 @@ struct OutlinePage: Identifiable, Codable, Equatable {
         return result
     }
 
+    func ancestors(of id: UUID) -> [OutlineBlock] {
+        guard let i = index(id), blocks[i].level > 0 else { return [] }
+        var level = blocks[i].level
+        var path: [OutlineBlock] = []
+        for item in blocks[..<i].reversed() where item.level < level {
+            path.append(item)
+            level = item.level
+            if level == 0 { break }
+        }
+        return path.reversed()
+    }
+
+    mutating func reveal(_ id: UUID) {
+        let targets = Set(ancestors(of: id).map(\.id) + [id])
+        for index in blocks.indices where targets.contains(blocks[index].id) { blocks[index].folded = false }
+    }
+
+    func previousSibling(of id: UUID) -> UUID? {
+        guard let i = index(id) else { return nil }
+        let parentLevel = blocks[i].level
+        guard let previous = blocks[..<i].last(where: { $0.level <= parentLevel }),
+              previous.level == parentLevel else { return nil }
+        return previous.id
+    }
+
+    @discardableResult
+    mutating func mergePrevious(_ id: UUID) -> UUID? {
+        guard let previous = previousSibling(of: id), let i = index(id), let j = index(previous) else { return nil }
+        let suffix = blocks[i].body
+        if !suffix.isEmpty {
+            if !blocks[j].text.isEmpty && blocks[j].text.last?.isWhitespace == false { blocks[j].text += " " }
+            blocks[j].text += suffix
+        }
+        blocks[j].folded = false
+        blocks.remove(at: i)
+        return previous
+    }
+
+    /// Moving back out of a focused branch should restore the old branch location.
+    func removedBranch(_ id: UUID) -> RemovedBranch? {
+        guard let i = index(id) else { return nil }
+        let range = branch(i)
+        let next = blocks.indices.contains(range.upperBound) ? blocks[range.upperBound].id : nil
+        return .init(page: self.id, parent: ancestors(of: id).last?.id, next: next, rows: Array(blocks[range]))
+    }
+
+    @discardableResult
+    mutating func restore(_ branch: RemovedBranch) -> Bool {
+        guard branch.page == id, let first = branch.rows.first,
+              Set(blocks.map(\.id)).isDisjoint(with: branch.rows.map(\.id)) else { return false }
+        let parent = branch.parent.flatMap(index)
+        let level = parent.map { blocks[$0].level + 1 } ?? 0
+        let destination: Int
+        if let next = branch.next.flatMap(index), blocks[next].level == level,
+           ancestors(of: blocks[next].id).last?.id == parent.map({ blocks[$0].id }) {
+            destination = next
+        } else if let parent { destination = self.branch(parent).upperBound }
+        else { destination = blocks.endIndex }
+        let rows = branch.rows.map { original in
+            var row = original
+            row.level = level + original.level - first.level
+            return row
+        }
+        blocks.insert(contentsOf: rows, at: destination)
+        reveal(first.id)
+        return true
+    }
+
     var markdown: String {
         let lines = blocks.map { item in
             let indent = String(repeating: "  ", count: max(0, item.level))
@@ -174,6 +242,15 @@ struct OutlinePage: Identifiable, Codable, Equatable {
         }
         return "# " + title + "\n\n" + lines.joined(separator: "\n")
     }
+}
+
+/// Held only for the current editing session. Graph exports never include
+/// deleted text, and closing the graph discards its block recovery buffer.
+struct RemovedBranch {
+    let page: UUID
+    let parent: UUID?
+    let next: UUID?
+    let rows: [OutlineBlock]
 }
 
 struct RoamHit: Identifiable {
@@ -273,6 +350,28 @@ struct NoteGraph: Identifiable, Codable, Equatable {
             block.text.localizedCaseInsensitiveContains(item.title) &&
             !block.links.contains { $0.caseInsensitiveCompare(item.title) == .orderedSame }
         }.filter { $0.page != id }
+    }
+
+    @discardableResult
+    mutating func mergePrevious(_ id: UUID, on pageID: UUID) -> UUID? {
+        guard let page = page(pageID), let i = page.index(id),
+              let previous = page.previousSibling(of: id), let j = page.index(previous) else { return nil }
+        let old = page.blocks[i].reference
+        let new = page.blocks[j].reference
+        update(pageID) { $0.mergePrevious(id) }
+        for p in pages.indices {
+            for b in pages[p].blocks.indices where pages[p].blocks[b].text.contains(old) {
+                pages[p].blocks[b].text = pages[p].blocks[b].text.replacingOccurrences(of: old, with: new)
+            }
+        }
+        for i in captures.indices where captures[i].block == id { captures[i].block = previous }
+        return previous
+    }
+
+    func canRestore(_ removed: RemovedBranch) -> Bool {
+        guard let source = page(removed.page), source.trashed == nil else { return false }
+        let uids = Set(removed.rows.map(\.uid))
+        return !pages.contains { $0.blocks.contains { uids.contains($0.uid) } }
     }
 
     func resolve(_ uid: String) -> RoamHit? {
