@@ -158,15 +158,26 @@
     "flighty-027-airports",
     "flighty-028-airport-search",
     "flighty-029-airport",
-    "flighty-030-favorite"
+    "flighty-030-favorite",
+    "flighty-116-saved-station",
+    "flighty-117-no-airports"
   ],
   "Distinguish a saved itinerary from airport-wide conditions": [
     "flighty-028-airport-search",
-    "flighty-029-airport"
+    "flighty-029-airport",
+    "flighty-113-saved-departures",
+    "flighty-114-saved-arrivals",
+    "flighty-115-airport-to-flight"
   ],
   "Check optional station weather, caching and missing reports": [
     "flighty-002-map",
-    "flighty-003-weather"
+    "flighty-003-weather",
+    "flighty-107-weather-example",
+    "flighty-108-cached-example",
+    "flighty-109-no-temperature",
+    "flighty-110-no-station",
+    "flighty-111-weather-offline",
+    "flighty-112-weather-map"
   ],
   "Review calendar imports, edits and duplicate prevention": [
     "flighty-073-calendar-denial",
