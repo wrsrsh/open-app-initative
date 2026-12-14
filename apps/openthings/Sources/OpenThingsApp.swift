@@ -84,6 +84,7 @@ struct AgendaItem: Identifiable {
 @MainActor
 final class Planner: ObservableObject {
     @Published private(set) var book = TaskBook()
+    @Published var onboarding = false
     @Published private(set) var today = Calendar.current.startOfDay(for: Date())
     @Published private(set) var agenda: [Date: [AgendaItem]] = [:]
     @Published private(set) var calendarEnabled = false
@@ -107,17 +108,27 @@ final class Planner: ObservableObject {
             args.indices.contains(i + 1) ? UUID(uuidString: args[i + 1]) : nil
         }
         sample = id != nil
+        let tour = sample ? args.contains("--tour") : !UserDefaults.standard.bool(forKey: "introFinished")
+        onboarding = tour
+        if sample && args.contains("--dark") { appearance = .dark }
         if !sample {
             appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
         }
-        calendarEnabled = sample || UserDefaults.standard.bool(forKey: "calendarEvents")
+        let practice = sample && args.contains("--practice")
+        calendarEnabled = sample ? !practice && !tour : UserDefaults.standard.bool(forKey: "calendarEvents")
         do {
             let file = try PlannerDisk.library(sampleID: id)
-            book = try file.read(default: id == nil ? TaskBook() : .sample())
+            book = try file.read(default: id == nil || tour ? TaskBook() : (practice ? .practice() : .sample()))
             disk = file
         } catch {
             self.error = "The library couldn’t be opened. Your existing file has been preserved.\n" + error.localizedDescription
         }
+    }
+
+    func finishTour(keepTutorial: Bool) {
+        if keepTutorial && !edit({ $0.addTutorial() }) { return }
+        if !sample { UserDefaults.standard.set(true, forKey: "introFinished") }
+        onboarding = false
     }
 
     func refresh() {
@@ -229,7 +240,8 @@ final class Planner: ObservableObject {
             let predicate = events.predicateForEvents(withStart: today, end: tomorrow(8), calendars: nil)
             for event in events.events(matching: predicate).sorted(by: { $0.startDate < $1.startDate }) {
                 guard let start = event.startDate, let end = event.endDate else { continue }
-                let color = event.calendar?.cgColor.map { Color(cgColor: $0) } ?? .blue
+                let cgColor: CGColor? = event.calendar?.cgColor
+                let color = cgColor.map { Color(cgColor: $0) } ?? .blue
                 let entry = AgendaItem(time: event.isAllDay ? nil : start, title: event.title ?? "Event", color: color)
                 for offset in 0...7 {
                     let date = tomorrow(offset)

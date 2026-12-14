@@ -5,7 +5,9 @@ struct PlannerRoot: View {
 
     var body: some View {
         NavigationStack(path: $planner.path) {
-            ThingsHome()
+            Group {
+                if planner.onboarding { IntroTour() } else { ThingsHome() }
+            }
                 .toolbar(.hidden, for: .navigationBar)
                 .navigationDestination(for: TaskList.self) { list in
                     TaskPage(list: list)
@@ -216,10 +218,10 @@ private struct ThingsHome: View {
                     Label("Quick Find", systemImage: "magnifyingglass")
                         .font(.system(size: 16)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 39)
-                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
                 }
                 .accessibilityIdentifier("things.quickFind")
-                .padding(.horizontal, -10).padding(.top, 10).padding(.bottom, 15)
+                .padding(.horizontal, -6).padding(.top, 7).padding(.bottom, 21)
                 ForEach(Bucket.primary) { bucket in
                     ListButton(list: .smart(bucket))
                         .padding(.bottom, bucket == .inbox || bucket == .someday ? 10 : 0)
@@ -251,20 +253,22 @@ private struct ThingsHome: View {
                                 in: RoundedRectangle(cornerRadius: 10))
                     .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { areaBounds[area.id] = $0 }
                 }
-                Divider().padding(.vertical, 18)
-                HStack(spacing: 28) {
+                if !planner.book.areas.isEmpty {
+                    Divider().padding(.vertical, 18)
                     Button { sheet = .newList } label: { Label("New List", systemImage: "plus") }
-                    Button { sheet = .settings } label: { Image(systemName: "gearshape") }
-                        .accessibilityLabel("Settings").accessibilityIdentifier("things.settings")
-                    if planner.canUndo {
-                        Button { planner.undo() } label: { Image(systemName: "arrow.uturn.backward") }
-                            .accessibilityLabel("Undo")
-                    }
-                }.foregroundStyle(.secondary)
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.horizontal, 25).padding(.bottom, 106)
         }
         .refreshable { sheet = .quickFind }
+        .overlay(alignment: .bottom) {
+            Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
+                .accessibilityIdentifier("things.settings").foregroundStyle(.secondary).font(.subheadline)
+                .padding(.horizontal, 11).padding(.vertical, 8)
+                .background(.regularMaterial, in: Capsule())
+                .padding(.bottom, 15)
+        }
         .overlay(alignment: .bottomTrailing) {
             MagicPlus(menu: true, action: { sheet = .newList }, onDrag: { point in
                 highlightedArea = point.flatMap { p in areaBounds.first { $0.value.contains(p) }?.key }

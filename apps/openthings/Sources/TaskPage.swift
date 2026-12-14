@@ -13,6 +13,7 @@ struct TaskPage: View {
     let list: TaskList
     @State private var sheet: PlannerSheet?
     @State private var filter: String?
+    @State private var expanded: Todo?
     @State private var selected: Set<UUID> = []
     @State private var deleting = false
     @State private var bounds: [UUID: CGRect] = [:]
@@ -44,6 +45,7 @@ struct TaskPage: View {
             Color.clear.frame(height: 95).taskRowInsets()
         }
         .listStyle(.plain)
+        .onDisappear { if sheet == nil { closeExpanded() } }
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
         .refreshable { sheet = .quickFind }
@@ -127,6 +129,28 @@ struct TaskPage: View {
                 if project != nil {
                     Button { sheet = .edit(list) } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary) }
                         .accessibilityLabel("Edit Project").buttonStyle(.plain)
+                }
+            }
+            if project != nil, tasks.count == 1, let recurring = tasks.first, recurring.rule != .never {
+                Divider()
+                if !recurring.tags.isEmpty {
+                    Text(recurring.tags.joined(separator: " • "))
+                        .font(.subheadline).foregroundStyle(ThingsColor.tag)
+                        .padding(.horizontal, 10).padding(.vertical, 4)
+                        .background(ThingsColor.tag.opacity(0.14), in: Capsule())
+                    Divider()
+                }
+                HStack {
+                    Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
+                    Text("Repeat " + recurring.rule.rawValue.lowercased())
+                    if let next = recurring.rule.next(after: recurring.start ?? planner.today, relativeTo: planner.today) {
+                        Text(next, format: .dateTime.weekday(.wide).day().month(.abbreviated)).foregroundStyle(.secondary)
+                    }
+                }.font(.subheadline)
+                Divider()
+                if let project, project.notes.isEmpty {
+                    Button("Notes") { sheet = .edit(list) }.buttonStyle(.plain).foregroundStyle(.tertiary)
+                        .padding(.bottom, 19)
                 }
             }
             if let project, !project.notes.isEmpty {
@@ -278,6 +302,12 @@ struct TaskPage: View {
 
     @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
         ForEach(items) { item in
+            if let draft = Binding($expanded), draft.wrappedValue.id == item.id {
+                ExpandedTodo(draft: draft, save: { closeExpanded() }, open: {
+                    if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
+                }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
+                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+            } else {
             TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,
                      open: { open(item) }, toggle: { toggle(item) })
                 .background(hover == item.id ? ThingsColor.blue.opacity(0.14) : .clear,
@@ -327,12 +357,36 @@ struct TaskPage: View {
                     }
                     return true
                 }
+                .opacity(expanded == nil ? 1 : 0.44)
                 .taskRowInsets()
+            }
         }
     }
 
+    private func closeExpanded() {
+        if let expanded { planner.edit { $0.save(expanded) } }
+        expanded = nil
+    }
+
     @ViewBuilder private var controls: some View {
-        if !selected.isEmpty {
+        if let expanded {
+            HStack(spacing: 20) {
+                Button("Move", systemImage: "arrow.right") {
+                    closeExpanded()
+                    sheet = .move([expanded.id])
+                }.accessibilityIdentifier("expanded.move")
+                Button { closeExpanded(); trash([expanded.id]) } label: { Image(systemName: "trash") }
+                    .accessibilityLabel("Delete")
+                Button {
+                    self.expanded = nil
+                    sheet = .editor(expanded, nil)
+                } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
+            }
+            .font(.subheadline.weight(.medium)).foregroundStyle(.white)
+            .padding(.horizontal, 18).frame(minHeight: 47)
+            .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 10))
+            .padding(.bottom, 9)
+        } else if !selected.isEmpty {
             HStack(spacing: 16) {
                 if archived {
                     Button("Restore", systemImage: "arrow.uturn.backward") {
@@ -404,6 +458,9 @@ struct TaskPage: View {
             if selected.contains(item.id) { selected.remove(item.id) } else { selected.insert(item.id) }
         } else if item.deleted != nil {
             selected.insert(item.id)
+        } else if item.active {
+            closeExpanded()
+            expanded = item
         } else {
             sheet = .editor(item, nil)
         }

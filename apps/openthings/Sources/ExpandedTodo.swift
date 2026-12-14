@@ -1,0 +1,47 @@
+import SwiftUI
+
+struct ExpandedTodo: View {
+    @Binding var draft: Todo
+    var save: () -> Void
+    var open: () -> Void
+    var complete: () -> Void
+    var panel: (PlannerSheet) -> Void
+
+    var body: some View {
+        VStack(spacing: 15) {
+            HStack(alignment: .top, spacing: 9) {
+                Button(action: complete) { Image(systemName: "square").foregroundStyle(.tertiary) }
+                    .accessibilityLabel("Complete \(draft.title)").padding(.top, 4)
+                VStack(alignment: .leading, spacing: 11) {
+                    TextField("To-Do", text: $draft.title, axis: .vertical)
+                        .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
+                    TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(4...)
+                        .font(.system(size: 16)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
+                    ForEach($draft.checks) { $check in
+                        Button { check.checked.toggle() } label: {
+                            Label(check.text, systemImage: check.checked ? "checkmark.circle" : "circle")
+                                .strikethrough(check.checked)
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 19) {
+                Button("Done", action: save).font(.subheadline).foregroundStyle(ThingsColor.blue)
+                    .accessibilityIdentifier("expanded.done")
+                Spacer()
+                Button { panel(.schedule([draft.id], false)) } label: { Image(systemName: "calendar") }
+                    .accessibilityLabel("When")
+                Button { panel(.tags([draft.id])) } label: { Image(systemName: "tag") }.accessibilityLabel("Tags")
+                Button(action: open) { Image(systemName: "checklist") }.accessibilityLabel("Edit Details")
+                    .accessibilityIdentifier("expanded.details")
+                Button { panel(.schedule([draft.id], true)) } label: { Image(systemName: "flag") }
+                    .accessibilityLabel("Deadline")
+            }.foregroundStyle(.secondary)
+        }
+        .buttonStyle(.plain)
+        .padding(.vertical, 19).padding(.horizontal, 17)
+        .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 8))
+        .shadow(color: .black.opacity(0.07), radius: 9, y: 2)
+        .padding(.vertical, 12)
+    }
+}
