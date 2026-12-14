@@ -1,5 +1,6 @@
 //! Browser ABI. Typed arrays are borrowed only until the next Wasm call that
 //! allocates. JavaScript copies snapshots and hands mesh bytes straight to GL.
+use crate::bench::{Desk, Drawing, Problem, Stroke};
 use crate::plans::{PROJECTS, Plan, Receipt, Status};
 use crate::trail::Trail;
 use crate::wildlife::{Frame, Habitats, habitats};
@@ -16,6 +17,7 @@ struct Session {
     trail: Option<Trail>,
     planning: Vec<f32>,
     receipt: Option<Receipt>,
+    desk: Desk,
     animals: Option<(u32, Habitats)>,
 }
 
@@ -40,6 +42,7 @@ pub extern "C" fn start(seed: u32, creative: u32) {
             trail: None,
             planning: Vec::new(),
             receipt: None,
+            desk: Desk::default(),
             animals: None,
         })
     });
@@ -434,6 +437,123 @@ pub extern "C" fn count(layer: u32) -> usize {
     })
 }
 
+// Editing a drawing never mutates a world. A portable file is fully
+// decoded before it can replace the drawing or clear its edit history.
+#[unsafe(no_mangle)]
+pub extern "C" fn sketch_open(source: i32) -> u32 {
+    with(|s| {
+        if s.receipt.is_some() {
+            return Problem::Locked as u32;
+        }
+        let result = match source {
+            -1 => Ok(Drawing::default()),
+            -2 => s
+                .game
+                .focus()
+                .ok_or(Problem::MissingBuild)
+                .and_then(|hit| Drawing::trace(&s.game.world, hit.cell)),
+            -3 => Drawing::decode(&s.transfer),
+            _ => {
+                let Some(&project) = PROJECTS.get(source as usize) else {
+                    return Problem::Outside as u32;
+                };
+                if !s.game.creative && s.game.signals.count_ones() < project.towers() {
+                    return Problem::Locked as u32;
+                }
+                Ok(Drawing::template(project))
+            }
+        };
+        match result {
+            Ok(model) => {
+                s.desk.replace(model);
+                0
+            }
+            Err(problem) => problem as u32,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sketch_edit(kind: u32, level: usize, paint: u32, low: u32, high: u32) -> u32 {
+    with(|s| {
+        if s.receipt.is_some() {
+            return Problem::Locked as u32;
+        }
+        if paint >= ROOT as u32 {
+            return Problem::Material as u32;
+        }
+        let stroke = match kind {
+            0 => Stroke::Brush((u64::from(high) << 32) | u64::from(low)),
+            1 => Stroke::Bucket(low as usize),
+            2 => Stroke::Repeat,
+            3 => Stroke::Turn,
+            4 => Stroke::Mirror,
+            5 => Stroke::Clear,
+            6 | 7 => return s.desk.step(kind == 7).err().map_or(0, |err| err as u32),
+            8 => {
+                let Ok(title) = std::str::from_utf8(&s.transfer) else {
+                    return Problem::UnknownName as u32;
+                };
+                return s.desk.rename(title).err().map_or(0, |err| err as u32);
+            }
+            _ => return Problem::Outside as u32,
+        };
+        s.desk
+            .paint(level, paint as u8, stroke)
+            .err()
+            .map_or(0, |err| err as u32)
+    })
+}
+
+// A thumbnail of an imported drawing borrows the transfer buffer. Looking
+// at the library must not reset the active history or accept partial files.
+#[unsafe(no_mangle)]
+pub extern "C" fn sketch_info(import: u32) -> *const f32 {
+    with(|s| {
+        let external;
+        let model = if import != 0 {
+            let Ok(read) = Drawing::decode(&s.transfer) else {
+                return std::ptr::null();
+            };
+            external = read;
+            &external
+        } else {
+            s.desk.drawing()
+        };
+        let data = &mut s.planning;
+        data.clear();
+        data.extend([
+            model.count() as f32,
+            if import != 0 {
+                0.
+            } else {
+                s.desk.undo_count() as f32
+            },
+            if import != 0 {
+                0.
+            } else {
+                s.desk.redo_count() as f32
+            },
+            model.pivot().map_or(-1., |i| i as f32),
+            crate::bench::SIDE as f32,
+            crate::plans::MAX_PIECES as f32,
+            model.title().len() as f32,
+        ]);
+        data.extend(model.bill().map(f32::from));
+        data.extend(model.grid().iter().copied().map(f32::from));
+        data.extend(model.title().bytes().map(f32::from));
+        data.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn sketch_export() -> usize {
+    with(|s| {
+        s.transfer = s.desk.drawing().encode();
+        s.transfer.len()
+    })
+}
+
 // Planning data is requested only while reading the journal or moving a plan.
 // Each packet begins with the number of following records.
 #[unsafe(no_mangle)]
@@ -458,26 +578,33 @@ pub extern "C" fn catalogue() -> *const f32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn proposal(id: usize, x: i32, z: i32, turn: i32) -> *const f32 {
     with(|s| {
-        let Some(&project) = PROJECTS.get(id) else {
+        let (rotation, preview) = if let Some(&project) = PROJECTS.get(id) {
+            let plan = if turn < 0 {
+                s.game.ahead(project)
+            } else {
+                Plan {
+                    project,
+                    x,
+                    z,
+                    turn: turn as u8 % 4,
+                }
+            };
+            (plan.turn, s.game.preview(plan))
+        } else if id == PROJECTS.len() {
+            let manual = (turn >= 0).then_some((x, z, turn as u8 % 4));
+            let Ok(site) = s.game.drawing_site(s.desk.drawing(), manual) else {
+                return std::ptr::null();
+            };
+            site
+        } else {
             return std::ptr::null();
         };
-        let plan = if turn < 0 {
-            s.game.ahead(project)
-        } else {
-            Plan {
-                project,
-                x,
-                z,
-                turn: turn as u8 % 4,
-            }
-        };
-        let preview = s.game.preview(plan);
         let data = &mut s.planning;
         data.clear();
         data.extend([
             preview.cells.len() as f32,
             preview.status as u8 as f32,
-            plan.turn as f32,
+            rotation as f32,
         ]);
         data.extend(preview.anchor.base().array());
         for (p, b) in preview.cells {
@@ -492,18 +619,22 @@ pub extern "C" fn proposal(id: usize, x: i32, z: i32, turn: i32) -> *const f32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn construct(id: usize, x: i32, z: i32, turn: u8) -> u32 {
     with(|s| {
-        let Some(&project) = PROJECTS.get(id) else {
-            return Status::Outside as u32;
-        };
         if s.receipt.is_some() {
             return Status::Occupied as u32;
         }
-        match s.game.construct(Plan {
-            project,
-            x,
-            z,
-            turn,
-        }) {
+        let result = if let Some(&project) = PROJECTS.get(id) {
+            s.game.construct(Plan {
+                project,
+                x,
+                z,
+                turn,
+            })
+        } else if id == PROJECTS.len() {
+            s.game.build_drawing(s.desk.drawing(), x, z, turn)
+        } else {
+            return Status::Outside as u32;
+        };
+        match result {
             Ok(receipt) => {
                 s.receipt = Some(receipt);
                 Status::Ready as u32

@@ -31,6 +31,12 @@ export async function createEngine() {
   const wasm = instance.exports;
   wasm.start(7031, 0);
   const bytes = (ptr, length) => new Uint8Array(wasm.memory.buffer, ptr, length);
+  function pass(data) {
+    const ptr = wasm.buffer(data.length);
+    if (!ptr || !data.length) return false;
+    bytes(ptr, data.length).set(data);
+    return true;
+  }
   return {
     memoryBytes: () => wasm.memory.buffer.byteLength,
     start: wasm.start,
@@ -105,6 +111,36 @@ export async function createEngine() {
       return !!wasm.edit_pin(op,id);
     },
     tick: wasm.tick,
+    sketch(source=-1,data=null) {
+      if (source===-3 && (!data || data.length>512 || !pass(data))) return 1;
+      return wasm.sketch_open(source);
+    },
+    sketchInfo(data=null) {
+      if (data && (data.length>512 || !pass(data))) return null;
+      const ptr=wasm.sketch_info(Number(!!data));
+      if (!ptr) return null;
+      const info=new Float32Array(wasm.memory.buffer,ptr);
+      const [count,undo,redo,pivot,side,limit,n]=info;
+      const cost=[];
+      for(let i=0;i<names.length;i++){
+        const q=info[7+i];
+        if (q) cost.push([i,q]);
+      }
+      const start=7+names.length;
+      const end=start+side**3;
+      const grid=Uint8Array.from(info.subarray(start,end));
+      const name=new TextDecoder().decode(Uint8Array.from(info.subarray(end,end+n)));
+      return {name,count,undo,redo,pivot,side,limit,cost,grid};
+    },
+    sketchName(value) {
+      if (!value || !pass(new TextEncoder().encode(value))) return 7;
+      return wasm.sketch_edit(8,0,0,0,0);
+    },
+    sketchChange:wasm.sketch_edit,
+    sketchFile() {
+      const len=wasm.sketch_export();
+      return bytes(wasm.buffer(0),len).slice();
+    },
     catalogue() {
       const ptr = wasm.catalogue();
       const values = new Float32Array(wasm.memory.buffer, ptr);
@@ -182,10 +218,7 @@ export async function createEngine() {
       return bytes(wasm.buffer(0), len).slice();
     },
     restore(data) {
-      const ptr = wasm.buffer(data.length);
-      if (!ptr || !data.length) return false;
-      bytes(ptr, data.length).set(data);
-      return !!wasm.restore();
+      return pass(data) && !!wasm.restore();
     }
   };
 }
