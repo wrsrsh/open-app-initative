@@ -1,0 +1,63 @@
+{
+  "Move from the star field into a personal introduction": [
+    "tolan-001-title",
+    "tolan-002-orbit",
+    "tolan-003-passage",
+    "tolan-004-name"
+  ],
+  "Protect contact information during onboarding": [
+    "tolan-005-name-ready",
+    "tolan-006-phone",
+    "tolan-007-phone-ready",
+    "tolan-008-code",
+    "tolan-009-code-ready",
+    "tolan-021-short-code",
+    "tolan-022-wrong-code"
+  ],
+  "Choose an age and meet a new companion": [
+    "tolan-010-practice-age",
+    "tolan-011-selected-age",
+    "tolan-012-mica",
+    "tolan-013-gathering",
+    "tolan-014-unveiling",
+    "tolan-015-prism",
+    "tolan-016-ready",
+    "tolan-023-lower-bound",
+    "tolan-024-return-age"
+  ],
+  "Handle typed messages and interrupted replies": [
+    "tolan-019-first-chat",
+    "tolan-020-valley",
+    "tolan-025-interruption",
+    "tolan-026-retried",
+    "tolan-027-followup",
+    "tolan-028-persisted"
+  ],
+  "Offer a voice session with an accessible alternative": [
+    "tolan-029-talk",
+    "tolan-030-denied",
+    "tolan-031-type-instead"
+  ],
+  "Choose a daily prompt and revisit it": [
+    "tolan-018-questions",
+    "tolan-032-answer",
+    "tolan-033-revisit",
+    "tolan-034-skipped",
+    "tolan-035-intention"
+  ],
+  "Review remembered details before saving them": [
+    "tolan-037-review",
+    "tolan-038-saved",
+    "tolan-039-updated",
+    "tolan-040-forgotten",
+    "tolan-041-private"
+  ],
+  "Read the journal, change appearance and clear a session": [
+    "tolan-036-journal",
+    "tolan-042-environment",
+    "tolan-043-dusk",
+    "tolan-044-saved-day",
+    "tolan-045-confirm-clear",
+    "tolan-046-empty-day"
+  ]
+}
