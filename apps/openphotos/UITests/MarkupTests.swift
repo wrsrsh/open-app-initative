@@ -199,7 +199,7 @@ extension OpenPhotosUITests {
         XCTAssertEqual(require("markup.canvas").value as? String, "0 marks")
     }
 
-    func testPhotoInkPalette() {
+    func testPhotoInkPalette() throws {
         portrait()
         markEditor()
         let canvas=require("markup.canvas")
@@ -210,12 +210,25 @@ extension OpenPhotosUITests {
         drag(canvas,CGVector(dx:0.15,dy:0.89),CGVector(dx:0.43,dy:0.76))
         drag(canvas,CGVector(dx:0.43,dy:0.76),CGVector(dx:0.67,dy:0.85))
         snap(33,"ink")
-        tap("markup.color")
+        let swatch = app.buttons["markup.color"].firstMatch
+        XCTAssertTrue(swatch.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let original = try XCTUnwrap(swatch.value as? String)
+        swatch.tap()
         tap("Sliders")
         snap(35,"channels")
-        point(0.53,0.88).tap()
+        let red = app.sliders.firstMatch
+        XCTAssertTrue(red.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        red.adjust(toNormalizedSliderPosition: 0.16)
         snap(36,"new-color")
-        point(0.51,0.10).tap()
+        let close = app.buttons["Close"].firstMatch
+        if close.exists && close.isHittable {
+            close.tap()
+        } else {
+            let start = point(0.5, 0.52)
+            start.press(forDuration: 0.1, thenDragTo: point(0.5, 0.97))
+        }
+        XCTAssertTrue(swatch.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertNotEqual(try XCTUnwrap(swatch.value as? String), original)
         require("markup.add")
         drag(canvas,CGVector(dx:0.33,dy:0.72),CGVector(dx:0.73,dy:0.67))
         snap(37,"recolored")
