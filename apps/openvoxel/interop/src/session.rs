@@ -82,8 +82,19 @@ fn verify_identity(data: &[u8], version: i32, requested: &str) -> io::Result<u8>
     let mut f = Fields(data);
     if version < 735 {
         let uuid = f.string(36)?;
-        let digits = uuid.bytes().filter(|b| *b != b'-').count();
-        if digits != 32 || !uuid.bytes().all(|b| b == b'-' || b.is_ascii_hexdigit()) {
+        // Early peers use either 32 hex digits or an 8-4-4-4-12 identifier.
+        let valid = match uuid.len() {
+            32 => uuid.bytes().all(|ch| ch.is_ascii_hexdigit()),
+            36 => uuid.bytes().enumerate().all(|(index, ch)| {
+                if matches!(index, 8 | 13 | 18 | 23) {
+                    ch == b'-'
+                } else {
+                    ch.is_ascii_hexdigit()
+                }
+            }),
+            _ => false,
+        };
+        if !valid {
             return Err(bad("invalid profile identifier"));
         }
     } else {
@@ -288,8 +299,12 @@ fn position(packet: Packet<'_>, number: i32, previous: Pose) -> io::Result<(Pose
         *v = f64::from_be_bytes(f.array()?);
     }
     if number >= 768 {
-        f.take(24)?;
-    } // velocity is not applied by this session observer
+        for _ in 0..3 {
+            if !f64::from_be_bytes(f.array()?).is_finite() {
+                return Err(bad("non-finite position delta"));
+            }
+        }
+    } // velocity is validated without predicting movement
     for v in &mut result.angles {
         *v = f32::from_be_bytes(f.array()?);
     }
@@ -472,4 +487,60 @@ pub fn join(
     stats.decoded_bytes = reader.decoder.body_bytes;
     stats.elapsed = start.elapsed();
     Ok(stats)
+}
+
+#[cfg(test)]
+mod validation {
+    use super::*;
+
+    #[test]
+    fn textual_profile_id_requires_either_complete_format() {
+        fn profile(uuid: &str) -> Vec<u8> {
+            let mut bytes = Vec::new();
+            put_string(&mut bytes, uuid).unwrap();
+            put_string(&mut bytes, "Dawn").unwrap();
+            bytes
+        }
+        for version in [4, 47, 340, 578] {
+            for text in [
+                "ab02cd34ef5678901234567890abcdef",
+                "AB02cd34-EF56-7890-1234-567890ABCDEF",
+            ] {
+                assert!(verify_identity(&profile(text), version, "Dawn").is_ok());
+                assert!(verify_identity(&profile(text), version, "Noon").is_err());
+            }
+            for text in [
+                "--ab02cd34ef5678901234567890abcdef",
+                "-ab02cd34-ef56-7890-1234567890abcdef",
+                "ab02cd34ef5678901234567890abcde-",
+                "ab02cd34-ef56-7890-12345-67890abcdef",
+                "ab02cd34-ef56-7890-1234-567890abcdeg",
+                "",
+            ] {
+                assert_eq!(
+                    verify_identity(&profile(text), version, "Dawn")
+                        .unwrap_err()
+                        .kind(),
+                    io::ErrorKind::InvalidData
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn position_checks_all_coordinate_and_delta_fields_before_replying() {
+        let mut frame = [0u8; 61];
+        for n in [768, 775, 777, 778] {
+            let read = |data: &[u8]| position(Packet { id: 0, data }, n, Pose::default());
+            for i in 0..6 {
+                let field = 1 + i * 8;
+                for invalid in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+                    frame[field..field + 8].copy_from_slice(&invalid.to_be_bytes());
+                    assert!(read(&frame).is_err());
+                }
+                frame[field..field + 8].copy_from_slice(&0.25f64.to_be_bytes());
+                assert!(read(&frame).is_ok());
+            }
+        }
+    }
 }
