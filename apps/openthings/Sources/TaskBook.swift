@@ -24,12 +24,32 @@ struct Heading: Identifiable, Codable, Equatable {
     var title: String
 }
 
+enum ProjectStart: Codable, Equatable {
+    case on(Date), someday
+}
+
 struct Project: Identifiable, Codable, Equatable {
     var id = UUID()
     var title: String
     var notes = ""
     var area: UUID?
     var headings: [Heading] = []
+    var start: ProjectStart?
+
+    func placement(at now: Date, calendar: Calendar = .current) -> Bucket {
+        switch start {
+        case nil: return .anytime
+        case .someday: return .someday
+        case .on(let day):
+            return calendar.compare(day, to: now, toGranularity: .day) == .orderedDescending
+                ? .upcoming : .today
+        }
+    }
+
+    func isLater(at now: Date, calendar: Calendar = .current) -> Bool {
+        let location = placement(at: now, calendar: calendar)
+        return location == .upcoming || location == .someday
+    }
 }
 
 struct Check: Identifiable, Codable, Equatable {
@@ -209,8 +229,25 @@ struct TaskBook: Codable, Equatable {
         return .smart(todo.inbox ? .inbox : .anytime)
     }
 
+    func projectDates(now: Date, calendar: Calendar = .current) -> [Date: [Project]] {
+        var dates: [Date: [Project]] = [:]
+        for project in projects where project.placement(at: now, calendar: calendar) == .upcoming {
+            if case .on(let date) = project.start {
+                dates[calendar.startOfDay(for: date), default: []].append(project)
+            }
+        }
+        return dates
+    }
+
     func items(_ list: TaskList, now: Date = Date()) -> [Todo] {
-        let items = todos.filter { $0.matches(list, now: now) }
+        let waiting = list == .smart(.anytime)
+            ? Set(projects.filter { $0.isLater(at: now) }.map(\.id)) : []
+        let items = todos.filter { todo in
+            guard todo.matches(list, now: now) else { return false }
+            // A child with its own start or due date can still need attention today.
+            if let parent = todo.project, waiting.contains(parent) { return todo.today(now) }
+            return true
+        }
         switch list {
         case .smart(.trash): return items.sorted { ($0.deleted ?? .distantPast) > ($1.deleted ?? .distantPast) }
         case .smart(.logbook): return items.sorted { ($0.completed ?? .distantPast) > ($1.completed ?? .distantPast) }
@@ -221,7 +258,7 @@ struct TaskBook: Codable, Equatable {
 
     func timeline(now: Date, calendar: Calendar = .current) -> [(day: Date, items: [Todo])] {
         let today = calendar.startOfDay(for: now)
-        var days: [Date: [Todo]] = [:]
+        var days = projectDates(now: now, calendar: calendar).mapValues { _ in [Todo]() }
         for offset in 1...7 {
             if let day = calendar.date(byAdding: .day, value: offset, to: today) { days[day] = [] }
         }
