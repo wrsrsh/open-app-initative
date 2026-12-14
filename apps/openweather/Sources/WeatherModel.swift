@@ -292,6 +292,43 @@ enum WeatherSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     var light: Bool { [.amber,.play,.opal,.dice,.brass,.porcelain,.cedar].contains(self) }
 }
 
+/// Only the chosen sample's label is persisted. No purchase or entitlement
+/// lives here. Each displayed equivalent comes from the same example cents.
+enum DemoOffer: String, CaseIterable, Identifiable, Sendable {
+    case app = "App Yearly"
+    case monthly = "Super Monthly"
+    case annual = "Super Yearly"
+
+    var id: String { rawValue }
+    var bundle: Bool { self != .app }
+    var yearly: Bool { self != .monthly }
+    var cents: Int {
+        switch self {
+        case .app: 1_998
+        case .monthly: 698
+        case .annual: 3_998
+        }
+    }
+    var annualCents: Int { yearly ? cents : cents * 12 }
+    var equivalent: Int { (annualCents + 6) / 12 }
+
+    static func selected(bundle: Bool, yearly: Bool) -> Self {
+        bundle ? (yearly ? .annual : .monthly) : .app
+    }
+    static func money(_ cents: Int) -> String {
+        String(format:"$%d.%02d",cents / 100,cents % 100)
+    }
+    static var annualDiscount: Int {
+        let base = monthly.annualCents
+        return ((base - annual.cents) * 100 + base / 2) / base
+    }
+
+    var summary: String {
+        let monthly = Self.money(equivalent) + "/month"
+        return yearly ? "\(Self.money(cents))/year (\(monthly))" : monthly
+    }
+}
+
 enum ForecastPeriod: String, Codable, Sendable { case hours, days }
 
 struct WeatherAtlas: Codable, Equatable, Sendable {

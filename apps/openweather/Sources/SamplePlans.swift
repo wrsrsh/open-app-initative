@@ -9,6 +9,7 @@ struct SamplePlans: View {
     @State private var yearly = true
     @State private var stage = Stage.choose
     @State private var alert: ResultNotice?
+    @State private var comparing = false
     @State private var began = Date()
     @State private var moved = Date()
 
@@ -17,7 +18,7 @@ struct SamplePlans: View {
         case selected, restored, missing
         var id: Int { rawValue }
     }
-    private var plan: String { bundle ? (yearly ? "Super Yearly" : "Super Monthly") : "App Yearly" }
+    private var selectedPlan: DemoOffer { .selected(bundle:bundle,yearly:yearly) }
     private var accent: Color { bundle ? Color(weather:0xB82BDF) : Color(weather:0xFFBA02) }
     private var checking: Bool { stage == .checking }
 
@@ -28,10 +29,11 @@ struct SamplePlans: View {
             ZStack {
                 LinearGradient(colors:[Color(weather:0xE4E2E5),Color(weather:0xE4E2E5),Color(weather:0xD2CFD2)],startPoint:.top,endPoint:.bottom)
                 if stage == .choose || stage == .checking {
-                    TimelineView(.animation(minimumInterval:1.0/30,paused:reduced)) { tick in
+                    TimelineView(.animation(minimumInterval:1.0/30,paused:reduced || comparing || alert != nil)) { tick in
                         let seconds = reduced ? 1.0 : tick.date.timeIntervalSince(began)
+                        let turn = seconds * 1.12
                         ZStack {
-                            PlanToken(turn:seconds*1.12,side:298*s)
+                            PlanToken(turn:turn-0.26*sin(turn*2),side:298*s)
                             Glints(seconds:seconds)
                         }
                         .frame(width:w,height:340*s)
@@ -61,7 +63,6 @@ struct SamplePlans: View {
             }
             .ignoresSafeArea()
         }
-        .environment(\.colorScheme,.light)
         .alert(item:$alert) { outcome in
             switch outcome {
             case .selected:
@@ -72,6 +73,14 @@ struct SamplePlans: View {
                       dismissButton:.default(Text("OK")) { stage = .coin })
             case .missing:
                 Alert(title:Text("No saved demo"),message:Text("You can try any plan for free."),dismissButton:.default(Text("OK")))
+            }
+        }
+        .environment(\.colorScheme,.light)
+        .sheet(isPresented:$comparing) {
+            OfferReview(selection:selectedPlan) { choice in
+                bundle = choice.bundle
+                yearly = choice.yearly
+                expanded = true
             }
         }
         .task(id:stage) { await advance() }
@@ -91,7 +100,7 @@ struct SamplePlans: View {
                 }.accessibilityLabel("Close demo").accessibilityIdentifier("demo-close")
             }.padding(.leading,20*s).padding(.trailing,13*s).padding(.top,7*s)
             VStack(alignment:.leading,spacing:5*s) {
-                Text("Your weather.\nYour colors.").font(.display(41*s)).tracking(-1.2*s).lineSpacing(-9*s)
+                Text(bundle ? "More color.\nMore detail." : "Your weather.\nYour colors.").font(.display(41*s)).tracking(-1.2*s).lineSpacing(-9*s)
                     .lineLimit(2).minimumScaleFactor(0.87)
                     .padding(.bottom,9*s)
                 feature("cloud.sun.rain.fill","Daily weather",.blue,s)
@@ -100,10 +109,11 @@ struct SamplePlans: View {
                 feature("map.fill","Saved places",.green,s)
                 feature("sparkles","No ads",.red,s)
                 Button {
-                    withAnimation(reduced ? nil : .snappy(duration:0.32)) { expanded = true }
+                    comparing = true
                 } label: {
                     Text("SEE PLAN DETAILS  ↗").font(.weatherMono(12*s)).opacity(0.65).padding(.leading,35*s).padding(.vertical,9*s)
                 }
+                .accessibilityIdentifier("demo-details")
             }
             .frame(width:267*s,alignment:.leading).padding(.top,6*s)
             Spacer(minLength:0)
@@ -132,7 +142,7 @@ struct SamplePlans: View {
                 } else {
                     Text("App").font(.system(size:15*s,weight:.black))
                         .padding(.horizontal,15*s).padding(.vertical,7*s).background(accent,in:Capsule())
-                    Text("Demo · $19.98/year ($1.67/month)").font(.system(size:15*s))
+                    Text("Demo · " + DemoOffer.app.summary).font(.system(size:15*s))
                 }
             }.opacity(checking ? 0.36 : 1).allowsHitTesting(!checking)
             Button { if !checking { stage = .checking } } label: {
@@ -175,10 +185,12 @@ struct SamplePlans: View {
                 .background(bundle == superPlan ? accent : .clear,in:Capsule())
                 .contentShape(Capsule())
         }.accessibilityIdentifier("demo-"+label)
+        .accessibilityAddTraits(bundle == superPlan ? .isSelected : [])
     }
 
     private func choice(_ annual:Bool,_ s:CGFloat) -> some View {
         let selected = yearly == annual
+        let offer = DemoOffer.selected(bundle:bundle,yearly:annual)
         return Button { if !checking { yearly = annual } } label: {
             VStack(alignment:.leading,spacing:8*s) {
                 HStack {
@@ -188,12 +200,12 @@ struct SamplePlans: View {
                         .font(.display(15*s))
                     Spacer()
                     if annual && bundle {
-                        Text("52% OFF").font(.display(10*s))
+                        Text("\(DemoOffer.annualDiscount)% OFF").font(.display(10*s))
                             .foregroundStyle(selected ? .white : .black)
                             .padding(6*s).background(selected ? accent : Color(white:0.92),in:Capsule())
                     }
                 }
-                Text(bundle ? (annual ? "Demo · $39.98/year ($3.33/month)" : "Demo · $6.98/month") : "Demo · $19.98/year ($1.67/month)")
+                Text("Demo · " + offer.summary)
                     .font(.system(size:14*s))
             }
             .padding(.horizontal,16*s).frame(height:77*s)
@@ -282,7 +294,7 @@ struct SamplePlans: View {
             case .checking:
                 try await Task.sleep(for:.seconds(2.2))
                 guard stage == .checking else { return }
-                desk.change { $0.demoPlan = plan }
+                desk.change { $0.demoPlan = selectedPlan.rawValue }
                 // Keep the chosen card and spinner in place until the local
                 // confirmation is acknowledged. Nothing is charged or sent.
                 alert = .selected
@@ -297,6 +309,87 @@ struct SamplePlans: View {
             default: break
             }
         } catch { /* Changing panes or tapping Cancel ends the local preview. */ }
+    }
+}
+
+
+private struct OfferReview: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var selection: DemoOffer
+    let accept: (DemoOffer) -> Void
+
+    init(selection: DemoOffer,accept: @escaping (DemoOffer) -> Void) {
+        _selection = State(initialValue:selection)
+        self.accept = accept
+    }
+
+    private var accent: Color {
+        selection.bundle ? Color(weather:0x9C20C8) : Color(weather:0x925200)
+    }
+
+    var body: some View {
+        NavigationStack {
+            VStack(spacing:8) {
+                ScrollView {
+                    VStack(alignment:.leading,spacing:18) {
+                        Text("DEMO · NO CHARGE").font(.weatherMono(12,bold:true))
+                            .foregroundStyle(accent)
+                        Text("Compare the\nexamples.").font(.display(37)).tracking(-1.1).lineSpacing(-7)
+                        Text("These prices are fictional. All forecasts and skins work with any choice.")
+                            .font(.subheadline).foregroundStyle(.secondary)
+                        ForEach(DemoOffer.allCases) { offer in row(offer) }
+                        Text(verbatim:"12 MONTHS · " + DemoOffer.money(selection.annualCents))
+                            .font(.weatherMono(15,bold:true))
+                            .accessibilityIdentifier("demo-annual-total")
+                        Text(selection.yearly ? "The monthly figure rounds the example year to the nearest cent per month."
+                             : "This total covers twelve sample months at the same price.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }.padding(20)
+                }
+                Button {
+                    accept(selection)
+                    dismiss()
+                } label: {
+                    Text("Use this example").font(.display(17))
+                        .foregroundStyle(.white).frame(maxWidth:.infinity,minHeight:52)
+                        .background(.black,in:Capsule())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("demo-review-apply")
+                .padding(.horizontal,20)
+                Text("Continue will save only your choice on this device.")
+                    .font(.caption).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                    .padding(.bottom,10)
+            }
+            .navigationTitle("Plan details")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement:.cancellationAction) {
+                    Button("Cancel") { dismiss() }.accessibilityIdentifier("demo-review-cancel")
+                }
+            }
+        }.preferredColorScheme(.light)
+    }
+
+    private func row(_ offer: DemoOffer) -> some View {
+        let selected = selection == offer
+        return Button { selection = offer } label: {
+            HStack(spacing:14) {
+                Image(systemName:selected ? "checkmark.circle.fill" : "circle")
+                    .font(.title3).foregroundStyle(selected ? accent : Color(white:0.73))
+                VStack(alignment:.leading,spacing:5) {
+                    Text(offer.rawValue).font(.display(17))
+                    Text(offer.summary).font(.subheadline.monospacedDigit())
+                }
+                Spacer(minLength:0)
+            }
+            .padding(15)
+            .background(selected ? accent.opacity(0.055) : Color.clear,in:RoundedRectangle(cornerRadius:17))
+            .overlay(RoundedRectangle(cornerRadius:17).stroke(selected ? accent : Color(white:0.9),lineWidth:1.5))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("demo-review-" + offer.rawValue)
     }
 }
 
@@ -323,6 +416,10 @@ private struct PlanToken: View {
                                                 startPoint:.topLeading,endPoint:.bottomTrailing)).padding(side*0.025)
                 Circle().stroke(Color(weather:0xD08600).opacity(0.7),lineWidth:side*0.009)
                     .padding(side*0.05).shadow(color:.white,radius:1,y:side*0.008)
+                Circle().stroke(Color(weather:0xBB7201).opacity(0.44),
+                                style:StrokeStyle(lineWidth:side*0.019,dash:[side*0.004,side*0.023]))
+                    .padding(side*0.093)
+                    .shadow(color:.white,radius:0.6,y:side*0.008)
                 Image(systemName:cos(turn) < 0 ? "sun.max.fill" : "cloud.fill")
                     .font(.system(size:side*0.47))
                     .foregroundStyle(LinearGradient(colors:[Color(weather:0xFFEB63),Color(weather:0xF5AE03)],

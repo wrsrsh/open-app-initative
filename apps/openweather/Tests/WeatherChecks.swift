@@ -4,6 +4,14 @@ import Foundation
 struct WeatherChecks {
     static func main() throws {
         try WeatherFixtureChecks.run()
+        precondition(DemoOffer.selected(bundle:false,yearly:false) == .app)
+        precondition(DemoOffer.selected(bundle:true,yearly:true) == .annual)
+        precondition(DemoOffer.selected(bundle:true,yearly:false) == .monthly)
+        precondition(DemoOffer.app.summary == "$19.98/year ($1.67/month)")
+        precondition(DemoOffer.annual.summary == "$39.98/year ($3.33/month)")
+        precondition(DemoOffer.monthly.summary == "$6.98/month")
+        precondition(DemoOffer.money(DemoOffer.monthly.annualCents) == "$83.76")
+        precondition(DemoOffer.annualDiscount == 52)
         try WeatherSculpture.verifyMaterials(directory:CommandLine.arguments.dropFirst(2).first)
         let clouds = WeatherReport.example(.seattle)
         let index = clouds.index(at:clouds.fetched)
@@ -64,7 +72,17 @@ struct WeatherChecks {
         let url = storage.appendingPathComponent("Atlas.plist")
         try atlas.save(url)
         let loaded = try WeatherAtlas.load(url)
-        precondition(loaded == atlas)
+        precondition(loaded == atlas && loaded.demoPlan == nil)
+        for offer in DemoOffer.allCases {
+            var changed = loaded
+            changed.demoPlan = offer.rawValue
+            try changed.save(url)
+            var restored = try WeatherAtlas.load(url)
+            precondition(restored.demoPlan.flatMap(DemoOffer.init(rawValue:)) == offer)
+            restored.demoPlan = nil
+            precondition(restored == loaded)
+        }
+        print("Checked sample plan terms and restored only the local selection")
         let invalid = Data(#"{"hourly":{"time":[0]},"daily":{"time":[0]}}"#.utf8)
         precondition((try? WeatherProvider.decodeForecast(invalid,air:nil,for:.london,fetched:Date())) == nil)
         if let folder = CommandLine.arguments.dropFirst().first {
