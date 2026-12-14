@@ -97,13 +97,20 @@ struct FlightHome: View {
             friend=nil;filter="";desk=next;selectedID=nil;snap=0.575
         }
     }
+    private var restingStop: CGFloat {
+        guard let selected else { return 0.575 }
+        return selected.phase(at: library.now) == .scheduled ? 0.555 : 0.64
+    }
+    private var stopName: String { snap < 0.3 ? "Collapsed" : snap > 0.8 ? "Expanded" : "Resting" }
+    private func movePanel(to value: CGFloat) {
+        withAnimation(reducedMotion ? nil : .spring(response: 0.42, dampingFraction: 0.86)) { snap = value }
+    }
     private func drag(_ total:CGFloat)->some Gesture {
         DragGesture(minimumDistance:7,coordinateSpace:.global).updating($displacement) { event,state,_ in
             state = -event.translation.height
         }.onEnded { event in
             let predicted=snap - event.predictedEndTranslation.height/total
-            let detail: CGFloat = selected?.phase(at:library.now) == .scheduled ? 0.555 : 0.64
-            let options:[CGFloat]=[0.18, selected==nil ? 0.575 : detail,0.92]
+            let options: [CGFloat] = [0.18, restingStop, 0.92]
             withAnimation(reducedMotion ? nil : .spring(response:0.42,dampingFraction:0.86)) {
                 snap=options.min{ abs($0-predicted)<abs($1-predicted) } ?? 0.575
             }
@@ -117,12 +124,19 @@ struct FlightHome: View {
                 let exposed=max(140,h-height)
                 let style=library.preferences.atlas
                 let density = desk == .past && selected == nil ? FlightDensity(visible) : nil
-                let water=style == .satellite ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
+                let water=style.hasDarkWater ? Color(red:0.03,green:0.09,blue:0.17):Color(red:0.24,green:0.66,blue:0.89)
                 LinearGradient(colors:[water,water.opacity(0.68),Color(uiColor:.systemGray3)],startPoint:.top,endPoint:.bottom)
                 TimelineView(.periodic(from:.now,by:60)) { _ in
-                    RouteMap(trips:density?.routes ?? mapped,style:style,date:library.now,focus:nil,
-                             weather:weatherLabels,reset:mapReset,bottom:0,
-                             airportTapped:{sheet = .airport($0)}, planeTapped:present,density:density)
+                    let routes = density?.routes ?? mapped
+                    if style == .globe {
+                        FlightGlobe(trips: routes, date: library.now, weather: weatherLabels,
+                                    density: density, airportTapped: { sheet = .airport($0) }, planeTapped: present)
+                            .id("\(mapReset)-\(desk.rawValue)-\(routes.map(\.id))")
+                    } else {
+                        RouteMap(trips: routes, style: style, date: library.now, focus: nil,
+                                 weather: weatherLabels, reset: mapReset, bottom: 0,
+                                 airportTapped: { sheet = .airport($0) }, planeTapped: present, density: density)
+                    }
                 }
                 // Make the actual viewport match the interactive part of the map.
                 // A full-height portrait map cannot zoom far enough out to frame
@@ -155,18 +169,33 @@ struct FlightHome: View {
                 .shadow(color:.black.opacity(0.13),radius:13,y:3)
                 .padding(.bottom,8)
                 .overlay(alignment:.top) {
-                    Capsule().fill(Color.secondary.opacity(0.25)).frame(width:38,height:4)
+                    Capsule().fill(Color.secondary.opacity(0.28)).frame(width:38,height:4)
                         .padding(.top,7).frame(width:130,height:22,alignment:.top)
                         .contentShape(Rectangle()).gesture(drag(h))
-                        .onTapGesture {withAnimation(reducedMotion ? nil : .snappy){snap=snap>0.8 ? 0.575 : 0.92}}
+                        .onTapGesture { movePanel(to: snap > 0.8 ? restingStop : 0.92) }
+                        .accessibilityElement()
                         .accessibilityLabel("Resize panel")
+                        .accessibilityValue(stopName)
+                        .accessibilityIdentifier("panel.handle")
+                        .accessibilityAddTraits(.isButton)
+                        .accessibilityAction { movePanel(to: snap > 0.8 ? restingStop : 0.92) }
+                        .accessibilityAdjustableAction { direction in
+                            switch direction {
+                            case .increment: movePanel(to: snap < 0.3 ? restingStop : 0.92)
+                            case .decrement: movePanel(to: snap > 0.8 ? restingStop : 0.18)
+                            @unknown default: break
+                            }
+                        }
+                        .accessibilityAction(named: "Collapse") { movePanel(to: 0.18) }
+                        .accessibilityAction(named: "Restore") { movePanel(to: restingStop) }
+                        .accessibilityAction(named: "Expand") { movePanel(to: 0.92) }
                 }
             }
         }
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
         .sheet(item:$sharing) { FlightShare(brief: $0) }
-        .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas == .satellite) }
+        .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas.hasDarkWater) }
         .onOpenURL { url in
             guard let id = FlightGlance.tripID(url), let trip = library.trip(id) else { return }
             sheet = nil

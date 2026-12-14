@@ -315,7 +315,7 @@ struct FlightSettings:View {
                     NavigationLink("About OpenFlighty") {
                         List {
                             Text("An independent, on-device travel log. Airline and airport operational notices take precedence over cached itinerary estimates.")
-                            Text("MapKit handles map display. Optional live features contact the service you choose. Your library is stored on this device.")
+                            Text("Globe uses bundled coastlines and airports. Close-up maps and other map styles use MapKit. Optional live features contact the service you choose. Your library is stored on this device.")
                             Link("Airport dataset by mwgg",destination:URL(string:"https://github.com/mwgg/Airports")!)
                             if let file=Bundle.main.url(forResource:"Airports-license",withExtension:"txt"),let text=try? String(contentsOf:file,encoding:.utf8) {
                                 Text(text).font(.footnote)

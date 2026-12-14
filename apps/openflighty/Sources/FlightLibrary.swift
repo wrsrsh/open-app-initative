@@ -3,7 +3,8 @@ import SwiftUI
 import UserNotifications
 
 enum AtlasStyle: String, CaseIterable, Codable {
-    case terrain = "Terrain", satellite = "Satellite", street = "Standard"
+    case terrain = "Terrain", satellite = "Satellite", street = "Standard", globe = "Globe"
+    var hasDarkWater: Bool { self == .satellite || self == .globe }
 }
 
 struct TravelSettings: Codable {
