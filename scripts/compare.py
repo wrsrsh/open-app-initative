@@ -163,9 +163,24 @@ def flows_for(refs, matched):
     return out
 
 
+def store_catalog(refs):
+    """Only allow the images named in the captured US listing as direct sources."""
+    files = {}
+    for item in read(refs / "listing.json", {}).get("marketing", []):
+        filename, source, expected = item["file"], item["url"], item["sha256"]
+        target = "store/" + filename
+        if (not re.fullmatch(r"[0-9]{3}\.jpg", filename) or target in files
+                or not re.fullmatch(r"https://[a-z0-9.-]+\.mzstatic\.com/[^\s]+", source)
+                or not re.fullmatch(r"[a-f0-9]{64}", expected)):
+            raise ValueError("Invalid App Store reference")
+        files[target] = item
+    return files
+
+
 def catalog(refs):
     sources = {f"{x['number']:03d}": x["url"] for x in read(refs / "screens.json", {"screens": []})["screens"]}
     sources.update({k: v["url"] for k, v in preview_catalog(refs)[0].items()})
+    sources.update({k: v["url"] for k, v in store_catalog(refs).items()})
     for row in read(refs / "public.json", {}).get("images", []):
         sources[row["file"]] = row["origin"]
     for group, filename in [("official", "sources.json"), ("official/media", "metadata.json"),
@@ -193,6 +208,10 @@ def locate(refs, target):
     path = refs / "mobbin" / "screens" / (target + ".png") if archive else refs / target
     if not path.resolve().is_relative_to(refs.resolve()):
         raise ValueError("Reference escapes project directory")
+    if target.startswith("store/"):
+        record = store_catalog(refs).get(target)
+        if not record or path.is_symlink() or sha(path) != record["sha256"]:
+            raise ValueError("Listing image does not match the declared source")
     return path, archive
 
 
