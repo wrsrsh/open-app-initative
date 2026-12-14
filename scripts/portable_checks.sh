@@ -56,7 +56,7 @@ case "$app" in
         run_portable_model_checks ChartSelection CollectionOrder ReadingCopy ReadingWidgetModel ;;
     openflighty)
         cp "$source_dir/Resources/Airports.json" "$scratch/"
-        run_portable_model_checks Itinerary AircraftAssignment GateTimeInput FlightLookup FlightRescue FlightRoster AtlasGeometry PassportMetrics FlightDay DeparturePlan FlightReport FlightBrief FlightGlance FlightProjection CalendarMatch FlightCSV FlightHistory FlightReminder StationReport ;;
+        run_portable_model_checks Itinerary AircraftAssignment GateTimeInput FlightLookup FlightRescue FlightRoster AtlasGeometry PassportMetrics FlightDay DeparturePlan FlightReport FlightBrief FlightGlance FlightProjection CalendarMatch FlightCSV FlightHistory FlightReminder StationReport ArrivalHistory ;;
     openclaude) run_portable_model_checks ChatLibrary DocumentSearch LocalStudio Arithmetic ReplyBlock DemoChats StudyDeck ArtifactCopy ;;
     openthings) run_portable_model_checks TaskBook Sample ThingsWidgetData WidgetProjection ;;
     openiawriter) run_portable_model_checks Manuscripts LibraryOperations Markdown ContentBlocks WriterExchange WriterImages ;;
