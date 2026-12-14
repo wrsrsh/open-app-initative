@@ -48,11 +48,19 @@
   "Verify the airborne card and local clocks": [
     "flighty-009-home",
     "flighty-010-tracking",
-    "flighty-013-expanded"
+    "flighty-013-expanded",
+    "flighty-143-jl2-24-hour",
+    "flighty-144-jl2-12-hour",
+    "flighty-145-scheduled-gate"
   ],
   "Separate delay, cancellation, diversion and landing states": [
     "flighty-017-timeline",
-    "flighty-018-delayed"
+    "flighty-018-delayed",
+    "flighty-146-aa101-changed-times",
+    "flighty-147-cancelled",
+    "flighty-148-diverted",
+    "flighty-149-landed",
+    "flighty-150-landed-history"
   ],
   "Validate data freshness and offline recovery": [
     "flighty-037-report",
