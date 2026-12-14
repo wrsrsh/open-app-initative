@@ -62,7 +62,45 @@ struct PoetryCover: View {
     }
     private var warm: Bool { ["daffodils", "abou", "rose", "kubla"].contains(book.id) }
 
-    var body: some View {
+    private var illustrated: Bool {
+        ["daffodils", "dover", "shadow", "kingfishers"].contains(book.id)
+    }
+    private var displayTitle: String {
+        switch book.id {
+        case "dover": "Dover Beach"
+        case "shadow": "MY SHADOW"
+        case "kingfishers": "As Kingfishers\nCatch Fire"
+        default: book.title
+        }
+    }
+
+    @ViewBuilder var body: some View {
+        if illustrated {
+            let bright = book.id == "kingfishers"
+            ZStack {
+                VerseScene(id: book.id)
+                VStack(spacing: 0) {
+                    Text(displayTitle)
+                        .font(.system(size: width * (bright ? 0.105 : 0.125), weight: .black,
+                                      design: book.id == "shadow" ? .default : .serif))
+                        .tracking(width * (book.id == "shadow" ? -0.004 : -0.002))
+                        .minimumScaleFactor(0.53).lineLimit(bright ? 2 : 1)
+                        .foregroundStyle(bright ? Color.white : Color(rgb: 0x172E38))
+                        .frame(height: width * 0.255)
+                    Spacer(minLength: 0)
+                    Text(book.author.uppercased())
+                        .font(.system(size: width * 0.057, weight: .semibold))
+                        .tracking(width * 0.005).lineLimit(1).minimumScaleFactor(0.6)
+                        .foregroundStyle(Color(rgb: 0xFFEFD5))
+                        .frame(height: width * 0.13)
+                }
+                .padding(.horizontal, width * 0.055).multilineTextAlignment(.center)
+            }
+            .frame(width: width, height: width)
+        } else { anthology }
+    }
+
+    @ViewBuilder private var anthology: some View {
         let ink = warm ? Color(rgb: 0xFFE6A4) : Color(rgb: 0xDFEFF5)
         let isWave = book.id == "dover" || book.id == "shadow"
         ZStack {
