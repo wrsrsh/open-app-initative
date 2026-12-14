@@ -29,6 +29,15 @@ export async function createEngine() {
     memoryBytes: () => wasm.memory.buffer.byteLength,
     start: wasm.start,
     command: wasm.command,
+    wake: index => !!wasm.wake(index),
+    forecast() {
+      const ptr = wasm.forecast();
+      const a = new Float32Array(wasm.memory.buffer, ptr, 25);
+      return Array.from({length:5}, (_,id) => {
+        const i = id*5;
+        return {id, day:a[i], hour:a[i+1], rain:a[i+2], clouds:a[i+3], snowline:a[i+4]};
+      });
+    },
     tick: wasm.tick,
     catalogue() {
       const ptr = wasm.catalogue();
@@ -72,7 +81,7 @@ export async function createEngine() {
     },
     state() {
       const ptr = wasm.snapshot();
-      const s = new Float32Array(wasm.memory.buffer, ptr, 124).slice();
+      const s = new Float32Array(wasm.memory.buffer, ptr, 128).slice();
       return {
         seed: wasm.seed() >>> 0,
         eye: s.subarray(0, 3), yaw: s[3], pitch: s[4], hour: s[5], day: s[6],
@@ -83,7 +92,8 @@ export async function createEngine() {
         swimming: !!s[27], items: s.subarray(28, 50),
         sites: [s.subarray(50, 53), s.subarray(53, 56), s.subarray(56, 59)],
         lights: s.subarray(60, 108), belt: [...s.subarray(108,115)], objective: s[115],
-        atTrailEnd: !!s[116], speed: s.subarray(117,120), cellAfterEdit: s[123]
+        atTrailEnd: !!s[116], speed: s.subarray(117,120), cellAfterEdit: s[123],
+        rain: s[124], clouds: s[125], snowline: s[126], shelter: s[127]
       };
     },
     mesh(submit) {

@@ -55,9 +55,60 @@ export function download(engine, name) {
   setTimeout(() => URL.revokeObjectURL(link.href), 5000);
 }
 
+// The noise bed is created on the first shower. A soft low-pass filter
+// suggests wind above the snowline and a muffled roof indoors.
+export function weatherSound(context, destination) {
+  let bed, source, filter, gain, last = -1, cutoff = -1;
+  function texture() {
+    const buffer = context.createBuffer(1, 4*22050, 22050);
+    const wave = buffer.getChannelData(0);
+    let seed=7031, low=0, gust=0, tick=0;
+    for(let i=0;i<wave.length;i++) {
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      const noise=seed/2147483648-1;
+      low+=.068*(noise-low);
+      gust+=.0012*(low-gust);
+      tick=seed<18800000 ? .44 : tick*.91;
+      const fade=Math.min(1,i/144,(wave.length-i-1)/144);
+      wave[i]=((.69+gust*1.4)*low+(.12+tick)*noise)*fade;
+    }
+    return buffer;
+  }
+  return state => {
+    const t=context.currentTime;
+    if (!state || !state.rain || state.underwater) {
+      if (source) {
+        gain.gain.setTargetAtTime(0,t,.10);
+        source.stop(t+.65);
+        source=null;
+      }
+      return;
+    }
+    if (!source) {
+      bed??=texture();
+      source=context.createBufferSource();
+      filter=context.createBiquadFilter();
+      gain=context.createGain();
+      gain.gain.value=0;
+      filter.type="lowpass";
+      filter.Q.value=.4;
+      source.buffer=bed;
+      source.loop=true;
+      source.connect(filter).connect(gain).connect(destination);
+      source.start();
+      last=cutoff=-1;
+    }
+    const snow=Math.min(1,Math.max(0,(state.eye[1]-state.snowline)*.5+.5));
+    const high=(state.shelter?1600:5200)*(1-snow)+350*snow;
+    const level=state.rain*(state.shelter ? .22 : .57);
+    if (level!==last) gain.gain.setTargetAtTime(last=level,t,.17);
+    if (high!==cutoff) filter.frequency.setTargetAtTime(cutoff=high,t,.15);
+  };
+}
+
 // All cues use synthesized partials. Nothing is fetched or played before a gesture.
 export function soundscape() {
-  let context, master;
+  let context, master, weather;
   let chord = 0, next = 0;
   function enable(yes) {
     if (!yes) {
@@ -70,6 +121,7 @@ export function soundscape() {
         master = context.createGain();
         master.gain.value = .20;
         master.connect(context.destination);
+        weather=weatherSound(context,master);
       }
       context.resume().catch(() => {});
     } catch { /* The game remains playable without audio. */ }
@@ -93,7 +145,7 @@ export function soundscape() {
     if (id === 1 || id === 2) {
       note(id === 1 ? 210 : 155,.17,0,.65,"triangle",.004,.36);
       if ([8,9,10].includes(material)) note(880,.42,.03,.27,"sine");
-    } else if ([3,4,5,6,7,16].includes(id)) {
+    } else if ([3,4,5,6,7,16,17].includes(id)) {
       const scale = id === 5 ? [261.63,329.63,392,523.25,659.26,783.99] :
         id === 4 ? [329.63,493.88,659.26,987.77] : [392,523.25];
       scale.forEach((hz,i) => {
@@ -102,7 +154,9 @@ export function soundscape() {
       });
     } else if (id) note(205,.19,0,.25,"sine",.01,.65);
   }
-  function ambient(hour) {
+  function ambient(state) {
+    const hour=state.hour;
+    if (context?.state==="running") weather(state);
     if (!context || context.state !== "running" || context.currentTime < next) return;
     const tones = [[130.81,196,293.66,329.63],[110,164.81,246.94,293.66],
       [87.31,130.81,196,261.63],[98,146.83,220,293.66]][chord % 4];
@@ -112,5 +166,5 @@ export function soundscape() {
     next = context.currentTime + 10;
     chord++;
   }
-  return { enable, cue, ambient };
+  return { enable, cue, ambient, hush: () => weather?.(null) };
 }

@@ -1,5 +1,6 @@
 import { names, sites } from "./engine.js";
 import { icon } from "./icons.js";
+import { outlook } from "./forecast.js";
 import { beltHTML } from "./journal.js";
 
 const $ = id => document.getElementById(id);
@@ -42,10 +43,9 @@ function setHTML(id, html) {
 
 let lastBelt = "";
 export function updateHud(state, name, belt) {
-  const daylight = state.hour >= 6 && state.hour < 18;
   const minutes = Math.floor(state.hour * 60);
   const time = String(Math.floor(minutes/60)).padStart(2,"0") + ":" + String(minutes%60).padStart(2,"0");
-  setHTML("clockicon",icon(daylight ? "sun" : "moon"));
+  setHTML("clockicon",icon(outlook(state,state.eye[1])[0]));
   setText("clock", "Day " + state.day + " · " + time + (state.flying ? " · Flying" : ""));
   setText("location", state.near < 0 ? name : sites[state.near]);
   ticks.forEach((node,i) => dial(node,i*Math.PI/20-state.yaw));
@@ -64,7 +64,9 @@ export function updateHud(state, name, belt) {
   const nearby = state.near >= 0 && !(state.signals & (1 << state.near));
   const ready = state.items[21] || state.creative;
   setHTML("interact", nearby ? '<button data-action="' + (ready ? "relight" : "craft") +
-    '">' + (ready ? "Set sun lens" : "Craft sun lens") + '</button>' : "");
+    '">' + (ready ? "Set sun lens" : "Craft sun lens") + '</button>' :
+    state.shelter === 2 && !state.progress ?
+      '<button data-action="weather">' + icon("moon") + 'Rest by lantern</button>' : "");
   setText("inspect", state.target ? names[state.target] + " · " + (state.target >= 16 ? "Protected" : "Gather") : names[state.selected]);
   $("fly").hidden = !state.creative;
 }
@@ -92,7 +94,8 @@ export function tell(state, sounds) {
     "Observatory unlocked. Look north at night for the aurora.", "Arrived at " + (sites[state.near] || "camp"),
     "Rested six hours", "Move closer", "Choose an open space", "No blocks left · open the satchel",
     "Part of an old foundation", "Satchel full", "Craft a sun lens at the workshop",
-    "Gather the missing materials", "Light this tower to unlock travel", "Arrived at your haven"
+    "Gather the missing materials", "Light this tower to unlock travel", "Arrived at your haven",
+    "Day " + state.day + " · " + outlook(state,state.eye[1])[1]
   ][id];
   if (line) toast(line,id === 1 ? 900 : id === 5 ? 6000 : 2600);
 }

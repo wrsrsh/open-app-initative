@@ -6,7 +6,7 @@ precision highp int;
 uniform vec3 eye, across, above, ahead, sun, daySun;
 uniform vec2 lens;
 uniform vec3 skyHigh, skyLow, sunlight, shadowTone;
-uniform float time, daylight, dusk, night;
+uniform float time, daylight, dusk, night, clouds, rain, snow, snowline;
 uniform bool reflected, submerged, shadowPass;
 uniform mat3 sunFrame;
 const float waterline = ${waterline};
@@ -81,22 +81,23 @@ void main() {
   vec3 rgb = horizon(ray);
   float align = max(0.,dot(ray,sun));
   float r = distance(ray,sun);
-  float disc = 1.-smoothstep(.041,.045,r);
-  vec3 glow = mix(vec3(.4,.6,1.),vec3(1.,.67,.26),daylight);
+  float disc = (1.-smoothstep(.041,.045,r))*(1.-clouds);
+  vec3 glow = mix(vec3(.4,.6,1.),vec3(1.,.67,.26),daylight)*(1.-clouds);
   rgb += glow * (.10*pow(align,16.) + .23*pow(align,200.) + .32*pow(align,760.));
   rgb = mix(rgb,mix(vec3(.85,.95,1.),vec3(1.,.997,.83),daylight),disc);
   if (ray.y > .01) {
-    if (lit==7 && night>.01) rgb+=northernLights(ray)*night;
+    if (lit==7 && night>.01) rgb+=northernLights(ray)*night*(1.-clouds*.85);
     vec2 stars = ray.xz / (.35+ray.y) * 148.;
     float star = step(.994, hash(floor(stars))) * (1.-smoothstep(.025,.23,length(fract(stars)-.5)));
-    rgb += star * night * (.7+.28*sin(time*1.5+hash(floor(stars))*60.));
+    rgb += star * night * (1.-clouds) * (.7+.28*sin(time*1.5+hash(floor(stars))*60.));
     vec2 p = ray.xz / (ray.y+.035)*18. + vec2(time*.32,0.);
-    float cover = cloud(p);
+    float cover = cloud(p)+clouds*.42;
     float edge = smoothstep(.684,.713,cover);
     float shade = smoothstep(.715,.91,cloud(p+vec2(0.,1.5)));
-    vec3 clouds = mix(skyLow*.86,mix(vec3(.29,.38,.57),vec3(1.,.974,.886),daylight),shade);
-    clouds += vec3(.22,.065,.02)*dusk + glow*pow(align,25.)*.13;
-    rgb = mix(rgb,clouds,edge*smoothstep(.018,.22,ray.y)*.82);
+    vec3 vapor = mix(skyLow*.86,mix(vec3(.29,.38,.57),vec3(1.,.974,.886),daylight),shade);
+    vapor += vec3(.22,.065,.02)*dusk + glow*pow(align,25.)*.13;
+    vapor = mix(vapor,mix(skyHigh*.81,skyLow,.14+shade*.27),clouds);
+    rgb = mix(rgb,vapor,edge*smoothstep(.018,.22,ray.y)*.82);
   }
   if (submerged) rgb = mix(waterFog(),rgb,.19);
   color=vec4(rgb,1.);
@@ -115,7 +116,7 @@ out vec3 lighting;
 out vec3 normal;
 flat out vec3 cell;
 flat out int material;
-flat out float variant, wet;
+flat out float variant, exposure;
 const vec3 X=vec3(1,0,0),Y=vec3(0,1,0),Z=vec3(0,0,1);
 const vec3 U[6]=vec3[](-Z,Z,X,X,X,-X);
 const vec3 V[6]=vec3[](Y,Y,-Z,Z,Y,Y);
@@ -124,7 +125,7 @@ void main() {
   cell = cellSide.xyz;
   material = int(data.x);
   variant = data.y/255.;
-  wet = data.w;
+  exposure = data.w;
   int face = int(cellSide.w);
   int corner = gl_VertexID & 3;
   uv = vec2(corner&1,corner>>1);
@@ -175,7 +176,7 @@ in vec3 position,lighting,normal;
 in vec2 uv;
 flat in vec3 cell;
 flat in int material;
-flat in float variant, wet;
+flat in float variant, exposure;
 uniform sampler2DShadow depthMap;
 uniform sampler2D mirror;
 uniform vec2 viewport;
@@ -316,13 +317,13 @@ void main(){
     vec3 water=mix(vec3(.075,.48,.54),vec3(.21,.70,.66),visible*.76);
     rgb=mix(water*(.32+.68*daylight),reflection,.28+grazing*.60);
     float shine=max(0.,dot(normalize(reflect(ray,normalize(N+vec3(waves.x,0.,waves.y)*13.))),sun));
-    rgb+=vec3(1.,.89,.59)*pow(shine,750.)*.9;
+    rgb+=vec3(1.,.89,.59)*pow(shine,750.)*.9*(1.-clouds);
     float glint=hash(floor(p*vec2(2.,9.)));
     if(glint>.974)rgb+=abs(sin(time*.66+glint*300.))*.19;
     alpha=.74+grazing*.23;
   }else
 #endif
-  if(wet>.5){
+  if(exposure>.5&&exposure<1.5){
     // Only flooded faces filter sunlight. A lamp viewed from a step away
     // still glows, even if the surface is several blocks overhead.
     float depth=max(0.,waterline-position.y);
@@ -337,12 +338,19 @@ void main(){
       rgb+=vec3(.13,.23,.16)*caustic*daylight*visible*ndotl*(1.-tint);
     }
   }
+  if(rain>0. && exposure>1.5 && m!=8 && m!=9 && m!=10 && m<18){
+    float grain=hash(floor(position.xz*8.));
+    float cold=smoothstep(snowline-1.,snowline+1.,position.y);
+    float dust=smoothstep(.05,.82,rain*cold+.26*(grain-.5));
+    vec3 powder=vec3(.87,.93,1.)*(lighting+sunlight*visible)*(.93+.13*grain);
+    rgb=mix(rgb*(1.-.13*rain),powder,dust*(.82+.14*variant));
+  }
   if(!reflected && m<20 && all(equal(cell,focus))){
     float stroke=max(.009,fwidth(edge)*1.4);
     rgb=mix(rgb,vec3(1.,.94,.62),smoothstep(.5-stroke,.5,edge)*.90);
     if(progress>0. && hash(floor(uv*15.))<progress*.8) rgb*=.62;
   }
-  float haze=1.-exp(-pow(distanceToEye*.0093,2.));
+  float haze=1.-exp(-pow(distanceToEye*(.0093+rain*(.013+snow*.006)),2.));
   rgb=mix(rgb,horizon(ray),haze*.91);
   if (submerged) {
     float falloff=smoothstep(.25,6.,distanceToEye);

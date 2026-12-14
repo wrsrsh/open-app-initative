@@ -40,6 +40,7 @@ impl Mesh {
         for z in z0..z0 + CHUNK {
             for x in x0..x0 + CHUNK {
                 let mut shadow = 255u8;
+                let mut exposed = true;
                 for y in (0..HEIGHT).rev() {
                     let p = Cell(x, y, z);
                     let mat = world.get(p);
@@ -48,6 +49,7 @@ impl Mesh {
                     }
                     let variant = hash(world.seed, x + y * 287, z);
                     if mat == WATER {
+                        exposed = false;
                         if world.get(p + Y) == AIR {
                             self.translucent.push(Face {
                                 cell_side: [x as u8, y as u8, z as u8, 2],
@@ -79,13 +81,17 @@ impl Mesh {
                         });
                         let face = Face {
                             cell_side: [x as u8, y as u8, z as u8, direction as u8],
-                            // Preserve the distinction between a dry cellar and a
-                            // flooded one at the same elevation, at no extra stride.
+                            // 0 is dry, 1 faces water and 2 catches precipitation.
+                            // Transparent roofs block weather without darkening the room.
                             material_shade: [
                                 mat,
                                 variant as u8,
                                 shadow,
-                                u8::from(neighbor == WATER),
+                                if exposed && direction == 2 {
+                                    2
+                                } else {
+                                    u8::from(neighbor == WATER)
+                                },
                             ],
                             ambient: ao,
                         };
@@ -115,6 +121,7 @@ impl Mesh {
                             }
                         }
                     }
+                    exposed = false;
                     if opaque(mat) {
                         shadow = shadow
                             .saturating_sub(match mat {
@@ -160,6 +167,40 @@ mod tests {
                 .unwrap();
             assert_eq!(face.material_shade[0], LANTERN);
             assert_eq!(face.material_shade[3], expected);
+        }
+    }
+
+    #[test]
+    fn only_the_highest_surface_collects_snow_even_under_glass() {
+        let mut world = World::new(618);
+        let mut mesh = Mesh::default();
+        let deck = Cell(42, 48, 90);
+        let roof = deck + Cell(0, 4, 0);
+        world.edit(deck, PLANK);
+        for b in [AIR, GLASS, NEEDLES, TILES, AIR] {
+            world.edit(roof, b);
+            mesh.build(&world, chunk(deck));
+            let flags = |faces: &[Face], cell: Cell| {
+                faces
+                    .iter()
+                    .find(|f| f.cell_side == [cell.0 as u8, cell.1 as u8, cell.2 as u8, 2])
+                    .unwrap()
+                    .material_shade[3]
+            };
+            assert_eq!(flags(&mesh.solid, deck), if b == AIR { 2 } else { 0 });
+            if b != AIR {
+                assert_eq!(
+                    flags(
+                        if b == GLASS {
+                            &mesh.translucent
+                        } else {
+                            &mesh.solid
+                        },
+                        roof
+                    ),
+                    2
+                );
+            }
         }
     }
 

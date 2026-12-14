@@ -1,3 +1,4 @@
+import { precipitation } from "./precipitation.js";
 import { beacons } from "./signals.js";
 import { projectOverlay } from "./overlay.js";
 import { colors } from "./engine.js";
@@ -204,7 +205,7 @@ const blend = (a, b, t) => a.map((x, i) => x + t * (b[i] - x));
 const cross = ([a, b, c], [x, y, z]) => [b * z - c * y, c * x - a * z, a * y - b * x];
 const palette = colors.flatMap(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255));
 
-function atmosphere(hour) {
+function atmosphere(hour, clouds, snow) {
   const angle = (hour - 6) * Math.PI / 12;
   const height = Math.sin(angle);
   const daySun = unit([Math.cos(angle) * .57, height * .67, -.86]);
@@ -216,7 +217,15 @@ function atmosphere(hour) {
   const skyHigh = blend(blend([.025, .059, .156], [.262, .636, .86], daylight), [.49, .432, .667], dusk * .46);
   const shadowTone = blend([.18, .23, .38], [.61, .70, .85], daylight);
   const sunlight = blend([.17, .22, .32], blend([1.09, .72, .39], [.67, .56, .38], clamp(height)), daylight);
-  return { daySun, sun, daylight, dusk, night, skyHigh, skyLow, shadowTone, sunlight };
+  const storm = blend([.055,.097,.18],[.37,.47,.58],daylight);
+  const mist = blend([.27,.33,.45],[.83,.86,.91],daylight);
+  return {
+    daySun, sun, daylight, dusk:dusk*(1-.82*clouds), night, clouds, snow,
+    skyHigh:blend(skyHigh,storm,clouds),
+    skyLow:blend(skyLow,mist,clouds),
+    shadowTone:blend(shadowTone,blend([.27,.31,.43],[.69,.75,.85],daylight),clouds),
+    sunlight:sunlight.map(c=>c*(1-clouds*.72))
+  };
 }
 
 function lightAxes(sun) {
@@ -255,13 +264,15 @@ export function renderView(canvas, engine) {
     x: i % 9 * 16 + 8, z: Math.floor(i / 9) * 16 + 8,
     layers: Array.from({ length: 3 }, () => geometry(gl, indices)), distance: 0
   }));
-  let shadowHour = -1, axes, hadShadows = false, overlay;
+  let shadowHour = -1, axes, hadShadows = false, overlay, shower, roofs;
 
   return function render(state, time, { quality = 2, fov = 65, hideAim = false, cull = true, plan = null } = {}) {
     const w = canvas.width, h = canvas.height;
     const changed = engine.mesh((id, layer, bytes) => chunks[id].layers[layer].upload(bytes));
     const cameraView = camera(state, w, h, fov);
-    const light = atmosphere(state.hour);
+    const snow = clamp((state.eye[1] - state.snowline)*.5 + .5);
+    const light = atmosphere(state.hour, state.clouds, snow);
+    if (changed) roofs = null;
     const shadows = quality > 0;
     const planes = cull ? clipPlanes(cameraView) : null;
     const mirrorWidth = Math.ceil(w*.52), mirrorHeight = Math.ceil(h*.52);
@@ -272,7 +283,7 @@ export function renderView(canvas, engine) {
       ...cameraView, ...light, time, shadows, reflections, shadowPass: false, reflected: false,
       submerged: state.underwater, focus: hideAim ? [-1,-1,-1] : state.focus,
       progress: state.progress, lights: state.lights, depthMap: 0, mirror: 1,
-      viewport: [w,h], palette, lit: state.signals,
+      viewport: [w,h], palette, lit: state.signals, rain:state.rain, snowline:state.snowline,
       markers: state.signals ? state.sites.flatMap(p => [...p]) : null
     };
 
@@ -342,6 +353,11 @@ export function renderView(canvas, engine) {
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.depthMask(false);
     for (let i = ordered.length - 1; i >= 0; i--) ordered[i].layers[1].paint(planes);
+    if (state.rain > 0 && !state.underwater) {
+      shower ??= precipitation(gl,pipeline);
+      roofs ??= engine.survey();
+      shower(uniforms,roofs,quality);
+    }
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);

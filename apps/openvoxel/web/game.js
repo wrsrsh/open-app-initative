@@ -77,6 +77,7 @@ function resize({ density, limit }) {
 }
 
 function show(next) {
+  sounds.hush();
   $("toast").classList.remove("shown");
   const previous = page;
   page = next;
@@ -88,7 +89,8 @@ function show(next) {
   }
   const oldY = book.scrollTop;
   const havens = next === "map" ? engine.havens() : [];
-  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens});
+  const times = next === "weather" ? engine.forecast() : [];
+  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times});
   if (next === "map") paintMap(state,engine.survey(),$("map"),havens);
   book.scrollTop = previous === next ? oldY : 0;
 }
@@ -168,7 +170,7 @@ function choose(type) {
 }
 
 function action(id, value = 0) {
-  if (["bag","guide","craft","plans","map","pause","settings","worlds"].includes(id)) {
+  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather"].includes(id)) {
     if (id === page && id !== "pause") return closePage();
     return show(id);
   }
@@ -224,6 +226,13 @@ function action(id, value = 0) {
       cameraY = state.eye[1];
       break;
     case "rest": dismiss(); issue(5); break;
+    case "wake":
+      if (page !== "weather") return;
+      if (!engine.wake(value)) return toast("Find shelter by a lantern first.");
+      dismiss();
+      sync();
+      persist();
+      break;
     case "flight":
       if (!state.creative) return toast("Flight is available in free build");
       issue(6);
@@ -377,7 +386,7 @@ function frame(now) {
       engine.tick(...commands);
       sync();
       if (now - lastSave > 12000) persist();
-      if (options.audio) sounds.ambient(state.hour);
+      if (options.audio) sounds.ambient(state);
     }
     const graphics = budget(now,playing ? options.quality : Math.min(options.quality,2),active() && !document.hidden);
     resize(graphics);
@@ -398,6 +407,7 @@ function frame(now) {
             changed:[...state.changed], cellAfterEdit:state.cellAfterEdit,
             target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
             swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
+            rain:state.rain, clouds:state.clouds, snowline:state.snowline, shelter:state.shelter,
             flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined
           };
           canvas.dispatchEvent(new CustomEvent("duskvale-frame",{detail}));

@@ -29,6 +29,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Set a lens inside a tower | E |
 | Return to camp | R |
 | Toggle flight in free build | F |
+| Forecast and shelter | T |
 | Hide or restore the HUD | P |
 | Pause | Escape |
 | Download a backup | Pause and select Save file |
@@ -48,6 +49,12 @@ Pick a structure to see its cost and a full-size preview. Missing materials show
 Choose **Build** or press Enter. Before leaving, choose **Undo** or Backspace for a full refund. **Keep** returns you to the valley. Once built, each block can be gathered or replaced as usual.
 
 A lantern arch, including either house entrance, appears on your map as a **Haven**. Select it to travel. Keep the space under its lantern clear. Removing part of the arch takes it off the map. You can rebuild it by hand with a plank between two shale blocks, two fir logs on each side, a lantern between two skyglass blocks and three clay tiles on top.
+
+## Weather and shelter
+
+Press T or choose **Forecast** from the map or pause menu. Clouds gather ahead of a daily shower. The time depends on your valley seed and day. Rain falls below the snowline and snow dusts the high ground. Every third day, starting on Day 2, the snow reaches the lake. The forecast shows conditions at your current elevation. Weather never consumes supplies or changes the blocks in a build.
+
+Build a lantern arch from your starting supplies and stand in the doorway. Choose **Rest by lantern** to wake at sunrise, noon, sunset, night or the next shower. The first two showers in Briarwater are a good way to see rain and snow from the same spot. You can also use a hand-built shelter. Stand on dry ground under a three-block span of solid roofing, within six blocks overhead, with an unobstructed view of a lantern up to six blocks away. Glass counts and leaves only keep out the rain. Free build lets you choose a wake-up time anywhere. **Rest 6 hours** remains available on the map.
 
 ## Field camera
 
@@ -72,6 +79,9 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/restore.py --record
 # Preview, build, undo, reload, visit a haven and walk into the observatory
 .venv/bin/python tests/planner.py --record
+# Compare weather and lantern shelters on keyboard and touch
+.venv/bin/python tests/weather.py --record
+.venv/bin/python tests/weather_view.py
 # Take full-resolution PNGs at three aspect ratios
 .venv/bin/python tests/camera.py --record
 # Compare terrain, lighting, diving, focus loss and backups
@@ -81,6 +91,8 @@ make playtest PYTHON=.venv/bin/python
 ```
 
 `make check` runs formatting, Clippy and native tests. They exercise land generation, surface meshing, resource access, connected water, collision, flight, placement, crafting, travel and save validation. The Playwright walkthrough starts a loopback-only server on a temporary port and uses a controlled browser clock. It drives the shipped UI, runs WebGL with Chromium’s software renderer, checks inventory and save results and writes frames and hashes under `../../checkpoints/openvoxel-browser/`. Pass `--out DIRECTORY` to choose another destination. The recordings show the browser walkthrough and include pauses between the clock steps.
+
+`tests/weather.py` checks the forecast before and after building a shelter. It wakes in rain and snow, reloads the world and rests until night. `tests/weather_view.py` toggles the precipitation draw in an identical camera frame, checks that an opaque roof blocks it and renders the weather audio through a browser offline audio context to measure shelter attenuation and underwater silence.
 
 The scenarios script compares two surveys of the same seed against a different seed, views one camera position across the day, dives to place and recover a lantern below water, and tests focus loss while moving. It also places two blocks on opposite shores, reloads, rejects a damaged backup and imports the original. Use `--cases survey light shore focus storage` to select one or more groups. A blank child document serves as a focus target if the headless browser keeps all tabs active.
 
@@ -100,4 +112,4 @@ Run `.venv/bin/python tests/quality.py` to compare **Full** and **Auto** during 
 
 ## Engine
 
-Rust owns generation, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.
+Rust owns generation, weather schedules, shelter checks, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.

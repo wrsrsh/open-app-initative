@@ -1,5 +1,6 @@
 import { colors, names, sites, recipes } from "./engine.js";
 import { cube, icon } from "./icons.js";
+import { forecast, outlook } from "./forecast.js";
 import { planCards } from "./plans.js";
 
 const escape = value => String(value).replace(/[&<>"']/g, c => ({
@@ -66,7 +67,9 @@ function map(state, havens) {
       'Restored towers become travel stops. The amber arrow shows your position.') + '</p>' +
     '<div class="spread"><small>Seed ' + state.seed + ' · ' + Math.floor(state.eye[0]) + ' east · ' +
     Math.floor(state.eye[2]) + ' south</small><button class="ghost" data-action="rest">' +
-    icon("sun") + 'Rest 6 hours</button></div>' + villages;
+    icon("sun") + 'Rest 6 hours</button></div>' +
+    '<button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) +
+    'Forecast & shelter</button>' + villages;
 }
 
 export function paintMap(state, survey, mapCanvas, havens) {
@@ -121,13 +124,14 @@ function guide(touch) {
     ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
-    ["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
+    ["Forecast","T"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
     '<li>Gather <strong>amber</strong> from the gold-flecked rocks by the jetty and <strong>sand</strong> at the water’s edge.</li>' +
     '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
     '<li>Open Plans in the journal to build a lantern arch. Keep the doorway clear and your map will show it as a travel stop.</li>' +
+    '<li>Stand under a lantern arch to rest until dawn, dusk or the next shower. Open Forecast from the map to see the weather.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
 }
@@ -141,7 +145,8 @@ function pause(name, state, saved) {
     '<button class="ghost" data-action="settings">' + icon("settings") + 'Settings</button>' +
     '<button class="ghost" data-action="export">' + icon("download") + 'Save file</button>' +
     '<button class="ghost" data-action="travel" data-value="0">' + icon("home") + 'Camp</button></div>' +
-    '<button class="ghost" data-action="camera">' + icon("camera") + 'Field camera</button>' +
+    '<div class="columns"><button class="ghost" data-action="camera">' + icon("camera") + 'Field camera</button>' +
+    '<button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) + 'Forecast</button></div>' +
     '<button class="ghost" data-action="title">Return to title</button>';
 }
 
@@ -179,22 +184,23 @@ function newWorld(slot) {
     '<button class="ghost" data-action="import" type="button">' + icon("upload") + 'Load a .dusk file</button></form>';
 }
 
-export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens }) {
+export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times }) {
   const book = document.getElementById("book");
   const nav = ["bag","craft","plans","map","guide"];
   const isJournal = playing && nav.includes(page);
   const labels = {
-    pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
+    weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
     worlds: "Your worlds", new: slots[slot] ? "Replace world" : "New world"
   };
   document.getElementById("heading").textContent = isJournal ? "Field journal" : labels[page];
+  book.classList.toggle("outlook",page==="weather");
   book.classList.toggle("narrow", !isJournal && page !== "guide");
   document.getElementById("tabs").innerHTML = isJournal ? nav.map(tab =>
     '<button data-action="' + tab + '" class="' + (page === tab ? "active" : "") +
     '" aria-pressed="' + (page === tab) + '">' + icon(tab) + labels[tab] + '</button>').join("") : "";
   const views = {
     bag: () => bag(state,belt), craft: () => craft(state), plans: () => planCards(catalogue,state),
-    map: () => map(state,havens),
+    map: () => map(state,havens), weather: () => forecast(state,times),
     guide: () => guide(options.touchEnabled), pause: () => pause(name,state,saved),
     settings: () => settings(options), worlds: () => worlds(slots), new: () => newWorld(slots[slot])
   };
