@@ -89,6 +89,7 @@ struct IdeaDetail: View {
             }
             .accessibilityIdentifier("open-image")
             .accessibilityLabel("View \(pin.title) full screen")
+            .overlay(alignment:.bottomLeading) { ProductStudyBadge(desk:desk,pin:pin) }
             Button { desk.path.append(.visual(pin.id)) } label: {
                 Image(systemName:"viewfinder.circle")
                     .font(.system(size:26,weight:.semibold)).frame(width:49,height:49)
