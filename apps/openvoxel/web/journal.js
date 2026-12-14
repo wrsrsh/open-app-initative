@@ -54,7 +54,9 @@ function map(state) {
   });
   return '<div class="columns terrain"><canvas id="map" width="432" height="432" aria-label="Valley survey, north up"></canvas>' +
     '<div class="paths"><button class="ghost" data-action="travel" data-value="0">' + icon("home") +
-    'Camp</button>' + markers.join("") + '</div></div><p>Restored towers become travel stops. The amber arrow shows your position.</p>' +
+    'Camp</button>' + markers.join("") + '</div></div><p>' +
+    (state.signals === 7 ? 'Look north from the jetty after dusk to see the aurora.' :
+      'Restored towers become travel stops. The amber arrow shows your position.') + '</p>' +
     '<div class="spread"><small>Seed ' + state.seed + ' · ' + state.eye[0].toFixed(0) + ' east · ' +
     state.eye[2].toFixed(0) + ' south</small><button class="ghost" data-action="rest">' +
     icon("sun") + 'Rest 6 hours</button></div>';

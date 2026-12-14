@@ -33,16 +33,21 @@ def main():
                     ["surface", [72.5,11.901,90], .35,-.18,95],
                     ["upstream", [63,12.1,73], 2.1,.23,65],
                     ["submerged", [72.5,10.8,90], .125,.225,65,true],
-                    ["narrow", [92,22,88], .3,-.22,55]
+                    ["narrow", [92,22,88], .3,-.22,55],
+                    ["one lamp", [72.5,19.6,112.5], 0,.2,65,false,4],
+                    ["north lights", [72.5,19.6,112.5], 0,.2,65,false,7],
+                    ["reflection", [70,16,99], -.33,-.05,95,false,7]
                 ];
                 const output=[];
                 for (const [width,height] of [[512,320],[240,520]]) {
                     canvas.width = width; canvas.height = height;
                     // Warm the terrain uploads and shadow map before counting draws.
                     render(engine.state(),2);
-                    for (const [name,eye,yaw,pitch,fov,underwater=false] of views) {
-                        const state = {...engine.state(),eye,yaw,pitch,underwater};
-                        const frame = cull => {
+                    for (const [name,eye,yaw,pitch,fov,underwater=false,signals=0] of views) {
+                        const state = {...engine.state(),eye,yaw,pitch,underwater,signals};
+                        if (signals) state.hour = 21;
+                        const frame = (cull,lit=signals) => {
+                            state.signals=lit;
                             const rgba = new Uint8Array(width*height*4);
                             calls = 0;
                             render(state,2,{cull,fov,hideAim:true});
@@ -54,6 +59,16 @@ def main():
                         let different = 0;
                         for (let i=0; i<all.rgba.length; i++) {
                             if (all.rgba[i]!==cropped.rgba[i]) different++;
+                        }
+                        if (signals) {
+                            // The lens above High Bell is within view. The third
+                            // signal must additionally change the northern sky.
+                            const previous = frame(true, signals===4 ? 0 : 4);
+                            let changed = 0;
+                            for (let i=0; i<all.rgba.length; i+=4) {
+                                if (all.rgba[i]!==previous.rgba[i]) changed++;
+                            }
+                            if (changed < (signals===4 ? 10 : 1000)) throw Error("No lights at "+name);
                         }
                         output.push({width,height,name,different,all:all.calls,cropped:cropped.calls});
                     }

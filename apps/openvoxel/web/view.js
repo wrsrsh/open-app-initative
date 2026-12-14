@@ -1,3 +1,4 @@
+import { beacons } from "./signals.js";
 import { colors } from "./engine.js";
 import { skyVertex, skyFragment, landVertex, landFragment, depthFragment, waterline } from "./shaders.js";
 
@@ -242,6 +243,7 @@ export function renderView(canvas, engine) {
   const solids = pipeline(gl, landVertex,
     landFragment.replace("#version 300 es", "#version 300 es\n#define SOLID"));
   const depth = pipeline(gl, landVertex, depthFragment);
+  const signals = beacons(gl, pipeline);
   const sunMap = framebuffer(gl, true);
   const mirror = framebuffer(gl, false);
   const empty = gl.createTexture();
@@ -269,7 +271,8 @@ export function renderView(canvas, engine) {
       ...cameraView, ...light, time, shadows, reflections, shadowPass: false, reflected: false,
       submerged: state.underwater, focus: hideAim ? [-1,-1,-1] : state.focus,
       progress: state.progress, lights: state.lights, depthMap: 0, mirror: 1,
-      viewport: [w,h], palette
+      viewport: [w,h], palette, lit: state.signals,
+      markers: state.signals ? state.sites.flatMap(p => [...p]) : null
     };
 
     gl.enable(gl.DEPTH_TEST);
@@ -315,6 +318,7 @@ export function renderView(canvas, engine) {
       sky(uniforms);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       gl.depthFunc(gl.LESS);
+      signals(uniforms);
     }
     if (reflections) {
       mirror.prepare(mirrorWidth, mirrorHeight);

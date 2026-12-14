@@ -1,6 +1,6 @@
 # Duskvale
 
-A first-person voxel landscape built around a lake and three abandoned signal towers. Gather amber and sand, craft sun lenses, climb into each tower and light its cradle. Restored towers become fast travel stops. Free build offers the same terrain with unlimited materials, lenses and flight.
+A first-person voxel landscape built around a lake and three abandoned signal towers. Gather amber and sand, craft sun lenses, climb into each tower and light its cradle. Restored towers become fast travel stops. Each one sends a golden signal above the trees. Light all three and look north from the jetty after dusk to see the aurora. Free build offers the same terrain with unlimited materials, lenses and flight.
 
 ## Run
 
@@ -70,7 +70,7 @@ The optional `?metrics` query dispatches a read-only `duskvale-frame` event with
 
 For an isolated measurement of lake updates, run `cargo test --release --locked --test flood -- --include-ignored --nocapture --test-threads=1`. This alternates placing and removing submerged lanterns on seed 7031, warms up 12 times and times 240 flood calculations. The median and p95 are native CPU microseconds and exclude terrain meshing and rendering. The same test file checks the water and dirty chunk results against a per-cell search.
 
-Run `.venv/bin/python tests/visibility.py` after a build to compare the complete scene with the optimized renderer. It checks every color channel in twelve camera views at each of two aspect ratios. The test includes glancing angles at the waterline, both vertical extremes and an underwater view. A wet-face flag distinguishes a sealed cellar from a flooded chamber at the same depth.
+Run `.venv/bin/python tests/visibility.py` after a build to compare the complete scene with the optimized renderer. It checks every color channel in fifteen camera views at each of two aspect ratios. The test includes glancing angles at the waterline, both vertical extremes an underwater view, one beacon, the aurora and a lit shoreline. It also compares the sky before and after the final signal. A wet-face flag distinguishes a sealed cellar from a flooded chamber at the same depth.
 
 ### Repeatable frame measurements
 

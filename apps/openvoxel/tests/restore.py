@@ -86,6 +86,41 @@ class Restoration(FirstLens):
         self.sites.append(site)
         self.still(f"{n+5:02d}-lit")
 
+    def northern_lights(self):
+        self.button("map")
+        assert "aurora" in self.page.inner_text("#book")
+        self.button("travel", 0)
+        for _ in range(4):
+            hour = self.sample()["hour"]
+            if hour >= 19 or hour < 5:
+                break
+            self.button("map")
+            self.button("rest")
+        else:
+            raise AssertionError("Could not reach nightfall")
+
+        self.button("pause")
+        self.button("settings")
+        self.page.locator("#quality").select_option("2")
+        self.button("close")
+        self.button("close")
+        if self.touch:
+            self.contact("touchStart", 170, 400)
+            self.contact("touchMove", 170, 320)
+            self.contact("touchEnd")
+            self.step()
+        else:
+            self.hold("ArrowUp", 1)
+        state = self.sample()
+        assert abs(state["yaw"]) < .01 and .08 < state["pitch"] < .4, state
+        assert state["signals"] == 7
+        self.still("12-aurora")
+        if self.touch:
+            self.page.set_viewport_size({"width": 844, "height": 390})
+            self.step(140)
+            self.still("13-valley")
+        return {"hour": hour, "direction": [state["yaw"], state["pitch"]]}
+
     def run(self):
         self.ticks = self.wet = 0
         self.positions, self.sites = [], []
@@ -127,11 +162,12 @@ class Restoration(FirstLens):
             arrivals.append(state["position"])
         assert arrivals[0] == arrivals[3]
         self.still("11-return-after-reload")
+        lights = self.northern_lights()
         if self.touch:
             self.touch.detach()
         return {
             "seed": 7031, "towers": self.sites, "mined": state["mined"],
-            "lit_mask": state["signals"], "arrivals": arrivals,
+            "lit_mask": state["signals"], "arrivals": arrivals, "aurora": lights,
             "swimming_samples": self.wet, "every_fifth_sample": self.positions
         }
 

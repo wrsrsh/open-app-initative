@@ -88,7 +88,7 @@ export function tell(state, sounds) {
   const line = [
     "", state.creative ? "" : "+1 " + names[state.material], "",
     "Made " + names[state.material], "Tower lit · travel unlocked",
-    "All three towers shine. The valley is yours.", "Arrived at " + (sites[state.near] || "camp"),
+    "All three towers shine. Look north at night for the aurora.", "Arrived at " + (sites[state.near] || "camp"),
     "Rested six hours", "Move closer", "Choose an open space", "No blocks left · open the satchel",
     "Part of an old foundation", "Satchel full", "Craft a sun lens at the workshop",
     "Gather the missing materials", "Light this tower to unlock travel"

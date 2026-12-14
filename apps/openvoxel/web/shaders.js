@@ -1,6 +1,6 @@
 // +Y is up. Camera space looks along positive depth, including the mirrored pass.
 export const waterline = 11.9;
-const shared = `
+export const shared = `
 precision highp float;
 precision highp int;
 uniform vec3 eye, across, above, ahead, sun, daySun;
@@ -49,6 +49,23 @@ ${shared}
 in vec2 ndc;
 out vec4 color;
 
+uniform int lit;
+
+// Once all three towers shine, two folds of light rise in the northern sky.
+vec3 northernLights(vec3 ray){
+  float facing=smoothstep(-.18,.48,-ray.z);
+  float x=ray.x*3.82;
+  float t=time*.19;
+  float phase=x+.17*sin(x*2.4+t)+t*.42;
+  float fold=.34+.087*sin(phase*2.6)+.042*cos(phase*4.6-t);
+  float h=ray.y-fold;
+  float bands=.81+.11*sin(phase*22.)+.08*sin(phase*77.);
+  float low=smoothstep(-.027,.028,h)*(1.-smoothstep(-.03,.31,h));
+  float high=smoothstep(-.01,.021,h-.16)*(1.-smoothstep(.16,.44,h));
+  vec3 hue=mix(vec3(.10,.59,.42),vec3(.19,.22,.58),smoothstep(.01,.24,h));
+  return (hue*low+vec3(.19,.17,.52)*high)*facing*bands*(.69+.31*cos(phase*.6));
+}
+
 float cloud(vec2 uv) {
   vec2 p = floor(uv * vec2(.6,1.) * 2.)*.5;
   vec2 cell = floor(p/7.);
@@ -69,6 +86,7 @@ void main() {
   rgb += glow * (.10*pow(align,16.) + .23*pow(align,200.) + .32*pow(align,760.));
   rgb = mix(rgb,mix(vec3(.85,.95,1.),vec3(1.,.997,.83),daylight),disc);
   if (ray.y > .01) {
+    if (lit==7 && night>.01) rgb+=northernLights(ray)*night;
     vec2 stars = ray.xz / (.35+ray.y) * 148.;
     float star = step(.994, hash(floor(stars))) * (1.-smoothstep(.025,.23,length(fract(stars)-.5)));
     rgb += star * night * (.7+.28*sin(time*1.5+hash(floor(stars))*60.));
@@ -91,8 +109,6 @@ layout(location=0) in vec4 cellSide;
 layout(location=1) in vec4 data;
 layout(location=2) in vec4 corners;
 uniform vec4 lights[12];
-uniform vec3 markers[3];
-uniform int lit;
 out vec3 position;
 out vec2 uv;
 out vec3 lighting;
