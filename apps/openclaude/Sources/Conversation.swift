@@ -1,0 +1,273 @@
+import SwiftUI
+
+struct ConversationRoot: View {
+    @EnvironmentObject private var desk: ChatDesk
+    var body: some View {
+        ZStack(alignment: .top) {
+            if desk.history {
+                ConversationLibrary().transition(.move(edge: .leading))
+            } else if let thread = desk.book.active {
+                ConversationPage(thread: thread).id(thread.id)
+            }
+            if let notice = desk.notice {
+                HStack(spacing: 13) {
+                    Image(systemName: "list.clipboard")
+                    Text(notice).font(.system(size: 15)).accessibilityIdentifier("chat.notice")
+                    Spacer()
+                    Button { desk.notice = nil } label: { Image(systemName: "xmark").frame(width: 30, height: 30) }
+                        .accessibilityLabel("Dismiss message").accessibilityIdentifier("notice.close")
+                }.padding(.leading, 18).padding(.trailing, 12).padding(.vertical, 13)
+                    .background(Clay.card, in: RoundedRectangle(cornerRadius: 18))
+                    .shadow(color: .black.opacity(0.09), radius: 18, y: 5)
+                    .padding(.horizontal, 12).padding(.top, 6).transition(.opacity.combined(with: .move(edge: .top)))
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .foregroundStyle(Clay.ink).background(Clay.paper.ignoresSafeArea()).buttonStyle(.plain)
+        .animation(.easeInOut(duration: 0.24), value: desk.history)
+        .animation(.easeInOut(duration: 0.20), value: desk.notice)
+        .sheet(item: $desk.panel) { panel in
+            switch panel {
+            case .models: EnginePanel()
+            case .attachments: AttachmentPanel()
+            case .file(let file): FilePreview(file: file)
+            case .project: MoveChatPanel()
+            case .tools: ToolsPanel()
+            case .voice: VoicePanel()
+            case .settings: LocalPreferences()
+            case .artifact(let id): ArtifactPanel(messageID: id)
+            case .proposal(let text): ProposalPanel(text: text)
+            case .link(let link): LinkPanel(url: link)
+            }
+        }
+    }
+}
+
+struct ClayCircle: View {
+    let image: String
+    var body: some View {
+        Image(systemName: image).font(.system(size: 18, weight: .medium)).frame(width: 46, height: 46)
+            .background(Clay.card, in: Circle())
+            .shadow(color: .black.opacity(0.065), radius: 14, y: 6)
+            .overlay(Circle().stroke(.white.opacity(0.20)))
+    }
+}
+
+private struct ConversationPage: View {
+    @EnvironmentObject private var desk: ChatDesk
+    let thread: ChatThread
+    @State private var rename = false
+    @State private var deleting = false
+    @State private var title = ""
+    @FocusState private var typing: Bool
+    @State private var follow = true
+
+    var body: some View {
+        VStack(spacing: 0) {
+            header
+            if thread.messages.isEmpty { greeting }
+            else { transcript }
+            if thread.archived {
+                Button("Restore chat") { desk.edit { $0.archived = false } }
+                    .font(.headline).frame(maxWidth: .infinity, minHeight: 52)
+                    .background(Clay.card, in: Capsule()).padding(18)
+            } else { composer }
+        }
+        .frame(maxWidth: 820)
+        .alert("Rename chat", isPresented: $rename) {
+            TextField("Title", text: $title)
+            Button("Cancel", role: .cancel) {}
+            Button("Save") { desk.edit { $0.title = title.trimmed } }.disabled(title.trimmed.isEmpty)
+        }
+        .confirmationDialog("Delete this chat?", isPresented: $deleting, titleVisibility: .visible) {
+            Button("Delete chat", role: .destructive) { desk.delete(thread.id) }
+        } message: { Text("Its messages, attachments and artifact versions will be removed from this device.") }
+    }
+
+    private var header: some View {
+        ZStack {
+            HStack {
+                Button { typing = false; desk.history = true } label: { ClayCircle(image: "line.3.horizontal.decrease") }
+                    .accessibilityLabel("Chat history").accessibilityIdentifier("chat.history")
+                    .keyboardShortcut("h", modifiers: .command)
+                Spacer()
+                if thread.messages.isEmpty && !thread.draft.canSend {
+                    Button { desk.compose(temporary: !thread.temporary) } label: {
+                        ClayCircle(image: thread.temporary ? "bubble.left.fill" : "theatermasks")
+                    }.accessibilityLabel(thread.temporary ? "Leave temporary chat" : "Start temporary chat")
+                        .accessibilityIdentifier("chat.private")
+                } else {
+                    HStack(spacing: 15) {
+                        Button { desk.compose() } label: { Image(systemName: "plus.bubble.fill") }
+                            .accessibilityLabel("New chat").accessibilityIdentifier("chat.new")
+                            .keyboardShortcut("n", modifiers: .command)
+                        Menu {
+                            if !thread.temporary {
+                                Button(thread.starred ? "Unstar" : "Star", systemImage: thread.starred ? "star.slash" : "star") {
+                                    desk.edit { $0.starred.toggle() }
+                                }
+                                Button("Rename", systemImage: "pencil") { title = thread.title; rename = true }
+                                Button("Move to project", systemImage: "folder") { desk.panel = .project }
+                                Button(thread.archived ? "Restore" : "Archive", systemImage: "archivebox") {
+                                    if thread.archived { desk.edit { $0.archived = false } }
+                                    else { desk.archive(thread.id) }
+                                }
+                            }
+                            Button("Settings", systemImage: "gearshape") { desk.panel = .settings }
+                            Button("Delete", systemImage: "trash", role: .destructive) { deleting = true }
+                        } label: { Image(systemName: "ellipsis").frame(width: 24, height: 40) }
+                            .accessibilityLabel("Chat options").accessibilityIdentifier("chat.options")
+                    }.font(.system(size: 17, weight: .medium)).padding(.horizontal, 15).frame(height: 45)
+                        .background(Clay.card, in: Capsule()).shadow(color: .black.opacity(0.065), radius: 14, y: 6)
+                }
+            }
+            if thread.messages.isEmpty {
+                model.font(.system(size: 18, weight: .medium, design: .serif)).lineLimit(1).minimumScaleFactor(0.75)
+                    .frame(maxWidth: 178)
+            } else if thread.temporary {
+                Text("Temporary").font(.footnote.weight(.medium)).foregroundStyle(Clay.quiet)
+            }
+        }.padding(.horizontal, 16).padding(.vertical, 7)
+    }
+
+    private var model: some View {
+        Button { typing = false; desk.panel = .models } label: {
+            HStack(spacing: 7) {
+                Text(thread.engine.rawValue)
+                Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
+            }.contentShape(Rectangle())
+        }.accessibilityIdentifier("chat.model")
+    }
+
+    private var greeting: some View {
+        VStack(spacing: 16) {
+            Spacer()
+            ClayBurst().frame(width: 45, height: 45)
+            Text(thread.temporary ? "What’s on your mind?" : "How can I help you \(timeGreeting)?")
+                .font(.system(size: 31, weight: .medium, design: .serif))
+                .multilineTextAlignment(.center).lineLimit(3).minimumScaleFactor(0.78).frame(maxWidth: 338)
+                .accessibilityIdentifier("chat.welcome")
+            if thread.temporary {
+                Text("This chat disappears when you open another conversation.")
+                    .multilineTextAlignment(.center).foregroundStyle(Clay.quiet).font(.footnote).padding(.horizontal)
+            }
+            Spacer()
+        }
+        .frame(maxWidth: .infinity).padding(.horizontal, 16).contentShape(Rectangle())
+        .onTapGesture { typing = false }
+    }
+
+    private var timeGreeting: String {
+        switch Calendar.current.component(.hour, from: Date()) {
+        case 5..<12: "this morning"
+        case 12..<17: "this afternoon"
+        case 17..<22: "this evening"
+        default: "tonight"
+        }
+    }
+
+    private var transcript: some View {
+        ScrollViewReader { reader in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 26) {
+                    ForEach(thread.messages) { message in
+                        if message.author == .user { userBubble(message) }
+                        else { AssistantResponse(message: message, latest: thread.messages.last?.id == message.id) }
+                    }
+                    Color.clear.frame(height: 1).id("end")
+                }.padding(.horizontal, 22).padding(.top, 15).padding(.bottom, 8)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .onScrollGeometryChange(for: Bool.self) { geometry in
+                geometry.contentOffset.y + geometry.containerSize.height + 74 >= geometry.contentSize.height
+            } action: { _, atBottom in follow = atBottom }
+            .onAppear { reader.scrollTo("end", anchor: .bottom) }
+            .onChange(of: thread.messages.count) { _, _ in
+                follow = true
+                reader.scrollTo("end", anchor: .bottom)
+            }
+            .onChange(of: thread.messages.last) { _, _ in
+                if follow { reader.scrollTo("end", anchor: .bottom) }
+            }
+            .overlay(alignment: .bottom) {
+                if !follow {
+                    Button { withAnimation { reader.scrollTo("end", anchor: .bottom) }; follow = true } label: {
+                        ClayCircle(image: "arrow.down")
+                    }.accessibilityLabel("Jump to latest").accessibilityIdentifier("chat.latest")
+                }
+            }
+        }
+    }
+
+    private func userBubble(_ message: ChatMessage) -> some View {
+        VStack(alignment: .trailing, spacing: 7) {
+            ForEach(message.files) { item in AttachmentChip(item: item, removable: false) }
+            if !message.text.isEmpty {
+                Text(message.text).font(.system(size: 17)).textSelection(.enabled)
+                    .padding(.horizontal, 16).padding(.vertical, 13)
+                    .background(Clay.bubble, in: RoundedRectangle(cornerRadius: 21))
+                    .contextMenu {
+                        Button("Copy", systemImage: "doc.on.doc") { desk.copy(message.text) }
+                        Button("Use as draft", systemImage: "pencil") {
+                            desk.edit { $0.draft = .init(text: message.text, files: message.files) }
+                        }
+                    }
+            }
+        }.padding(.leading, 45).frame(maxWidth: .infinity, alignment: .trailing)
+    }
+
+    private var composer: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            if !thread.draft.files.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(thread.draft.files) { file in AttachmentChip(item: file, removable: true) }
+                    }
+                }
+            }
+            TextField(thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude",
+                      text: Binding(get: { thread.draft.text }, set: { text in
+                guard desk.book.selected == thread.id else { return }
+                desk.edit({ $0.draft.text = text }, immediate: false)
+            }), axis: .vertical)
+                .font(.system(size: 18)).lineLimit(1...7).focused($typing).autocorrectionDisabled()
+                .accessibilityIdentifier("chat.prompt").padding(.horizontal, 7)
+            HStack(spacing: 9) {
+                Button { typing = false; desk.panel = .attachments } label: {
+                    Image(systemName: "plus").font(.system(size: 20)).frame(width: 38, height: 38)
+                        .background(Clay.bubble.opacity(thread.messages.isEmpty ? 0 : 0.8), in: Circle())
+                }.accessibilityLabel("Add files and tools").accessibilityIdentifier("chat.plus")
+                if !thread.messages.isEmpty {
+                    model.font(.system(size: 14, weight: .medium)).lineLimit(1).minimumScaleFactor(0.8)
+                        .padding(.horizontal, 13).frame(height: 36).background(Clay.bubble, in: Capsule())
+                }
+                Spacer(minLength: 0)
+                Button { typing = false; desk.panel = .voice } label: {
+                    Image(systemName: "mic").font(.system(size: 20)).frame(width: 38, height: 38)
+                }.accessibilityLabel("Dictate").accessibilityIdentifier("chat.mic")
+                if thread.streaming {
+                    Button { desk.stop(thread.id) } label: {
+                        Image(systemName: "stop.fill").font(.system(size: 14)).frame(width: 40, height: 40)
+                            .foregroundStyle(Clay.paper).background(Clay.inverted, in: Circle())
+                    }.accessibilityIdentifier("chat.stop").accessibilityLabel("Stop response")
+                } else if thread.draft.canSend {
+                    Button { typing = false; desk.send() } label: {
+                        Image(systemName: "arrow.up").font(.system(size: 20, weight: .semibold)).frame(width: 40, height: 40)
+                            .foregroundStyle(.white).background(Clay.coral, in: Circle())
+                    }.accessibilityLabel("Send").accessibilityIdentifier("chat.send")
+                        .keyboardShortcut(.return, modifiers: .command)
+                } else {
+                    Button { typing = false; desk.panel = .voice } label: {
+                        Image(systemName: "waveform").font(.system(size: 20)).frame(width: 40, height: 40)
+                            .foregroundStyle(Clay.paper).background(Clay.inverted, in: Circle())
+                    }.accessibilityLabel("Voice mode").accessibilityIdentifier("chat.voice")
+                }
+            }
+        }
+        .padding(.horizontal, 11).padding(.top, 20).padding(.bottom, 10)
+        .background(Clay.card, in: RoundedRectangle(cornerRadius: 25))
+        .overlay(RoundedRectangle(cornerRadius: 25).stroke(.primary.opacity(0.04)))
+        .shadow(color: .black.opacity(0.075), radius: 16, y: 5)
+        .padding(.horizontal, 13).padding(.top, 9).padding(.bottom, 5)
+    }
+}
