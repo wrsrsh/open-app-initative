@@ -20,6 +20,7 @@ pub enum Event {
     NeedParts,
     NeedSignal,
     Haven,
+    Wake,
 }
 
 pub struct Game {

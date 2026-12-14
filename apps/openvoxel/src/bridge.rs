@@ -131,6 +131,13 @@ pub extern "C" fn snapshot() -> *const f32 {
         a[116] = s.trail.as_ref().is_some_and(Trail::at_end) as u8 as f32;
         a[117..120].copy_from_slice(&p.speed.array());
         a[123] = g.world.get(g.changed) as f32;
+        let sky = g.weather();
+        a[124..128].copy_from_slice(&[
+            sky.precipitation,
+            sky.clouds,
+            sky.snowline,
+            g.shelter() as u8 as f32,
+        ]);
         g.event = Event::Quiet;
         for (i, &b) in g.belt.iter().enumerate() {
             a[108 + i] = b as f32;
@@ -323,6 +330,29 @@ pub extern "C" fn havens() -> *const f32 {
 #[unsafe(no_mangle)]
 pub extern "C" fn visit_haven(key: usize) -> u32 {
     with(|s| s.game.visit_haven(key) as u32)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn forecast() -> *const f32 {
+    with(|s| {
+        s.planning.clear();
+        for time in s.game.forecast() {
+            let sky = time.sky;
+            s.planning.extend([
+                time.day as f32,
+                time.hour,
+                sky.precipitation,
+                sky.clouds,
+                sky.snowline,
+            ]);
+        }
+        s.planning.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn wake(index: usize) -> u32 {
+    with(|s| s.game.wait_until(index) as u32)
 }
 
 #[unsafe(no_mangle)]
