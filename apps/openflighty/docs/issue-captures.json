@@ -63,6 +63,15 @@
     "flighty-010-tracking",
     "flighty-013-expanded"
   ],
+  "Model a departure plan with independently adjustable steps": [
+    "flighty-044-plan-before",
+    "flighty-045-drive-buffer",
+    "flighty-046-airport-adjusted",
+    "flighty-047-step-choices",
+    "flighty-048-steps-total",
+    "flighty-049-proposed-reminder",
+    "flighty-050-saved-plan"
+  ],
   "Keep friends’ trips separate and retire completed flights": [
     "flighty-019-desk",
     "flighty-020-friends",
