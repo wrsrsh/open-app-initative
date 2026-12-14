@@ -6,6 +6,7 @@ use crate::{
     edit::*,
     flight::*,
     math::*,
+    meet::{Meet, Rule, SURCHARGE_TICKS, Standing},
     mesh::Mesh,
     repairs::Job,
     scene::{self, Mode, View},
@@ -25,6 +26,8 @@ struct Session {
     dirty: bool,
     transfer: Vec<u8>,
     header: [f32; 36],
+    meet: Option<(Meet, usize)>,
+    meet_info: [u32; 32],
     plan: Vec<i16>,
     isolated: Option<usize>,
 }
@@ -43,6 +46,8 @@ impl Session {
             dirty: true,
             transfer: vec![],
             header: [0.; 36],
+            meet: None,
+            meet_info: [0; 32],
             plan: vec![],
             isolated,
         }
@@ -52,7 +57,15 @@ impl Session {
         self.view.mode = Mode::Lobby;
         self.changed();
     }
+    fn leave_meet(&mut self) {
+        if let Some((_, outfit)) = self.meet.take() {
+            self.view.outfit = outfit;
+            self.view.ghost_outfit = None;
+            self.view.ghost.clear();
+        }
+    }
     fn changed(&mut self) {
+        self.leave_meet();
         self.run = Run::new(self.studio.course());
         self.view.preview = None;
         self.view.ghost.clear();
@@ -169,9 +182,99 @@ pub extern "C" fn repair_status(brush: i32) -> *const i16 {
     })
 }
 
+/// Start a local meet, fly or restart a turn, finish, retire or race again.
+/// Returning to another mode or editing the course discards the whole meet.
+#[unsafe(no_mangle)]
+pub extern "C" fn meet(op: u32, count: usize, rule: u32) -> u32 {
+    with(|s| {
+        if op == 1 {
+            if s.view.mode != Mode::Lobby || s.studio.job().is_some() || s.meet.is_some() {
+                return 0;
+            }
+            let rules = match rule {
+                0 => Rule::Sprint,
+                1 => Rule::Ribbons,
+                _ => return 0,
+            };
+            let Some(board) = Meet::new(s.studio.course(), count, rules) else {
+                return 0;
+            };
+            s.meet = Some((board, s.view.outfit));
+            return 1;
+        }
+        let Some((board, _)) = s.meet.as_mut() else {
+            return 0;
+        };
+        match op {
+            2 => {
+                let Some(pilot) = board.begin() else { return 0 };
+                s.view.mode = Mode::Flight;
+                s.view.preview = None;
+                s.view.outfit = pilot;
+                s.view.ghost.clear();
+                s.view.ghost_outfit = None;
+                if let Some(lead) = &board.pace {
+                    s.view.ghost.clone_from(&lead.trail);
+                    s.view.ghost_outfit = Some(lead.pilot);
+                }
+                s.run = Run::new(s.studio.course());
+                1
+            }
+            3 | 4 => board.land(&s.run, op == 4) as u32,
+            5 => board.rematch() as u32,
+            _ => 0,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn meet_board() -> *const u32 {
+    with(|s| {
+        let Some((board, _)) = &s.meet else {
+            return std::ptr::null();
+        };
+        let info = &mut s.meet_info;
+        info[..8].copy_from_slice(&[
+            board.pilots.len() as u32,
+            (board.rule == Rule::Ribbons) as u32,
+            board.round,
+            board.next().map_or(0, |id| id as u32 + 1),
+            board.pace.as_ref().map_or(0, |lead| lead.pilot as u32 + 1),
+            s.studio.course().ribbons() as u32,
+            board.flying() as u32,
+            SURCHARGE_TICKS,
+        ]);
+        for (row, player) in info[8..]
+            .as_chunks_mut::<6>()
+            .0
+            .iter_mut()
+            .zip(&board.pilots)
+        {
+            *row = match player.standing {
+                Standing::Waiting => [0, 0, 0, 0, 0, player.wins],
+                Standing::Retired => [1, 0, 0, 0, 0, player.wins],
+                Standing::Finished(f) => [2, f.elapsed, f.misses, f.falls, f.total, player.wins],
+            };
+        }
+        info.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn meet_split() -> i32 {
+    with(|s| {
+        s.meet
+            .as_ref()
+            .and_then(|(board, _)| board.pace.as_ref())
+            .and_then(|lead| lead.split(&s.run))
+            .unwrap_or(i32::MIN)
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn mode(value: u32) {
     with(|s| {
+        s.leave_meet();
         s.view.mode = match value {
             1 | 3 => Mode::Flight,
             2 => Mode::Build,
@@ -212,7 +315,12 @@ pub extern "C" fn recover() {
 #[unsafe(no_mangle)]
 pub extern "C" fn appearance(outfit: u32, ghost: u32) {
     with(|s| {
-        s.view.outfit = outfit as usize % crate::courier::LIVERIES.len();
+        let chosen = outfit as usize % crate::courier::LIVERIES.len();
+        if let Some((_, old)) = &mut s.meet {
+            *old = chosen;
+        } else {
+            s.view.outfit = chosen;
+        }
         s.view.show_ghost = ghost != 0;
     });
 }

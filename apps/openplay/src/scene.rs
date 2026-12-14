@@ -22,6 +22,7 @@ pub struct View {
     pub outfit: usize,
     pub preview: Option<(Pad, bool)>,
     pub ghost: Vec<TracePoint>,
+    pub ghost_outfit: Option<usize>,
     pub show_ghost: bool,
 }
 
@@ -32,6 +33,7 @@ impl Default for View {
             outfit: 0,
             preview: None,
             ghost: vec![],
+            ghost_outfit: None,
             show_ghost: true,
         }
     }
@@ -203,7 +205,14 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         ghost.feet = record.feet;
         ghost.facing = record.facing;
         m.style = 4;
-        courier::draw(m, &ghost, clock, view.outfit, false, false);
+        courier::draw(
+            m,
+            &ghost,
+            clock,
+            view.ghost_outfit.unwrap_or(view.outfit),
+            false,
+            false,
+        );
         m.style = 0;
     }
     overlay

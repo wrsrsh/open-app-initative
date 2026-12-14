@@ -7,6 +7,7 @@ pub mod edit;
 pub mod flight;
 pub mod hoops;
 pub mod math;
+pub mod meet;
 pub mod mesh;
 pub mod pads;
 pub mod repairs;

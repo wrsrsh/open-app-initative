@@ -118,6 +118,8 @@ pub struct Run {
     pub complete: bool,
     pub falls: u32,
     pub passed: usize,
+    /// First valid crossing of each flag in 120 Hz ticks.
+    pub splits: Vec<u32>,
     pub flags: Vec<usize>,
     pub collected: Vec<bool>,
     used: Vec<bool>,
@@ -151,6 +153,7 @@ impl Run {
             complete: false,
             falls: 0,
             passed: 0,
+            splits: Vec::new(),
             flags: course.flags(),
             collected: vec![false; course.pads.len()],
             used: vec![false; course.pads.len()],
@@ -436,6 +439,7 @@ impl Run {
                 if self.flags.get(self.passed) == Some(&i) {
                     self.safe = i;
                     self.passed += 1;
+                    self.splits.push(self.ticks);
                     self.emit(Event::Flag);
                 } else if !self.flags[..self.passed].contains(&i) {
                     self.emit(Event::OutOfOrder);
