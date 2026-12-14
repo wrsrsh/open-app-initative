@@ -58,6 +58,7 @@ pub struct Pace {
     pub pilot: usize,
     pub ticks: u32,
     pub trail: Vec<TracePoint>,
+    pub(crate) poses: Vec<crate::pose::Sample>,
     flags: Vec<u32>,
 }
 
@@ -137,6 +138,7 @@ impl Meet {
                     pilot: id,
                     ticks: result.total,
                     trail: run.trace.clone(),
+                    poses: run.poses.clone(),
                     flags: run.splits.clone(),
                 });
             }

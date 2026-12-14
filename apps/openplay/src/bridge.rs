@@ -61,6 +61,7 @@ impl Session {
         if let Some((_, outfit)) = self.meet.take() {
             self.view.outfit = outfit;
             self.view.ghost_outfit = None;
+            self.view.ghost_poses.clear();
             self.view.ghost.clear();
         }
     }
@@ -213,11 +214,13 @@ pub extern "C" fn meet(op: u32, count: usize, rule: u32) -> u32 {
                 s.view.outfit = pilot;
                 s.view.ghost.clear();
                 s.view.ghost_outfit = None;
+                s.view.ghost_poses.clear();
                 if let Some(lead) = &board.pace {
                     s.view.ghost.clone_from(&lead.trail);
+                    s.view.ghost_poses.clone_from(&lead.poses);
                     s.view.ghost_outfit = Some(lead.pilot);
                 }
-                s.run = Run::new(s.studio.course());
+                s.run = Run::in_meet(s.studio.course());
                 1
             }
             3 | 4 => board.land(&s.run, op == 4) as u32,
@@ -578,6 +581,7 @@ pub extern "C" fn trace() -> usize {
 pub extern "C" fn ghost() {
     with(|s| {
         s.view.ghost.clear();
+        s.view.ghost_poses.clear();
         for bytes in s.transfer.as_chunks::<8>().0 {
             let read = |i: usize| i16::from_le_bytes([bytes[i], bytes[i + 1]]) as f32;
             s.view.ghost.push(TracePoint {

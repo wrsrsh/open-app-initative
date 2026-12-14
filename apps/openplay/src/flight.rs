@@ -127,6 +127,7 @@ pub struct Run {
     pub safe: usize,
     pub event: Event,
     pub trace: Vec<TracePoint>,
+    pub(crate) poses: Vec<crate::pose::Sample>,
     pub respawn_flash: f32,
     pub celebration: f32,
     last_hoop: Option<(usize, f32)>,
@@ -137,6 +138,11 @@ pub struct Run {
 }
 
 impl Run {
+    pub fn in_meet(course: &Course) -> Self {
+        let mut run = Self::new(course);
+        run.poses.push(crate::pose::Sample::capture(&run.flyer));
+        run
+    }
     pub fn new(course: &Course) -> Self {
         let id = course.start();
         let flyer = Flyer::at(course.pads[id], id, 0.);
@@ -160,6 +166,7 @@ impl Run {
             count: 0,
             safe: id,
             event: Event::Quiet,
+            poses: Vec::new(),
             trace: vec![TracePoint {
                 feet: flyer.feet,
                 facing: flyer.facing,
@@ -390,6 +397,9 @@ impl Run {
             self.recover(course);
         }
         if self.ticks.is_multiple_of(6) && self.trace.len() < MAX_TRACE {
+            if !self.poses.is_empty() {
+                self.poses.push(crate::pose::Sample::capture(&self.flyer));
+            }
             self.trace.push(TracePoint {
                 feet: self.flyer.feet,
                 facing: self.flyer.facing,

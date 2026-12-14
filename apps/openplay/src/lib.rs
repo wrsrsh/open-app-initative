@@ -10,6 +10,7 @@ pub mod math;
 pub mod meet;
 pub mod mesh;
 pub mod pads;
+pub mod pose;
 pub mod repairs;
 pub mod scene;
 pub mod scenery;

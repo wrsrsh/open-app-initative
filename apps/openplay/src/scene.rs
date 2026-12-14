@@ -1,10 +1,12 @@
 use crate::{
     courier,
     edit::Studio,
-    flight::{Run, TracePoint, trace_at},
+    flight::{Run, TracePoint},
     math::*,
     mesh::*,
-    pads, scenery,
+    pads,
+    pose::{Pose, Sample},
+    scenery,
     yard::*,
 };
 use std::f32::consts::TAU;
@@ -23,6 +25,7 @@ pub struct View {
     pub preview: Option<(Pad, bool)>,
     pub ghost: Vec<TracePoint>,
     pub ghost_outfit: Option<usize>,
+    pub ghost_poses: Vec<Sample>,
     pub show_ghost: bool,
 }
 
@@ -34,6 +37,7 @@ impl Default for View {
             preview: None,
             ghost: vec![],
             ghost_outfit: None,
+            ghost_poses: vec![],
             show_ghost: true,
         }
     }
@@ -160,7 +164,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     if !edit {
         courier::draw(
             m,
-            &run.flyer,
+            Pose::live(&run.flyer),
             clock,
             view.outfit,
             !flight || run.complete,
@@ -198,16 +202,13 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     if flight
         && view.show_ghost
         && !run.complete
-        && let Some(record) = trace_at(&view.ghost, run.seconds)
-        && (record.feet - run.flyer.feet).length() > 0.8
+        && let Some(ghost) = Pose::replay(&view.ghost, &view.ghost_poses, run.seconds)
+        && (ghost.feet - run.flyer.feet).length() > 0.8
     {
-        let mut ghost = run.flyer;
-        ghost.feet = record.feet;
-        ghost.facing = record.facing;
         m.style = 4;
         courier::draw(
             m,
-            &ghost,
+            ghost,
             clock,
             view.ghost_outfit.unwrap_or(view.outfit),
             false,

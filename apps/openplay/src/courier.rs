@@ -1,5 +1,5 @@
 //! The courier's cap, visor, articulated boots and folding kite wings.
-use crate::{flight::Flyer, math::*, mesh::*};
+use crate::{math::*, mesh::*, pose::Pose};
 use std::f32::consts::PI;
 
 pub const LIVERIES: [(Color, Color); 10] = [
@@ -169,15 +169,14 @@ fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
     }
 }
 
-pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool, celebrate: bool) {
+pub fn draw(m: &mut Mesh, flyer: Pose, clock: f32, outfit: usize, front: bool, celebrate: bool) {
     let (coat, trim) = LIVERIES[outfit % LIVERIES.len()];
-    let ground = flyer.grounded.is_some();
-    let speed = (flyer.velocity.flat().length() / 8.).min(1.);
-    let stride = if ground {
-        flyer.stride.sin() * speed
-    } else {
-        0.
-    };
+    let Pose {
+        ground,
+        speed,
+        stride,
+        ..
+    } = flyer;
     let float = (clock * 3.4).sin();
     let bounce = if celebrate {
         (clock * 4.5).sin().abs() * 0.5
@@ -202,7 +201,7 @@ pub fn draw(m: &mut Mesh, flyer: &Flyer, clock: f32, outfit: usize, front: bool,
     } else {
         0.
     };
-    let squash = flyer.squish;
+    let squash = flyer.squash;
     let stretch = Transform::shift(flyer.feet + Y * bounce)
         .yaw(angle)
         .scale(V(
