@@ -67,7 +67,10 @@ final class GraphStore: ObservableObject {
     @Published var panel: GraphPanel?
     @Published var error: String?
     @Published var zoom: UUID?
-    @Published var editing: UUID?
+    @Published var editing: UUID? {
+        didSet { if oldValue != editing { editorSelection = nil } }
+    }
+    @Published private var editorSelection: TextSelection?
     @Published var highlight: UUID?
     @Published private var undoStack: [NoteGraph] = []
     @Published private var redoStack: [NoteGraph] = []
@@ -293,6 +296,64 @@ final class GraphStore: ObservableObject {
         commit { $0.mutate { $0.indexLinks(on: current) } }
     }
 
+    func selection(for id: UUID) -> Binding<TextSelection?> {
+        Binding(get: { self.editing == id ? self.editorSelection : nil }, set: { value in
+            // A reference picker temporarily resigns first responder.
+            if self.editing == id, let value { self.editorSelection = value }
+        })
+    }
+
+    func selectedText(in block: OutlineBlock) -> OutlineSelection {
+        if editing == block.id, case let .selection(range)? = editorSelection?.indices {
+            return OutlineSelection(block.text, range: range)
+        }
+        return OutlineSelection(block.text)
+    }
+
+    func moveByWord(_ block: OutlineBlock, forward: Bool) {
+        guard editing == block.id else { return }
+        let text = block.text
+        let bounds = selectedText(in: block).bounds
+        var cursor = forward ? bounds.upperBound : bounds.lowerBound
+        if forward {
+            while cursor < text.endIndex && !text[cursor].isWhitespace { text.formIndex(after: &cursor) }
+            while cursor < text.endIndex && text[cursor].isWhitespace { text.formIndex(after: &cursor) }
+        } else {
+            while cursor > text.startIndex && text[text.index(before: cursor)].isWhitespace {
+                text.formIndex(before: &cursor)
+            }
+            while cursor > text.startIndex && !text[text.index(before: cursor)].isWhitespace {
+                text.formIndex(before: &cursor)
+            }
+        }
+        editorSelection = TextSelection(insertionPoint: cursor)
+    }
+
+    func split(_ block: OutlineBlock, text: String? = nil) {
+        guard editing == block.id else { return }
+        let content = text ?? selectedText(in: block).split
+        var next: UUID?
+        if modify({ graph in
+            graph.update(pageID) { page in
+                next = page.splitBlock(block.id, text: content, child: zoom == block.id)
+            }
+            graph.indexLinks(on: pageID)
+        }), let next {
+            editing = next
+            if text == nil, let index = page.index(next) {
+                editorSelection = TextSelection(insertionPoint: page.blocks[index].text.startIndex)
+            }
+        }
+    }
+
+    func moveSibling(_ id: UUID, down: Bool) {
+        guard id != zoom else { return }
+        var moved = false
+        if modify({ graph in
+            graph.update(pageID) { moved = $0.moveSibling(id, down: down) }
+        }), moved { highlight = id }
+    }
+
     func setText(_ text: String, for id: UUID) {
         modify(coalesce: id) { graph in
             graph.update(pageID) { page in
@@ -329,13 +390,12 @@ final class GraphStore: ObservableObject {
 
     func insert(_ value: String, into id: UUID, prefix: String = "") {
         guard let i = page.index(id) else { return }
-        var text = page.blocks[i].text
-        if !prefix.isEmpty, let last = text.range(of: prefix, options: .backwards) {
-            text.removeSubrange(last.lowerBound...)
-        }
-        setText(text + value, for: id)
+        let selection = selectedText(in: page.blocks[i])
+        guard let updated = selection.inserting(value, replacing: prefix) else { return }
+        setText(updated.text, for: id)
         panel = nil
         editing = id
+        editorSelection = TextSelection(insertionPoint: updated.caret)
     }
 
     func setting<T>(_ key: WritableKeyPath<RoamLibrary, T>) -> Binding<T> {

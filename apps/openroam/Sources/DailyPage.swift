@@ -205,10 +205,11 @@ struct DailyPage: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(page.hasChildren(block.id) ? (block.folded ? "Expand" : "Collapse") : "Edit Block")
-            .accessibilityIdentifier("bullet." + block.body)
+            .accessibilityIdentifier("bullet." + block.body.trimmingCharacters(in: .whitespaces))
             .draggable(block.id.uuidString)
             if store.editing == block.id {
-                TextField("Type '/' for commands", text: binding(for: block), axis: .vertical)
+                TextField("Type '/' for commands", text: binding(for: block),
+                          selection: store.selection(for: block.id), axis: .vertical)
                     .font(.system(size: store.library.fontSize))
                     .textInputAutocapitalization(.sentences)
                     .focused($focus, equals: block.id)
@@ -241,7 +242,7 @@ struct DailyPage: View {
                         .frame(maxWidth: .infinity, minHeight: 31, alignment: .leading)
                         .contentShape(Rectangle())
                         .onTapGesture { store.enter(block.id) }
-                        .accessibilityIdentifier("block." + block.body)
+                        .accessibilityIdentifier("block." + block.body.trimmingCharacters(in: .whitespaces))
                 }
             }
         }
@@ -263,6 +264,9 @@ struct DailyPage: View {
         Button("Indent", systemImage: "increase.indent") { store.editPage { $0.adjust(block.id, indent: true) } }
         Button("Outdent", systemImage: "decrease.indent") { store.editPage { $0.adjust(block.id, indent: false) } }
         Button("Move to Page", systemImage: "arrow.right") { open(.target(block.id)) }
+        if store.zoom != block.id {
+            Menu("Reorder", systemImage: "arrow.up.arrow.down") { moveActions(block) }
+        }
         Button("Copy Block Reference", systemImage: "link") { store.copyReference(block) }
         if page.previousSibling(of: block.id) != nil {
             Button("Merge with Previous", systemImage: "arrow.merge") { store.mergePrevious(block.id) }
@@ -290,16 +294,9 @@ struct DailyPage: View {
 
     private func binding(for block: OutlineBlock) -> Binding<String> {
         Binding(get: { store.page.blocks.first { $0.id == block.id }?.text ?? "" }, set: { text in
-            if text.contains("\n") {
-                let lines = text.components(separatedBy: "\n")
-                var previous = block.id
-                store.setText(lines.first ?? "", for: block.id)
-                store.finishEditing()
-                store.editPage { target in
-                    for value in lines.dropFirst() { previous = target.append(value, after: previous) }
-                }
-                store.enter(previous)
-            } else { store.setText(text, for: block.id) }
+            guard store.editing == block.id else { return }
+            if text.contains(where: \.isNewline) { store.split(block, text: text) }
+            else { store.setText(text, for: block.id) }
         })
     }
 
@@ -337,8 +334,15 @@ struct DailyPage: View {
 
     private func open(_ panel: GraphPanel) { store.finishEditing(); store.panel = panel }
 
+    @ViewBuilder private func moveActions(_ block: OutlineBlock) -> some View {
+        Button("Move Up", systemImage: "arrow.up") { store.moveSibling(block.id, down: false) }
+            .disabled(page.previousSibling(of: block.id) == nil)
+        Button("Move Down", systemImage: "arrow.down") { store.moveSibling(block.id, down: true) }
+            .disabled(page.nextSibling(of: block.id) == nil)
+    }
+
     private func editingBar(for block: OutlineBlock) -> some View {
-        HStack(spacing: 15) {
+        HStack(spacing: 12) {
             Button { store.editPage { $0.adjust(block.id, indent: false) } } label: {
                 Image(systemName: "decrease.indent")
             }.accessibilityLabel("Outdent").accessibilityIdentifier("edit.outdent")
@@ -352,8 +356,20 @@ struct DailyPage: View {
                 .accessibilityLabel("Insert Page").accessibilityIdentifier("edit.page")
             Button { store.panel = .blockLink(block.id) } label: { Text("(( ))") }
                 .accessibilityLabel("Insert Block Reference").accessibilityIdentifier("edit.reference")
-            Button { store.add(after: block.id, child: store.zoom == block.id) } label: { Image(systemName: "return") }
-                .accessibilityLabel("New Block").accessibilityIdentifier("edit.return")
+            Button { store.split(block) } label: { Image(systemName: "return") }
+                .accessibilityLabel("Split Block").accessibilityIdentifier("edit.return")
+            Menu {
+                Button("Previous Word", systemImage: "chevron.left") { store.moveByWord(block, forward: false) }
+                Button("Next Word", systemImage: "chevron.right") { store.moveByWord(block, forward: true) }
+                if store.zoom != block.id {
+                    Divider()
+                    moveActions(block)
+                    if page.previousSibling(of: block.id) != nil {
+                        Button("Merge with Previous", systemImage: "arrow.merge") { store.mergePrevious(block.id) }
+                    }
+                }
+            } label: { Image(systemName: "ellipsis.circle") }
+                .accessibilityLabel("Block Actions").accessibilityIdentifier("edit.actions")
             Spacer(minLength: 0)
             Button("Done") { focus = nil; store.finishEditing() }
                 .font(.subheadline.bold()).foregroundStyle(RoamPalette.link).accessibilityIdentifier("edit.done")
@@ -364,8 +380,9 @@ struct DailyPage: View {
     }
 
     @ViewBuilder private func suggestions(for block: OutlineBlock) -> some View {
-        if let tail = block.text.range(of: "[[", options: .backwards), !block.text[tail.upperBound...].contains("]]") {
-            let query = String(block.text[tail.upperBound...])
+        let before = store.selectedText(in: block).before
+        if let tail = before.range(of: "[[", options: .backwards), !before[tail.upperBound...].contains("]]") {
+            let query = String(before[tail.upperBound...])
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(store.graph.available.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) }.prefix(9)) { page in
@@ -376,9 +393,9 @@ struct DailyPage: View {
                     }
                 }.buttonStyle(.bordered).padding(.horizontal)
             }.frame(height: 49)
-        } else if let slash = block.text.range(of: "/", options: .backwards),
-                  slash.lowerBound == block.text.startIndex || block.text[block.text.index(before: slash.lowerBound)].isWhitespace {
-            let text = String(block.text[slash.upperBound...])
+        } else if let slash = before.range(of: "/", options: .backwards),
+                  slash.lowerBound == before.startIndex || before[before.index(before: slash.lowerBound)].isWhitespace {
+            let text = String(before[slash.upperBound...])
             let commands = ["TODO", "Today", "Tomorrow", "Current Time", "Date Picker", "Page Reference", "Block Reference", "Heading 1", "Heading 2"]
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {

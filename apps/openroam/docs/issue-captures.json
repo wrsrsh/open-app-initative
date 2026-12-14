@@ -31,7 +31,17 @@
   "Split, indent and fold blocks": [
     "roam-008-slash-commands",
     "roam-009-nested-blocks",
-    "roam-010-folded"
+    "roam-010-folded",
+    "roam-057-caret-between-words",
+    "roam-058-split-sentence",
+    "roam-059-split-under-parent",
+    "roam-060-folded-before-move",
+    "roam-061-move-actions",
+    "roam-062-folded-after-move",
+    "roam-063-subtree-preserved",
+    "roam-064-merged-siblings",
+    "roam-065-undo-merge",
+    "roam-066-outline-reopened"
   ],
   "Zoom into a block and return along the breadcrumb": [
     "roam-027-deep-outline",
