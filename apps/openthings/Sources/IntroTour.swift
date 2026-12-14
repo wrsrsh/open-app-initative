@@ -6,7 +6,7 @@ extension TaskBook {
         let project = Project(title: "Meet Things for iPhone")
         projects.insert(project, at: 0)
         let lessons = [
-            ("Tap this to-do", "You’re looking at a to-do. Use the checkbox to finish it, then find it in the Logbook."),
+            ("Tap this to-do", "You’re looking at a to-do. Check the box on the left to complete it. You’ll find finished to-dos in your Logbook."),
             ("Create your first to-do", "Tap the blue plus button, give the new to-do a name, and save it."),
             ("Put this to-do in Today", "Swipe to the right and choose Today. A star marks your plan for the day."),
             ("Make a checklist", "Open the checklist control below to break a task down into smaller steps."),
@@ -47,29 +47,31 @@ struct IntroTour: View {
         "Drop ideas into your Inbox as soon as they come to mind. Sort them when you have time.",
         "Choose a few to-dos for Today. Plan future work in Upcoming or save ideas for Someday.",
         "Completed to-dos move into your Logbook so you can look back on your progress.",
-        "This is where your projects go. Would you like to start with a short tutorial project?"
+        "This is where your projects go. We’ve made a tutorial project to help you get started. Would you like to keep it?"
     ]
 
     var body: some View {
         GeometryReader { geometry in
-            let row = min(47, max(36, geometry.size.height * 0.066))
-            let top = max(40, geometry.size.height * 0.093)
+            let row = min(47, max(32, geometry.size.height * 0.061))
+            let top = max(30, geometry.size.height * 0.076)
             let cardTop: [CGFloat] = [0, top + row + 14, top + row * 5 + 23,
-                                      top + row * 6 + 34, top + row * 7 + 29]
+                                      top + row * 6 + 34, top + row * 6 + 40]
             ZStack(alignment: .top) {
                 Color(uiColor: .systemGroupedBackground).ignoresSafeArea()
                 if step != 0 {
                     VStack(spacing: 10) {
                         highlight(1, values: [.inbox], row: row)
-                        highlight(2, values: [.today, .upcoming, .anytime, .someday], row: row)
-                        highlight(3, values: [.logbook], row: row)
-                        Divider().padding(.vertical, 6)
-                        HStack(spacing: 9) {
-                            Image(systemName: "circle").foregroundStyle(.secondary)
-                            Text("Meet Things for iPhone")
-                            Spacer()
-                        }.padding(.horizontal, 12).frame(height: row)
-                            .overlay { ring(step == 4) }
+                        if step >= 2 { highlight(2, values: [.today, .upcoming, .anytime, .someday], row: row) }
+                        if step >= 3 { highlight(3, values: [.logbook], row: row) }
+                        if step == 4 {
+                            Divider().padding(.vertical, 6)
+                            HStack(spacing: 9) {
+                                Image(systemName: "circle").foregroundStyle(.secondary)
+                                Text("Meet Things for iPhone")
+                                Spacer()
+                            }.padding(.horizontal, 12).frame(height: row)
+                                .overlay { ring(true) }
+                        }
                     }
                     .padding(.horizontal, 8).padding(.top, top)
                 }
@@ -104,14 +106,20 @@ struct IntroTour: View {
         VStack(alignment: .leading, spacing: 10) {
             if step == 0 {
                 HStack(spacing: 10) {
-                    Image(systemName: "checkmark.square.fill").foregroundStyle(ThingsColor.blue)
-                    Text("Things").fontWeight(.heavy)
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 7).fill(ThingsColor.blue).frame(width: 40, height: 46)
+                        RoundedRectangle(cornerRadius: 4).fill(.white).frame(width: 31, height: 31).offset(y: -3)
+                        Image(systemName: "checkmark").font(.system(size: 24, weight: .bold))
+                            .foregroundStyle(Color(uiColor: .darkGray)).offset(y: -3)
+                        Capsule().fill(.white).frame(width: 14, height: 3).offset(y: 17)
+                    }
+                    Text("Things").fontWeight(.heavy).tracking(-0.6)
                 }.font(.system(size: 41)).frame(maxWidth: .infinity)
                     .padding(.top, 13).padding(.bottom, 19)
             } else {
                 Text(headings[step]).font(.headline.bold()).accessibilityAddTraits(.isHeader)
             }
-            Text(messages[step]).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            Text(messages[step]).foregroundStyle(.primary.opacity(0.79)).lineSpacing(1).fixedSize(horizontal: false, vertical: true)
             Button {
                 if step == 4 { planner.finishTour(keepTutorial: true) } else { step += 1 }
             } label: {
