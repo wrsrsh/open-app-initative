@@ -36,7 +36,7 @@ export async function createEngine() {
     },
     state() {
       const ptr = wasm.snapshot();
-      const s = new Float32Array(wasm.memory.buffer, ptr, 120).slice();
+      const s = new Float32Array(wasm.memory.buffer, ptr, 124).slice();
       return {
         seed: wasm.seed() >>> 0,
         eye: s.subarray(0, 3), yaw: s[3], pitch: s[4], hour: s[5], day: s[6],
@@ -47,7 +47,7 @@ export async function createEngine() {
         swimming: !!s[27], items: s.subarray(28, 50),
         sites: [s.subarray(50, 53), s.subarray(53, 56), s.subarray(56, 59)],
         lights: s.subarray(60, 108), belt: [...s.subarray(108,115)], objective: s[115],
-        atTrailEnd: !!s[116], speed: s.subarray(117,120)
+        atTrailEnd: !!s[116], speed: s.subarray(117,120), cellAfterEdit: s[123]
       };
     },
     mesh(submit) {

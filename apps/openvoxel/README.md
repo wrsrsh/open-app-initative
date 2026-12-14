@@ -54,11 +54,15 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/first_lens.py --record
 # Restore all three towers from camp and revisit every stop
 .venv/bin/python tests/restore.py --record
+# Compare terrain, lighting, diving, focus loss and backups
+.venv/bin/python tests/scenarios.py --record
 # To include recordings of both browser sessions
 .venv/bin/python tests/play.py --record
 ```
 
 `make check` runs formatting, Clippy and native tests. They exercise land generation, surface meshing, resource access, connected water, collision, flight, placement, crafting, travel and save validation. The Playwright walkthrough starts a loopback-only server on a temporary port and uses a controlled browser clock. It drives the shipped UI, runs WebGL with Chromium’s software renderer, checks inventory and save results and writes frames and hashes under `../../checkpoints/openvoxel-browser/`. Pass `--out DIRECTORY` to choose another destination. The recordings show the browser walkthrough and include pauses between the clock steps.
+
+The scenarios script compares two surveys of the same seed against a different seed, views one camera position across the day, dives to place and recover a lantern below water, and tests focus loss while moving. It also places two blocks on opposite shores, reloads, rejects a damaged backup and imports the original. Use `--cases survey light shore focus storage` to select one or more groups. A blank child document serves as a focus target if the headless browser keeps all tabs active.
 
 The optional `?metrics` query dispatches a read-only `duskvale-frame` event with the most recent rendered player and inventory state. Browser tests can check a trip without changing that state.
 

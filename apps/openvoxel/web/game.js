@@ -293,10 +293,15 @@ function connect() {
     } catch { toast("Unable to read that file."); }
   });
   addEventListener("resize",() => { repaint = true; });
-  document.addEventListener("visibilitychange", () => {
-    if (document.hidden && active()) show("pause");
-    if (document.hidden) sounds.enable(false);
+  function suspend() {
+    if (active()) show("pause");
+    sounds.enable(false);
     lastFrame = performance.now();
+  }
+  addEventListener("blur",suspend);
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) suspend();
+    else lastFrame = performance.now();
   });
   addEventListener("pagehide",persist);
   canvas.addEventListener("webglcontextlost", event => {
@@ -340,6 +345,7 @@ function frame(now) {
           const detail = {
             seed:state.seed, position:[...state.eye], speed:[...state.speed], yaw:state.yaw, pitch:state.pitch,
             signals:state.signals, near:state.near, items:[...state.items], revision:state.revision,
+            changed:[...state.changed], cellAfterEdit:state.cellAfterEdit,
             target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
             swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
             flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined

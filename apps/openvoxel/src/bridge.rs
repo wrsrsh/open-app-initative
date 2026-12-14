@@ -125,6 +125,7 @@ pub extern "C" fn snapshot() -> *const f32 {
         a[115] = g.objective() as u8 as f32;
         a[116] = s.trail.as_ref().is_some_and(Trail::at_end) as u8 as f32;
         a[117..120].copy_from_slice(&p.speed.array());
+        a[123] = g.world.get(g.changed) as f32;
         g.event = Event::Quiet;
         for (i, &b) in g.belt.iter().enumerate() {
             a[108 + i] = b as f32;
