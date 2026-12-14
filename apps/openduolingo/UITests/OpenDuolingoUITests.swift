@@ -37,10 +37,16 @@ final class OpenDuolingoUITests: XCTestCase {
         tap("continue", file: file, line: line)
     }
     func select(_ choice: String, _ start: String, _ stable: String) {
+        // tap() returns after release. Capture the unanswered question first.
+        let option = item(choice)
+        let next = item("continue")
+        XCTAssertFalse(option.isSelected, choice)
+        XCTAssertFalse(next.isEnabled, choice)
+        shot(start)
         tap(choice)
-        shot(start, 0.07)
-        XCTAssertTrue(item(choice).isSelected)
-        shot(stable, 0.55)
+        XCTAssertTrue(option.isSelected, choice)
+        XCTAssertTrue(next.isEnabled, choice)
+        shot(stable)
         tap("continue")
     }
     func introduction(_ flags: [String], _ launchScreen: String, _ landing: String) {
@@ -55,13 +61,28 @@ final class OpenDuolingoUITests: XCTestCase {
     func requestReminder(_ frame: String) {
         tap("remind")
         let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
-        let deny = system.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
-        if deny.waitForExistence(timeout: 3) {
+        let prompt = system.alerts.firstMatch
+        let deny = prompt.buttons.matching(NSPredicate(format: "label IN %@", ["Don’t Allow", "Don't Allow"])).firstMatch
+        if deny.waitForExistence(timeout: 5) {
+            let text = ([prompt.label] + prompt.staticTexts.allElementsBoundByIndex.map { $0.label }).joined(separator: " ")
+            guard text.contains("OpenDuolingo"), text.localizedCaseInsensitiveContains("notifications"),
+                  prompt.buttons["Allow"].exists else {
+                XCTFail("Expected the system notification request for OpenDuolingo")
+                return
+            }
+            XCTAssertTrue(deny.wait(for: \.isHittable, toEqual: true, timeout: 4))
             shot(frame)
             deny.tap()
+        } else {
+            // The study profile reset cannot clear an earlier device decision.
+            print("No system notification prompt observed. Missing first-use capture \(frame).")
         }
         let warning = app.alerts.firstMatch
-        if warning.waitForExistence(timeout: 4) { warning.buttons.firstMatch.tap() }
+        XCTAssertTrue(warning.waitForExistence(timeout: 5))
+        XCTAssertTrue(warning.label.contains("Reminders are off") || warning.staticTexts["Reminders are off"].exists)
+        let proceed = warning.buttons["Continue"]
+        XCTAssertTrue(proceed.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        proceed.tap()
     }
 
     func test01Classic() {
@@ -77,7 +98,6 @@ final class OpenDuolingoUITests: XCTestCase {
         shot("006-open-book")
         tap("continue")
         item("page.language")
-        XCTAssertFalse(item("continue").isEnabled)
         select("language.French", "007-french", "008-course")
         item("building")
         shot("009-building")
@@ -102,14 +122,22 @@ final class OpenDuolingoUITests: XCTestCase {
         select("path.start", "023-start", "024-fresh-path")
         item("unit.0")
         tap("tab.3")
-        XCTAssertTrue(item("goal.current").label.contains("5 min"))
+        XCTAssertTrue(item("goal.current").label.hasSuffix("of 5 min"))
     }
 
     func test02Quick() {
         introduction(["-quick", "-askPractice"], "025-splash", "026-welcome")
         item("language.French")
+        let vietnamese = item("language.Vietnamese")
+        XCTAssertFalse(vietnamese.isSelected)
+        XCTAssertFalse(item("continue").isEnabled)
         shot("027-languages")
-        select("language.Vietnamese", "028-vietnamese", "029-course")
+        tap("language.Vietnamese")
+        shot("028-vietnamese", 0.07)
+        XCTAssertTrue(vietnamese.isSelected)
+        XCTAssertTrue(item("continue").isEnabled)
+        shot("029-course")
+        tap("continue")
         item("building")
         shot("030-build")
         tap("built")
@@ -121,13 +149,16 @@ final class OpenDuolingoUITests: XCTestCase {
         shot("037-summary")
         tap("continue")
         item("page.time")
+        tap("goal.5")
+        XCTAssertTrue(item("goal.5").isSelected)
+        XCTAssertTrue(item("continue").isEnabled)
         shot("038-goals")
-        tap("goal.10")
         tap("continue")
         item("page.reminders")
         shot("039-reminder")
         requestReminder("040-permission")
-        item("path.start")
+        XCTAssertFalse(item("path.start").isSelected)
+        XCTAssertFalse(item("continue").isEnabled)
         shot("041-start-options")
         tap("path.start")
         tap("continue")
@@ -135,6 +166,7 @@ final class OpenDuolingoUITests: XCTestCase {
         shot("062-tree")
         tap("tab.3")
         XCTAssertTrue(item("course.name").label.contains("Vietnamese"))
+        XCTAssertTrue(item("goal.current").label.hasSuffix("of 5 min"))
     }
 
     func test03Guided() {
@@ -145,10 +177,6 @@ final class OpenDuolingoUITests: XCTestCase {
         item("page.explain")
         shot("045-plan")
         tap("continue")
-        tap("language.Spanish")
-        tap("back")
-        step("explain")
-        XCTAssertTrue(item("language.Spanish").isSelected)
         select("language.French", "046-french", "047-course")
         item("building")
         shot("048-build")
@@ -213,6 +241,23 @@ final class OpenDuolingoUITests: XCTestCase {
         tap("tab.1")
         tap("placement")
         item("question.0")
+    }
+
+    func test03LanguageChoiceAcrossBack() {
+        launch([])
+        tap("splash")
+        tap("start")
+        step("hello")
+        step("explain")
+        tap("language.Spanish")
+        tap("back")
+        step("explain")
+        XCTAssertTrue(item("language.Spanish").isSelected)
+        XCTAssertTrue(item("continue").isEnabled)
+        tap("language.French")
+        XCTAssertFalse(item("language.Spanish").isSelected)
+        XCTAssertTrue(item("language.French").isSelected)
+        XCTAssertTrue(item("continue").isEnabled)
     }
 
     func beginLesson() {
