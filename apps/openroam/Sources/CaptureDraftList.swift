@@ -41,6 +41,16 @@ struct CaptureDraftList: View {
                                             change { $0.resumeCapture(item.id, recoverToToday: true) }
                                         }
                                         .accessibilityIdentifier("draft.recover." + item.id)
+                                    } else if item.id.hasPrefix("recovered.") {
+                                        Text("Swap drafts to open this note. Today’s text will stay here for later.")
+                                            .font(.footnote).foregroundStyle(.secondary)
+                                        Button("Swap with Today") {
+                                            change { $0.exchangeWithToday(item.id) }
+                                        }
+                                        .buttonStyle(.borderless)
+                                        .accessibilityLabel("Swap with Today")
+                                        .accessibilityValue(item.text)
+                                        .accessibilityIdentifier("draft.swap." + item.id)
                                     } else {
                                         Text("Send or clear the draft in Today to recover this text there.")
                                             .font(.footnote).foregroundStyle(.secondary)

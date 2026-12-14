@@ -72,8 +72,8 @@ final class GraphStore: ObservableObject {
     }
     @Published private var editorSelection: TextSelection?
     @Published var highlight: UUID?
-    @Published private var undoStack: [NoteGraph] = []
-    @Published private var redoStack: [NoteGraph] = []
+    @Published private var undoStack: [GraphHistoryFrame] = []
+    @Published private var redoStack: [GraphHistoryFrame] = []
     private var disk: RoamDisk?
     private var coalescing: UUID?
     @Published private(set) var copiedUID: String?
@@ -122,7 +122,7 @@ final class GraphStore: ObservableObject {
         guard commit({ $0.mutate(nil, operation) }) else { return false }
         if previous != graph {
             if id == nil || coalescing != id {
-                undoStack.append(previous)
+                undoStack.append(GraphHistoryFrame(restoring: previous, replacing: graph))
                 if undoStack.count > 60 { undoStack.removeFirst() }
             }
             coalescing = id
@@ -134,10 +134,11 @@ final class GraphStore: ObservableObject {
     func undo() {
         guard let old = undoStack.last else { return }
         let now = graph
-        if commit({ $0.mutate { $0 = old } }) {
+        let restored = old.applying(to: now)
+        if commit({ $0.mutate { $0 = restored } }) {
             coalescing = nil
             undoStack.removeLast()
-            redoStack.append(now)
+            redoStack.append(GraphHistoryFrame(restoring: now, replacing: restored))
             editing = nil
             if graph.page(pageID) == nil { daily(Date()) }
         }
@@ -146,10 +147,11 @@ final class GraphStore: ObservableObject {
     func redo() {
         guard let next = redoStack.last else { return }
         let now = graph
-        if commit({ $0.mutate { $0 = next } }) {
+        let restored = next.applying(to: now)
+        if commit({ $0.mutate { $0 = restored } }) {
             coalescing = nil
             redoStack.removeLast()
-            undoStack.append(now)
+            undoStack.append(GraphHistoryFrame(restoring: now, replacing: restored))
             editing = nil
             if graph.page(pageID) == nil || page.trashed != nil { daily(Date()) }
         }
