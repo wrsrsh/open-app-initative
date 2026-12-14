@@ -166,6 +166,16 @@ struct ChatMessage: Identifiable, Codable, Equatable, Sendable {
     var created = Date()
 }
 
+/// Consecutive responses to the same prompt are attempts at one answer.
+/// The archive keeps every attempt, including interrupted partial responses.
+struct ChatTurn: Identifiable, Equatable, Sendable {
+    let id: UUID
+    let prompt: ChatMessage?
+    var attempts: [ChatMessage]
+
+    var current: [ChatMessage] { [prompt, attempts.last].compactMap { $0 } }
+}
+
 struct ChatThread: Identifiable, Codable, Equatable, Sendable {
     var id = UUID()
     var title = "Untitled"
@@ -181,6 +191,21 @@ struct ChatThread: Identifiable, Codable, Equatable, Sendable {
     var blank: Bool { title == "Untitled" && !draft.canSend && messages.isEmpty && !starred && project == nil }
     var canSend: Bool { !streaming && draft.canSend && !archived }
     var hasArtifact: Bool { messages.contains { $0.artifact != nil } }
+
+    var turns: [ChatTurn] {
+        var result: [ChatTurn] = []
+        for message in messages {
+            if message.author == .user {
+                result.append(ChatTurn(id: message.id, prompt: message, attempts: []))
+            } else if let index = result.indices.last, result[index].prompt != nil {
+                result[index].attempts.append(message)
+            } else {
+                // Imported standalone replies do not become each other's retries.
+                result.append(ChatTurn(id: message.id, prompt: nil, attempts: [message]))
+            }
+        }
+        return result
+    }
 
     struct SearchHit: Sendable, Equatable {
         enum Source: String, Sendable {
@@ -244,7 +269,9 @@ struct ChatThread: Identifiable, Codable, Equatable, Sendable {
             draft = ChatDraft()
         }
         let answer = ChatMessage(author: .assistant, text: "", engine: engine, state: .streaming, created: now)
-        let history = messages.prefix { $0.id != prompt.id }.suffix(8)
+        // Superseded attempts remain available for review without leaking
+        // several conflicting answers into a subsequent model request.
+        let history = turns.flatMap(\.current).prefix { $0.id != prompt.id }.suffix(8)
         messages.append(answer)
         modified = now
         return Generation(thread: id, answer: answer.id, engine: engine, prompt: prompt, history: Array(history))

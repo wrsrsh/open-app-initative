@@ -43,6 +43,24 @@ struct ChatLibraryChecks {
         let resumed = restored.list(query: "weekly cadence")[0]
         precondition(resumed.messages.last?.state == .interrupted && resumed.messages.last?.text == "Preserved text")
         precondition(restored.active?.draft.text == "Another conversation")
+        var retried = resumed
+        let third = retried.request(retry: true)!
+        precondition(third.prompt.id == first.prompt.id && third.history.isEmpty)
+        precondition(retried.turns.count == 1 && retried.turns[0].id == first.prompt.id)
+        precondition(retried.turns[0].attempts.map(\.state) == [.stopped, .interrupted, .streaming])
+        precondition(retried.receive(third, text: "Final answer", state: .ready))
+        let latest = retried.turns[0]
+        precondition(latest.current.map(\.text) == [first.prompt.text, "Final answer"])
+        precondition(latest.attempts[1].text == "Preserved text" && latest.attempts[1].state == .interrupted)
+        precondition(!retried.receive(second, text: "Stale", state: .ready))
+        retried.draft.text = "Continue the plan"
+        let next = retried.request()!
+        precondition(next.history == latest.current && retried.turns.count == 2)
+        precondition(retried.turns[1].attempts.count == 1 && retried.turns[1].id == next.prompt.id)
+        precondition(retried.searchHit("preserved")?.source == .response)
+        let legacy = ChatThread(messages: [.init(author: .assistant, text: "Welcome"),
+                                           .init(author: .assistant, text: "More information")])
+        precondition(legacy.turns.count == 2 && legacy.turns.flatMap(\.current) == legacy.messages)
         precondition(resumed.searchHit("Weekly")?.source == .prompt)
         precondition(resumed.searchHit("weekly")?.before == "Use a ")
         precondition(resumed.searchHit("workshop")?.source == .attachment)
