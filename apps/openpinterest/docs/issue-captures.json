@@ -44,7 +44,8 @@
     "pinterest-031-creator",
     "pinterest-032-related-image",
     "pinterest-033-feed-restored",
-    "pinterest-038-minimal-interior"
+    "pinterest-038-minimal-interior",
+    "pinterest-071-zoomed-photo"
   ],
   "Search visually and refine a text query": [
     "pinterest-039-visual-matches",
@@ -54,7 +55,10 @@
     "pinterest-043-roses",
     "pinterest-044-no-match",
     "pinterest-045-remove-history-item",
-    "pinterest-046-discovery"
+    "pinterest-046-discovery",
+    "pinterest-072-spot-results",
+    "pinterest-073-custom-shade",
+    "pinterest-074-picked-color-results"
   ],
   "Create a board, choose a section and undo a save": [
     "pinterest-047-choose-board",
