@@ -4,7 +4,13 @@ struct FlightTimetable: View {
     @EnvironmentObject private var library: FlightLibrary
     @Environment(\.dynamicTypeSize) private var typeSize
     let trip: Trip
-    private var canceled: Bool { trip.reportedPhase == .cancelled }
+    private var interruption: String? {
+        switch trip.reportedPhase {
+        case .cancelled: "Canceled"
+        case .diverted: "Diverted"
+        default: nil
+        }
+    }
 
     var body: some View {
         let day = FlightDay(trip, at: library.now)
@@ -22,8 +28,9 @@ struct FlightTimetable: View {
                 Text("Status received " + last.formatted(date: .abbreviated, time: .shortened))
                     .font(.footnote).foregroundStyle(.secondary)
             }
-            if !trip.baggage.isEmpty && !canceled {
+            if !trip.baggage.isEmpty && !day.originalOnly {
                 LabeledContent("Baggage claim", value: trip.baggage).font(.subheadline)
+                    .accessibilityIdentifier("timeline.baggage")
             }
         }
         .padding(16)
@@ -33,7 +40,7 @@ struct FlightTimetable: View {
 
     private func durationRow(_ day: FlightDay) -> some View {
         let planned = duration(trip.scheduledMinutes)
-        let saved = canceled ? "Canceled" : duration(day.total)
+        let saved = interruption ?? duration(day.total)
         let layout = typeSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
             : AnyLayout(HStackLayout(alignment: .bottom, spacing: 8))
@@ -41,8 +48,8 @@ struct FlightTimetable: View {
             Text("Total time").font(.subheadline)
             if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
             column("Scheduled", time: planned, color: .primary)
-            column(canceled ? "Status" : day.total == trip.scheduledMinutes ? "Saved" : "Updated",
-                   time: saved, color: canceled ? .red : .primary)
+            column(interruption != nil ? "Status" : day.total == trip.scheduledMinutes ? "Saved" : "Updated",
+                   time: saved, color: interruption != nil ? .red : .primary)
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("timeline.total")
@@ -64,11 +71,11 @@ struct FlightTimetable: View {
                 if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                 column("Scheduled", time: stop.clock(hour24: library.preferences.hour24, original: true),
                        color: .primary)
-                column(canceled ? "Status" : change ? "Updated" : "Saved",
-                       time: canceled ? "Canceled" : stop.clock(hour24: library.preferences.hour24),
-                       color: canceled || stop.change > 0 ? .red : stop.change < 0 ? Color.flightGreen : .primary)
+                column(interruption != nil ? "Status" : change ? "Updated" : "Saved",
+                       time: interruption ?? stop.clock(hour24: library.preferences.hour24),
+                       color: interruption != nil || stop.change > 0 ? .red : stop.change < 0 ? Color.flightGreen : .primary)
             }
-            if !canceled && (change || !stop.place.isEmpty) {
+            if interruption == nil && (change || !stop.place.isEmpty) {
                 let date = nextDay ? location.time(stop.current, pattern: "EEE, MMM d") : ""
                 let parts = [stop.place, change ? stop.changeText : "", date].filter { !$0.isEmpty }
                 Text(parts.joined(separator: "   ·   ")).font(.footnote).foregroundStyle(.secondary)

@@ -161,10 +161,14 @@ struct AirportDetails: View {
         let stop = inbound ? day.arrival : day.departure
         let counterpart = inbound ? t.from : t.to
         let info = t.phase(at: library.now)
-        let inactive = info == .cancelled || (inbound && info == .diverted)
+        let inactive = day.originalOnly
+        let gates = FlightGateDraft(t)
         let detail = stop.change != 0 && !inactive ? stop.changeText : info.rawValue
         let color = inactive || stop.change > 0 ? Color.red : info.color
-        let clock = stop.clock(hour24: library.preferences.hour24)
+        let clock = stop.clock(hour24: library.preferences.hour24, original: inactive)
+        let spoken = inactive ? stop.originalSpoken(hour24: library.preferences.hour24)
+                              : stop.spoken(hour24: library.preferences.hour24)
+        let belt = inbound && !inactive ? ", " + gates.label(.baggage, spoken: true) : ""
         let savedBy = t.isFriend ? " · " + t.friend : ""
         return Button { select(t) } label: {
             VStack(alignment: .leading, spacing: 5) {
@@ -182,17 +186,30 @@ struct AirportDetails: View {
                         .foregroundStyle(color).strikethrough(inactive, color: .red)
                     Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
                 }
-                HStack {
-                    Text(airport.time(stop.current, pattern: "EEE d MMM yyyy"))
-                    Spacer()
-                    if !inactive && !stop.place.isEmpty { Text(stop.place) }
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top) {
+                        Text(airport.time(inactive ? stop.scheduled : stop.current, pattern: "EEE d MMM yyyy"))
+                        Spacer()
+                        if !inactive { gateLines(gates, alignment: .trailing).fixedSize() }
+                    }
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(airport.time(inactive ? stop.scheduled : stop.current, pattern: "EEE d MMM yyyy"))
+                        if !inactive { gateLines(gates, alignment: .leading) }
+                    }
                 }.font(.caption).foregroundStyle(.secondary)
             }
             .padding(.vertical, 4).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(t.flight)\(savedBy), \(inbound ? "from" : "to") \(counterpart.city), \(detail), \(stop.spoken(hour24: library.preferences.hour24))")
+        .accessibilityLabel("\(t.flight)\(savedBy), \(inbound ? "from" : "to") \(counterpart.city), \(detail), \(spoken)\(belt)")
         .accessibilityIdentifier("airport.trip." + t.flight)
+    }
+
+    private func gateLines(_ gates: FlightGateDraft, alignment: HorizontalAlignment) -> some View {
+        VStack(alignment: alignment, spacing: 2) {
+            Text(gates.label(inbound ? .arrivalTerminal : .terminal) + " · " + gates.label(inbound ? .exitGate : .gate))
+            if inbound { Text(gates.label(.baggage)) }
+        }
     }
 
     private var scope: some View {

@@ -6,6 +6,10 @@ struct FlightClockCard: View {
     let openStation: (Airport) -> Void
 
     @State private var comparison: FlightDay.Event?
+    @State private var gateEvent: FlightDay.Event?
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var stacked: Bool { typeSize >= .xxLarge }
+    private var gates: FlightGateDraft { FlightGateDraft(trip) }
     private var phase: FlightPhase { trip.phase(at: library.now) }
     private var hour24: Bool { library.preferences.hour24 }
     private var alarm: Bool { phase == .cancelled || phase == .diverted }
@@ -42,6 +46,9 @@ struct FlightClockCard: View {
         .padding(.bottom, phase == .cancelled ? 22 : 0)
         .sheet(item: $comparison) { event in
             FlightClockComparison(trip: trip, event: event)
+        }
+        .sheet(item: $gateEvent) { event in
+            FlightGatePanel(trip: trip, event: event)
         }
     }
 
@@ -97,14 +104,16 @@ struct FlightClockCard: View {
 
     private func banner(_ day: FlightDay) -> some View {
         let arriving = phase == .aloft || phase == .landed
-        let hasBelt = arriving && !trip.baggage.isEmpty
-        let badge = hasBelt ? trip.baggage : arriving ? trip.exitGate : trip.gate
+        let hasBelt = arriving && !gates.value(.baggage).isEmpty
+        let badge = gates.value(hasBelt ? .baggage : (arriving ? .exitGate : .gate))
         let symbol = hasBelt ? "suitcase.fill" : arriving ? "arrow.down.right" : "arrow.up.right"
         let caption = hasBelt ? "Baggage belt " : arriving ? "Arrival gate " : "Gate "
-        return VStack(spacing: 9) {
-            HStack(spacing: 8) {
+        let layout = stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                             : AnyLayout(HStackLayout(spacing: 8))
+        return VStack(alignment: .leading, spacing: 9) {
+            layout {
                 VStack(alignment: .leading, spacing: 3) {
-                    status(day).font(.system(size: 18, weight: .semibold))
+                    status(day).font(.headline)
                         .foregroundStyle(alarm ? Color.white : quietStatus ? Color.primary : tint)
                         .lineLimit(2).minimumScaleFactor(0.83)
                         .accessibilityLabel(title(day))
@@ -115,18 +124,34 @@ struct FlightClockCard: View {
                             .accessibilityIdentifier("day.subtitle")
                     }
                 }
-                Spacer(minLength: 2)
-                if !alarm && phase != .landed && !badge.isEmpty {
-                    HStack(spacing: 5) {
-                        Image(systemName: symbol).font(.system(size: 16, weight: .black))
-                        Text(badge).font(.system(size: 18, weight: .bold))
-                    }
-                        .lineLimit(1).minimumScaleFactor(0.7)
-                        .padding(.vertical, 6).padding(.horizontal, 8)
-                        .foregroundStyle(.black).background(Color.runway, in: .rect(cornerRadius: 4))
-                        .accessibilityElement(children: .ignore)
+                if !stacked { Spacer(minLength: 2) }
+                if !alarm && phase != .landed {
+                    if !badge.isEmpty {
+                        Button { gateEvent = arriving ? .arrival : .departure } label: {
+                            HStack(spacing: 5) {
+                                Image(systemName: symbol).font(.body.weight(.black))
+                                Text(badge).font(.headline.bold())
+                            }
+                            .lineLimit(2).minimumScaleFactor(0.7)
+                            .padding(.vertical, 6).padding(.horizontal, 8)
+                            .foregroundStyle(.black).background(Color.runway, in: .rect(cornerRadius: 5))
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityLabel(caption + badge)
+                        .accessibilityHint("View gates and baggage")
                         .accessibilityIdentifier("day.badge")
+                    } else if gates.editable {
+                        Button { gateEvent = arriving ? .arrival : .departure } label: {
+                            Label("Add gate", systemImage: "plus")
+                                .font(.subheadline.weight(.semibold))
+                                .padding(.horizontal, 9).padding(.vertical, 6)
+                                .background(Color.secondary.opacity(0.11), in: .rect(cornerRadius: 7))
+                                .frame(minHeight: 44).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("day.add-gate")
+                    }
                 }
             }
             if phase == .aloft {
@@ -136,8 +161,8 @@ struct FlightClockCard: View {
                     .accessibilityIdentifier("day.progress")
             }
         }
-        .padding(.horizontal, 18).padding(.vertical, 12)
-        .frame(minHeight: phase == .scheduled ? 61 : 0)
+        .padding(.horizontal, 18).padding(.vertical, phase == .scheduled ? 8 : 12)
+        .frame(maxWidth: .infinity, minHeight: phase == .scheduled ? 61 : 0, alignment: .leading)
         .background(alarm ? Color(red: 0.81, green: 0.15, blue: 0.12) : tint.opacity(quietStatus ? 0.045 : 0.07))
         .overlay(alignment: .top) { Divider().opacity(0.5) }
         .overlay(alignment: .bottom) { Divider().opacity(0.5) }
@@ -150,6 +175,36 @@ struct FlightClockCard: View {
         let digits = String(value[..<delimiter])
         let period = Text(String(value[value.index(after: delimiter)...])).font(.system(size: 23, weight: .medium))
         return Text("\(digits) \(period)")
+    }
+
+    private var detailsLayout: AnyLayout {
+        stacked ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
+                : AnyLayout(HStackLayout(alignment: .top, spacing: 6))
+    }
+
+    private func gateDetails(_ stop: FlightDay.Stop, departing: Bool) -> some View {
+        let event: FlightDay.Event = departing ? .departure : .arrival
+        let terminal = gates.label(departing ? .terminal : .arrivalTerminal)
+        let gate = gates.label(departing ? .gate : .exitGate)
+        return Button { gateEvent = event } label: {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(stop.shortName)
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
+                    Text(terminal + " · " + gate).fontWeight(.medium)
+                    Image(systemName: "chevron.right").font(.caption2.weight(.semibold))
+                        .foregroundStyle(.tertiary)
+                }
+                if !departing { Text(gates.label(.baggage)) }
+            }
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(minWidth: 44, minHeight: 44, alignment: .topLeading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(stop.airport.name + ", " + gates.description(event))
+        .accessibilityHint(gates.editable ? "Edit gates and baggage" : "View reported gates and baggage")
+        .accessibilityIdentifier(departing ? "day.departure.gates" : "day.arrival.gates")
     }
 
     private func stop(_ item: FlightDay.Stop, departing: Bool) -> some View {
@@ -190,22 +245,14 @@ struct FlightClockCard: View {
                     .accessibilityHint("Compare this time in both cities, device time and UTC")
                     .accessibilityIdentifier("day." + key)
             }
-            HStack(alignment: .top, spacing: 6) {
-                VStack(alignment: .leading, spacing: 2) {
-                    ViewThatFits(in: .horizontal) {
-                        Text(place.name).fixedSize()
-                        Text(item.shortName).fixedSize(horizontal: false, vertical: true)
-                    }
-                    .accessibilityLabel(place.name)
-                    if !invalid && !item.place.isEmpty {
-                        Text(item.place).fontWeight(.medium).lineLimit(2)
-                    }
-                    if !departing && !invalid && !trip.baggage.isEmpty {
-                        Text("Baggage belt " + trip.baggage)
-                    }
+            detailsLayout {
+                if invalid {
+                    Text(item.shortName).accessibilityLabel(place.name)
+                } else {
+                    gateDetails(item, departing: departing)
                 }
-                Spacer(minLength: 0)
-                VStack(alignment: .trailing, spacing: 2) {
+                if !stacked { Spacer(minLength: 0) }
+                VStack(alignment: stacked ? .leading : .trailing, spacing: 2) {
                     HStack(spacing: 5) {
                         if changed {
                             Text(item.clock(hour24: hour24, original: true)).strikethrough()
@@ -220,7 +267,7 @@ struct FlightClockCard: View {
                 }
                 .layoutPriority(1)
             }
-            .font(.system(size: 13)).foregroundStyle(.secondary)
+            .font(.footnote).foregroundStyle(.secondary)
             .padding(.leading, 28)
         }
         .background(alignment: .topLeading) {
