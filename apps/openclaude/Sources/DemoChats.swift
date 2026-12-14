@@ -9,23 +9,23 @@ enum DemoChats {
 
         ### Day 1
 
-        - **Breakfast**  Yogurt with toasted oats and sliced pears.
-        - **Lunch**  Tomato soup and a grilled cheese sandwich.
-        - **Dinner**  Roast chicken, rice and steamed broccoli.
-        - **Snack**  Apple slices with peanut butter.
+        - **Breakfast:** Yogurt with toasted oats and sliced pears.
+        - **Lunch:** Tomato soup and a grilled cheese sandwich.
+        - **Dinner:** Roast chicken, rice and steamed broccoli.
+        - **Snack:** Apple slices with peanut butter.
 
         ### Day 2
 
-        - **Breakfast**  Scrambled eggs with whole wheat toast and orange juice.
-        - **Lunch**  Veggie wrap with hummus, cucumber and shredded cheese.
-        - **Dinner**  Salmon with sweet potato and green beans.
-        - **Snack**  Greek yogurt with a handful of berries.
+        - **Breakfast:** Scrambled eggs with whole wheat toast and orange juice.
+        - **Lunch:** Veggie wrap with hummus, cucumber and shredded cheese.
+        - **Dinner:** Salmon with sweet potato and green beans.
+        - **Snack:** Greek yogurt with a handful of berries.
 
-        **A few prep tips**
+        **A few prep tips:**
 
-        - Chop the vegetables together.
-        - Pack the dressing separately.
-        - Make a shopping list before heading out.
+        - Chop the vegetables in one batch 🥕
+        - Pack dressing in a small jar 🫙
+        - Add any missing ingredients to a shopping list before you head out.
         """
         func pair(_ prompt: String, _ output: String, file: ChatAttachment? = nil) -> [ChatMessage] {
             [.init(author: .user, text: prompt, files: file.map { [$0] } ?? []),

@@ -42,9 +42,9 @@ struct ConversationLibrary: View {
                     HStack(spacing: 7) {
                         Text(project ?? filter.rawValue).font(.system(size: 18, weight: .medium)).lineLimit(1)
                         Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
-                    }.frame(maxWidth: 205, minHeight: 42)
+                    }.frame(maxWidth: 155, minHeight: 44)
                 }.accessibilityIdentifier("history.filter")
-            }.padding(.horizontal, 16).padding(.vertical, 8)
+            }.padding(.horizontal, 16).padding(.bottom, 8).padding(.top, 1)
             if results.isEmpty {
                 ContentUnavailableView(search.isEmpty ? "No chats here" : "No matches", systemImage: "bubble.left",
                                        description: Text(search.isEmpty ? "Start a conversation or choose another filter." : "Try a different phrase."))
@@ -72,7 +72,7 @@ struct ConversationLibrary: View {
                                     Spacer()
                                     if thread.starred { Image(systemName: "star.fill").foregroundStyle(Clay.coral) }
                                     Image(systemName: "chevron.right").foregroundStyle(Clay.quiet)
-                                }.frame(minHeight: 65).contentShape(Rectangle())
+                                }.frame(minHeight: 62).contentShape(Rectangle())
                             }.accessibilityIdentifier("thread." + thread.title)
                             .contextMenu {
                                 Button(thread.starred ? "Unstar" : "Star", systemImage: "star") {
@@ -98,7 +98,7 @@ struct ConversationLibrary: View {
             }.padding(.trailing, 21).padding(.bottom, 16)
             HStack(spacing: 11) {
                 Image(systemName: "magnifyingglass").font(.system(size: 19))
-                TextField("Search", text: $search).focused($editing).autocorrectionDisabled()
+                TextField("Search", text: $search, prompt: Text("Search").foregroundStyle(Clay.quiet)).focused($editing).autocorrectionDisabled()
                     .textInputAutocapitalization(.never).accessibilityIdentifier("history.query")
                     .onSubmit { editing = false }
                 if !search.isEmpty {
@@ -108,7 +108,7 @@ struct ConversationLibrary: View {
                 }
             }.padding(.horizontal, 20).frame(height: 51).background(Clay.card, in: Capsule())
                 .shadow(color: .black.opacity(0.07), radius: 18, y: 4)
-                .padding(.horizontal, 22).padding(.bottom, 9)
+                .padding(.horizontal, 22).padding(.bottom, 2)
         }.frame(maxWidth: 820)
         .alert("Delete this chat?", isPresented: Binding(get: { deleting != nil },
             set: { if !$0 { deleting = nil } }), presenting: deleting) { id in

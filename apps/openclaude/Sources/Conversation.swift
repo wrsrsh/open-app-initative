@@ -10,16 +10,16 @@ struct ConversationRoot: View {
                 ConversationPage(thread: thread).id(thread.id)
             }
             if let notice = desk.notice {
-                HStack(spacing: 13) {
+                HStack(spacing: 11) {
                     Image(systemName: "list.clipboard")
-                    Text(notice).font(.system(size: 15)).accessibilityIdentifier("chat.notice")
+                    Text(notice).font(.subheadline).accessibilityIdentifier("chat.notice")
                     Spacer()
                     Button { desk.notice = nil } label: { Image(systemName: "xmark").frame(width: 30, height: 30) }
                         .accessibilityLabel("Dismiss message").accessibilityIdentifier("notice.close")
-                }.padding(.leading, 18).padding(.trailing, 12).padding(.vertical, 13)
-                    .background(Clay.card, in: RoundedRectangle(cornerRadius: 18))
+                }.padding(.leading, 16).padding(.trailing, 11).padding(.vertical, 12)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
                     .shadow(color: .black.opacity(0.09), radius: 18, y: 5)
-                    .padding(.horizontal, 12).padding(.top, 6).transition(.opacity.combined(with: .move(edge: .top)))
+                    .padding(.horizontal, 15).padding(.top, 2).transition(.opacity.combined(with: .move(edge: .top)))
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -131,7 +131,7 @@ private struct ConversationPage: View {
             } else if thread.temporary {
                 Text("Temporary").font(.footnote.weight(.medium)).foregroundStyle(Clay.quiet)
             }
-        }.padding(.horizontal, 16).padding(.vertical, 7)
+        }.padding(.horizontal, 16).padding(.bottom, 7).padding(.top, 1)
     }
 
     private var model: some View {
@@ -179,7 +179,7 @@ private struct ConversationPage: View {
                         else { AssistantResponse(message: message, latest: thread.messages.last?.id == message.id) }
                     }
                     Color.clear.frame(height: 1).id("end")
-                }.padding(.horizontal, 22).padding(.top, 15).padding(.bottom, 8)
+                }.padding(.horizontal, 19).padding(.top, 15)
             }
             .scrollDismissesKeyboard(.interactively)
             .onScrollGeometryChange(for: Bool.self) { geometry in
@@ -230,10 +230,11 @@ private struct ConversationPage: View {
                 }
             }
             HStack(alignment: .top, spacing: 6) {
-                TextField(thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude",
-                          text: desk.promptText(thread.id), selection: $cursor, axis: .vertical)
+                let hint = thread.messages.isEmpty ? "Chat with OpenClaude" : "Reply to OpenClaude"
+                TextField(hint, text: desk.promptText(thread.id), selection: $cursor,
+                          prompt: Text(hint).foregroundStyle(Clay.quiet), axis: .vertical)
                     .font(.system(size: 18)).lineLimit(1...7).focused($typing).autocorrectionDisabled()
-                    .accessibilityIdentifier("chat.prompt").padding(.horizontal, 7)
+                    .accessibilityIdentifier("chat.prompt").padding(.horizontal, 4)
                     .onAppear { cursor = thread.draft.textSelection }
                     .onChange(of: cursor) { _, next in
                         if typing && desk.panel == nil { desk.remember(next, for: thread.id) }
@@ -286,10 +287,10 @@ private struct ConversationPage: View {
                 }
             }
         }
-        .padding(.horizontal, 11).padding(.top, 20).padding(.bottom, 10)
+        .padding(.horizontal, 10).padding(.top, 17).padding(.bottom, 8)
         .background(Clay.card, in: RoundedRectangle(cornerRadius: 25))
         .overlay(RoundedRectangle(cornerRadius: 25).stroke(.primary.opacity(0.04)))
         .shadow(color: .black.opacity(0.075), radius: 16, y: 5)
-        .padding(.horizontal, 13).padding(.top, 9).padding(.bottom, 5)
+        .padding(.horizontal, thread.messages.isEmpty ? 13 : 18).padding(.top, 9).padding(.bottom, 1)
     }
 }

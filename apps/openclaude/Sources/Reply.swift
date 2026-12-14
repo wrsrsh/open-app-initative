@@ -56,7 +56,7 @@ struct AssistantResponse: View {
                         ClayBurst().frame(width: 29, height: 29)
                         Spacer()
                         Text("Answers can contain mistakes.\nPlease double-check results.")
-                            .font(.system(size: 13)).foregroundStyle(Clay.quiet).multilineTextAlignment(.trailing)
+                            .font(.footnote).foregroundStyle(Clay.ink.opacity(0.88)).lineSpacing(2).multilineTextAlignment(.trailing)
                     }
                 }
             }
@@ -69,7 +69,7 @@ struct AssistantResponse: View {
     }
 
     private var actions: some View {
-        HStack(spacing: 3) {
+        HStack(spacing: 0) {
             if !message.text.isEmpty {
                 control(copied && desk.notice == "Message copied" ? "checkmark" : "doc.on.doc", "Copy", "copy") {
                     copied = true
@@ -99,7 +99,7 @@ struct AssistantResponse: View {
 
     private func control(_ icon: String, _ label: String, _ key: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Clay.quiet).frame(width: 34, height: 34)
+            Image(systemName: icon).font(.system(size: 16)).foregroundStyle(Clay.quiet).frame(width: 33, height: 36)
                 .contentShape(Rectangle())
         }.accessibilityLabel(label).accessibilityIdentifier("answer." + key)
     }
@@ -108,9 +108,10 @@ struct AssistantResponse: View {
 struct ReplyMarkdown: View {
     @EnvironmentObject private var desk: ChatDesk
     let text: String
+    @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 18
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 15) {
+        VStack(alignment: .leading, spacing: 21) {
             ForEach(ReplyBlock.parse(text)) { part in
                 switch part.kind {
                 case .heading(let level):
@@ -120,9 +121,17 @@ struct ReplyMarkdown: View {
                     inline(part.text)
                 case .bullet(let marker):
                     HStack(alignment: .firstTextBaseline, spacing: 7) {
-                        Text(marker)
+                        if marker == "•" {
+                            Circle().fill(Clay.ink)
+                                .frame(width: bodySize * 0.36, height: bodySize * 0.36)
+                                .alignmentGuide(.firstTextBaseline) { size in size.height * 1.55 }
+                                .accessibilityHidden(true)
+                        } else {
+                            Text(marker).monospacedDigit()
+                        }
                         inline(part.text)
-                    }.padding(.leading, 7)
+                    }
+                    .padding(.leading, 10)
                 case .quote:
                     HStack(spacing: 12) {
                         RoundedRectangle(cornerRadius: 2).fill(Clay.quiet.opacity(0.45)).frame(width: 3)
@@ -134,7 +143,7 @@ struct ReplyMarkdown: View {
                 }
             }
         }
-        .font(.system(size: 19, design: .serif)).lineSpacing(5)
+        .font(.system(size: bodySize, design: .serif)).lineSpacing(5)
         .tint(Clay.coral)
         .environment(\.openURL, OpenURLAction { url in
             guard ReplyBlock.webLink(url) else { return .discarded }
