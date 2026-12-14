@@ -113,14 +113,21 @@ final class OpenWeatherUITests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier:"com.apple.springboard")
         let systemPrompt = springboard.alerts.firstMatch
         let inAppPrompt = app.alerts.firstMatch
-        if systemPrompt.waitForExistence(timeout:2) || inAppPrompt.waitForExistence(timeout:1) {
+        // SpringBoard can present this several seconds after setAlternateIconName
+        // completes. The weather view underneath already exposes its controls.
+        if systemPrompt.waitForExistence(timeout:10) || inAppPrompt.exists {
             let alert = systemPrompt.exists ? systemPrompt : inAppPrompt
-            shot("014-icon-updated")
-            alert.buttons["OK"].tap()
+            let ok = alert.buttons["OK"]
+            XCTAssertTrue(ok.wait(for:\.isHittable,toEqual:true,timeout:5))
+            shot("014-icon-updated",delay:0.75)
+            ok.tap()
+            XCTAssertTrue(alert.waitForNonExistence(timeout:7))
         }
         expect("weather-places","Lisbon")
         expect("weather-details","21°C")
-        shot("015-mostly-cloudy",delay:1)
+        scrub(0)
+        XCTAssertTrue(systemPrompt.waitForNonExistence(timeout:4))
+        shot("015-mostly-cloudy",delay:1.25)
         scrub(4)
         expect("weather-condition","Drizzle")
         expect("weather-details","19°C")
