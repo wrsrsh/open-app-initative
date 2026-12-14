@@ -149,3 +149,70 @@ struct PageHistory: Equatable, Sendable {
         if focused == nil { selected = nil }
     }
 }
+
+/// Each starter is a stack of ordinary, independent layers. Save a user's
+/// edits like any other page, without tying the file to the template version.
+enum PageStarter: String, CaseIterable, Identifiable, Sendable {
+    case garden = "Wild garden"
+    case travel = "On the road"
+    case night = "Night sky"
+    var id: String { rawValue }
+
+    func page() -> ScrapbookPage {
+        var page = ScrapbookPage()
+        func photo(_ key: String, _ cut: ImageShape, _ x: Double, _ y: Double,
+                   _ size: Double, _ angle: Double = 0) {
+            page.pieces.append(Cutout(content: .photo("pin-" + key), shape: cut,
+                                      x: x, y: y, width: size, angle: angle))
+        }
+        func line(_ coordinates: [(Double, Double)], _ ink: Int) {
+            let points = coordinates.map { PaperPoint(x: $0.0, y: $0.1) }
+            page.pieces.append(Cutout(content: .line(points), color: ink, width: 1))
+        }
+        func caption(_ words: String, _ ink: Int, _ y: Double, _ width: Double, angle: Double = 0) {
+            page.pieces.append(Cutout(content: .words(words), color: ink, y: y, width: width, angle: angle))
+        }
+        switch self {
+        case .garden:
+            page.background = 0x852895
+            photo("l34", .arch, 0.37, 0.37, 0.62, -8)
+            photo("l26", .circle, 0.83, 0.18, 0.43)
+            photo("l46", .torn, 0.86, 0.83, 0.50, -12)
+            photo("l8", .arch, 0.66, 0.47, 0.36, 9)
+            photo("f18", .circle, 0.16, 0.83, 0.46)
+            line([(0.07,0.71), (0.34,0.72), (0.75,0.67), (0.92,0.64)], 0xF8EB61)
+            caption("Wild garden", 0xFFFFFF, 0.60, 0.87, angle: -5)
+        case .travel:
+            page.background = 0xFFC554
+            photo("l1", .paper, 0.21, 0.18, 0.59, -7)
+            photo("l10", .round, 0.78, 0.30, 0.54, 12)
+            photo("f52", .torn, 0.46, 0.80, 0.85, -7)
+            photo("l22", .circle, 0.83, 0.75, 0.36)
+            line([(0.08,0.57), (0.10,0.55), (0.28,0.54), (0.62,0.53), (0.84,0.52),
+                  (0.91,0.50), (0.83,0.48), (0.72,0.49)], 0xDC413D)
+            caption("On the road", 0x211D1D, 0.42, 0.84, angle: -3)
+        case .night:
+            page.background = 0x131E38
+            photo("l24", .arch, 0.50, 0.48, 0.78)
+            photo("l33", .circle, 0.39, 0.35, 0.48)
+            photo("f7", .torn, 0.50, 0.88, 1.08, -5)
+            line([(0.61,0.12), (0.65,0.18), (0.74,0.17), (0.67,0.22), (0.73,0.28),
+                  (0.62,0.24), (0.54,0.29), (0.56,0.21), (0.49,0.18), (0.59,0.17),
+                  (0.61,0.12)], 0xF6D08C)
+            caption("Night sky", 0xF6DDB5, 0.61, 0.76)
+        }
+        return page
+    }
+}
+
+extension PageHistory {
+    mutating func start(_ starter: PageStarter) {
+        guard page.pieces.isEmpty else { return }
+        let example = starter.page()
+        change {
+            $0.background = example.background
+            $0.pieces = example.pieces
+        }
+        selected = page.pieces.last?.id
+    }
+}

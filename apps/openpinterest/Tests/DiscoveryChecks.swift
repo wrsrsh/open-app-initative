@@ -43,6 +43,7 @@ import Foundation
         if CommandLine.arguments.count > 1 {
             let data = URL(fileURLWithPath:CommandLine.arguments[1])
             let shelf = try IdeaShelf.load(data)
+            try StarterChecks.run(shelf)
             var roses = IdeaQuery(text:"rose",hue:"Black")
             precondition(shelf.results(roses).isEmpty)
             roses.hue = nil
