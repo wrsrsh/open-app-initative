@@ -7,6 +7,12 @@ struct MemorySettings: Codable, Hashable, Sendable {
     var loop = false
     var muted = true
     var duration: Double = 4
+    // Optional for catalogs saved before photo framing was selectable.
+    var fillFrame: Bool?
+    var closeUp: Bool {
+        get { fillFrame ?? true }
+        set { fillFrame = newValue }
+    }
 }
 
 enum Music: String, Identifiable, CaseIterable, Codable, Sendable {

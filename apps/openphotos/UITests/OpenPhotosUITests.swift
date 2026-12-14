@@ -299,7 +299,6 @@ final class OpenPhotosUITests: XCTestCase {
         record("memory-warm")
         tap("look.Warm Fade")
         XCTAssertTrue(require("look.Warm Fade").isSelected)
-        record("memory-fade")
         tap("look.cancel")
         tap("mix.looks")
         XCTAssertTrue(require("look.Original").isSelected)

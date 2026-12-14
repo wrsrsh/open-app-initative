@@ -14,7 +14,7 @@ struct Slideshow: View {
     @State private var title: String
     @State private var titleDialog = false
     @State private var save = false
-    private let appearance: ColorScheme
+    @State private var appearance: ColorScheme
     @State private var picker = false
     @State private var deleting = false
     @State private var musicPicker = false
@@ -23,11 +23,11 @@ struct Slideshow: View {
     @State private var loadedMovie: String?
     @State private var movie = MoviePlayer()
     @State private var exporting: SharedItems?
-    @State private var image: UIImage?
+    @State private var lightControls = false
     @State private var sharing = false
 
     init(items: [Photo], memory: Album?, appearance: ColorScheme) {
-        self.appearance = appearance
+        _appearance = State(initialValue: appearance)
         _photos = State(initialValue: items)
         _memory = State(initialValue: memory)
         _title = State(initialValue: memory?.name ?? items.last?.dateLabel ?? "Slideshow")
@@ -52,19 +52,14 @@ struct Slideshow: View {
             Color.black.ignoresSafeArea()
             if photos.indices.contains(index) {
                 let item = photos[index]
-                if !item.isVideo, let image {
-                    Color.clear.ignoresSafeArea()
-                        .overlay {
-                            Image(uiImage: image).resizable().scaledToFill()
-                                .scaleEffect(1.2).blur(radius: 36, opaque: true)
-                                .overlay(Color.black.opacity(0.32))
-                        }
-                        .ignoresSafeArea().clipped().allowsHitTesting(false).accessibilityHidden(true)
-                }
                 Group {
-                    if item.isVideo { PlayerSurface(player: movie.player) }
-                    else if let image { Image(uiImage: image).resizable().scaledToFit().ignoresSafeArea(edges: .horizontal) }
-                    else { Thumbnail(item: item, size: 1440, mode: .fit) }
+                    if item.isVideo {
+                        PlayerSurface(player: movie.player)
+                    } else {
+                        MemoryStill(item: styled(item, look: look), closeUp: settings.closeUp,
+                                    didRender: { lightControls = $0 })
+                            .ignoresSafeArea()
+                    }
                 }
                 .id(item.id).transaction { if reduceMotion { $0.animation = nil } }
                 .transition(.opacity)
@@ -75,14 +70,6 @@ struct Slideshow: View {
                     if event.translation.width > 45 { advance(-1) }
                     if event.translation.height > 120 { dismiss() }
                 })
-                .task(id: "\(item.id)-\(look.rawValue)") {
-                    if !item.isVideo {
-                        var edit = item.edit
-                        if look != .original { edit.look = look }
-                        let loaded = await PhotoRenderer.load(library.mediaURL(item), movie: false, edit: edit, size: 1800)
-                        if !Task.isCancelled { withAnimation(.easeInOut(duration: 0.4)) { image = loaded } }
-                    }
-                }
                 .task(id: "\(item.id)-\(settings.duration)-\(running)-\(playbackLoop)") {
                     guard !Task.isCancelled else { return }
                     if item.isVideo && loadedMovie != item.id {
@@ -102,7 +89,7 @@ struct Slideshow: View {
                 CircleControl("Close", "xmark") { dismiss() }.frame(maxHeight: .infinity, alignment: .top)
             }
         }
-        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
         .statusBarHidden(!controls)
         .onChange(of: musicState, initial: true) { _, state in
             do { try audio.update(song: state.track, active: state.active, muted: state.muted) }
@@ -116,9 +103,8 @@ struct Slideshow: View {
         }
         .fullScreenCover(isPresented: $musicPicker) {
             if photos.indices.contains(index) {
-                let item = photos[index]
-                let preview = item.isVideo ? photos.first(where: { !$0.isVideo }) ?? item : item
-                MemoryMixer(photo: preview, song: settings.music, look: settings.look, appearance: appearance) { song, look in
+                MemoryMixer(photos: photos, current: photos[index], song: settings.music, look: settings.look,
+                            closeUp: settings.closeUp, appearance: appearance) { song, look in
                     if settings.music != song && song != .none { settings.muted = false }
                     settings.music = song
                     settings.look = look
@@ -127,7 +113,6 @@ struct Slideshow: View {
         }
         .fullScreenCover(isPresented: $picker) {
             SlideOrder(photos: photos) { ordered in
-                if ordered.first?.id != photos[index].id { image = nil }
                 movie.stop()
                 loadedMovie = nil
                 index = 0
@@ -161,8 +146,7 @@ struct Slideshow: View {
         var updated = memory ?? Album(name: title, items: [], memory: true)
         updated.name = title
         let visible = Set(library.visible.map(\.id))
-        let kept = updated.items.filter { !visible.contains($0) }
-        updated.items = kept + photos.map(\.id)
+        updated.items = SlideSequence.merging(photos.map(\.id), into: updated.items, visible: visible)
         updated.playback = settings
         if library.change({ next in
             if let i = next.albums.firstIndex(where: { $0.id == updated.id }) { next.albums[i] = updated }
@@ -179,6 +163,7 @@ struct Slideshow: View {
                     Spacer()
                     if memory != nil {
                         Text(title).font(.headline).lineLimit(1).shadow(radius: 3)
+                            .accessibilityIdentifier("slideshow.title")
                         Spacer()
                     }
                     HStack(spacing: 0) {
@@ -197,7 +182,7 @@ struct Slideshow: View {
                 Filmstrip(items: photos, focused: Binding(get: { item.id }, set: { id in
                     guard let next = photos.firstIndex(where: { $0.id == id }), next != index else { return }
                     advance(next - index)
-                }))
+                }), memory: true)
                 .padding(.vertical, 5)
                 .accessibilityValue("Slide \(index + 1) of \(photos.count)")
                 .accessibilityAdjustableAction { change in
@@ -218,9 +203,12 @@ struct Slideshow: View {
             .padding(.vertical, 8)
             CircleControl(playing ? "Pause" : "Play", playing ? "pause.fill" : "play.fill", size: 62) {
                 playing.toggle()
-            }.accessibilityIdentifier("slideshow.play")
+            }
+            .background(lightControls && !item.isVideo ? .white.opacity(0.48) : Color.clear, in: .circle)
+            .accessibilityIdentifier("slideshow.play")
         }
-        .tint(.white)
+        .tint(.primary)
+        .environment(\.colorScheme, lightControls && !item.isVideo ? .light : .dark)
     }
 
     private func options(_ item: Photo) -> some View {
@@ -243,11 +231,16 @@ struct Slideshow: View {
                 Toggle("Loop", systemImage: "repeat", isOn: $settings.loop)
                     .menuActionDismissBehavior(.enabled)
                 Menu {
+                    if photos.contains(where: { !$0.isVideo }) {
+                        Toggle("Close-Up", systemImage: "arrow.up.left.and.arrow.down.right",
+                               isOn: $settings.closeUp).accessibilityIdentifier("slideshow.framing")
+                    }
                     Picker("Slide Duration", selection: $settings.duration) {
                         ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
                     }
                 } label: {
                     Label("\(Int(settings.duration)) seconds", systemImage: "timer")
+                        .accessibilityIdentifier("slideshow.timing")
                 }
             }
             if memory != nil {
@@ -288,7 +281,6 @@ struct Slideshow: View {
         loadedMovie = nil
         playbackLoop += 1
         withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
-            if photos.count > 1 { image = nil }
             index = (photos.count + index + direction) % photos.count
         }
     }

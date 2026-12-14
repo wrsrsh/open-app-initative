@@ -31,6 +31,7 @@ private struct MixChoice: Equatable {
 
     static let presets = [
         Self(song: .none, look: .original),
+        Self(song: .BlueHour, look: .dramatic),
         Self(song: .Stillwater, look: .vividWarm),
         Self(song: .Footsteps, look: .vivid),
         Self(song: .BlueHour, look: .dramaticCool),
@@ -55,24 +56,33 @@ struct MemoryMixer: View {
     @State private var music = false
     @State private var looks = false
     @State private var audioError: String?
-    private let photo: Photo
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @GestureState private var drag: CGFloat = 0
+    private let previews: [Photo]
+    private let closeUp: Bool
+    @State private var previewIndex: Int
+    private var photo: Photo { previews[previewIndex] }
     private let initial: MixChoice
     private let appearance: ColorScheme
     private let confirm: (Music, Look) -> Void
 
-    init(photo: Photo, song: Music, look: Look, appearance: ColorScheme,
+    init(photos: [Photo], current: Photo, song: Music, look: Look, closeUp: Bool, appearance: ColorScheme,
          confirm: @escaping (Music, Look) -> Void) {
-        self.photo = photo
+        let stills = photos.filter { !$0.isVideo }
+        let candidates = stills.isEmpty ? [current] : stills
+        self.previews = candidates
+        self.closeUp = closeUp
+        _previewIndex = State(initialValue: candidates.firstIndex(where: { $0.id == current.id }) ?? 0)
         self.appearance = appearance
         self.confirm = confirm
-        let current = MixChoice(song: song, look: look)
-        initial = current
-        var options = photo.isVideo
+        let saved = MixChoice(song: song, look: look)
+        initial = saved
+        var options = stills.isEmpty
             ? Music.allCases.map { MixChoice(song: $0, look: .original) }
             : MixChoice.presets
-        if !options.contains(current) { options.insert(current, at: 0) }
+        if !options.contains(saved) { options.insert(saved, at: 0) }
         _cards = State(initialValue: options)
-        _page = State(initialValue: options.firstIndex(of: current) ?? 0)
+        _page = State(initialValue: options.firstIndex(of: saved) ?? 0)
     }
 
     private var choice: MixChoice { cards[page] }
@@ -80,20 +90,14 @@ struct MemoryMixer: View {
     var body: some View {
         VStack(spacing: 10) {
             header
-            TabView(selection: $page) {
-                ForEach(cards.indices, id: \.self) { index in
-                    panel(cards[index]).tag(index)
-                }
-            }
-            .tabViewStyle(.page(indexDisplayMode: .always))
-            .accessibilityIdentifier("mix.pages")
+            deck
             footer
         }
         .padding(.vertical, 6)
         .background(Color.black.ignoresSafeArea())
-        .preferredColorScheme(.dark)
+        .environment(\.colorScheme, .dark)
         .sheet(isPresented: $music) {
-            SoundtrackPicker(song: $cards[page].song)
+            SoundtrackPicker(song: $cards[page].song).preferredColorScheme(appearance)
         }
         .sheet(isPresented: $looks) {
             MemoryLooks(photo: photo, initial: choice.look) { updated in cards[page].look = updated }
@@ -124,19 +128,80 @@ struct MemoryMixer: View {
         .padding(.horizontal, 16)
     }
 
+    private var deck: some View {
+        GeometryReader { pageFrame in
+            let width = max(1, pageFrame.size.width - 52)
+            let stride = width + 10
+            let neighbors = max(page - 1, 0)...min(page + 1, cards.count - 1)
+            ZStack {
+                ForEach(neighbors, id: \.self) { position in
+                    panel(cards[position])
+                        .frame(width: width)
+                        .offset(x: CGFloat(position - page) * stride + drag)
+                        .allowsHitTesting(position == page)
+                        .accessibilityHidden(position != page)
+                }
+            }
+            .frame(width: pageFrame.size.width, height: pageFrame.size.height)
+            .contentShape(Rectangle())
+            .clipped()
+            .simultaneousGesture(DragGesture(minimumDistance: 10)
+                .updating($drag) { value, offset, _ in
+                    let dx = value.translation.width
+                    guard abs(dx) > abs(value.translation.height) else { return }
+                    let boundary = (page == 0 && dx > 0) || (page == cards.count - 1 && dx < 0)
+                    offset = boundary ? dx * 0.25 : min(stride, max(-stride, dx))
+                }
+                .onEnded { value in
+                    let dx = value.predictedEndTranslation.width
+                    if abs(value.translation.width) > abs(value.translation.height), abs(dx) > 45 {
+                        move(to: page + (dx < 0 ? 1 : -1))
+                    }
+                })
+            .overlay(alignment: .bottom) { pagePicker }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("mix.pages")
+    }
+
+    private var pagePicker: some View {
+        HStack(spacing: 0) {
+            ForEach(cards.indices, id: \.self) { position in
+                Button { move(to: position) } label: {
+                    Circle().fill(.white.opacity(position == page ? 1 : 0.35))
+                        .frame(width: 7, height: 7)
+                        .frame(width: 19, height: 40)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Mix \(position + 1), \(cards[position].song.label)")
+                .accessibilityAddTraits(position == page ? .isSelected : [])
+                .accessibilityIdentifier("mix.page.\(position + 1)")
+            }
+        }
+    }
+
+    private func move(to position: Int) {
+        guard cards.indices.contains(position), page != position else { return }
+        withAnimation(reduceMotion ? nil : .snappy(duration: 0.3)) { page = position }
+    }
+
     private func panel(_ mix: MixChoice) -> some View {
         ZStack(alignment: .bottom) {
-            Color(white: 0.12)
-                .overlay {
-                    Thumbnail(item: mix.preview(photo), size: 420)
-                        .scaleEffect(1.16).blur(radius: 34, opaque: true).brightness(-0.19)
-                }
-                .overlay {
-                    Thumbnail(item: mix.preview(photo), size: 1500, mode: .fit)
-                        .padding(.vertical, 36)
-                }
-            LinearGradient(colors: [.clear, .black.opacity(0.46)],
-                           startPoint: .top, endPoint: .bottom).frame(height: 100)
+            Button {
+                previewIndex = (previewIndex + 1) % previews.count
+            } label: {
+                MemoryStill(item: mix.preview(photo), closeUp: closeUp, card: true)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(previews.count > 1 ? "Preview next photo" : "Photo")
+            .accessibilityValue("\(photo.title), \(previewIndex + 1) of \(previews.count)")
+            .accessibilityIdentifier("mix.preview.\(photo.id)")
+            .disabled(previews.count == 1)
+            LinearGradient(colors: [.clear, .black.opacity(0.3)],
+                           startPoint: .top, endPoint: .bottom)
+                .frame(height: 90).allowsHitTesting(false)
             if !photo.isVideo && !MixChoice.presets.contains(mix) {
                 Text("Custom").font(.caption2.bold()).textCase(.uppercase)
                     .padding(.horizontal, 9).padding(.vertical, 5)
@@ -144,9 +209,7 @@ struct MemoryMixer: View {
                     .padding(.bottom, 47).accessibilityIdentifier("mix.custom")
             }
         }
-        .clipShape(.rect(cornerRadius: 19)).padding(.horizontal, 19)
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel("\(mix.song.label), \(mix.look.memoryName)")
+        .clipShape(.rect(cornerRadius: 18))
     }
 
     private var footer: some View {
@@ -159,8 +222,12 @@ struct MemoryMixer: View {
                         .background(choice.song.color.gradient, in: .rect(cornerRadius: 6))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(choice.song.label).font(.subheadline.bold())
-                        Text(photo.isVideo ? choice.song.detail : choice.look.memoryName)
-                            .font(.caption).foregroundStyle(.secondary)
+                        if choice.song != .none && !photo.isVideo {
+                            Text(choice.song.detail).font(.caption2)
+                        }
+                        Label(photo.isVideo ? choice.song.detail : choice.look.memoryName,
+                              systemImage: photo.isVideo ? "waveform" : "camera.filters")
+                            .font(.caption2).foregroundStyle(.secondary)
                     }.lineLimit(1).minimumScaleFactor(0.7)
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).accessibilityIdentifier("mix.tracks")
@@ -236,5 +303,6 @@ struct MemoryLooks: View {
                 }
             }
         }.presentationDetents([.large])
+            .presentationDragIndicator(.hidden)
     }
 }

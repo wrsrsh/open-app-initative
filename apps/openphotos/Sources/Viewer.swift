@@ -248,13 +248,14 @@ struct ViewerScreen: View {
 struct Filmstrip: View {
     let items: [Photo]
     @Binding var focused: String
+    var memory = false
     @State private var start: Int?
     @GestureState private var scrubbing = false
 
     private func scrub(_ translation: CGFloat) {
         if start == nil { start = items.firstIndex { $0.id == focused } }
         guard let start, !items.isEmpty else { return }
-        let offset = Int((translation / 23).rounded())
+        let offset = Int((translation / (memory ? 33 : 23)).rounded())
         let target = min(max(0, start + offset), items.count - 1)
         if focused != items[target].id { focused = items[target].id }
     }
@@ -270,16 +271,17 @@ struct Filmstrip: View {
                                 withAnimation(.snappy(duration: 0.18)) { focused = item.id }
                             } label: {
                                 Thumbnail(item: item, size: 130)
-                                    .frame(width: current ? 30 : 20, height: 30)
-                                    .clipShape(.rect(cornerRadius: 2))
-                                    .padding(.horizontal, current ? 10 : 0)
+                                    .frame(width: memory ? (current ? 44 : 30) : (current ? 30 : 20),
+                                           height: memory ? 44 : 30)
+                                    .clipShape(.rect(cornerRadius: memory ? 5 : 2))
+                                    .padding(.horizontal, current ? (memory ? 5 : 10) : 0)
                             }
                             .buttonStyle(.plain).id(item.id)
                             .accessibilityAddTraits(current ? .isSelected : [])
                             .accessibilityLabel(item.title).accessibilityIdentifier("strip.\(item.id)")
                         }
                     }
-                    .padding(.horizontal, geometry.size.width / 2 - 10)
+                    .padding(.horizontal, max(0, geometry.size.width / 2 - (memory ? 15 : 10)))
                 }
                 .scrollDisabled(true)
                 .scrollIndicators(.hidden)
@@ -300,7 +302,7 @@ struct Filmstrip: View {
                 .onChange(of: scrubbing) { _, active in if !active { start = nil } }
             }
         }
-        .frame(height: 30)
+        .frame(height: memory ? 44 : 30)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("viewer.filmstrip")
     }
