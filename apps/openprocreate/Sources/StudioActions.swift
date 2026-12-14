@@ -127,8 +127,9 @@ struct StudioActions: View {
         VStack(alignment:.leading,spacing:15) {
             Text("Pinch, twist or move with two fingers. Pinch in quickly to fit the page to the screen.")
             Text("Tap with two fingers to undo or three to redo. Keep them still on the canvas to repeat. Tap with four fingers to hide the controls.")
-            Text("Hold still at the end of a stroke to straighten a line or close an oval.")
-            Text("Tap the square between the sliders to pick a color. Open Colors and choose the drop to fill a region.")
+            Text("Finish a line, arc or shape and hold still until the outline snaps. Keep dragging to resize or turn it. Tap another finger for a regular shape or a 15° step.")
+            Text("Hold one finger still before drawing, or tap the square between the sliders to pick a color. Slide across the artwork and lift to keep it. Open Colors and choose the drop to fill a region.")
+            Text("A Pencil double tap or squeeze follows your choice in Settings. Tilt the Graphite tip to shade with its side.")
             Text("Tap a selected layer to change opacity, blending, order or its name. Adjustments and transforms flatten just that layer.")
         }.font(.subheadline).padding(.vertical,14)
     }

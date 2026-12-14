@@ -238,7 +238,9 @@ private struct StudioRail: View {
     var body: some View {
         VStack(spacing:0) {
             RailSlider(value:$session.tools.width,name:"Size",notify:session.tell)
-            Button { session.choose(.sample) } label: {
+            Button {
+                if session.panel != .quick { session.choose(.sample) }
+            } label: {
                 RoundedRectangle(cornerRadius:4).stroke(session.tool == .sample ? Color.blue : Color.gray,lineWidth:2)
                     .frame(width:15,height:15).frame(width:40,height:42).contentShape(Rectangle())
             }

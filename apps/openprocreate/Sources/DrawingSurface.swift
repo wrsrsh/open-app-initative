@@ -11,7 +11,7 @@ struct PaintCanvas: UIViewRepresentable {
     }
 }
 
-final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
+final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
     private weak var session: CanvasSession?
     private var art: Artwork?
     private var tool = PaintTool.brush
@@ -21,8 +21,14 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
     private var stroke: InkStroke?
     private var start: CGPoint?
     private var finger: UITouch?
-    private var lastMove: TimeInterval = 0
+    private var holdTask: Task<Void,Never>?
+    private var restingAt: CGPoint?
+    private var assisted: StrokeAssist?
+    private var constrained = false
+    private var sampling = false
+    private var hasDrawn = false
     private var motion = StrokeMotion()
+    private var predictions: [InkPoint] = []
     private var pickerImage: UIImage?
     private var sample: Pigment?
     private var cursor: CGPoint?
@@ -57,6 +63,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         accessibilityLabel = "Drawing canvas"
         accessibilityIdentifier = "paint-canvas"
         accessibilityTraits = .allowsDirectInteraction
+        addInteraction(UIPencilInteraction(delegate:self))
         for count in 2...4 {
             let tap = UITapGestureRecognizer(target:self,action:#selector(multiTap))
             tap.numberOfTouchesRequired = count
@@ -103,6 +110,28 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         self.pose = pose
         describeCanvas()
         setNeedsDisplay()
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveTap tap: UIPencilInteraction.Tap) {
+        pencilShortcut(UIPencilInteraction.preferredTapAction)
+    }
+
+    func pencilInteraction(_ interaction: UIPencilInteraction, didReceiveSqueeze squeeze: UIPencilInteraction.Squeeze) {
+        if squeeze.phase == .ended { pencilShortcut(UIPencilInteraction.preferredSqueezeAction) }
+    }
+
+    private func pencilShortcut(_ action: UIPencilPreferredAction) {
+        guard action != .ignore, action != .runSystemShortcut else { return }
+        guard finger == nil, navigation == nil else { return }
+        session?.pencilAction(action)
+    }
+
+    override func didMoveToWindow() {
+        super.didMoveToWindow()
+        guard window == nil else { return }
+        cancelTouch()
+        navigation = nil
+        repeatHistory?.cancel()
     }
 
     private func register(_ gesture: UIGestureRecognizer) {
@@ -228,7 +257,8 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
             if active, pose != LayerPose() {
                 bitmap = PaintRenderer.transformed(bitmap,pose:pose,in:art.bounds,selection:selection)
             }
-            if active, let stroke {
+            if active, let confirmed = stroke {
+                let stroke = confirmed.preview(with:predictions,smoothing:prefs.smoothing)
                 if tool == .smudge {
                     let smudge = PaintRenderer.smear(bitmap,stroke:stroke,rect:art.bounds)
                     smudge.draw(in:art.bounds,blendMode:item.mode.cgMode,alpha:item.opacity)
@@ -276,32 +306,111 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
             }
             ctx.restoreGState()
         }
-        if let sample, let cursor {
-            let center = cursor.applying(transform)
-            let circle = CGRect(x:center.x-34,y:center.y-65,width:68,height:68)
-            ctx.setFillColor(sample.uiColor.cgColor)
-            ctx.fillEllipse(in:circle)
+        if sampling, let cursor {
+            let target = cursor.applying(transform)
+            let x = min(bounds.maxX-45,max(bounds.minX+45,target.x))
+            let y = target.y < bounds.minY+105 ? target.y+69 : target.y-69
+            let ring = CGRect(x:x-39,y:y-39,width:78,height:78)
+            ctx.saveGState()
+            ctx.setShadow(offset:CGSize(width:0,height:2),blur:6,color:UIColor.black.withAlphaComponent(0.6).cgColor)
+            ctx.setFillColor(UIColor.white.cgColor)
+            ctx.fillEllipse(in:ring.insetBy(dx:-3,dy:-3))
+            ctx.restoreGState()
+            ctx.saveGState()
+            ctx.addEllipse(in:ring)
+            ctx.clip()
+            ctx.setFillColor((sample?.uiColor ?? .systemGray).cgColor)
+            ctx.fill(ring)
+            ctx.setFillColor(prefs.color.uiColor.cgColor)
+            ctx.fill(CGRect(x:ring.minX,y:y,width:ring.width,height:ring.height/2))
+            ctx.setFillColor(UIColor.white.cgColor)
+            ctx.fill(CGRect(x:ring.minX,y:y-0.75,width:ring.width,height:1.5))
+            ctx.restoreGState()
+            let spot = CGRect(x:target.x-6,y:target.y-6,width:12,height:12)
+            ctx.setStrokeColor(UIColor.black.cgColor)
+            ctx.setLineWidth(3)
+            ctx.strokeEllipse(in:spot)
             ctx.setStrokeColor(UIColor.white.cgColor)
-            ctx.setLineWidth(4)
-            ctx.strokeEllipse(in:circle)
+            ctx.setLineWidth(1.5)
+            ctx.strokeEllipse(in:spot)
         }
     }
 
     private func inkPoint(_ touch: UITouch) -> InkPoint {
         let local = touch.preciseLocation(in:self)
         let location = viewport.documentPoint(at:local,page:art?.size ?? .zero,in:bounds)
-        var pressure = 1.0
-        if touch.type == .pencil && touch.maximumPossibleForce > 0 {
-            pressure = 0.14+min(1.0,Double(touch.force/touch.maximumPossibleForce)*1.4)*0.86
-        }
+        let stylus = touch.type == .pencil
+        let pressure = stylus ? PencilTip.pressure(force:touch.force,maximum:touch.maximumPossibleForce) : 1
         let response = motion.force(x:local.x,y:local.y,time:touch.timestamp,pressure:pressure,tip:prefs.nib)
-        return InkPoint(x:location.x,y:location.y,force:response)
+        let width = stylus ? PencilTip.width(response,altitude:touch.altitudeAngle,tip:prefs.nib) : response
+        return InkPoint(x:location.x,y:location.y,force:width)
+    }
+
+    private func watchForHold(_ touch: UITouch) {
+        guard tool == .brush, assisted == nil, !sampling else { return }
+        let position = touch.preciseLocation(in:self)
+        if let restingAt, hypot(position.x-restingAt.x,position.y-restingAt.y) < 3 { return }
+        if restingAt != nil { hasDrawn = true }
+        restingAt = position
+        holdTask?.cancel()
+        holdTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for:.milliseconds(455)) } catch { return }
+            self?.recognizeHold()
+        }
+    }
+
+    private func recognizeHold() {
+        guard let finger, let art, let points = stroke?.points, let point = points.last,
+              navigation == nil, window != nil else { return }
+        predictions.removeAll(keepingCapacity:true)
+        if !hasDrawn, finger.type == .direct {
+            stroke = nil
+            beginSampling(art,at:point.cg)
+        } else if let result = StrokeAssist.recognize(points,scale:viewport.scale(page:art.size,in:bounds)) {
+            assisted = result
+            stroke?.points = result.path
+            session?.tell(result.kind.rawValue + " created")
+        }
+        setNeedsDisplay()
+    }
+
+    private func beginSampling(_ art: Artwork, at position: CGPoint) {
+        sampling = true
+        pickerImage = PaintRenderer.composite(art)
+        sampleColor(at:position)
+    }
+
+    private func sampleColor(at point: CGPoint) {
+        guard let pickerImage, let art else { return }
+        let location = CGPoint(x:max(0,min(art.size.width-0.5,point.x)),
+                               y:max(0,min(art.size.height-0.5,point.y)))
+        cursor = location
+        sample = PaintRenderer.sample(pickerImage,at:location)
+    }
+
+    private func finishSampling() {
+        if let sample {
+            session?.tools.remember(sample)
+            session?.save()
+            session?.tell("#" + sample.hex)
+        } else {
+            session?.tell("No color at this point")
+        }
+        if tool == .sample { session?.tool = .brush }
+        cancelTouch()
     }
 
     override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) {
         guard let art, let session else { return }
         let active = (event?.allTouches ?? touches).filter {
             $0.view === self && $0.phase != .cancelled && $0.phase != .ended
+        }
+        if let assisted, let finger, touches.contains(where:{ $0.type == .direct && $0 !== finger }) {
+            constrained = true
+            navigating = true
+            stroke?.points = assisted.adjusted(to:inkPoint(finger),constrained:true)
+            setNeedsDisplay()
+            return
         }
         if active.count == touches.count { navigating = false }
         let touch: UITouch
@@ -337,18 +446,15 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         }
         finger = touch
         start = pt.cg
-        lastMove = touch.timestamp
         switch tool {
         case .select: selection = CGRect(origin:pt.cg,size:.zero)
         case .transform: poseStart = pose
-        case .sample:
-            pickerImage = PaintRenderer.composite(art,maxEdge:1800)
-            cursor = pt.cg
-            if let pickerImage { sample = PaintRenderer.sample(pickerImage,at:pt.cg) }
+        case .sample: beginSampling(art,at:pt.cg)
         case .drop: break
         default:
             stroke = InkStroke(nib:prefs.nib,color:prefs.color,diameter:session.diameter,flow:prefs.flow,
                                erase:tool == .eraser,points:[pt])
+            watchForHold(touch)
         }
         setNeedsDisplay()
     }
@@ -356,6 +462,11 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
     private func move(_ touch: UITouch, final: Bool) {
         guard let start, let art else { return }
         let point = inkPoint(touch)
+        if sampling { sampleColor(at:point.cg); return }
+        if let assisted {
+            stroke?.points = assisted.adjusted(to:point,constrained:constrained)
+            return
+        }
         switch tool {
         case .select:
             let area = CGRect(x:start.x,y:start.y,width:point.x-start.x,height:point.y-start.y)
@@ -363,10 +474,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         case .transform:
             pose.translation = CGSize(width:poseStart.translation.width+point.x-start.x,
                                       height:poseStart.translation.height+point.y-start.y)
-        case .sample:
-            cursor = point.cg
-            if let pickerImage { sample = PaintRenderer.sample(pickerImage,at:point.cg) }
-        case .drop: break
+        case .sample,.drop: break
         default: stroke?.append(point,smoothing:prefs.smoothing,final:final)
         }
     }
@@ -375,7 +483,15 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         if navigation != nil { moveNavigation(touches,ending:false); return }
         guard let finger, touches.contains(finger) else { return }
         for sample in event?.coalescedTouches(for:finger) ?? [finger] { move(sample,final:false) }
-        lastMove = finger.timestamp
+        predictions.removeAll(keepingCapacity:true)
+        if finger.type == .pencil, assisted == nil, !sampling, tool == .brush || tool == .eraser,
+           let next = event?.predictedTouches(for:finger) {
+            // Never feed predicted velocities back into a confirmed mark.
+            let confirmed = motion
+            predictions = next.prefix(6).map { inkPoint($0) }
+            motion = confirmed
+        }
+        watchForHold(finger)
         setNeedsDisplay()
     }
 
@@ -383,20 +499,16 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
         if navigation != nil { moveNavigation(touches,ending:true); return }
         guard let finger, touches.contains(finger), let session else { return }
         move(finger,final:true)
+        if sampling { finishSampling(); return }
         switch tool {
-        case .sample:
-            if let sample { session.tools.remember(sample) }
-            session.tool = .brush
+        case .sample: break
         case .drop: session.fill(at:inkPoint(finger).cg)
         case .select:
             if let selection, selection.width > 1, selection.height > 1 { session.selection = selection }
             else { session.selection = nil }
         case .transform: session.pose = pose
         default:
-            if var stroke {
-                if finger.timestamp-lastMove > 0.42 && tool == .brush { stroke.straighten() }
-                session.stroke(stroke)
-            }
+            if let stroke { session.stroke(stroke) }
         }
         cancelTouch()
     }
@@ -411,6 +523,10 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate {
     }
 
     private func cancelTouch() {
+        holdTask?.cancel()
+        holdTask = nil; assisted = nil; restingAt = nil
+        sampling = false; hasDrawn = false; constrained = false
+        predictions.removeAll(keepingCapacity:true)
         stroke = nil; start = nil; finger = nil
         sample = nil; pickerImage = nil; cursor = nil
         selection = session?.selection
