@@ -29,7 +29,7 @@ struct OpenClaudeApp: App {
 
 enum ChatPanel: Identifiable {
     case models, attachments, file(ChatAttachment), project, tools, voice, settings
-    case artifact(UUID), proposal(String), link(URL)
+    case artifact(UUID), proposal(String), link(URL), sources(UUID)
     var id: String {
         switch self {
         case .models: "models"
@@ -40,6 +40,7 @@ enum ChatPanel: Identifiable {
         case .voice: "voice"
         case .settings: "settings"
         case .artifact(let id): id.uuidString
+        case .sources(let id): "sources-" + id.uuidString
         case .proposal: "proposal"
         case .link: "link"
         }
@@ -218,11 +219,13 @@ final class ChatDesk: ObservableObject {
 
     @discardableResult
     private func receive(_ request: Generation, text: String, state: ReplyState = .streaming,
-                         failure: String? = nil, artifact: ChatArtifact? = nil) -> Bool {
+                         failure: String? = nil, artifact: ChatArtifact? = nil,
+                         references: [ChatReference]? = nil) -> Bool {
         guard !Task.isCancelled else { return false }
         var accepted = false
         book.change(request.thread) {
-            accepted = $0.receive(request, text: text, state: state, failure: failure, artifact: artifact)
+            accepted = $0.receive(request, text: text, state: state, failure: failure,
+                                  artifact: artifact, references: references)
         }
         if accepted && (state != .streaming || Date().timeIntervalSince(lastCheckpoint) > 1.2) { flush() }
         if accepted && state != .streaming { progress[request.thread] = nil }
@@ -262,7 +265,7 @@ final class ChatDesk: ObservableObject {
                 prefix.append(contentsOf: characters[offset..<min(characters.count, offset + width)])
                 guard receive(request, text: prefix) else { return }
             }
-            receive(request, text: prefix, state: .ready, artifact: result.artifact)
+            receive(request, text: prefix, state: .ready, artifact: result.artifact, references: result.references)
         } catch is CancellationError { return }
         catch { receive(request, text: prefix, state: .failed, failure: error.localizedDescription) }
     }

@@ -36,6 +36,7 @@ struct ConversationRoot: View {
             case .voice: VoicePanel()
             case .settings: LocalPreferences()
             case .artifact(let id): ArtifactPanel(messageID: id)
+            case .sources(let id): ChatSources(messageID: id)
             case .proposal(let text): ProposalPanel(text: text)
             case .link(let link): LinkPanel(url: link)
             }

@@ -9,6 +9,17 @@ struct AssistantResponse: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if !message.text.isEmpty { ReplyMarkdown(text: message.text) }
+            if let links = message.references, !links.isEmpty {
+                Button { desk.panel = .sources(message.id) } label: {
+                    HStack(spacing: 7) {
+                        Image(systemName: "doc.text.magnifyingglass")
+                        Text(links.count == 1 ? "1 source passage" : "\(links.count) source passages")
+                        Image(systemName: "chevron.right").font(.caption2.bold())
+                    }.font(.footnote.weight(.medium)).foregroundStyle(Clay.quiet)
+                        .padding(.horizontal, 12).padding(.vertical, 9).background(Clay.bubble, in: Capsule())
+                }
+                .accessibilityIdentifier(latest ? "answer.sources" : "answer.previous-sources")
+            }
             if let item = message.artifact {
                 Button { desk.panel = .artifact(message.id) } label: {
                     HStack(spacing: 15) {
