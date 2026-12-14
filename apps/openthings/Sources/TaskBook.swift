@@ -22,6 +22,7 @@ struct Area: Identifiable, Codable, Equatable {
 struct Heading: Identifiable, Codable, Equatable {
     var id = UUID()
     var title: String
+    var collapsed: Bool?
 }
 
 enum ProjectStart: Codable, Equatable {
@@ -275,7 +276,7 @@ struct TaskBook: Codable, Equatable {
         item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !item.title.isEmpty else { return }
         item.checks.removeAll { $0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-        for tag in item.tags where !tags.contains(tag) { tags.append(tag) }
+        item.tags = registeredTags(item.tags)
         if let index = todos.firstIndex(where: { $0.id == item.id }) {
             todos[index] = item
         } else {
@@ -351,6 +352,91 @@ extension TaskBook {
             ("Find anything", "Pull down on a list to search for tasks, tags, and projects.")
         ]
         for entry in lessons { save(Todo(title: entry.0, notes: entry.1, project: project.id, inbox: false)) }
+    }
+}
+
+struct ProjectProgress: Equatable {
+    var finished = 0
+    var total = 0
+    var fraction: Double { total == 0 ? 0 : Double(finished) / Double(total) }
+    var summary: String { "\(finished) of \(total) completed" }
+    var remaining: Int { total - finished }
+}
+
+extension TaskBook {
+    func progress(in project: UUID, under heading: UUID? = nil) -> ProjectProgress {
+        var result = ProjectProgress()
+        for item in todos where item.project == project && item.deleted == nil {
+            if let heading, item.heading != heading { continue }
+            result.total += 1
+            if item.completed != nil { result.finished += 1 }
+        }
+        return result
+    }
+
+    mutating func fold(_ heading: UUID, in project: UUID, collapsed: Bool) {
+        guard let p = projects.firstIndex(where: { $0.id == project }),
+              let h = projects[p].headings.firstIndex(where: { $0.id == heading }) else { return }
+        projects[p].headings[h].collapsed = collapsed
+    }
+
+    /// Work from a snapshot so a recurring task's newly scheduled occurrence
+    /// remains open when the rest of its heading is completed.
+    mutating func finishHeading(_ heading: UUID, in project: UUID, now: Date = Date(), calendar: Calendar = .current) {
+        guard projects.contains(where: { $0.id == project && $0.headings.contains { $0.id == heading } }) else { return }
+        let ids = todos.filter { $0.active && $0.project == project && $0.heading == heading }.map(\.id)
+        for id in ids { complete(id, now: now, calendar: calendar) }
+    }
+
+    @discardableResult
+    mutating func assign(_ ids: Set<UUID>, to heading: UUID, in project: UUID) -> Bool {
+        guard !ids.isEmpty,
+              projects.contains(where: { $0.id == project && $0.headings.contains { $0.id == heading } }) else { return false }
+        let positions = todos.indices.filter { ids.contains(todos[$0].id) && todos[$0].active }
+        guard positions.count == ids.count else { return false }
+        for i in positions { todos[i].file(in: .project(project), under: heading) }
+        fold(heading, in: project, collapsed: false)
+        return true
+    }
+
+    func matching(_ input: String, deep: Bool, tag: String? = nil) -> [Todo] {
+        let term = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !term.isEmpty || tag != nil else { return [] }
+        return todos.filter { todo in
+            guard todo.deleted == nil else { return false }
+            if let tag, !todo.tags.contains(tag) { return false }
+            return term.isEmpty || todo.search(term, deep: deep)
+        }
+    }
+
+    func sharedTags(in ids: Set<UUID>) -> [String] {
+        let tasks = todos.filter { ids.contains($0.id) }
+        guard let first = tasks.first else { return [] }
+        return first.tags.filter { tag in tasks.allSatisfy { $0.tags.contains(tag) } }
+    }
+
+    /// Mixed selections retain their individual tags unless the user removes
+    /// a tag shared by the whole group.
+    mutating func setTags(_ selected: [String], for ids: Set<UUID>) {
+        let common = Set(sharedTags(in: ids))
+        for index in todos.indices where ids.contains(todos[index].id) {
+            var item = todos[index]
+            item.tags = item.tags.filter { !common.contains($0) } + selected
+            item.tags = registeredTags(item.tags)
+            todos[index] = item
+        }
+    }
+
+    private mutating func registeredTags(_ input: [String]) -> [String] {
+        var result: [String] = []
+        for value in input {
+            let clean = value.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !clean.isEmpty else { continue }
+            let canonical = tags.first { $0.caseInsensitiveCompare(clean) == .orderedSame } ?? clean
+            if !tags.contains(canonical) { tags.append(canonical) }
+            if !result.contains(canonical) { result.append(canonical) }
+        }
+        return result
     }
 }
 
