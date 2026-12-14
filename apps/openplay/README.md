@@ -64,6 +64,12 @@ Native tests run the actual 120 Hz simulation. A directional controller finishes
 
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
 
+### Frame timing
+
+After `make build`, run `.venv/bin/python tests/bench.py`. It writes one JSON report per viewport to `../../checkpoints/openplay-bench/`, or the directory passed with `--out`. The benchmark uses the release engine and WebGL renderer at High quality. Each run warms up with eight editor frames before measuring sixty frames of building, pausing and flight at device scale 1. It starts from a blank yard and creates the same three platforms as the walkthrough. The script advances Rust directly so the game state and camera path remain repeatable. The separate `tests/play.py` walkthrough checks the real input handlers and HUD.
+
+Timing uses the browser clock without emulation. Completed time includes simulation, rendering and synchronous one-pixel readback. Frame intervals also include browser scheduling. The report gives the median and nearest-rank p90 and p95 in milliseconds. Compare runs using the same renderer and viewport. A synchronized software-renderer timing does not predict the frame rate on a phone. Heap usage is a browser estimate and may overlap with WebAssembly's allocated capacity. GPU memory is unavailable.
+
 ## Source
 
 Rust owns the simulation, course codec, edit history, procedural models and animation. `src/bridge.rs` is the narrow browser interface. JavaScript handles the camera, WebGL 2 passes, UI, input and local storage. Rust emits separate static and animated triangle streams. `target/` and `dist/` are local build products.
