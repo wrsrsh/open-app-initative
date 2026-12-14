@@ -1,0 +1,524 @@
+import SwiftUI
+
+private extension View {
+    func taskRowInsets() -> some View {
+        self.listRowInsets(EdgeInsets(top: 0, leading: 19, bottom: 0, trailing: 18))
+            .listRowSeparator(.hidden).listRowBackground(Color.clear)
+    }
+}
+
+struct TaskPage: View {
+    @EnvironmentObject private var planner: Planner
+    @Environment(\.dismiss) private var dismiss
+    let list: TaskList
+    @State private var sheet: PlannerSheet?
+    @State private var filter: String?
+    @State private var selected: Set<UUID> = []
+    @State private var deleting = false
+    @State private var bounds: [UUID: CGRect] = [:]
+    @State private var hover: UUID?
+    @State private var dragging = false
+    @State private var showUndo = false
+    @State private var lastChange = UUID()
+
+    private var project: Project? {
+        guard case .project(let id) = list else { return nil }
+        return planner.book.projects.first { $0.id == id }
+    }
+    private var area: UUID? {
+        if case .area(let id) = list { return id }
+        return nil
+    }
+    private var canDelete: Bool { project != nil || area != nil || list == .smart(.trash) }
+    private var found: [Todo] { planner.book.items(list, now: planner.today) }
+    private var tasks: [Todo] {
+        if let filter { return found.filter { $0.tags.contains(filter) } }
+        return found
+    }
+    private var archived: Bool { list == .smart(.logbook) || list == .smart(.trash) }
+
+    var body: some View {
+        List {
+            header.taskRowInsets()
+            contents
+            Color.clear.frame(height: 95).taskRowInsets()
+        }
+        .listStyle(.plain)
+        .environment(\.defaultMinListRowHeight, 0)
+        .scrollContentBackground(.hidden)
+        .refreshable { sheet = .quickFind }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                if !selected.isEmpty {
+                    Button("Done") { selected.removeAll() }
+                } else {
+                    Menu { menu } label: { Image(systemName: "ellipsis") }
+                        .accessibilityLabel("List Options").accessibilityIdentifier("things.options")
+                }
+            }
+        }
+        .overlay(alignment: .bottom) { controls }
+        .sheet(item: $sheet, onDismiss: { selected.removeAll() }) {
+            PlannerModal(sheet: $sheet, content: $0)
+        }
+        .confirmationDialog("Delete \(planner.book.title(list))?", isPresented: $deleting,
+                            titleVisibility: .visible) {
+            if list == .smart(.trash) {
+                Button("Empty Trash", role: .destructive) {
+                    planner.edit { $0.todos.removeAll { $0.deleted != nil } }
+                }
+            } else {
+                Button("Delete List", role: .destructive) {
+                    if planner.edit({ $0.removeContainer(list) }) { dismiss() }
+                }
+            }
+        } message: {
+            Text(list == .smart(.trash) ? "Remove all items from Trash." : "Your to-dos will be kept outside this list.")
+        }
+        .task(id: lastChange) {
+            guard showUndo else { return }
+            try? await Task.sleep(for: .seconds(4))
+            if !Task.isCancelled { withAnimation { showUndo = false } }
+        }
+    }
+
+    @ViewBuilder private var menu: some View {
+        Button("Quick Find", systemImage: "magnifyingglass") { sheet = .quickFind }
+        if !tasks.isEmpty {
+            Button("Select All", systemImage: "checkmark.circle") { selected = Set(tasks.map(\.id)) }
+        }
+        let tags = Set(found.flatMap(\.tags)).sorted()
+        if !tags.isEmpty {
+            Menu("Filter by Tag", systemImage: "tag") {
+                Button("All Tags") { filter = nil }
+                ForEach(tags, id: \.self) { tag in Button(tag) { filter = tag } }
+            }
+        }
+        if let project {
+            Button("New Heading", systemImage: "textformat.size") { sheet = .heading(project.id, nil) }
+            Button("Edit Project", systemImage: "pencil") { sheet = .edit(list) }
+        }
+        if let area {
+            Button("New Project", systemImage: "circle") { sheet = .newProject(area) }
+            Button("Edit Area", systemImage: "pencil") { sheet = .edit(list) }
+        }
+        if planner.canUndo { Button("Undo", systemImage: "arrow.uturn.backward") { planner.undo() } }
+        if planner.canRedo { Button("Redo", systemImage: "arrow.uturn.forward") { planner.redo() } }
+        if canDelete {
+            Button(list == .smart(.trash) ? "Empty Trash" : "Delete List", systemImage: "trash", role: .destructive) {
+                deleting = true
+            }
+        }
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 8) {
+                if let project {
+                    ProjectDisc(id: project.id, size: 23, color: ThingsColor.blue)
+                } else {
+                    ListIcon(list: list, size: 25)
+                }
+                Text(planner.book.title(list))
+                    .font(.system(size: 26, weight: .bold))
+                    .tracking(-0.55)
+                    .accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("things.listTitle")
+                if project != nil {
+                    Button { sheet = .edit(list) } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary) }
+                        .accessibilityLabel("Edit Project").buttonStyle(.plain)
+                }
+            }
+            if let project, !project.notes.isEmpty {
+                Text(project.notes).font(.body).lineSpacing(1).textSelection(.enabled)
+                    .padding(.bottom, 14)
+            }
+            if let filter {
+                Button { self.filter = nil } label: {
+                    Label(filter, systemImage: "xmark.circle.fill")
+                        .padding(.horizontal, 10).padding(.vertical, 5)
+                        .foregroundStyle(ThingsColor.tag).background(ThingsColor.tag.opacity(0.14), in: Capsule())
+                }.buttonStyle(.plain)
+            }
+            if list == .smart(.today), let events = planner.agenda[planner.today], !events.isEmpty {
+                Agenda(events: events)
+                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    .background(ThingsColor.surface, in: RoundedRectangle(cornerRadius: 13))
+                    .padding(.bottom, 15)
+            }
+        }
+        .padding(.top, 28).padding(.bottom, 14)
+    }
+
+    @ViewBuilder private var contents: some View {
+        if let area {
+            ForEach(planner.book.projects.filter { $0.area == area }) { item in
+                ListButton(list: .project(item.id)).taskRowInsets()
+            }
+        }
+        if list == .smart(.upcoming) {
+            ForEach(planner.book.timeline(now: planner.today), id: \.day) { day, entries in
+                timelineHeader(day)
+                let results = entries.filter { todo in filter.map { todo.tags.contains($0) } ?? true }
+                taskRows(results, day: day)
+            }
+        } else if list == .smart(.today) {
+            taskRows(tasks.filter { !$0.evening })
+            let evening = tasks.filter(\.evening)
+            if !evening.isEmpty {
+                sectionTitle("This Evening", icon: "moon.fill")
+                taskRows(evening)
+            }
+        } else if let project {
+            taskRows(tasks.filter { $0.heading == nil })
+            ForEach(project.headings) { heading in
+                headingTitle(heading, project: project)
+                taskRows(tasks.filter { $0.heading == heading.id })
+            }
+        } else if list == .smart(.anytime) || list == .smart(.someday) {
+            taskRows(tasks.filter { $0.area == nil && $0.project == nil })
+            ForEach(planner.book.projects) { project in
+                let group = tasks.filter { $0.project == project.id }
+                if !group.isEmpty {
+                    sectionTitle(project.title, destination: .project(project.id))
+                    taskRows(group)
+                }
+            }
+            ForEach(planner.book.areas) { area in
+                let group = tasks.filter { $0.area == area.id }
+                if !group.isEmpty {
+                    sectionTitle(area.title, destination: .area(area.id))
+                    taskRows(group)
+                }
+            }
+        } else if list == .smart(.logbook) {
+            let groups = Dictionary(grouping: tasks) { Calendar.current.startOfDay(for: $0.completed ?? planner.today) }
+            ForEach(groups.keys.sorted(by: >), id: \.self) { date in
+                sectionTitle(date.formatted(.dateTime.weekday(.wide).day().month()))
+                taskRows(groups[date] ?? [])
+            }
+        } else {
+            taskRows(tasks)
+        }
+        if tasks.isEmpty && list != .smart(.upcoming) && project?.headings.isEmpty != false && area == nil {
+            VStack(spacing: 13) {
+                ListIcon(list: list, size: 54).opacity(0.45)
+                Text(filter == nil ? "No To-Dos" : "No Matching To-Dos")
+                    .font(.title3.weight(.medium)).foregroundStyle(.secondary)
+            }.frame(maxWidth: .infinity).padding(.top, 104).taskRowInsets()
+        }
+    }
+
+    private func timelineHeader(_ day: Date) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Button {
+                sheet = .editor(planner.newTask(in: list, day: day), nil)
+            } label: {
+                VStack(alignment: .leading, spacing: 0) {
+                    Divider()
+                    HStack(alignment: .lastTextBaseline, spacing: 6) {
+                        Text(day.formatted(.dateTime.day())).font(.system(size: 32, weight: .bold))
+                        Text(day == planner.tomorrow() ? "Tomorrow" : day.formatted(.dateTime.weekday(.wide)))
+                            .font(.headline).foregroundStyle(.secondary)
+                        Spacer()
+                        Text(day.formatted(.dateTime.month(.abbreviated))).font(.subheadline).foregroundStyle(.tertiary)
+                    }
+                }.contentShape(Rectangle())
+            }.buttonStyle(.plain)
+            if let events = planner.agenda[day] { Agenda(events: events) }
+        }
+        .padding(.top, 30).padding(.bottom, 9)
+        .dropDestination(for: String.self) { values, _ in
+            let ids = Set(values.compactMap(UUID.init(uuidString:)))
+            guard !ids.isEmpty else { return false }
+            planner.update(ids) { $0.plan(day) }
+            return true
+        }
+        .taskRowInsets()
+    }
+
+    private func sectionTitle(_ title: String, icon: String? = nil, destination: TaskList? = nil) -> some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 7) {
+                if let icon { Image(systemName: icon).foregroundStyle(.indigo.opacity(0.66)) }
+                if let destination { ListIcon(list: destination, size: 17) }
+                Text(title).font(.headline)
+            }
+            Divider()
+        }.padding(.top, 34).padding(.bottom, 8).taskRowInsets()
+    }
+
+    private func headingTitle(_ heading: Heading, project: Project) -> some View {
+        VStack(spacing: 9) {
+            HStack {
+                Text(heading.title).font(.headline.bold())
+                Spacer()
+                Menu {
+                    Button("Add To-Do") {
+                        sheet = .editor(planner.newTask(in: list, heading: heading.id), nil)
+                    }
+                    Button("Rename Heading") { sheet = .heading(project.id, heading) }
+                    Button("Delete Heading", role: .destructive) {
+                        planner.edit { $0.removeHeading(heading.id, project: project.id) }
+                    }
+                } label: { Image(systemName: "ellipsis").frame(width: 32, height: 28) }
+                    .accessibilityLabel("Options for \(heading.title)")
+            }.foregroundStyle(Color.accentColor)
+            Divider()
+        }
+        .padding(.top, 24).padding(.bottom, 8)
+        .dropDestination(for: String.self) { values, _ in
+            let ids = Set(values.compactMap(UUID.init(uuidString:)))
+            guard !ids.isEmpty else { return false }
+            planner.update(ids) { $0.file(in: list, under: heading.id) }
+            return true
+        }
+        .taskRowInsets()
+    }
+
+    @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
+        ForEach(items) { item in
+            TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,
+                     open: { open(item) }, toggle: { toggle(item) })
+                .background(hover == item.id ? ThingsColor.blue.opacity(0.14) : .clear,
+                            in: RoundedRectangle(cornerRadius: 9))
+                .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { bounds[item.id] = $0 }
+                .onDisappear { bounds[item.id] = nil }
+                .swipeActions(edge: .leading) {
+                    if item.active {
+                        Button("When", systemImage: "calendar") { sheet = .schedule([item.id], false) }.tint(.orange)
+                    } else {
+                        Button("Restore", systemImage: "arrow.uturn.backward") { toggle(item) }.tint(.green)
+                    }
+                }
+                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                    if list != .smart(.trash) {
+                        Button("Delete", systemImage: "trash", role: .destructive) { trash([item.id]) }
+                    }
+                    Button("Select", systemImage: "checkmark.circle") { selected.insert(item.id) }.tint(ThingsColor.blue)
+                }
+                .contextMenu {
+                    if item.active {
+                        Button("When", systemImage: "calendar") { sheet = .schedule([item.id], false) }
+                        Button("Deadline", systemImage: "flag") { sheet = .schedule([item.id], true) }
+                        Button("Tags", systemImage: "tag") { sheet = .tags([item.id]) }
+                        Button("Move", systemImage: "folder") { sheet = .move([item.id]) }
+                        Button("Duplicate", systemImage: "doc.on.doc") {
+                            var copy = item
+                            copy.id = UUID()
+                            copy.successor = nil
+                            planner.edit { $0.save(copy, before: item.id) }
+                        }
+                    } else {
+                        Button("Restore", systemImage: "arrow.uturn.backward") { toggle(item) }
+                    }
+                    Button("Select", systemImage: "checkmark.circle") { selected.insert(item.id) }
+                }
+                .draggable(item.id.uuidString)
+                .dropDestination(for: String.self) { values, _ in
+                    let ids = Set(values.compactMap(UUID.init(uuidString:)))
+                    guard !ids.isEmpty, !ids.contains(item.id) else { return false }
+                    planner.edit { book in
+                        book.move(ids, before: item.id, heading: item.heading, project: project?.id)
+                        for i in book.todos.indices where ids.contains(book.todos[i].id) {
+                            if let day { book.todos[i].plan(day) }
+                            if list == .smart(.today) { book.todos[i].plan(planner.today, evening: item.evening) }
+                        }
+                    }
+                    return true
+                }
+                .taskRowInsets()
+        }
+    }
+
+    @ViewBuilder private var controls: some View {
+        if !selected.isEmpty {
+            HStack(spacing: 16) {
+                if archived {
+                    Button("Restore", systemImage: "arrow.uturn.backward") {
+                        let ids = selected
+                        planner.update(ids) {
+                            if $0.deleted != nil { $0.deleted = nil } else { $0.completed = nil }
+                        }
+                        selected.removeAll()
+                    }
+                } else {
+                    Button("When", systemImage: "calendar") { sheet = .schedule(selected, false) }
+                    Button("Move", systemImage: "arrow.right") { sheet = .move(selected) }
+                        .accessibilityIdentifier("things.move")
+                }
+                if list != .smart(.trash) {
+                    Button { trash(selected) } label: { Image(systemName: "trash") }.accessibilityLabel("Delete")
+                }
+                if !archived {
+                    Menu {
+                        Button("Tags") { sheet = .tags(selected) }
+                        Button("Deadline") { sheet = .schedule(selected, true) }
+                        Button("Complete") {
+                            planner.edit { book in for id in selected { book.complete(id) } }
+                            selected.removeAll()
+                        }
+                    } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More Actions")
+                }
+            }
+            .font(.subheadline.weight(.medium)).foregroundStyle(.white)
+            .padding(.horizontal, 18).frame(minHeight: 48)
+            .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 11))
+            .padding(.bottom, 9)
+        } else {
+            HStack(alignment: .bottom) {
+                if dragging {
+                    Image(systemName: "tray.and.arrow.down.fill").foregroundStyle(.white)
+                        .frame(width: 52, height: 52).background(.secondary, in: Circle())
+                        .padding(.leading, 16).padding(.bottom, 12)
+                } else if showUndo && planner.canUndo {
+                    Button("Undo", systemImage: "arrow.uturn.backward") {
+                        planner.undo()
+                        showUndo = false
+                    }.buttonStyle(.borderedProminent).padding()
+                }
+                Spacer()
+                if !archived {
+                    MagicPlus(action: {
+                        sheet = .editor(planner.newTask(in: list, heading: project?.headings.last?.id), nil)
+                    }, onDrag: { point in
+                        dragging = point != nil
+                        hover = point.flatMap { p in bounds.first { $0.value.contains(p) }?.key }
+                    }, onDrop: { p in
+                        let row = tasks.first { $0.id == hover }
+                        if p.x < 72 && p.y > 500 { sheet = .editor(Todo(), nil) }
+                        else if let project, p.x < 44 { sheet = .heading(project.id, nil) }
+                        else {
+                            var new = planner.newTask(in: list, heading: row?.heading, day: row?.start)
+                            if list == .smart(.today) { new.evening = row?.evening ?? false }
+                            sheet = .editor(new, hover)
+                        }
+                    })
+                }
+            }
+        }
+    }
+
+    private func open(_ item: Todo) {
+        if !selected.isEmpty {
+            if selected.contains(item.id) { selected.remove(item.id) } else { selected.insert(item.id) }
+        } else if item.deleted != nil {
+            selected.insert(item.id)
+        } else {
+            sheet = .editor(item, nil)
+        }
+    }
+
+    private func toggle(_ item: Todo) {
+        if !selected.isEmpty { open(item); return }
+        withAnimation(.snappy) {
+            if item.deleted != nil { planner.update([item.id]) { $0.deleted = nil } }
+            else { planner.edit { $0.complete(item.id) } }
+            showUndo = true
+            lastChange = UUID()
+        }
+    }
+
+    private func trash(_ ids: Set<UUID>) {
+        planner.update(ids) { $0.deleted = Date() }
+        selected.removeAll()
+        showUndo = true
+        lastChange = UUID()
+    }
+}
+
+private struct Agenda: View {
+    var events: [AgendaItem]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(events) { item in
+                HStack(spacing: 5) {
+                    if let time = item.time {
+                        Text(time, format: .dateTime.hour().minute()).monospacedDigit()
+                    } else { Text("•") }
+                    Text(item.title).foregroundStyle(.secondary).lineLimit(1)
+                }.foregroundStyle(item.color)
+            }
+        }.font(.system(size: 14))
+    }
+}
+
+struct TaskLine: View {
+    @EnvironmentObject private var planner: Planner
+    let item: Todo
+    let list: TaskList
+    var selected = false
+    var selecting = false
+    var open: () -> Void
+    var toggle: () -> Void
+
+    private var showParent: Bool {
+        switch list {
+        case .smart(.today), .smart(.tomorrow), .smart(.upcoming), .smart(.deadlines), .smart(.logbook), .tag:
+            return item.project != nil || item.area != nil
+        default: return false
+        }
+    }
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 0) {
+            Button(action: toggle) {
+                Image(systemName: item.deleted != nil ? "arrow.uturn.backward" : item.completed != nil ? "checkmark.square.fill" : "square")
+                    .font(.system(size: 18, weight: .light))
+                    .foregroundStyle(item.completed == nil ? Color.secondary.opacity(0.55) : ThingsColor.blue)
+                    .frame(width: 32, height: 43, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("check." + item.title)
+            .accessibilityLabel((item.active ? "Complete " : "Restore ") + item.title)
+            Button(action: open) {
+                HStack(spacing: 4) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        HStack(spacing: 4) {
+                            if item.today(planner.today) && list != .smart(.today) {
+                                Image(systemName: item.evening ? "moon.fill" : "star.fill")
+                                    .foregroundStyle(item.evening ? Color.indigo.opacity(0.6) : ThingsColor.star)
+                            }
+                            if list == .smart(.upcoming), let start = item.start, item.rule != .never, start > planner.today {
+                                Image(systemName: "repeat.circle.fill").foregroundStyle(ThingsColor.blue)
+                            }
+                            if item.start != nil && (list == planner.book.parent(of: item)) && !item.today(planner.today) {
+                                if let start = item.start {
+                                    Text(start, format: .dateTime.day().month(.abbreviated)).foregroundStyle(.secondary)
+                                }
+                            }
+                            Text(item.title).font(.system(size: 17)).lineLimit(2)
+                                .foregroundStyle(item.completed == nil ? Color.primary : Color.secondary)
+                                .layoutPriority(1)
+                            if !item.notes.isEmpty { Image(systemName: "doc").foregroundStyle(.tertiary) }
+                            if !item.checks.isEmpty { Image(systemName: "checklist").foregroundStyle(.tertiary) }
+                            if !item.tags.isEmpty { Image(systemName: "tag").foregroundStyle(.tertiary) }
+                            if item.reminder != nil { Image(systemName: "bell").foregroundStyle(.tertiary) }
+                        }.font(.caption2)
+                        if showParent {
+                            Text(planner.book.title(planner.book.parent(of: item)))
+                                .font(.system(size: 14)).foregroundStyle(.secondary).lineLimit(1)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if let due = item.deadline {
+                        let label = Calendar.current.isDateInToday(due) ? "today" : due.formatted(.dateTime.day().month(.abbreviated))
+                        HStack(spacing: 3) {
+                            Image(systemName: "flag.fill")
+                            Text(label)
+                        }.font(.caption2.weight(.medium)).foregroundStyle(ThingsColor.flag)
+                    }
+                    if selecting {
+                        Image(systemName: selected ? "circle.inset.filled" : "circle")
+                            .foregroundStyle(selected ? ThingsColor.blue : Color.secondary)
+                    }
+                }
+                .frame(maxWidth: .infinity, minHeight: showParent ? 46 : 44)
+                .contentShape(Rectangle())
+            }
+            .accessibilityIdentifier("task." + item.title)
+        }
+        .buttonStyle(.plain)
+        .background(selected ? ThingsColor.blue.opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 7))
+    }
+}

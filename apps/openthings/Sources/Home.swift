@@ -1,0 +1,335 @@
+import SwiftUI
+
+struct PlannerRoot: View {
+    @EnvironmentObject private var planner: Planner
+
+    var body: some View {
+        NavigationStack(path: $planner.path) {
+            ThingsHome()
+                .toolbar(.hidden, for: .navigationBar)
+                .navigationDestination(for: TaskList.self) { list in
+                    TaskPage(list: list)
+                        .id(list)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar(.visible, for: .navigationBar)
+                }
+        }
+    }
+}
+
+struct ProjectDisc: View {
+    @EnvironmentObject private var planner: Planner
+    var id: UUID
+    var size: CGFloat = 21
+    var color = Color.secondary
+
+    var body: some View {
+        let tasks = planner.book.todos.filter { $0.project == id && $0.deleted == nil }
+        let completed = tasks.filter { $0.completed != nil }.count
+        let fraction = CGFloat(completed) / CGFloat(max(tasks.count, 1))
+        ZStack {
+            Circle().stroke(color, lineWidth: size / 13)
+            Circle().trim(from: 0, to: fraction).stroke(color, lineWidth: size * 0.20)
+                .padding(size * 0.20).rotationEffect(.degrees(-90))
+        }
+        .frame(width: size, height: size)
+        .accessibilityLabel("\(completed) of \(tasks.count) completed")
+    }
+}
+
+struct ListIcon: View {
+    let list: TaskList
+    var size: CGFloat = 21
+    var body: some View {
+        Group {
+            switch list {
+            case .smart(let bucket):
+                Image(systemName: bucket.glyph).foregroundStyle(bucket.tint)
+            case .area:
+                Image(systemName: "shippingbox").foregroundStyle(.secondary)
+            case .project(let id): ProjectDisc(id: id, size: size * 0.88)
+            case .tag:
+                Image(systemName: "tag").foregroundStyle(ThingsColor.tag)
+            }
+        }
+        .font(.system(size: size, weight: .medium))
+        .frame(width: size + 4, height: size + 4)
+    }
+}
+
+struct ListButton: View {
+    @EnvironmentObject private var planner: Planner
+    let list: TaskList
+    var action: (() -> Void)?
+    var body: some View {
+        Button {
+            if let action { action() } else { planner.path.append(list) }
+        } label: {
+            HStack(spacing: 8) {
+                ListIcon(list: list)
+                Text(planner.book.title(list))
+                    .font(.system(size: 18, weight: weight))
+                    .lineLimit(1)
+                Spacer()
+                if list == .smart(.today) || list == .smart(.inbox) {
+                    let tasks = planner.book.items(list, now: planner.today)
+                    if list == .smart(.today) {
+                        let urgent = tasks.filter { $0.due(on: planner.today) }.count
+                        if urgent > 0 {
+                            Text(String(urgent)).font(.subheadline.bold()).foregroundStyle(.white)
+                                .frame(minWidth: 23, minHeight: 23)
+                                .background(ThingsColor.flag, in: Capsule())
+                        }
+                    }
+                    if !tasks.isEmpty {
+                        Text(String(tasks.count)).foregroundStyle(.secondary).monospacedDigit()
+                            .contentTransition(.numericText())
+                    }
+                }
+            }.frame(minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("list." + planner.book.title(list))
+    }
+
+    private var weight: Font.Weight {
+        if case .smart = list { return .semibold }
+        return .regular
+    }
+}
+
+enum PlannerSheet: Identifiable {
+    case editor(Todo, UUID?)
+    case quickFind, settings, newList, newProject(UUID?), newArea
+    case edit(TaskList), heading(UUID, Heading?)
+    case schedule(Set<UUID>, Bool), tags(Set<UUID>), move(Set<UUID>)
+    var id: String {
+        switch self {
+        case .editor(let item, _): "task" + item.id.uuidString
+        case .quickFind: "find"
+        case .settings: "settings"
+        case .newList: "new"
+        case .newProject: "project"
+        case .newArea: "area"
+        case .edit: "edit"
+        case .heading: "heading"
+        case .schedule(_, let deadline): deadline ? "deadline" : "schedule"
+        case .tags: "tags"
+        case .move: "move"
+        }
+    }
+}
+
+struct PlannerModal: View {
+    @EnvironmentObject private var planner: Planner
+    @Binding var sheet: PlannerSheet?
+    var content: PlannerSheet
+
+    @ViewBuilder var body: some View {
+        switch content {
+        case .editor(let todo, let before):
+            TodoEditor(draft: todo, before: before)
+        case .quickFind:
+            QuickFind(sheet: $sheet)
+        case .settings:
+            PlannerSettings()
+        case .newList:
+            VStack(spacing: 16) {
+                Text("Create New").font(.headline).foregroundStyle(.secondary)
+                Button { sheet = .editor(Todo(), nil) } label: { Label("To-Do", systemImage: "square") }
+                    .accessibilityIdentifier("create.todo")
+                Button { sheet = .newProject(nil) } label: { Label("Project", systemImage: "circle") }
+                    .accessibilityIdentifier("create.project")
+                Button { sheet = .newArea } label: { Label("Area", systemImage: "shippingbox") }
+                    .accessibilityIdentifier("create.area")
+            }.font(.title3).padding().presentationDetents([.height(240)])
+        case .newArea, .newProject, .heading, .edit:
+            ListEditor(action: content, book: planner.book)
+        case .schedule(let ids, let deadline):
+            let source = planner.book.todos.first { ids.contains($0.id) } ?? Todo()
+            DatePanel(todo: source, deadline: deadline) { value in
+                planner.update(ids) { todo in
+                    if deadline {
+                        todo.deadline = value.deadline
+                        if value.deadline != nil { todo.inbox = false }
+                    } else {
+                        todo.plan(value.start, evening: value.evening, someday: value.someday)
+                        todo.rule = value.rule
+                        todo.reminder = value.reminder
+                    }
+                }
+            }
+        case .tags(let ids):
+            TagPanel(selected: planner.book.todos.first { ids.contains($0.id) }?.tags ?? []) { tags in
+                planner.update(ids) { $0.tags = tags }
+            }
+        case .move(let ids):
+            MovePanel { list, heading in planner.update(ids) { $0.file(in: list, under: heading) } }
+        }
+    }
+}
+
+struct MagicPlus: View {
+    var menu = false
+    var action: () -> Void
+    var onDrag: ((CGPoint?) -> Void)?
+    var onDrop: ((CGPoint) -> Void)?
+    @GestureState private var offset = CGSize.zero
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 1) {
+                Image(systemName: "plus").font(.system(size: 29, weight: .light))
+                if menu { Image(systemName: "chevron.down").font(.system(size: 11, weight: .medium)) }
+            }
+            .frame(width: menu ? 58 : 56, height: 56)
+            .foregroundStyle(.white)
+            .background(ThingsColor.blue.gradient, in: Circle())
+            .shadow(color: ThingsColor.blue.opacity(0.26), radius: 12, y: 5)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(menu ? "Create New" : "New To-Do")
+        .accessibilityIdentifier("things.plus")
+        .scaleEffect(offset == .zero ? 1 : 1.26)
+        .offset(offset)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .updating($offset) { drag, state, _ in state = drag.translation }
+                .onChanged { onDrag?($0.location) }
+                .onEnded { drag in onDrop?(drag.location); onDrag?(nil) }
+        )
+        .padding(.trailing, 17)
+        .padding(.bottom, 12)
+    }
+}
+
+private struct ThingsHome: View {
+    @EnvironmentObject var planner: Planner
+    @State private var sheet: PlannerSheet?
+    @State private var areaBounds: [UUID: CGRect] = [:]
+    @State private var highlightedArea: UUID?
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                Button { sheet = .quickFind } label: {
+                    Label("Quick Find", systemImage: "magnifyingglass")
+                        .font(.system(size: 16)).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 39)
+                        .background(Color(uiColor: .tertiarySystemFill), in: Capsule())
+                }
+                .accessibilityIdentifier("things.quickFind")
+                .padding(.horizontal, -10).padding(.top, 10).padding(.bottom, 15)
+                ForEach(Bucket.primary) { bucket in
+                    ListButton(list: .smart(bucket))
+                        .padding(.bottom, bucket == .inbox || bucket == .someday ? 10 : 0)
+                }
+                group(nil)
+                ForEach(planner.book.areas) { area in
+                    VStack(spacing: 0) {
+                        Divider().padding(.top, 16).padding(.bottom, 10)
+                        HStack {
+                            ListButton(list: .area(area.id))
+                            Button {
+                                withAnimation(.snappy) {
+                                    planner.edit { book in
+                                        guard let i = book.areas.firstIndex(where: { $0.id == area.id }) else { return }
+                                        book.areas[i].collapsed.toggle()
+                                    }
+                                }
+                            } label: {
+                                Image(systemName: "chevron.down")
+                                    .font(.caption.weight(.medium))
+                                    .rotationEffect(.degrees(area.collapsed ? -90 : 0))
+                                    .foregroundStyle(.tertiary)
+                                    .frame(width: 38, height: 44)
+                            }.accessibilityLabel(area.collapsed ? "Expand \(area.title)" : "Collapse \(area.title)")
+                        }
+                        if !area.collapsed { group(area.id) }
+                    }
+                    .background(highlightedArea == area.id ? ThingsColor.blue.opacity(0.12) : .clear,
+                                in: RoundedRectangle(cornerRadius: 10))
+                    .onGeometryChange(for: CGRect.self) { $0.frame(in: .global) } action: { areaBounds[area.id] = $0 }
+                }
+                Divider().padding(.vertical, 18)
+                HStack(spacing: 28) {
+                    Button { sheet = .newList } label: { Label("New List", systemImage: "plus") }
+                    Button { sheet = .settings } label: { Image(systemName: "gearshape") }
+                        .accessibilityLabel("Settings").accessibilityIdentifier("things.settings")
+                    if planner.canUndo {
+                        Button { planner.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+                            .accessibilityLabel("Undo")
+                    }
+                }.foregroundStyle(.secondary)
+            }
+            .padding(.horizontal, 25).padding(.bottom, 106)
+        }
+        .refreshable { sheet = .quickFind }
+        .overlay(alignment: .bottomTrailing) {
+            MagicPlus(menu: true, action: { sheet = .newList }, onDrag: { point in
+                highlightedArea = point.flatMap { p in areaBounds.first { $0.value.contains(p) }?.key }
+            }, onDrop: { _ in
+                if let highlightedArea { sheet = .newProject(highlightedArea) }
+                else { sheet = .editor(Todo(), nil) }
+            })
+        }
+        .sheet(item: $sheet) { PlannerModal(sheet: $sheet, content: $0) }
+    }
+
+    @ViewBuilder private func group(_ area: UUID?) -> some View {
+        let items = planner.book.projects.filter { $0.area == area }
+        if !items.isEmpty && area == nil { Divider().padding(.vertical, 15) }
+        ForEach(items) { project in
+            ListButton(list: .project(project.id))
+                .contextMenu {
+                    Button("Edit Project", systemImage: "pencil") { sheet = .edit(.project(project.id)) }
+                    Button("New To-Do", systemImage: "plus") {
+                        sheet = .editor(planner.newTask(in: .project(project.id)), nil)
+                    }
+                }
+        }
+    }
+}
+
+private struct PlannerSettings: View {
+    @EnvironmentObject var planner: Planner
+    @Environment(\.dismiss) var dismiss
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker("Appearance", selection: $planner.appearance) {
+                        ForEach(Appearance.allCases) { value in Text(value.rawValue).tag(value) }
+                    }
+                    Toggle("Calendar Events", isOn: Binding(
+                        get: { planner.calendarEnabled }, set: { show in Task { await planner.showCalendar(show) } }
+                    ))
+                } header: { Text("General") } footer: {
+                    Text("Display events for the next seven days in Today and Upcoming.")
+                }
+                Section("Lists") {
+                    ForEach([Bucket.tomorrow, .deadlines, .trash]) { bucket in
+                        ListButton(list: .smart(bucket)) { dismiss(); planner.path.append(.smart(bucket)) }
+                    }
+                }
+                Section("Tags") {
+                    ForEach(planner.book.tags, id: \.self) { tag in
+                        ListButton(list: .tag(tag)) { dismiss(); planner.path.append(.tag(tag)) }
+                    }
+                    .onDelete { indices in
+                        let tags = indices.map { planner.book.tags[$0] }
+                        planner.edit { book in for tag in tags { book.removeContainer(.tag(tag)) } }
+                    }
+                }
+                if planner.book.todos.isEmpty && planner.book.areas.isEmpty && planner.book.projects.isEmpty {
+                    Button("Add Example Projects") { planner.edit { $0 = .sample() }; dismiss() }
+                }
+                Section {
+                    Button("Undo") { planner.undo() }.disabled(!planner.canUndo)
+                    Button("Redo") { planner.redo() }.disabled(!planner.canRedo)
+                } footer: { Text("OpenThings saves your to-dos on this device.") }
+            }.navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
