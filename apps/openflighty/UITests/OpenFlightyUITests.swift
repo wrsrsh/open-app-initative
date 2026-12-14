@@ -594,6 +594,59 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-112-weather-map")
     }
 
+    func testWeatherMapAndObservationHandoff() {
+        launch("-fresh", "-sample")
+        tap("weather")
+        tap("weather.fetch.HND")
+        XCTAssertTrue(element("weather.temp.HND").waitForExistence(timeout: 5))
+        button("Done")
+
+        func verify(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+            let pin = element(id)
+            XCTAssertTrue(pin.wait(for: \.isHittable, toEqual: true, timeout: 8), id, file: file, line: line)
+            let reading = [pin.label, pin.value as? String ?? ""].joined(separator: " ")
+            XCTAssertTrue(reading.contains("Sample") && reading.contains("64°F"), reading, file: file, line: line)
+            XCTAssertGreaterThanOrEqual(pin.frame.minX, app.frame.minX, id, file: file, line: line)
+            XCTAssertLessThanOrEqual(pin.frame.maxX, app.frame.maxX, id, file: file, line: line)
+            XCTAssertLessThan(pin.frame.maxY, element("panel.handle").frame.minY, id, file: file, line: line)
+            XCTAssertFalse(pin.frame.intersects(element("weather").frame), id, file: file, line: line)
+        }
+
+        verify("map.airport.HND")
+        tap("flight-JL2")
+        verify("globe.airport.HND")
+        let tag = element("globe.airport.HND")
+        XCTAssertFalse(tag.frame.intersects(element("globe.flight.JL 2").frame))
+        shot("flighty-231-globe-observation")
+        chooseFrame("departure", "Departure · HND")
+        verify("map.airport.HND")
+        shot("flighty-232-airport-observation", delay: 1.1)
+        tap("map.airport.HND")
+        XCTAssertTrue(element("airport.name").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("airport.name").label.contains("Tokyo"))
+        reveal("weather.cache.HND")
+        let cached = element("weather.cache.HND")
+        XCTAssertTrue(cached.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        XCTAssertEqual(element("weather.temp.HND").label, "64°F")
+        shot("flighty-233-observation-at-station")
+        reveal("weather.mode.HND")
+        tap("weather.mode.HND")
+        button("No station")
+        reveal("weather.fetch.HND")
+        tap("weather.fetch.HND")
+        XCTAssertTrue(element("weather.error.HND").waitForExistence(timeout: 5))
+        tap("airport-close")
+        let restored = element("map.airport.HND")
+        XCTAssertTrue(restored.wait(for: \.isHittable, toEqual: true, timeout: 7))
+        let label = [restored.label, restored.value as? String ?? ""].joined(separator: " ")
+        XCTAssertTrue(label.contains("HND"))
+        XCTAssertFalse(label.contains("64°F") || label.contains("Sample"))
+        shot("flighty-234-cleared-observation")
+        tap("weather")
+        XCTAssertTrue(element("weather.fetch.HND").waitForExistence(timeout: 6))
+        XCTAssertFalse(element("weather.temp.HND").exists || element("weather.cache.HND").exists)
+    }
+
     func testAirportItineraryAndFavorites() {
         launch("-fresh", "-sample")
         tap("airports-tool")
@@ -678,6 +731,12 @@ final class OpenFlightyUITests: XCTestCase {
         a.press(forDuration: 0.15, thenDragTo: b)
         shot("flighty-124-globe-pan")
         XCTAssertTrue(!departure.exists || abs(start.midX - departure.frame.midX) > 15)
+        let marker = element("globe.flight.JL 2")
+        XCTAssertTrue(marker.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        for pin in [departure, arrival] where pin.exists {
+            XCTAssertFalse(pin.frame.insetBy(dx: 1, dy: 1).intersects(marker.frame))
+            XCTAssertFalse(pin.frame.insetBy(dx: 1, dy: 1).intersects(camera.frame))
+        }
         tap("map-options")
         button("Recenter")
         XCTAssertTrue(departure.waitForExistence(timeout: 6))

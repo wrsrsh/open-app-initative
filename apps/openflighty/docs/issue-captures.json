@@ -293,7 +293,11 @@
     "flighty-109-no-temperature",
     "flighty-110-no-station",
     "flighty-111-weather-offline",
-    "flighty-112-weather-map"
+    "flighty-112-weather-map",
+    "flighty-231-globe-observation",
+    "flighty-232-airport-observation",
+    "flighty-233-observation-at-station",
+    "flighty-234-cleared-observation"
   ],
   "Review calendar imports, edits and duplicate prevention": [
     "flighty-073-calendar-denial",
