@@ -108,7 +108,6 @@ export const landVertex = `#version 300 es
 ${shared}
 layout(location=0) in vec4 cellSide;
 layout(location=1) in vec4 data;
-layout(location=2) in vec4 corners;
 uniform vec4 lights[12];
 out vec3 position;
 out vec2 uv;
@@ -125,8 +124,9 @@ void main() {
   cell = cellSide.xyz;
   material = int(data.x);
   variant = data.y/255.;
-  exposure = data.w;
-  int face = int(cellSide.w);
+  int direction = int(cellSide.w);
+  exposure = float(direction >> 3);
+  int face = direction & 7;
   int corner = gl_VertexID & 3;
   uv = vec2(corner&1,corner>>1);
   if (face>=6) {
@@ -145,7 +145,7 @@ void main() {
     gl_Position = face>=6 ? vec4(2.,2.,2.,1.) : vec4(lightPosition(position),1.);
     return;
   }
-  float occlusion = corners[corner]/255.;
+  float occlusion = data.w/255.;
   float ambient = mix(.37,1.,data.z/255.) * occlusion;
   if (normal.y>0.) ambient *= 1.035;
   else if(normal.y<0.) ambient *= .70;

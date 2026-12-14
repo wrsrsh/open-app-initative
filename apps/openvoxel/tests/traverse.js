@@ -7,8 +7,20 @@ async ({width, height}) => {
   canvas.height = height;
   const [{ createEngine }, { renderView }] = await Promise.all([import("./engine.js"), import("./view.js")]);
   const engine = await createEngine();
+  const gl = canvas.getContext("webgl2", {
+    alpha: false, antialias: false, powerPreference: "high-performance"
+  });
+  // Count the bytes supplied to WebGL. Each chunk can replace a layer,
+  // while the shared index tables are allocated once per renderer.
+  const vertices = new Uint32Array(81 * 3);
+  let current = -1, indexBytes = 0;
+  const upload = gl.bufferData.bind(gl);
+  gl.bufferData = (target, data, usage, ...args) => {
+    if (target === gl.ELEMENT_ARRAY_BUFFER) indexBytes += data.byteLength;
+    if (current >= 0 && target === gl.ARRAY_BUFFER) vertices[current] = data.byteLength;
+    upload(target,data,usage,...args);
+  };
   const render = renderView(canvas, engine);
-  const gl = canvas.getContext("webgl2");
   const debug = gl.getExtension("WEBGL_debug_renderer_info");
   const renderer = gl.getParameter(debug ? debug.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
   const pixel = new Uint8Array(4);
@@ -49,7 +61,9 @@ async ({width, height}) => {
   engine.mesh = submit => {
     updated = submitMesh((id, layer, data) => {
       faces[layer][id] = data.byteLength / 12;
+      current = id * 3 + layer;
       submit(id, layer, data);
+      current = -1;
     });
     return updated;
   };
@@ -71,11 +85,13 @@ async ({width, height}) => {
     }
     const [solid, translucent, cutout] = faces.map(layer => layer.reduce((a,b) => a+b));
     const opaque = solid + cutout;
+    const vertexBytes = vertices.reduce((a,b) => a + b, 0);
     return {
       columns: survey.length/2, water_surface_columns: water,
       surface_y: [elevationMin,elevationMax], resident_chunks: faces[0].length,
       opaque_quads: opaque, cutout_subset: cutout, translucent_quads: translucent,
-      vertex_buffer_bytes: (opaque + translucent) * 4 * 12,
+      vertex_buffer_bytes: vertexBytes, index_table_bytes: indexBytes,
+      terrain_buffer_bytes: vertexBytes + indexBytes,
       eye: [...state.eye].map(round), memory: memory()
     };
   }

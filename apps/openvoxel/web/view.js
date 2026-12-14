@@ -79,8 +79,19 @@ function framebuffer(gl, depthOnly) {
 
 // One indexed draw per visible chunk. Reusing a single index buffer avoids
 // issuing a separate four-vertex instance for each face on software GPUs.
+// WebGL 2 reserves the largest index for primitive restart. The first
+// 16,383 quads fit in a 192 KiB table shared by every ordinary chunk.
+// A dense player-built lattice can exceed that, so retain a wide fallback.
+const shortLimit = 16383;
 function quadIndices(gl) {
-  const data = new Uint32Array(16 * 16 * 56 * 8 * 6);
+  const short = indexTable(gl, new Uint16Array(shortLimit * 6));
+  // No layer needs more than six faces per occupied cell.
+  let wide;
+  return n => n <= shortLimit ? short :
+    (wide ??= indexTable(gl, new Uint32Array(16 * 16 * 56 * 6 * 6)));
+}
+
+function indexTable(gl, data) {
   for (let i = 0; i < data.length / 6; i++) {
     const base = i * 4;
     const j = i * 6;
@@ -162,30 +173,35 @@ function geometry(gl, indices) {
   const buffer = gl.createBuffer();
   let count = 0, box, lake;
   gl.bindVertexArray(array);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices);
   gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 2; i++) {
     gl.enableVertexAttribArray(i);
-    gl.vertexAttribPointer(i, 4, gl.UNSIGNED_BYTE, false, 12, i * 4);
-
+    gl.vertexAttribPointer(i, 4, gl.UNSIGNED_BYTE, false, 8, i * 4);
   }
   return {
     upload(bytes) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       count = bytes.length / 12;
+      gl.bindVertexArray(array);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, indices(count));
       box = emptyBounds();
       lake = null;
       const source = new Uint32Array(bytes.buffer, bytes.byteOffset, count * 3);
-      const vertices = new Uint32Array(count * 12);
+      const vertices = new Uint32Array(count * 8);
+      let next = 0;
       for (let i = 0; i < source.length; i += 3) {
         const j = 4 * i;
         const x = bytes[j], y = bytes[j+1], z = bytes[j+2];
         include(box,x,y,z);
         if (bytes[j+4] === 20) include(lake ??= emptyBounds(),x,y,z);
-        for (let k = 0; k < 12; k += 3) {
-          vertices[j + k] = source[i];
-          vertices[j + k + 1] = source[i+1];
-          vertices[j + k + 2] = source[i+2];
+        // A corner needs only its own ambient occlusion. Share the direction
+        // byte with the two exposure bits and keep a full byte for that corner.
+        const cell = source[i] | ((source[i+1] & 0x03000000) << 3);
+        const shade = source[i+1] & 0x00ffffff;
+        const corners = source[i+2];
+        for (let shift = 0; shift < 32; shift += 8) {
+          vertices[next++] = cell;
+          vertices[next++] = shade | ((corners >>> shift) << 24);
         }
       }
       gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW);
@@ -194,7 +210,8 @@ function geometry(gl, indices) {
     paint(planes) {
       if (!count || (planes && !visible(box,planes))) return;
       gl.bindVertexArray(array);
-      gl.drawElements(gl.TRIANGLES, count * 6, gl.UNSIGNED_INT, 0);
+      const type = count <= shortLimit ? gl.UNSIGNED_SHORT : gl.UNSIGNED_INT;
+      gl.drawElements(gl.TRIANGLES, count * 6, type, 0);
     }
   };
 }
