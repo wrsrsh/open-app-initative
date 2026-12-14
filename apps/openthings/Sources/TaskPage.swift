@@ -706,6 +706,7 @@ struct TaskLine: View {
     var selected = false
     var selecting = false
     var timelineDay: Date? = nil
+    var inQuickFind = false
     var open: () -> Void
     var toggle: () -> Void
 
@@ -736,7 +737,7 @@ struct TaskLine: View {
                     .frame(width: 32, height: 43, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .accessibilityIdentifier("check." + item.title)
+            .accessibilityIdentifier((inQuickFind ? "find.check." : "check.") + item.title)
             .accessibilityLabel((item.active ? "Complete " : "Restore ") + item.title)
             Button(action: open) {
                 HStack(spacing: 4) {
@@ -794,7 +795,7 @@ struct TaskLine: View {
             }
             .accessibilityValue(details)
             .accessibilityAddTraits(selected ? .isSelected : [])
-            .accessibilityIdentifier("task." + item.title)
+            .accessibilityIdentifier((inQuickFind ? "find.task." : "task.") + item.title)
         }
         .buttonStyle(.plain)
         .background {

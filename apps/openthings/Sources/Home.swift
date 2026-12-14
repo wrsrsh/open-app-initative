@@ -110,7 +110,22 @@ private struct BucketGlyph: View {
 struct ListButton: View {
     @EnvironmentObject private var planner: Planner
     let list: TaskList
+    var inQuickFind = false
     var action: (() -> Void)?
+
+    // Quick Find can sit above another copy of the same list. Distinguish
+    // the active destination from the home row and from a same-named tag.
+    private var identifier: String {
+        let name = planner.book.title(list)
+        guard inQuickFind else { return "list." + name }
+        switch list {
+        case .smart: return "find.list." + name
+        case .tag: return "find.tag." + name
+        case .project: return "find.project." + name
+        case .area: return "find.area." + name
+        }
+    }
+
     var body: some View {
         Button {
             if let action { action() } else { planner.path.append(list) }
@@ -139,7 +154,7 @@ struct ListButton: View {
             }.frame(minHeight: 44).contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("list." + planner.book.title(list))
+        .accessibilityIdentifier(identifier)
     }
 
     private var weight: Font.Weight {

@@ -484,7 +484,7 @@ struct QuickFind: View {
                     }.accessibilityIdentifier("find.openLink")
                 }
                 ForEach(lists, id: \.self) { item in
-                    ListButton(list: item) { sheet = nil; planner.path = [item] }
+                    ListButton(list: item, inQuickFind: true) { sheet = nil; planner.path = [item] }
                 }
                 if !clean.isEmpty && tag == nil {
                     ForEach(planner.book.projects) { project in
@@ -535,7 +535,7 @@ struct QuickFind: View {
             Button("Continue Search in Notes and Checklists") { deep = true }
         }
         ForEach(tasks) { item in
-            TaskLine(item: item, list: .smart(.deadlines),
+            TaskLine(item: item, list: .smart(.deadlines), inQuickFind: true,
                      open: { sheet = .editor(item, nil) }, toggle: { planner.edit { $0.complete(item.id) } })
         }
         if lists.isEmpty && tasks.isEmpty && (deep || tag != nil) && route == nil {
