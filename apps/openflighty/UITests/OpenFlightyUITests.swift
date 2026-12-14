@@ -991,6 +991,113 @@ final class OpenFlightyUITests: XCTestCase {
         shot("flighty-185-active-after-arrival")
     }
 
+    func testProfileRoundTripAndMemoryOnlyKey() {
+        launch("-fresh", "-sample")
+        tap("profile")
+        tap("profile.clear-name")
+        tap("profile.name").typeText("Morgan Reed\n")
+        tap("profile.appearance")
+        button("Dark")
+        func setting(_ title: String) -> XCUIElement {
+            let toggle = app.switches[title].firstMatch
+            XCTAssertTrue(toggle.waitForExistence(timeout: 5))
+            return toggle
+        }
+        for title in ["24-hour time", "Kilometers and Celsius"] {
+            setting(title).coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        }
+        shot("flighty-186-profile-changes")
+        reveal("service-key")
+        // No provider action is invoked. This is a synthetic marker for the
+        // lifetime of the in-memory field.
+        tap("service-key").typeText("EXAMPLEONLY")
+        XCTAssertTrue(app.buttons["Forget key"].waitForExistence(timeout: 4))
+        tap("settings-done")
+        XCTAssertEqual(element("profile").value as? String, "Morgan Reed")
+        shot("flighty-187-dark-library")
+        app.terminate()
+        launch()
+        XCTAssertEqual(element("profile").value as? String, "Morgan Reed")
+        tap("flight-JL2")
+        XCTAssertTrue(element("day.departure").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("day.departure").label.contains("4:35 PM"))
+        shot("flighty-188-reopened-clocks")
+        tap("detail-close")
+        tap("profile")
+        XCTAssertTrue(element("profile.name").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("profile.name").value as? String, "Morgan Reed")
+        XCTAssertEqual(setting("24-hour time").value as? String, "0")
+        XCTAssertEqual(setting("Kilometers and Celsius").value as? String, "1")
+        shot("flighty-189-reopened-profile")
+        reveal("service-key")
+        XCTAssertTrue(element("service-key").isHittable)
+        XCTAssertFalse(app.buttons["Forget key"].exists)
+        shot("flighty-190-key-expired")
+    }
+
+    func testSeparateExamplesAndEraseStudyLibrary() {
+        launch("-fresh", "-sample")
+        tap("search-open")
+        tap("manual")
+        tap("number").typeText("UA 128")
+        tap("to-airport")
+        tap("choose-LAX")
+        tap("save-edit")
+        tap("detail-close")
+        tap("flight-desk")
+        button("Clear examples")
+        shot("flighty-191-only-examples")
+        button("Remove sample flights")
+        XCTAssertTrue(element("flight-UA128").waitForExistence(timeout: 5))
+        XCTAssertFalse(element("flight-JL2").exists)
+        shot("flighty-192-manual-remains")
+        app.terminate()
+        launch()
+        XCTAssertTrue(element("flight-UA128").waitForExistence(timeout: 6))
+        tap("profile")
+        reveal("profile.erase")
+        tap("profile.erase")
+        shot("flighty-193-erase-confirmation")
+        app.alerts.buttons["Cancel"].firstMatch.tap()
+        XCTAssertTrue(element("profile.erase").waitForExistence(timeout: 5))
+        tap("profile.erase")
+        button("Erase library")
+        XCTAssertTrue(element("samples").waitForExistence(timeout: 6))
+        app.terminate()
+        launch()
+        XCTAssertTrue(element("samples").waitForExistence(timeout: 6))
+        XCTAssertFalse(element("flight-UA128").exists)
+        shot("flighty-194-empty-study")
+    }
+
+    func testDamagedArchiveRecovery() {
+        app.launchArguments = ["-checkpoints", "-AppleLanguages", "(en)", "-AppleLocale", "en_US",
+                               "-fresh", "-damaged"]
+        app.launch()
+        XCTAssertTrue(element("rescue.keep").waitForExistence(timeout: 15))
+        XCTAssertFalse(element("flight-desk").exists)
+        shot("flighty-195-damaged-library")
+        tap("rescue.keep")
+        XCTAssertTrue(app.alerts.buttons["Cancel"].waitForExistence(timeout: 5))
+        shot("flighty-196-preserve-original")
+        app.alerts.buttons["Cancel"].tap()
+        XCTAssertTrue(element("rescue.keep").waitForExistence(timeout: 5))
+        tap("rescue.keep")
+        button("Recover")
+        XCTAssertTrue(element("flight-JL2").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("flight-UA215").exists)
+        XCTAssertFalse(element("flight-AA101").exists)
+        shot("flighty-197-recovered-flights")
+        app.terminate()
+        launch()
+        XCTAssertTrue(element("flight-UA215").waitForExistence(timeout: 6))
+        tap("profile")
+        reveal("profile.preserved")
+        tap("profile.preserved")
+        XCTAssertTrue(app.navigationBars["Preserved files"].waitForExistence(timeout: 5))
+        shot("flighty-198-preserved-copy")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)
