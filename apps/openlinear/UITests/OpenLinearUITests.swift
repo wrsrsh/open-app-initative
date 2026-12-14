@@ -83,7 +83,9 @@ final class OpenLinearUITests: XCTestCase {
         tap(app, "intro.skip")
         visible(app.switches["intro.updatesToggle"])
         capture("017-inbox-preferences")
-        app.switches["intro.updatesToggle"].tap()
+        let updates = app.switches["intro.updatesToggle"]
+        updates.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        XCTAssertEqual(updates.value as? String, "1")
         capture("018-inbox-preferences-on")
         tap(app, "intro.preferences")
         visible(app.buttons["intro.open"])
