@@ -1244,9 +1244,21 @@ final class OpenFlightyUITests: XCTestCase {
             reveal("aircraft")
             tap("aircraft")
             XCTAssertTrue(element("aircraft.model").waitForExistence(timeout: 5))
+            XCTAssertEqual(element("aircraft.model").label, "Boeing 777")
+            XCTAssertTrue(element("aircraft.airline").waitForExistence(timeout: 5))
+            XCTAssertTrue(element("aircraft.airline").label.contains("Japan Airlines"))
+            XCTAssertTrue(element("aircraft.service").label.contains("JL 2"))
+            XCTAssertTrue(element("aircraft.duration").label.contains("9h 10m"))
+            XCTAssertTrue(element("aircraft.distance").label.contains(" mi"))
+            XCTAssertTrue(element("aircraft.edit-tail").wait(for: \.isHittable, toEqual: true, timeout: 5))
+            XCTAssertTrue(element("timeline.HND").label.contains("Gate 112"))
         }
         func changeRegistration(_ value: String) {
-            tap("aircraft.edit-tail")
+            let edit = element("aircraft.edit-tail")
+            XCTAssertTrue(edit.waitForExistence(timeout: 5))
+            if !edit.isHittable { app.swipeDown() }
+            XCTAssertTrue(edit.wait(for: \.isHittable, toEqual: true, timeout: 5))
+            edit.tap()
             if element("registration.clear").waitForExistence(timeout: 2) { tap("registration.clear") }
             if !value.isEmpty { tap("registration.field").typeText(value) }
             tap("registration.save")
@@ -1259,10 +1271,15 @@ final class OpenFlightyUITests: XCTestCase {
         changeRegistration("EX-777")
         XCTAssertTrue(element("aircraft.match.EK 568").waitForExistence(timeout: 5))
         XCTAssertTrue(element("aircraft.previous").label.contains("JA731J"))
+        reveal("aircraft.match.EK 568")
+        XCTAssertTrue(element("aircraft.match.EK 568").isHittable)
         shot("flighty-200-matching-registration")
         tap("aircraft.match.EK 568")
         XCTAssertTrue(element("timeline.DXB").waitForExistence(timeout: 5))
         XCTAssertTrue(element("timeline.BLR").exists)
+        XCTAssertTrue(element("timeline.DXB").label.contains("20m late"))
+        XCTAssertTrue(element("timeline.BLR").label.contains("37m late"))
+        XCTAssertTrue(element("timeline.total").label.contains("4h 12m"))
         shot("flighty-201-library-timetable")
         app.navigationBars.buttons.element(boundBy: 0).tap()
         changeRegistration("")
@@ -1291,6 +1308,11 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertTrue(departure.waitForExistence(timeout: 5))
         XCTAssertTrue(departure.label.contains("10:10") && departure.label.contains("10:35"))
         XCTAssertTrue(arrival.label.contains("13:29") && arrival.label.contains("13:47"))
+        XCTAssertTrue(departure.label.contains("Gate 32") && departure.label.contains("25m late"))
+        XCTAssertTrue(arrival.label.contains("18m late"))
+        let elapsed = element("timeline.total")
+        XCTAssertTrue(elapsed.waitForExistence(timeout: 5))
+        XCTAssertTrue(elapsed.label.contains("6h 19m") && elapsed.label.contains("6h 12m"))
         shot("flighty-205-updated-gate-times")
     }
 
