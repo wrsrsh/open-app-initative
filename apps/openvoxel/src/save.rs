@@ -12,7 +12,7 @@ pub const LIMIT: usize = VOLUME * 5
     + 5 * crate::garden::MAX_PLANTS
     + crate::pins::MAX_PINS * (4 + 4 * crate::pins::MAX_NAME);
 
-fn checksum(bytes: &[u8]) -> u32 {
+pub(crate) fn checksum(bytes: &[u8]) -> u32 {
     bytes
         .iter()
         .fold(0x811c9dc5, |h, &b| (h ^ b as u32).wrapping_mul(0x01000193))

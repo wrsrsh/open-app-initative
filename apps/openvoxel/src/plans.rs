@@ -2,6 +2,7 @@
 //! finished structures all use the same cell list.
 
 use crate::{
+    bench::{Drawing, Problem},
     game::{Event, Game},
     material::*,
     math::*,
@@ -42,6 +43,7 @@ pub enum Status {
     TooFar,
     NotEnough,
     Locked,
+    NoFooting,
 }
 
 // The plank under the door is the origin. There must be two clear cells
@@ -204,20 +206,25 @@ pub struct Receipt {
 
 impl Game {
     pub fn ahead(&self, project: Project) -> Plan {
+        let (x, z, turn) = self.footing(Some(project), &project.parts());
+        Plan {
+            project,
+            x,
+            z,
+            turn,
+        }
+    }
+
+    fn footing(&self, project: Option<Project>, parts: &[Piece]) -> (i32, i32, u8) {
         let turn = ((self.player.yaw / FRAC_PI_2).round() as i32).rem_euclid(4) as u8;
         let Cell(x, _, z) = self.player.feet.cell() + rotate(Cell(0, 0, -4), turn);
-        let start = Plan {
-            project,
-            x: x.clamp(0, WIDTH - 1),
-            z: z.clamp(0, WIDTH - 1),
-            turn,
-        };
-        let beds = if matches!(project, Project::Garden | Project::Haven) {
+        let start = (x.clamp(0, WIDTH - 1), z.clamp(0, WIDTH - 1), turn);
+        let beds = if matches!(project, Some(Project::Garden | Project::Haven)) {
             self.world.beds()
         } else {
             vec![]
         };
-        let doorways: Vec<Cell> = if project == Project::Garden {
+        let doorways: Vec<Cell> = if project == Some(Project::Garden) {
             self.world.havens().into_iter().map(coords).collect()
         } else {
             vec![]
@@ -227,12 +234,9 @@ impl Game {
             for dx in -radius..=radius {
                 let dz = radius - dx.abs();
                 for offset in [dz, -dz] {
-                    let candidate = Plan {
-                        x: start.x + dx,
-                        z: start.z + offset,
-                        ..start
-                    };
-                    let preview = self.preview(candidate);
+                    let x = start.0 + dx;
+                    let z = start.1 + offset;
+                    let preview = self.preview_parts(project, parts, x, z, turn);
                     if matches!(
                         preview.status,
                         Status::Ready | Status::NotEnough | Status::Locked
@@ -242,23 +246,21 @@ impl Game {
                         // bed on the roof or dropping a roof on a planted bed.
                         // Leave a little room to tend a flower from the front.
                         // Explicitly moved plans may still share an edge.
-                        let crowded = |b: &Cell| {
-                            (b.0 - candidate.x).abs() < 4 && (b.2 - candidate.z).abs() < 4
-                        };
-                        if (project == Project::Garden && doorways.iter().any(crowded))
-                            || (project == Project::Haven && beds.iter().any(crowded))
+                        let crowded = |b: &Cell| (b.0 - x).abs() < 4 && (b.2 - z).abs() < 4;
+                        if (project == Some(Project::Garden) && doorways.iter().any(crowded))
+                            || (project == Some(Project::Haven) && beds.iter().any(crowded))
                         {
                             continue;
                         }
-                        if project == Project::Garden
+                        if project == Some(Project::Garden)
                             && ((preview.anchor.1 as f32 - self.player.feet.1).abs() > 2.5
-                                || beds.iter().any(|b| {
-                                    (b.0 - candidate.x).abs() < 3 && (b.2 - candidate.z).abs() < 3
-                                }))
+                                || beds
+                                    .iter()
+                                    .any(|b| (b.0 - x).abs() < 3 && (b.2 - z).abs() < 3))
                         {
                             continue;
                         }
-                        if matches!(project, Project::Haven | Project::Garden)
+                        if matches!(project, Some(Project::Haven | Project::Garden))
                             && preview.cells.iter().any(|&(c, _)| {
                                 c.1 == preview.anchor.1
                                     && (1..=2).any(|h| self.world.bed(c + Cell(0, -h, 0)))
@@ -266,7 +268,7 @@ impl Game {
                         {
                             continue;
                         }
-                        return candidate;
+                        return (x, z, turn);
                     }
                 }
             }
@@ -275,12 +277,35 @@ impl Game {
     }
 
     pub fn preview(&self, plan: Plan) -> Preview {
-        let Plan {
-            project,
-            x,
-            z,
-            turn,
-        } = plan;
+        self.preview_parts(
+            Some(plan.project),
+            &plan.project.parts(),
+            plan.x,
+            plan.z,
+            plan.turn,
+        )
+    }
+
+    /// A drawing and a published plan share collision, reach and cost rules.
+    /// Callers request a suggestion by omitting a position.
+    pub fn drawing_site(
+        &self,
+        drawing: &Drawing,
+        at: Option<(i32, i32, u8)>,
+    ) -> Result<(u8, Preview), Problem> {
+        let parts = drawing.pieces()?;
+        let (x, z, turn) = at.unwrap_or_else(|| self.footing(None, &parts));
+        Ok((turn, self.preview_parts(None, &parts, x, z, turn)))
+    }
+
+    fn preview_parts(
+        &self,
+        project: Option<Project>,
+        parts: &[Piece],
+        x: i32,
+        z: i32,
+        turn: u8,
+    ) -> Preview {
         if !inside(Cell(x, 0, z)) {
             return Preview {
                 anchor: Cell(x, 0, z),
@@ -292,14 +317,16 @@ impl Game {
         // a boardwalk can span a gap without forcing the path to follow it.
         let y = (self.world.top(x, z) + 1).max(SEA);
         let anchor = Cell(x, y, z);
-        let mut cells = project.parts();
+        let mut cells = parts.to_vec();
         for (p, _) in &mut cells {
             *p = anchor + rotate(*p, turn);
         }
-        let status = if !self.creative && self.signals.count_ones() < project.towers() {
+        let status = if !self.creative
+            && self.signals.count_ones() < project.map_or(0, Project::towers)
+        {
             Status::Locked
         } else if cells.iter().any(|&(p, _)| !inside(p))
-            || (project == Project::Garden && anchor.1 + 2 >= HEIGHT)
+            || (project == Some(Project::Garden) && anchor.1 + 2 >= HEIGHT)
         {
             Status::Outside
         } else if !self.creative && (anchor.center() - self.player.feet).length_sq() > 10. * 10. {
@@ -328,7 +355,23 @@ impl Game {
     /// Recheck against current terrain and inventory even if a client has
     /// already drawn a valid preview. Nothing changes on a failed placement.
     pub fn construct(&mut self, plan: Plan) -> Result<Receipt, Status> {
-        let preview = self.preview(plan);
+        self.apply_plan(self.preview(plan))
+    }
+
+    pub fn build_drawing(
+        &mut self,
+        drawing: &Drawing,
+        x: i32,
+        z: i32,
+        turn: u8,
+    ) -> Result<Receipt, Status> {
+        let (_, preview) = self
+            .drawing_site(drawing, Some((x, z, turn)))
+            .map_err(|_| Status::NoFooting)?;
+        self.apply_plan(preview)
+    }
+
+    fn apply_plan(&mut self, preview: Preview) -> Result<Receipt, Status> {
         if preview.status != Status::Ready {
             return Err(preview.status);
         }
