@@ -182,16 +182,49 @@ struct ChatThread: Identifiable, Codable, Equatable, Sendable {
     var canSend: Bool { !streaming && draft.canSend && !archived }
     var hasArtifact: Bool { messages.contains { $0.artifact != nil } }
 
-    func contains(_ query: String) -> Bool {
-        let phrase = query.trimmed
-        if phrase.isEmpty { return true }
-        if [title, project ?? "", draft.text].contains(where: { $0.localizedCaseInsensitiveContains(phrase) }) { return true }
-        if draft.files.contains(where: { $0.name.localizedCaseInsensitiveContains(phrase) }) { return true }
-        return messages.contains { item in
-            item.text.localizedCaseInsensitiveContains(phrase) ||
-                item.files.contains { $0.name.localizedCaseInsensitiveContains(phrase) } ||
-                item.artifact?.content.localizedCaseInsensitiveContains(phrase) == true
+    struct SearchHit: Sendable, Equatable {
+        enum Source: String, Sendable {
+            case title = "Title", project = "Project", draft = "Draft", attachment = "File"
+            case prompt = "You", response = "Response", artifact = "Artifact"
         }
+        let source: Source
+        let before, match, after: String
+    }
+
+    /// Show the line containing the match, even when a long chat title or a
+    /// previous response leaves the term outside the first screenful of text.
+    func searchHit(_ query: String) -> SearchHit? {
+        let phrase = query.trimmed
+        guard !temporary, !phrase.isEmpty else { return nil }
+        func hit(_ source: SearchHit.Source, _ value: String) -> SearchHit? {
+            guard let range = value.range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive],
+                                          locale: .current) else { return nil }
+            let prefix = value[..<range.lowerBound].suffix(25)
+            let suffix = value[range.upperBound...].prefix(45)
+            let left = prefix.suffix(from: prefix.lastIndex(where: \.isNewline).map { prefix.index(after: $0) }
+                                     ?? prefix.startIndex)
+            let right = suffix.prefix { !$0.isNewline }
+            let start = (left.startIndex != value.startIndex && left.startIndex == prefix.startIndex ? "…" : "")
+            let end = right.endIndex != value.endIndex && right.endIndex == suffix.endIndex ? "…" : ""
+            return SearchHit(source: source, before: start + left.replacingOccurrences(of: "**", with: ""),
+                             match: String(value[range]), after: right.replacingOccurrences(of: "**", with: "") + end)
+        }
+        if let match = hit(.title, title) ?? hit(.project, project ?? "") ?? hit(.draft, draft.text) { return match }
+        for file in draft.files {
+            if let match = hit(.attachment, file.name) { return match }
+        }
+        for item in messages.reversed() {
+            if let match = hit(item.author == .user ? .prompt : .response, item.text) { return match }
+            for file in item.files {
+                if let match = hit(.attachment, file.name) { return match }
+            }
+            if let artifact = item.artifact, let match = hit(.artifact, artifact.content) { return match }
+        }
+        return nil
+    }
+
+    func contains(_ query: String) -> Bool {
+        query.trimmed.isEmpty || searchHit(query) != nil
     }
 
     mutating func request(retry: Bool = false, now: Date = Date()) -> Generation? {

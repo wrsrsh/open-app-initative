@@ -43,6 +43,28 @@ struct ChatLibraryChecks {
         let resumed = restored.list(query: "weekly cadence")[0]
         precondition(resumed.messages.last?.state == .interrupted && resumed.messages.last?.text == "Preserved text")
         precondition(restored.active?.draft.text == "Another conversation")
+        precondition(resumed.searchHit("Weekly")?.source == .prompt)
+        precondition(resumed.searchHit("weekly")?.before == "Use a ")
+        precondition(resumed.searchHit("workshop")?.source == .attachment)
+        precondition(resumed.searchHit("studio by Friday") == nil) // Attachment bodies stay out of history.
+        precondition(resumed.searchHit("preserved")?.source == .response)
+        precondition(restored.active?.searchHit("another")?.source == .draft)
+        let dinner = ChatThread(messages: [.init(author: .assistant, text: "**Dinner:** Roast potatoes and green beans.")])
+        let demo = ChatLibrary(threads: [dinner]).list(query: "green beans")
+        precondition(demo.count == 1)
+        let match = demo[0].searchHit("  GREEN BEANS ")!
+        precondition(match.source == .response && match.match == "green beans" && match.after == ".")
+        var story = ChatThread(title: "Résumé")
+        precondition(story.searchHit("resume")?.source == .title)
+        let passage = String(repeating: "🏔️", count: 50) + "Étude" + String(repeating: "🌊", count: 55)
+        story.messages = [.init(author: .assistant, text: passage)]
+        let unicode = story.searchHit("ETUDE")!
+        precondition(unicode.before.count == 26 && unicode.after.count == 46)
+        precondition(unicode.match == "Étude" && unicode.before.first == "…" && unicode.after.last == "…")
+        story.messages[0].artifact = .init(title: "Edited", revisions: ["Old typo", "Corrected passage"])
+        precondition(story.searchHit("corrected")?.source == .artifact && story.searchHit("Old typo") == nil)
+        story.temporary = true
+        precondition(story.searchHit("corrected") == nil)
         restored.move(resumed.id, to: "Print")
         restored.move(other, to: "print")
         precondition(restored.projects == ["Print"] && restored.list(project: "Print").count == 2)
