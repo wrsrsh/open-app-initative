@@ -153,34 +153,41 @@ struct CommunityHome:View {
                     CircleButton("bell","Notifications",id:"community-notices"){showNotices=true}
                 }.padding(.horizontal,14)
                 ChoiceBar(options:["Popular","Following","Saved","My posts","My comments"],selection:$selection,group:"feed").padding(.vertical,10)
-                ScrollView {
-                    LazyVStack(spacing:6) {
-                        HStack {
-                            Label("Local examples",systemImage:"lock").font(.caption.weight(.medium)).foregroundStyle(.secondary)
-                            Spacer()
-                            Button("Rules"){path.append("@rules")}.font(.caption.bold()).accessibilityIdentifier("community-rules")
-                            Button("Interests"){path.append("@interests")}.font(.caption.bold()).accessibilityIdentifier("community-interests")
-                        }.padding(.horizontal,14).padding(.vertical,8).background(Color.paper)
-                        if shown.isEmpty {ContentUnavailableView("No discussions here",systemImage:"bubble.left.and.bubble.right",description:Text("Try another filter or start a local post.")).padding(.vertical,52)}
-                        ForEach(shown) { post in
-                            if journal.book.localHideReasons[post.id] != nil {
-                                if hidden==post.id {
-                                    VStack(alignment:.leading,spacing:14) {
-                                        Text("You’ve hidden this discussion.").font(.subheadline)
-                                        Text(post.title).floHeading(23).foregroundStyle(.secondary)
-                                        Button("Undo"){journal.book.localHideReasons.removeValue(forKey:post.id);hidden=nil}
-                                            .font(.headline).frame(maxWidth:.infinity,minHeight:42).background(Color.quiet,in:.capsule)
-                                            .accessibilityIdentifier("undo-hide")
-                                    }.padding().background(Color.paper)
+                ScrollViewReader { reader in
+                    ScrollView {
+                        LazyVStack(spacing:6) {
+                            HStack {
+                                Label("Local examples",systemImage:"lock").font(.caption.weight(.medium)).foregroundStyle(.secondary)
+                                Spacer()
+                                Button("Rules"){path.append("@rules")}.font(.caption.bold()).accessibilityIdentifier("community-rules")
+                                Button("Interests"){path.append("@interests")}.font(.caption.bold()).accessibilityIdentifier("community-interests")
+                            }.padding(.horizontal,14).padding(.vertical,8).background(Color.paper)
+                            if shown.isEmpty {ContentUnavailableView("No discussions here",systemImage:"bubble.left.and.bubble.right",description:Text("Try another filter or start a local post.")).padding(.vertical,52)}
+                            ForEach(shown) { post in
+                                if journal.book.localHideReasons[post.id] != nil {
+                                    if hidden==post.id {
+                                        VStack(alignment:.leading,spacing:14) {
+                                            Text("You’ve hidden this discussion.").font(.subheadline)
+                                            Text(post.title).floHeading(23).foregroundStyle(.secondary)
+                                            Button("Undo"){journal.book.localHideReasons.removeValue(forKey:post.id);hidden=nil}
+                                                .font(.headline).frame(maxWidth:.infinity,minHeight:42).background(Color.quiet,in:.capsule)
+                                                .accessibilityIdentifier("undo-hide")
+                                        }.padding().background(Color.paper).id(post.id)
+                                    }
+                                } else {
+                                    FeedCard(post: post, open: { path.append(post.id) }, menu: {
+                                        // Leave the chosen discussion visible above the action sheet.
+                                        reader.scrollTo(post.id, anchor: .top)
+                                        prompt = post
+                                    })
+                                    .id(post.id)
+                                    if post.id=="archive" && selection=="Popular" {suggestions}
                                 }
-                            } else {
-                                FeedCard(post:post,open:{path.append(post.id)},menu:{prompt=post})
-                                if post.id=="archive" && selection=="Popular" {suggestions}
                             }
+                            Color.clear.frame(height:65)
                         }
-                        Color.clear.frame(height:65)
-                    }
-                }.background(Color.cloud)
+                    }.background(Color.cloud)
+                }
             }
             .background(Color.paper)
             .overlay(alignment:.bottomTrailing) {
@@ -200,7 +207,9 @@ struct CommunityHome:View {
                 default:DiscussionThread(identifier:name)
                 }
             }
-            .alert("Discussion options",isPresented:Binding(get:{prompt != nil},set:{if !$0{prompt=nil}}),presenting:prompt) { post in
+            .confirmationDialog("Discussion options",
+                                isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+                                titleVisibility: .hidden, presenting: prompt) { post in
                 Button("Hide this topic",role:.destructive){hidden=post.id;journal.book.localHideReasons[post.id]="Hidden"}
                 Button("Manage your interests"){path.append("@interests")}
                 Button("Cancel",role:.cancel){}
