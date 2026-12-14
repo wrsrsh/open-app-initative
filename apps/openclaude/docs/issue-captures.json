@@ -82,7 +82,8 @@
     "claude-055-rename",
     "claude-056-search-renamed",
     "claude-057-renamed-star",
-    "claude-058-all-again"
+    "claude-058-all-again",
+    "claude-081-library-collections"
   ],
   "Delete a chat and verify local isolation": [
     "claude-040-delete-choice",

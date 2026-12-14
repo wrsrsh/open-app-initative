@@ -16,33 +16,44 @@ struct ConversationLibrary: View {
                     Button { desk.history = false } label: { ClayCircle(image: "line.3.horizontal.decrease") }
                         .accessibilityLabel("Back to chat").accessibilityIdentifier("history.back")
                     Spacer()
-                    Button { desk.panel = .settings } label: { ClayCircle(image: "gearshape") }
-                        .accessibilityLabel("Settings").accessibilityIdentifier("history.settings")
-                }
-                Menu {
-                    ForEach(ChatFilter.allCases) { option in
-                        Button {
-                            project = nil
-                            filter = option
-                        } label: {
-                            Label(option.rawValue, systemImage: option == filter && project == nil ? "checkmark" : symbol(option))
-                        }
-                    }
-                    if !desk.book.projects.isEmpty {
-                        Section("Projects") {
-                            ForEach(desk.book.projects, id: \.self) { item in
-                                Button(item, systemImage: item == project ? "checkmark" : "folder") {
-                                    filter = .all
-                                    project = item
+                    HStack(spacing: 0) {
+                        Menu {
+                            filterOption(.drafts)
+                            filterOption(.artifacts)
+                            filterOption(.archived)
+                            if !desk.book.projects.isEmpty {
+                                Section("Projects") {
+                                    ForEach(desk.book.projects, id: \.self) { item in
+                                        Button(item, systemImage: item == project ? "checkmark" : "folder") {
+                                            filter = .all
+                                            project = item
+                                        }
+                                    }
                                 }
                             }
+                        } label: {
+                            Image(systemName: inCollection ? "folder.fill" : "folder")
+                                .frame(width: 42, height: 46).contentShape(Rectangle())
                         }
+                        .accessibilityLabel("Drafts, artifacts, archive and projects")
+                        .accessibilityIdentifier("history.collections")
+                        Button { desk.panel = .settings } label: {
+                            Image(systemName: "gearshape").frame(width: 42, height: 46).contentShape(Rectangle())
+                        }
+                        .accessibilityLabel("Settings").accessibilityIdentifier("history.settings")
                     }
+                    .font(.system(size: 17, weight: .medium))
+                    .background(Clay.card, in: Capsule())
+                    .shadow(color: .black.opacity(0.065), radius: 14, y: 6)
+                }
+                Menu {
+                    filterOption(.all)
+                    filterOption(.starred)
                 } label: {
                     HStack(spacing: 7) {
                         Text(project ?? filter.rawValue).font(.system(size: 18, weight: .medium)).lineLimit(1)
                         Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
-                    }.frame(maxWidth: 155, minHeight: 44)
+                    }.frame(maxWidth: 132, minHeight: 44).contentShape(Rectangle())
                 }.accessibilityIdentifier("history.filter")
             }.padding(.horizontal, 16).padding(.bottom, 8).padding(.top, 1)
             if results.isEmpty {
@@ -57,7 +68,7 @@ struct ConversationLibrary: View {
                                 HStack(spacing: 13) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(thread.title).font(.system(size: 18)).lineLimit(1)
-                                        if thread.draft.canSend {
+                                        if thread.draft.canSend && (filter == .drafts || !search.isEmpty) {
                                             HStack(spacing: 5) {
                                                 Text("Draft").foregroundStyle(Clay.coral)
                                                 Text(thread.draft.summary).lineLimit(1).foregroundStyle(Clay.quiet)
@@ -70,6 +81,10 @@ struct ConversationLibrary: View {
                                         }.font(.system(size: 14)).foregroundStyle(Clay.quiet)
                                     }
                                     Spacer()
+                                    if thread.draft.canSend && filter != .drafts && search.isEmpty {
+                                        Image(systemName: "square.and.pencil").font(.footnote).foregroundStyle(Clay.quiet)
+                                            .accessibilityLabel("Draft")
+                                    }
                                     if thread.starred { Image(systemName: "star.fill").foregroundStyle(Clay.coral) }
                                     Image(systemName: "chevron.right").foregroundStyle(Clay.quiet)
                                 }.frame(minHeight: 62).contentShape(Rectangle())
@@ -116,6 +131,19 @@ struct ConversationLibrary: View {
             Button("Delete chat", role: .destructive) { desk.delete(id) }
         } message: { _ in
             Text("Its messages, attachments and artifact versions will be removed from this device.")
+        }
+    }
+
+    private var inCollection: Bool {
+        project != nil || (filter != .all && filter != .starred)
+    }
+
+    private func filterOption(_ option: ChatFilter) -> some View {
+        Button {
+            project = nil
+            filter = option
+        } label: {
+            Label(option.rawValue, systemImage: option == filter && project == nil ? "checkmark" : symbol(option))
         }
     }
 
