@@ -4,7 +4,7 @@ These journals follow the iOS test runs on the AWS Mac. Each recording uses an i
 
 ## OpenFlighty · Builds and verification
 
-The full recording and two follow-ups cover 217 of the 220 planned screenshot states. The manual itinerary retest now passes. The booking code appeared masked, but its accessibility check failed before reveal. The revised eye button needs a new device recording. Flighty’s available phone images do not establish full product or flow coverage.
+All 220 numbered checkpoints are recorded across four runs. The latest three tests passed, including booking-code privacy. Public images cover only part of this list. There is no full-product reference movie or single clean run covering the whole list.
 
 [Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
@@ -18,9 +18,11 @@ The full recording and two follow-ups cover 217 of the 220 planned screenshot st
 | flighty-04 | 23/25 | 14/153 | 61.19 | Public images | Unmeasured |
 | flighty-05 · retest | 14/16 | 9/80 | 64.69 | Public images | Unmeasured |
 | flighty-06 · retest | 1/2 | 0/11 | — | — | — |
+| flighty-07 · retest | 3/3 | 4/23 | 63.67 | Public images | Unmeasured |
 
 ### What changed
 
+- **flighty-07** The three selected cases passed and all 23 screenshots aligned with the recording. Checkpoints 104 to 106 show the example code, hide it again, then open a preview without passenger details. The other paths cover the Pacific map, display choices, delays and aircraft. The four public comparisons averaged 63.67.
 - **flighty-06** The correction case reached Seattle, reopened the saved change and confirmed cancellation. The booking case saved the seat and verified it survived cancel, then stopped at the initial VoiceOver state for the concealed confirmation. The eleven frames have no equivalent reference image.
 - **flighty-05** Fourteen of 16 checks passed. Eighty frames cover reminder controls, aircraft history, travelers, delay summaries, error states and corrections. Nine frames could be scored. The scheduled gate view was the weakest of these at 51.16. The two interrupted tests involved itinerary correction and booking details.
 - **flighty-04** The 25-case run covers the globe, airport activity, alternate itinerary states, Passport, local calendar and CSV exchange. Removing a reminder and editing the cabin failed when the controls were outside the visible area. The saved-flight view scored 47.33, the lowest comparable screen. Aircraft class, seat and tail numbers scored 74.51.
@@ -30,6 +32,7 @@ The full recording and two follow-ups cover 217 of the 220 planned screenshot st
 
 ### Source milestones
 
+- [360cfa2](https://github.com/wrsrsh/open-app-initative/commit/360cfa2) Show a gate countdown and a local date in each time zone, including the spring daylight saving change.
 - [a3eb8d0](https://github.com/wrsrsh/open-app-initative/commit/a3eb8d0) Expose the visibility control separately and remove the code from the hidden accessibility tree. Present Passport full screen.
 - [81629ac](https://github.com/wrsrsh/open-app-initative/commit/81629ac) Use UTC to place daylight and night lights on the flight globe.
 - [f0c203f](https://github.com/wrsrsh/open-app-initative/commit/f0c203f) Choose terrain, satellite or globe based on the flight. Preserve an explicit map preference.
@@ -116,6 +119,9 @@ The latest full recording passed 41 of 45 tests. All seven selected follow-ups p
 
 ### Source milestones
 
+- [5a99ae0](https://github.com/wrsrsh/open-app-initative/commit/5a99ae0) Fit grid badges to the edited image and remember the chosen layout.
+- [c7110d0](https://github.com/wrsrsh/open-app-initative/commit/c7110d0) Check 19,440 pan and pinch combinations around the selected crop point.
+- [9162c17](https://github.com/wrsrsh/open-app-initative/commit/9162c17) Compare the native Core Image crop output pixel by pixel with a 120-pixel test pattern.
 - [5ba96b2](https://github.com/wrsrsh/open-app-initative/commit/5ba96b2) Reproduce the library and memory model tests from a clean temporary build.
 - [cead693](https://github.com/wrsrsh/open-app-initative/commit/cead693) Reserve space for the memory mix indicator without changing movie framing.
 - [3d7168c](https://github.com/wrsrsh/open-app-initative/commit/3d7168c) Keep the active month visible and retain manual browsing when switching periods.
@@ -393,6 +399,7 @@ The latest recording completed all eleven public preview states in order and pas
 
 ### Source milestones
 
+- [635f87d](https://github.com/wrsrsh/open-app-initative/commit/635f87d) Wait for navigation after closing the editor and check the restored checklist text.
 - [74a199c](https://github.com/wrsrsh/open-app-initative/commit/74a199c) Test moving to a heading, finding its parent and restoring the task.
 - [f97e6a4](https://github.com/wrsrsh/open-app-initative/commit/f97e6a4) Reveal a moved task under a collapsed heading and clarify the current selection.
 - [d8899ae](https://github.com/wrsrsh/open-app-initative/commit/d8899ae) Adjust Inbox, Logbook and Anytime icons and the introductory tour.
@@ -505,7 +512,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenTolan · Builds and verification
 
-The first recording covered 17 of 18 public frames and one complete sequence. The history confirmation lacked a visible Cancel control.
+The full second run passed seven of seven cases. The tests cover local conversations, simulated phone verification, consent, voice denial, memory editing, appearance, journal entries and clearing the session. No live SMS or AI service was contacted.
 
 [Watch the recordings and download rankings on HUG-358](https://linear.app/taicu/issue/HUG-358) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/opentolan)
 
@@ -514,9 +521,11 @@ The first recording covered 17 of 18 public frames and one complete sequence. Th
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | tolan-01 | 6/7 | 17/43 | 73.21 | 17/18 | 1/1 |
+| tolan-02 | 7/7 | 18/46 | 80.04 | 18/18 | 1/1 |
 
 ### What changed
 
+- **tolan-02** All 18 indexed preview images appear in order within the 46 screenshots. The visual score averaged 80.04. The eight feature excerpts include returning after an interruption, correcting invalid input, cancelling a history reset and then confirming it.
 - **tolan-01** Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector.
 
 ### Source milestones
@@ -550,6 +559,7 @@ The example workspace uses local replies and sample files. Three of five public 
 
 ### Source milestones
 
+- [4b70ae8](https://github.com/wrsrsh/open-app-initative/commit/4b70ae8) Preserve unrelated drafts and verify artifact revisions, interruptions and deletion.
 - [70c8a52](https://github.com/wrsrsh/open-app-initative/commit/70c8a52) Test copy, accessibility and editing an analysis as a Markdown artifact.
 - [b0c3eda](https://github.com/wrsrsh/open-app-initative/commit/b0c3eda) Render Markdown tables and compute whole-file totals for a local CSV.
 - [cebfb88](https://github.com/wrsrsh/open-app-initative/commit/cebfb88) Retain projects and drafts while simplifying the chat history filters.
@@ -733,6 +743,11 @@ All three checks passed on both tested phone sizes. The capture and sharing path
 
 ### Source milestones
 
+- [5d1814d](https://github.com/wrsrsh/open-app-initative/commit/5d1814d) Move and resize cards at different scales and verify the restored viewport.
+- [149d146](https://github.com/wrsrsh/open-app-initative/commit/149d146) Test 8,712 board positions including a return to saved zoom.
+- [0a876a2](https://github.com/wrsrsh/open-app-initative/commit/0a876a2) Exercise board duplication, export and reopening the independent copy.
+- [94ad6d2](https://github.com/wrsrsh/open-app-initative/commit/94ad6d2) Keep separate card edits in duplicated boards while sharing the original files.
+- [e7603a2](https://github.com/wrsrsh/open-app-initative/commit/e7603a2) Fit deep board paths and test the switch values after relaunch. The earlier appearance capture did not prove either change was saved.
 - [9a2fdea](https://github.com/wrsrsh/open-app-initative/commit/9a2fdea) Check boards, nested content and recovery with a temporary Swift build.
 - [d6953d5](https://github.com/wrsrsh/open-app-initative/commit/d6953d5) Exercise board navigation, editing and restoration across launches.
 
@@ -744,7 +759,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenMercury · Builds and verification
 
-All transfers and balances belong to an isolated example ledger. The first recording covered five public reference screens.
+All seven cases passed on the second run. Balances, approvals and transfers are isolated sample data. No real accounts, payments or identity checks are connected.
 
 [Watch the recordings and download rankings on HUG-428](https://linear.app/taicu/issue/HUG-428) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openmercury)
 
@@ -753,9 +768,11 @@ All transfers and balances belong to an isolated example ledger. The first recor
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | mercury-01 | 3/5 | 5/25 | 77.13 | 5/5 | Unmeasured |
+| mercury-02 | 7/7 | 5/39 | 77.90 | 5/5 | Unmeasured |
 
 ### What changed
 
+- **mercury-02** All 39 stills aligned with the video and all eight feature tickets have clips. The five comparable public preview images averaged 77.90. Transfer validation, double-entry balance changes, reconciliation after relaunch and dark appearance are included in the walkthrough.
 - **mercury-01** The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts.
 
 ### Source milestones

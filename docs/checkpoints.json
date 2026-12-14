@@ -1,14 +1,15 @@
 {
   "openflighty": {
     "issue": "HUG-300",
-    "status": "The full recording and two follow-ups cover 217 of the 220 planned screenshot states. The manual itinerary retest now passes. The booking code appeared masked, but its accessibility check failed before reveal. The revised eye button needs a new device recording. Flighty’s available phone images do not establish full product or flow coverage.",
+    "status": "All 220 numbered checkpoints are recorded across four runs. The latest three tests passed, including booking-code privacy. Public images cover only part of this list. There is no full-product reference movie or single clean run covering the whole list.",
     "runs": {
       "flighty-01": "The airport favorite control and the friends list failed during the first walkthrough.",
       "flighty-02": "Both paths passed on retry, including the trip through Passport.",
       "flighty-03": "All 36 named captures were recorded. The saved account view and flight detail share one source image. The remaining 31 states require closer references.",
       "flighty-04": "The 25-case run covers the globe, airport activity, alternate itinerary states, Passport, local calendar and CSV exchange. Removing a reminder and editing the cabin failed when the controls were outside the visible area. The saved-flight view scored 47.33, the lowest comparable screen. Aircraft class, seat and tail numbers scored 74.51.",
       "flighty-05": "Fourteen of 16 checks passed. Eighty frames cover reminder controls, aircraft history, travelers, delay summaries, error states and corrections. Nine frames could be scored. The scheduled gate view was the weakest of these at 51.16. The two interrupted tests involved itinerary correction and booking details.",
-      "flighty-06": "The correction case reached Seattle, reopened the saved change and confirmed cancellation. The booking case saved the seat and verified it survived cancel, then stopped at the initial VoiceOver state for the concealed confirmation. The eleven frames have no equivalent reference image."
+      "flighty-06": "The correction case reached Seattle, reopened the saved change and confirmed cancellation. The booking case saved the seat and verified it survived cancel, then stopped at the initial VoiceOver state for the concealed confirmation. The eleven frames have no equivalent reference image.",
+      "flighty-07": "The three selected cases passed and all 23 screenshots aligned with the recording. Checkpoints 104 to 106 show the example code, hide it again, then open a preview without passenger details. The other paths cover the Pacific map, display choices, delays and aircraft. The four public comparisons averaged 63.67."
     },
     "commits": {
       "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.",
@@ -37,7 +38,8 @@
       "b5f7ec9": "Conceal confirmation details on background and at the start of sharing.",
       "f0c203f": "Choose terrain, satellite or globe based on the flight. Preserve an explicit map preference.",
       "81629ac": "Use UTC to place daylight and night lights on the flight globe.",
-      "a3eb8d0": "Expose the visibility control separately and remove the code from the hidden accessibility tree. Present Passport full screen."
+      "a3eb8d0": "Expose the visibility control separately and remove the code from the hidden accessibility tree. Present Passport full screen.",
+      "360cfa2": "Show a gate countdown and a local date in each time zone, including the spring daylight saving change."
     }
   },
   "openphotos": {
@@ -117,7 +119,10 @@
       "3e0f5d9": "Check 11,700 month positions and 34,880 zoom targets on the portable geometry model.",
       "3d7168c": "Keep the active month visible and retain manual browsing when switching periods.",
       "cead693": "Reserve space for the memory mix indicator without changing movie framing.",
-      "5ba96b2": "Reproduce the library and memory model tests from a clean temporary build."
+      "5ba96b2": "Reproduce the library and memory model tests from a clean temporary build.",
+      "9162c17": "Compare the native Core Image crop output pixel by pixel with a 120-pixel test pattern.",
+      "c7110d0": "Check 19,440 pan and pinch combinations around the selected crop point.",
+      "5a99ae0": "Fit grid badges to the edited image and remember the chosen layout."
     }
   },
   "openapplebooks": {
@@ -270,7 +275,8 @@
       "f9ca1ad": "Adjust spacing when moving or expanding a task.",
       "d8899ae": "Adjust Inbox, Logbook and Anytime icons and the introductory tour.",
       "f97e6a4": "Reveal a moved task under a collapsed heading and clarify the current selection.",
-      "74a199c": "Test moving to a heading, finding its parent and restoring the task."
+      "74a199c": "Test moving to a heading, finding its parent and restoring the task.",
+      "635f87d": "Wait for navigation after closing the editor and check the restored checklist text."
     }
   },
   "openiawriter": {
@@ -328,9 +334,10 @@
   },
   "opentolan": {
     "issue": "HUG-358",
-    "status": "The first recording covered 17 of 18 public frames and one complete sequence. The history confirmation lacked a visible Cancel control.",
+    "status": "The full second run passed seven of seven cases. The tests cover local conversations, simulated phone verification, consent, voice denial, memory editing, appearance, journal entries and clearing the session. No live SMS or AI service was contacted.",
     "runs": {
-      "tolan-01": "Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector."
+      "tolan-01": "Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector.",
+      "tolan-02": "All 18 indexed preview images appear in order within the 46 screenshots. The visual score averaged 80.04. The eight feature excerpts include returning after an interruption, correcting invalid input, cancelling a history reset and then confirming it."
     },
     "commits": {
       "d1672da": "Present explicit cancellation for history and profile removal.",
@@ -350,7 +357,8 @@
       "66f83c9": "Refine conversation typography and list insets.",
       "cebfb88": "Retain projects and drafts while simplifying the chat history filters.",
       "b0c3eda": "Render Markdown tables and compute whole-file totals for a local CSV.",
-      "70c8a52": "Test copy, accessibility and editing an analysis as a Markdown artifact."
+      "70c8a52": "Test copy, accessibility and editing an analysis as a Markdown artifact.",
+      "4b70ae8": "Preserve unrelated drafts and verify artifact revisions, interruptions and deletion."
     }
   },
   "openchantlings": {
@@ -445,14 +453,20 @@
     },
     "commits": {
       "d6953d5": "Exercise board navigation, editing and restoration across launches.",
-      "9a2fdea": "Check boards, nested content and recovery with a temporary Swift build."
+      "9a2fdea": "Check boards, nested content and recovery with a temporary Swift build.",
+      "e7603a2": "Fit deep board paths and test the switch values after relaunch. The earlier appearance capture did not prove either change was saved.",
+      "94ad6d2": "Keep separate card edits in duplicated boards while sharing the original files.",
+      "0a876a2": "Exercise board duplication, export and reopening the independent copy.",
+      "149d146": "Test 8,712 board positions including a return to saved zoom.",
+      "5d1814d": "Move and resize cards at different scales and verify the restored viewport."
     }
   },
   "openmercury": {
     "issue": "HUG-428",
-    "status": "All transfers and balances belong to an isolated example ledger. The first recording covered five public reference screens.",
+    "status": "All seven cases passed on the second run. Balances, approvals and transfers are isolated sample data. No real accounts, payments or identity checks are connected.",
     "runs": {
-      "mercury-01": "The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts."
+      "mercury-01": "The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts.",
+      "mercury-02": "All 39 stills aligned with the video and all eight feature tickets have clips. The five comparable public preview images averaged 77.90. Transfer validation, double-entry balance changes, reconciliation after relaunch and dark appearance are included in the walkthrough."
     },
     "commits": {
       "c172554": "Keep the entire typed memo and present explicit decisions about the card status.",
