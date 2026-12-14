@@ -310,6 +310,42 @@ final class OpenRoamUITests: XCTestCase {
         capture("050-back-to-today")
     }
 
+    func testSharedTaskStatesAndSearch() {
+        let app = launch()
+        open("Field Notes", in: app)
+        let title = "Bring the library books"
+        XCTAssertEqual(visible(app.buttons["todo." + title]).value as? String, "TODO")
+        tap(app, "roam.sidebar")
+        tap(app, "sidebar.tasks")
+        visible(app.buttons["task.toggle." + title])
+        capture("051-open-tasks")
+        tap(app, "task.toggle." + title)
+        tap(app, "DONE")
+        visible(app.buttons["task.more." + title])
+        capture("052-complete-from-list")
+        tap(app, "task.more." + title)
+        tap(app, "task.set.CANCELED")
+        tap(app, "CANCELED")
+        visible(app.buttons["task.toggle." + title])
+        capture("053-canceled-task")
+        tap(app, "roam.close")
+        XCTAssertEqual(visible(app.buttons["todo." + title]).value as? String, "CANCELED")
+        capture("054-page-shows-canceled")
+        tap(app, "todo." + title)
+        XCTAssertEqual(visible(app.buttons["todo." + title]).value as? String, "TODO")
+        app.terminate()
+        app.launch()
+        tap(app, "roam.search")
+        let search = visible(app.textFields["roam.query"])
+        search.tap()
+        search.typeText("library books")
+        visible(app.buttons["result." + title])
+        capture("055-reopened-search-result")
+        tap(app, "result." + title)
+        XCTAssertEqual(visible(app.buttons["todo." + title]).value as? String, "TODO")
+        capture("056-reopened-from-search")
+    }
+
     func testGraphIsolationAndCreatePage() {
         let app = launch()
         tap(app, "roam.graphs")

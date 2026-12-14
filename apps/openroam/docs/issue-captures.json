@@ -43,7 +43,13 @@
   "Toggle tasks and reopen the unfinished list": [
     "roam-009-nested-blocks",
     "roam-011-completed",
-    "roam-012-done-tasks"
+    "roam-012-done-tasks",
+    "roam-051-open-tasks",
+    "roam-052-complete-from-list",
+    "roam-053-canceled-task",
+    "roam-054-page-shows-canceled",
+    "roam-055-reopened-search-result",
+    "roam-056-reopened-from-search"
   ],
   "Create wiki links and resolve backlinks": [
     "roam-004-capture-draft",
