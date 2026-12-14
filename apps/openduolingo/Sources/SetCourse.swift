@@ -2,7 +2,7 @@ import SwiftUI
 
 struct SetCourse: View {
     enum Page: String {
-        case splash, welcome, hello, explain, language, loading, source, level, response, why, ready, overview
+        case splash, welcome, hello, explain, bridge, language, loading, source, level, response, why, ready, overview
         case routine, time, commitment, reminders, widget, membership, starting, begin
     }
     @ObservedObject var academy: Academy
@@ -23,7 +23,7 @@ struct SetCourse: View {
     private var stages: [Page] {
         switch profile.version {
         case .journey: [.splash,.welcome,.hello,.explain,.language,.loading,.level,.why,.routine,.time,.commitment,.reminders,.widget,.overview,.membership,.starting,.begin]
-        case .classic: [.splash,.welcome,.hello,.explain,.language,.loading,.source,.level,.response,.why,.ready,.overview,.time,.reminders,.starting]
+        case .classic: [.splash,.welcome,.hello,.explain,.bridge,.language,.loading,.source,.level,.response,.why,.ready,.overview,.time,.reminders,.starting]
         case .short: [.splash,.welcome,.language,.loading,.source,.level,.why,.overview,.time,.reminders,.starting]
         }
     }
@@ -83,6 +83,18 @@ struct SetCourse: View {
             case .splash: splash
             case .welcome: welcome
             case .hello, .explain, .begin: greeting
+            case .bridge:
+                VStack {
+                    header
+                    Spacer()
+                    Pip(bright: true).frame(width: 178)
+                        .overlay(alignment: .bottom) {
+                            Text("📖").font(.system(size: 78)).offset(y: 6)
+                        }
+                        .accessibilityIdentifier("page.bridge")
+                    Spacer()
+                    next.padding(.horizontal, 17).padding(.bottom, 13)
+                }
             case .loading: building
             default: form
             }
@@ -156,7 +168,7 @@ struct SetCourse: View {
                 Image(systemName: "arrow.left").font(.title2.bold()).foregroundStyle(Color(white: 0.74))
                     .frame(width: 42, height: 45)
             }.accessibilityLabel("Back").accessibilityIdentifier("back")
-            if ![.hello,.explain,.begin].contains(page) {
+            if ![.hello,.explain,.bridge,.begin].contains(page) {
                 let first = stages.firstIndex(of: .language) ?? 2
                 Segments(fraction: Double(max(1,cursor-first+1)) / Double(stages.count-first))
             }
@@ -355,9 +367,18 @@ struct SetCourse: View {
                 .foregroundStyle(.secondary).font(.callout).padding()
         case .widget:
             VStack(spacing: 22) {
-                Pip(bright: true).padding(14).frame(width: 142, height: 142)
-                    .background(Color.grass, in: RoundedRectangle(cornerRadius: 29))
-                Text("Touch and hold the Home Screen, then choose Edit and Add Widget. Look for OpenDuolingo to add a quick practice shortcut.")
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(profile.language?.flag ?? "🌎")
+                        Spacer()
+                        Text("☕️")
+                    }
+                    Spacer()
+                    Text(MiniUnit.lessons(for: profile.language ?? .french)[0].phrases[0].display).font(.title2.bold())
+                    Text("coffee").font(.callout).foregroundStyle(.secondary)
+                }.padding(16).frame(width: 149, height: 149)
+                    .background(Color.green.opacity(0.14), in: RoundedRectangle(cornerRadius: 25))
+                Text("Practice a new word each day. Touch and hold the Home Screen, choose Edit and Add Widget, then find OpenDuolingo.")
                     .font(.callout).multilineTextAlignment(.center).padding(.horizontal, 23)
             }.frame(maxWidth: .infinity).padding(.vertical, 32)
         case .membership:

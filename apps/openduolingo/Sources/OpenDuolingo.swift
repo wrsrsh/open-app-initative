@@ -69,7 +69,7 @@ final class Academy: ObservableObject {
     func quiet() { speaker.stopSpeaking(at: .immediate) }
 
     func setReminder(_ on: Bool) async -> Bool {
-        guard !study else { return false }
+        guard !study || ProcessInfo.processInfo.arguments.contains("-askPractice") else { return false }
         let center = UNUserNotificationCenter.current()
         if !on {
             center.removePendingNotificationRequests(withIdentifiers: [reminder])
@@ -77,6 +77,7 @@ final class Academy: ObservableObject {
         }
         do {
             guard try await center.requestAuthorization(options: [.alert, .sound]) else { return false }
+            guard !study else { return false }
             let message = UNMutableNotificationContent()
             message.title = "A moment to practice"
             message.body = "Pick up your next language lesson with Pip."
