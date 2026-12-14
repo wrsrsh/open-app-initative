@@ -198,19 +198,26 @@ struct DemoArtwork: View {
 }
 
 enum BankLink: Hashable {
-    case statement(LedgerWindow), activity(UUID), account(String), request(UUID), card(String), appearance, notices, accounts, allocation
+    case statement(LedgerWindow), activity(UUID), account(String), request(UUID), accounts, allocation
 }
 
-enum BankSheet: String, Identifiable {
-    case spaces, move, profile
-    var id: String { rawValue }
+enum BankSheet: Identifiable {
+    case spaces, move, profile, card(String)
+    var id: String {
+        switch self {
+        case .spaces: "spaces"
+        case .move: "move"
+        case .profile: "profile"
+        case .card(let id): "card." + id
+        }
+    }
 }
 
 struct BankShell: View {
     @Binding var book: Wallet
     @State private var tab = 0
     @State private var overlay: BankSheet?
-    @State private var hide = false
+    private var hide: Bool { book.hideOverviewAmounts }
 
     var body: some View {
         TabView(selection: $tab) {
@@ -224,7 +231,13 @@ struct BankShell: View {
             switch sheet {
             case .spaces: Switcher(book: $book).presentationDetents([.medium])
             case .move: TransferForm(space: $book.current)
-            case .profile: Profile(book: $book, hidden: $hide)
+            case .profile: Profile(book: $book)
+            case .card(let id):
+                NavigationStack {
+                    CardView(space: $book.current, id: id)
+                        .navigationDestination(for: BankLink.self) { destination($0) }
+                }
+                .presentationDragIndicator(.hidden)
             }
         }
     }
@@ -233,11 +246,14 @@ struct BankShell: View {
         NavigationStack {
             Group {
                 switch section {
-                case 0: Overview(space: book.current, hidden: hide)
+                case 0:
+                    Overview(space: book.current, hidden: hide, showCards: { tab = 4 }) {
+                        overlay = .card($0)
+                    }
                 case 1: TransactionList(space: book.current)
                 case 2: Payments(space: book.current) { overlay = .move }
                 case 3: Accounts(space: book.current, hide: hide)
-                default: Cards(space: book.current)
+                default: Cards(space: book.current) { overlay = .card($0) }
                 }
             }
             .toolbar {
@@ -253,23 +269,26 @@ struct BankShell: View {
                 }.sharedBackgroundVisibility(.hidden)
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { overlay = .profile } label: {
-                        Label("Demo", systemImage: "person.crop.circle.fill").labelStyle(.titleAndIcon).font(.footnote)
-                    }.accessibilityIdentifier("profile")
+                        HStack(spacing: 7) {
+                            Text("Demo").font(.caption.weight(.medium))
+                            BrandMark(variant: book.emblem).frame(width: 23, height: 23)
+                                .padding(5).background(Color.iris.opacity(0.11), in: Circle())
+                        }
+                    }.accessibilityLabel("Demo settings").accessibilityIdentifier("profile")
                 }.sharedBackgroundVisibility(.hidden)
             }
-            .navigationDestination(for: BankLink.self) { route in
-                switch route {
-                case .statement(let window): StatementView(space: book.current, window: window)
-                case .activity(let id): Receipt(space: $book.current, id: id)
-                case .card(let id): CardView(space: $book.current, id: id)
-                case .request(let id): RequestView(space: $book.current, id: id)
-                case .account(let id): TransactionList(space: book.current, accountID: id)
-                case .accounts: Accounts(space: book.current, hide: hide)
-                case .appearance: Appearance(book: $book)
-                case .notices: NoticePreferences(space: $book.current)
-                case .allocation: Allocation(space: book.current)
-                }
-            }
+            .navigationDestination(for: BankLink.self) { destination($0) }
+        }
+    }
+
+    @ViewBuilder private func destination(_ route: BankLink) -> some View {
+        switch route {
+        case .statement(let window): StatementView(space: book.current, window: window)
+        case .activity(let id): Receipt(space: $book.current, id: id)
+        case .request(let id): RequestView(space: $book.current, id: id)
+        case .account(let id): TransactionList(space: book.current, accountID: id)
+        case .accounts: Accounts(space: book.current, hide: hide)
+        case .allocation: Allocation(space: book.current)
         }
     }
 }

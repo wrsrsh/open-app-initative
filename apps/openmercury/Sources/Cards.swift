@@ -1,42 +1,101 @@
 import SwiftUI
 
+/// The example shows a suffix only. The line work and studio mark are
+/// decorative and contain no number, magnetic data or payment network.
 struct CardFace: View {
     let card: DemoCard
     var mock = false
+
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 16)
-                .fill(.linearGradient(colors: [.white, Color(red: 0.93, green: 0.94, blue: 0.98)], startPoint: .topTrailing, endPoint: .bottomLeading))
-                .overlay(RoundedRectangle(cornerRadius: 16).stroke(.black.opacity(0.075), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .top) {
-                    HStack(spacing: 5) {
-                        Circle().fill(card.frozen ? Color.iris : Color.gain).frame(width: 7)
-                        Text(card.frozen ? "FROZEN" : "ACTIVE").font(.caption2).tracking(1)
-                    }
-                    Spacer()
-                    BrandMark().frame(width: 35)
-                }
-                Spacer()
-                Image(systemName: "simcard").font(.system(size: 26, weight: .light))
-                    .rotationEffect(.degrees(90)).foregroundStyle(.secondary)
-                Spacer()
-                HStack {
+        GeometryReader { frame in
+            let unit = frame.size.width / 350
+            ZStack {
+                background
+                if mock {
+                    BrandMark(variant: 1).foregroundStyle(.secondary)
+                        .frame(width: 47).position(x: 296, y: 49)
+                    studioMark(outlined: true).position(x: 286, y: 169)
+                    Text("Lunch").font(.system(size: 13, weight: .light))
+                        .frame(width: 200, alignment: .leading).position(x: 126, y: 175)
+                } else {
+                    studioMark(outlined: false).position(x: 302, y: 43)
+                    BrandMark(variant: 1).frame(width: 39).foregroundStyle(.tertiary)
+                        .position(x: 312, y: 182)
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(mock ? "Lunch" : card.title).font(.footnote.weight(.medium))
-                        if !mock {
-                            Text("••••  ••••  ••••  " + card.suffix).font(.caption.monospaced())
-                        }
-                    }
-                    Spacer()
-                    ZStack {
-                        Circle().fill(.black.opacity(0.55)).offset(x: -8)
-                        Circle().fill(.black.opacity(0.25)).offset(x: 8)
-                    }.frame(width: 30, height: 30).padding(.trailing, 6)
+                        Text(card.title).font(.system(size: 15, weight: .medium))
+                        Text(verbatim: "•••• •••• •••• " + card.suffix)
+                            .font(.system(size: 13, design: .monospaced))
+                    }.lineLimit(1).frame(width: 230, alignment: .leading).position(x: 138, y: 180)
                 }
+                HStack(spacing: 7) {
+                    Circle().fill(card.frozen ? Color.iris : Color.gain).frame(width: 7)
+                    Text(card.frozen ? "FROZEN" : "ACTIVE")
+                        .font(.system(size: 11, weight: .medium)).tracking(1)
+                }
+                .frame(width: 150, alignment: .leading).position(x: 99, y: 31)
+                chip.position(x: 46, y: 91)
             }
-            .foregroundStyle(Color(white: 0.2)).padding(19)
-        }.aspectRatio(1.59, contentMode: .fit)
+            .foregroundStyle(Color(red: 0.18, green: 0.19, blue: 0.24))
+            .frame(width: 350, height: 220)
+            .scaleEffect(unit, anchor: .topLeading)
+            .environment(\.colorScheme, .light)
+        }
+        .aspectRatio(350.0 / 220, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(card.title + " · Demo card ending in " + card.suffix)
+        .accessibilityValue(card.frozen ? "Frozen" : "Active")
+        .accessibilityIdentifier("card.face")
+    }
+
+    private var background: some View {
+        RoundedRectangle(cornerRadius: 16)
+            .fill(.linearGradient(colors: [
+                .white, Color(red: 0.99, green: 0.99, blue: 1), Color(red: 0.965, green: 0.972, blue: 0.99)
+            ], startPoint: .topTrailing, endPoint: .bottomLeading))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(.black.opacity(0.08), lineWidth: 1))
+            .shadow(color: .black.opacity(0.045), radius: 2, y: 0.5)
+    }
+
+    private var chip: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 5)
+                .fill(.linearGradient(colors: [Color(white: 0.95), .white, Color(white: 0.95)],
+                                      startPoint: .topLeading, endPoint: .bottomTrailing))
+            RoundedRectangle(cornerRadius: 5).stroke(lineWidth: 0.9)
+            Path { trace in
+                for y in [CGFloat(10), 21] {
+                    trace.move(to: CGPoint(x: 0, y: y))
+                    trace.addLine(to: CGPoint(x: 15, y: y))
+                    trace.move(to: CGPoint(x: 29, y: y))
+                    trace.addLine(to: CGPoint(x: 44, y: y))
+                }
+                for x in [CGFloat(15), 29] {
+                    trace.move(to: CGPoint(x: x, y: 0))
+                    trace.addLine(to: CGPoint(x: x, y: 31))
+                }
+            }.stroke(lineWidth: 0.8)
+            RoundedRectangle(cornerRadius: 4).fill(.white)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(lineWidth: 0.8)).frame(width: 15, height: 16)
+        }
+        .foregroundStyle(Color(red: 0.72, green: 0.76, blue: 0.8))
+        .frame(width: 44, height: 31)
+    }
+
+    private func studioMark(outlined: Bool) -> some View {
+        VStack(spacing: 4) {
+            ZStack {
+                ForEach(0..<3, id: \.self) { i in
+                    let mark = RoundedRectangle(cornerRadius: 11)
+                    mark.fill(outlined ? .clear : Color(white: 0.14 + Double(i) * 0.27).opacity(0.86))
+                        .overlay(mark.stroke(Color(white: 0.44), lineWidth: outlined ? 0.8 : 0.25))
+                        .frame(width: 29, height: 34)
+                        .rotationEffect(.degrees(25)).offset(x: CGFloat(i - 1) * 13)
+                }
+            }.frame(width: 60, height: 38)
+            if !outlined {
+                Text("DEMO").font(.system(size: 8, weight: .medium)).tracking(1.8).foregroundStyle(.secondary)
+            }
+        }
     }
 }
 
@@ -65,11 +124,13 @@ struct CardRow: View {
 
 struct Cards: View {
     let space: Workspace
+    let openCard: (String) -> Void
     var body: some View {
         List {
             Section("Virtual cards") {
                 ForEach(space.cards.sorted { $0.favorite && !$1.favorite }) { card in
-                    NavigationLink(value: BankLink.card(card.id)) { CardRow(card: card) }
+                    Button { openCard(card.id) } label: { CardRow(card: card) }
+                        .buttonStyle(.plain)
                         .accessibilityIdentifier("card." + card.id)
                 }
             }
@@ -83,71 +144,49 @@ struct Cards: View {
 struct CardView: View {
     @Binding var space: Workspace
     let id: String
+    @Environment(\.dismiss) private var dismiss
     @State private var checkingFreeze = false
     @State private var limit = false
     @State private var about: String?
     var body: some View {
         if let i = space.cards.firstIndex(where: { $0.id == id }) {
             let card = space.cards[i]
-            let spent = space.spent(id, pending: false)
-            let pending = space.spent(id, pending: true)
-            let room = space.spendable(card)
-            let excluded = max(0, card.limit - spent - pending - room)
+            let budget = CardBudget(card, space: space)
             ScrollView {
                 VStack(spacing: 20) {
                     CardFace(card: card)
-                    HStack(spacing: 6) {
-                        Button("Number", systemImage: "creditcard") {
-                            about = "This example card only has a display suffix ending in \(card.suffix)."
-                        }
-                        Button("Wallet", systemImage: "wallet.bifold") {
-                            about = "Example cards cannot be added to a real wallet."
-                        }
-                        Button(card.frozen ? "Unfreeze" : "Freeze", systemImage: "snowflake") {
-                            checkingFreeze = true
-                        }.accessibilityIdentifier("card.freeze")
-                    }
-                    .buttonStyle(.bordered).font(.subheadline).lineLimit(1).minimumScaleFactor(0.7)
-                    VStack(spacing: 15) {
+                    shortcuts(for: card)
+                    VStack(spacing: 24) {
                         LabeledContent("Card type", value: "Virtual Debit")
                         if let account = space.account(card.pocket) {
                             NavigationLink(value: BankLink.account(card.pocket)) {
                                 HStack { Text("Account").foregroundStyle(Color.primary); Spacer(); Text(account.label) }
                             }
+                            .accessibilityIdentifier("card.account")
                         }
-                    }.font(.subheadline)
-                    Divider()
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(Cash.string(spent) + " spent today").font(.subheadline)
-                        ProgressView(value: Double(min(card.limit, spent + pending)), total: Double(card.limit))
-                            .tint(Color.iris).scaleEffect(x: 1, y: 2.3).padding(.vertical, 7)
-                        VStack(alignment: .leading, spacing: 9) {
-                            Button {
-                                limit = true
-                            } label: {
-                                HStack {
-                                    Text("Daily spending limit")
-                                    Spacer()
-                                    Text(Cash.string(card.limit)).monospacedDigit()
-                                    Image(systemName: "chevron.forward").font(.caption)
-                                }
-                            }.accessibilityIdentifier("card.limit")
-                            Divider()
-                            line("Posted", spent, Color.iris)
-                            line("Pending", pending, Color.iris.opacity(0.55))
-                            line("Unavailable", excluded, .gray.opacity(0.32))
-                            line("Available to spend", room, Color.gain)
-                        }.font(.subheadline).padding(12).background(Color.panel, in: .rect(cornerRadius: 10))
-                    }
-                    Text(card.frozen ? "Frozen cards have no available spend." : "The smaller of the available account balance and unused limit determines what’s available.")
-                        .font(.footnote).foregroundStyle(.secondary).accessibilityIdentifier(card.frozen ? "frozen" : "active")
-                }.padding(21)
+                    }.font(.callout).padding(.vertical, 9)
+                    Divider().padding(.horizontal, -21)
+                    CardBudgetPanel(budget: budget) { limit = true }
+                    Text(explanation(for: card, budget: budget))
+                        .font(.footnote).foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityIdentifier(card.frozen ? "frozen" : "active")
+                }.padding(.horizontal, 21).padding(.vertical, 19)
             }
-            .navigationTitle("Demo card").navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                Button(card.favorite ? "Unstar" : "Star", systemImage: card.favorite ? "star.fill" : "star") {
-                    space.cards[i].favorite.toggle()
-                }
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close demo card", systemImage: "xmark") { dismiss() }
+                        .foregroundStyle(.primary).accessibilityIdentifier("card.close")
+                }.sharedBackgroundVisibility(.hidden)
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button(card.favorite ? "Unstar" : "Star", systemImage: card.favorite ? "star.fill" : "star") {
+                        space.cards[i].favorite.toggle()
+                    }
+                    .foregroundStyle(card.favorite ? Color.iris : Color.primary)
+                    .accessibilityIdentifier("card.star")
+                    .accessibilityAddTraits(card.favorite ? .isSelected : [])
+                }.sharedBackgroundVisibility(.hidden)
             }
             .alert(card.frozen ? "Unfreeze this demo card?" : "Freeze this demo card?", isPresented: $checkingFreeze) {
                 Button(card.frozen ? "Unfreeze card" : "Freeze card") { space.cards[i].frozen.toggle() }
@@ -161,13 +200,87 @@ struct CardView: View {
             }
         }
     }
-    private func line(_ title: String, _ amount: Int, _ tint: Color) -> some View {
+    private func shortcuts(for card: DemoCard) -> some View {
+        HStack(spacing: 6) {
+            Button("Number", systemImage: "creditcard") {
+                about = "This example card only has a display suffix ending in \(card.suffix)."
+            }.accessibilityIdentifier("card.number")
+            Button("Wallet", systemImage: "wallet.bifold") {
+                about = "Example cards cannot be added to a real wallet."
+            }.accessibilityIdentifier("card.wallet")
+            Button(card.frozen ? "Unfreeze" : "Freeze", systemImage: "snowflake") {
+                checkingFreeze = true
+            }.accessibilityIdentifier("card.freeze")
+        }
+        .buttonStyle(.bordered).buttonBorderShape(.capsule)
+        .font(.subheadline).lineLimit(1).minimumScaleFactor(0.72)
+    }
+
+    private func explanation(for card: DemoCard, budget: CardBudget) -> String {
+        if card.frozen { return "This demo card is frozen. Unfreeze to make the unused amount available." }
+        if budget.excess > 0 {
+            return "Today’s activity already exceeds the new limit by \(Cash.string(budget.excess)). Earlier purchases are unchanged."
+        }
+        return "This example uses the lower of the account’s available balance and the unused daily limit. Holds on the account reduce that balance."
+    }
+}
+
+private struct CardBudgetPanel: View {
+    let budget: CardBudget
+    let edit: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            Text(Cash.string(budget.posted) + " spent today").font(.callout)
+            usage
+            VStack(alignment: .leading, spacing: 9) {
+                Button(action: edit) {
+                    HStack(spacing: 5) {
+                        Text("Daily spending limit")
+                        Spacer()
+                        Text(Cash.string(budget.limit)).monospacedDigit()
+                        Image(systemName: "chevron.forward").font(.caption).foregroundStyle(.secondary)
+                    }
+                    .frame(minHeight: 30).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("card.limit")
+                Divider()
+                line("Posted", budget.posted, Color.iris, id: "posted")
+                line("Pending", budget.pending, Color.iris.opacity(0.55), id: "pending")
+                line("Unavailable", budget.restricted, .gray.opacity(0.32), id: "unavailable")
+                line("Available to spend", budget.available, Color.gain, id: "available")
+            }
+            .font(.subheadline).padding(12)
+            .background(Color.panel, in: .rect(cornerRadius: 10))
+        }
+    }
+
+    private var usage: some View {
+        GeometryReader { frame in
+            let unit = frame.size.width / CGFloat(max(1, budget.limit))
+            HStack(spacing: 0) {
+                Rectangle().fill(Color.iris).frame(width: unit * CGFloat(budget.posted))
+                Rectangle().fill(Color.iris.opacity(0.55)).frame(width: unit * CGFloat(budget.pending))
+                Rectangle().fill(.gray.opacity(0.12)).frame(width: unit * CGFloat(budget.restricted))
+            }
+            .frame(width: frame.size.width, alignment: .leading)
+            .clipShape(.rect(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.tertiary))
+        }
+        .frame(height: 20)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Daily card activity including pending")
+        .accessibilityValue(Cash.string(budget.used) + " of " + Cash.string(budget.limit))
+    }
+
+    private func line(_ title: String, _ amount: Int, _ tint: Color, id: String) -> some View {
         HStack(spacing: 7) {
             Circle().fill(tint).frame(width: 10, height: 10)
             Text(title)
             Spacer()
             Text(Cash.string(amount)).monospacedDigit()
                 .foregroundStyle(tint == .gain ? Color.gain : Color.primary)
+                .accessibilityIdentifier("card." + id)
         }
     }
 }

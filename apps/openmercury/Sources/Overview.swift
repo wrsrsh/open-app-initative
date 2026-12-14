@@ -76,20 +76,22 @@ struct HeaderLink: View {
 struct Overview: View {
     let space: Workspace
     let hidden: Bool
+    let showCards: () -> Void
+    let showCard: (String) -> Void
     @State private var days = 30
     @State private var cursor: Int?
-    private var day: Int { (cursor ?? days) - days }
+    private var chart: BalanceTimeline { BalanceTimeline(space: space, days: days) }
+    private var day: Int { chart.day(at: cursor) }
     private var value: Int { space.balance(through: day) }
     private var period: String {
         if cursor != nil { return dateLabel(day) }
-        return Date.now.formatted(.dateTime.month(.wide).year())
+        return days == 365 ? "Past year" : "Last \(days) days"
     }
-    private var window: LedgerWindow { cursor == nil ? .recent(days: days) : .day(day) }
+    private var window: LedgerWindow { chart.statement(at: cursor) }
     private var summary: (credit: Int, debit: Int) {
         let report = ActivityStatement(space: space, window: window)
         return (report.received, report.spent)
     }
-    private var series: [Int] { (-days...0).map { space.balance(through: $0) } }
 
     var body: some View {
         ScrollView {
@@ -126,9 +128,10 @@ struct Overview: View {
                             Button("Reset") { cursor = nil }.font(.caption).accessibilityIdentifier("chart.reset")
                         }
                     }.font(.footnote).lineLimit(1).minimumScaleFactor(0.75)
-                }.padding(.horizontal, 21).padding(.top, 22)
-                BalanceGraph(values: hidden ? [0, 0] : series, selected: $cursor).frame(height: 173)
-                    .allowsHitTesting(!hidden).accessibilityHidden(hidden)
+                }.padding(.horizontal, 21).padding(.top, 16)
+                BalanceGraph(values: hidden ? [0, 0] : chart.amounts, selected: $cursor)
+                    .frame(height: 178).allowsHitTesting(!hidden).accessibilityHidden(hidden)
+                    .overlay(alignment: .bottom) { Divider() }
                 VStack(alignment: .leading, spacing: 17) {
                     HeaderLink(label: period, route: .statement(window))
                         .disabled(hidden)
@@ -146,15 +149,22 @@ struct Overview: View {
                         }.font(.subheadline)
                     }.buttonStyle(.plain).disabled(hidden)
                     Divider().padding(.vertical, 6)
-                    Text("Cards").font(.title3.weight(.medium))
+                    Button(action: showCards) {
+                        HStack(spacing: 7) {
+                            Text("Cards").font(.title3.weight(.medium))
+                            Image(systemName: "chevron.right").font(.footnote.weight(.medium)).foregroundStyle(.secondary)
+                        }.contentShape(Rectangle())
+                    }.buttonStyle(.plain).accessibilityIdentifier("home.cards")
                     ForEach(space.cards) { item in
-                        NavigationLink(value: BankLink.card(item.id)) { CardRow(card: item) }
+                        Button { showCard(item.id) } label: { CardRow(card: item) }
                             .buttonStyle(.plain).accessibilityIdentifier("home.card." + item.id)
                     }
                     Divider().padding(.vertical, 5)
                     if space.personal {
-                        HeaderLink(label: "Savings allocation", route: .allocation)
-                        AllocationBar(space: space)
+                        HeaderLink(label: "Savings allocation", route: .allocation).disabled(hidden)
+                        if hidden {
+                            Text("Amounts hidden").font(.subheadline).foregroundStyle(.secondary)
+                        } else { AllocationBar(space: space) }
                     } else if space.waiting > 0 {
                         Text("Needs review  ·  \(space.waiting)").font(.headline)
                         ForEach(space.requests.filter { $0.state == .waiting }) { item in
@@ -182,6 +192,7 @@ struct Overview: View {
         }
         .navigationBarTitleDisplayMode(.inline)
         .sensoryFeedback(.selection, trigger: cursor)
+        .onChange(of: hidden) { cursor = nil }
     }
 
     private func money(_ amount: Int, income: Bool, icon: Bool) -> some View {

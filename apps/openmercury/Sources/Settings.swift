@@ -36,7 +36,6 @@ struct Switcher: View {
 
 struct Profile: View {
     @Binding var book: Wallet
-    @Binding var hidden: Bool
     @Environment(\.dismiss) private var dismiss
     @State private var confirm = false
     var body: some View {
@@ -58,7 +57,8 @@ struct Profile: View {
                     NavigationLink { NoticePreferences(space: $book.current) } label: {
                         Label("Notifications", systemImage: "bell")
                     }.accessibilityIdentifier("settings.notices")
-                    Toggle("Hide overview amounts", isOn: $hidden)
+                    Toggle("Hide overview amounts", isOn: $book.hideOverviewAmounts)
+                        .accessibilityIdentifier("settings.hide")
                 }
                 Section {
                     Button("View introduction") { dismiss(); book.welcomed = false }
@@ -71,7 +71,7 @@ struct Profile: View {
                 Button("Close", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("profile.close")
             }
             .confirmationDialog("Reset both example accounts?", isPresented: $confirm) {
-                Button("Reset examples", role: .destructive) { dismiss(); hidden = false; book = Wallet() }
+                Button("Reset examples", role: .destructive) { dismiss(); book = Wallet() }
             }
         }
     }
