@@ -49,11 +49,12 @@ struct PlanPreview:View {
                 } else {
                     GeometryReader { proxy in
                         ScrollView {
-                            VStack(spacing:21) {
-                                Spacer(minLength:15)
+                            VStack(spacing:page == .extra ? 0 : 21) {
+                                if page != .extra {Spacer(minLength:15)}
                                 presentation
                                 Spacer(minLength:15)
-                            }.frame(maxWidth:.infinity).frame(minHeight:proxy.size.height-10).padding(.horizontal,22)
+                            }.frame(maxWidth:.infinity).frame(minHeight:proxy.size.height-10,alignment:.top)
+                                .padding(.horizontal,page == .extra ? 15 : 22).padding(.top,page == .extra ? 10 : 0)
                         }
                     }.id(page.rawValue)
                     FloAction(nextTitle,id:"plan-next",color:vibrant ? .black:Color.raspberry){advance()}.padding(.horizontal,22).padding(.bottom,8)
@@ -186,9 +187,7 @@ struct PlanPreview:View {
             Text("The preview sends no email and sets no alerts.").font(.footnote)
             Button("Skip"){finish(choice)}.accessibilityIdentifier("reminder-skip")
         case .extra:
-            JournalCover(item:JournalLesson.get("plans")).frame(height:271).clipShape(.rect(cornerRadius:18))
-            Text("Understanding intimacy").floHeading(26)
-            Text("Explore the conversation cards in your library. They’re included here for free.").multilineTextAlignment(.center)
+            ConversationOffer()
         case .learn:
             JournalCover(item:JournalLesson.get("privacy")).frame(height:245).clipShape(.rect(cornerRadius:18))
             Text("Your pace, your choices").floHeading(29)
