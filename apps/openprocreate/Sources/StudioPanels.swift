@@ -354,12 +354,14 @@ struct StudioBrushes: View {
 private enum SwatchMode: String, CaseIterable {
     case disc = "Disc"
     case classic = "Classic"
+    case harmony = "Harmony"
     case value = "Value"
     case palettes = "Palettes"
     var icon: String {
         switch self {
         case .disc: "circle.circle"
         case .classic: "slider.horizontal.3"
+        case .harmony: "circle.hexagongrid"
         case .value: "dial.low"
         case .palettes: "square.grid.3x3.fill"
         }
@@ -382,7 +384,13 @@ struct StudioColors: View {
                      0x01030C,0x102751,0x16468A,0x0077D5,0x017CB1,0x0EAFB7,0x18CEB1,0x79E4C9,0x8DF0FF,0xDCE5FE]),
         ("Graphite",[0x000000,0x1C1C20,0x39393D,0x54545A,0x777779,0x96969A,0xADAEB1,0xC6C6C8,0xE8E8EB,0xFFFFFF])
     ]
-    private var ring: [Color] { (0...72).map { Color(hue:Double($0)/72,saturation:1,brightness:1) } }
+    private var harmony: Binding<HarmonyScheme> {
+        Binding(get: { HarmonyScheme(rawValue: session.tools.harmonyScheme ?? "") ?? .complementary },
+                set: { selection in
+                    session.tools.harmonyScheme = selection.rawValue
+                    session.save()
+                })
+    }
 
     var body: some View {
         VStack(spacing:0) {
@@ -404,10 +412,19 @@ struct StudioColors: View {
             ScrollView {
                 VStack(spacing:12) {
                     switch mode {
-                    case .disc: wheel
+                    case .disc:
+                        StudioDisc(hue: $hue, saturation: $saturation, brightness: $brightness)
                     case .classic:
                         square.frame(height:211).clipShape(RoundedRectangle(cornerRadius:7))
-                        Slider(value:$hue,in:0...1).accessibilityLabel("Hue")
+                        Slider(value: $hue, in: 0...1).accessibilityLabel("Hue")
+                        Slider(value: $saturation, in: 0...1).accessibilityLabel("Saturation")
+                        Slider(value: $brightness, in: 0...1).accessibilityLabel("Brightness")
+                    case .harmony:
+                        HarmonyWheel(hue: $hue, saturation: $saturation, brightness: $brightness,
+                                     scheme: harmony, palette: session.tools.custom) { shades in
+                            for pigment in shades { session.tools.keepColor(pigment) }
+                            session.save()
+                        }
                     case .value: values
                     case .palettes:
                         HStack {
@@ -433,18 +450,28 @@ struct StudioColors: View {
             Divider()
             HStack {
                 ForEach(SwatchMode.allCases,id:\.self) { item in
-                    Button { mode = item } label: {
+                    Button {
+                        mode = item
+                        session.tools.lastColorTab = item.rawValue
+                        session.save()
+                    } label: {
                         VStack(spacing:4) {
                             Image(systemName:item.icon)
-                            Text(item.rawValue).font(.caption2)
+                            Text(item.rawValue).font(.caption2).lineLimit(1).minimumScaleFactor(0.76)
                         }
                         .frame(maxWidth:.infinity,minHeight:48)
                         .foregroundStyle(mode == item ? Color.blue : .secondary)
-                    }.buttonStyle(.plain).accessibilityIdentifier("color-"+item.rawValue)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("color-" + item.rawValue)
+                    .accessibilityAddTraits(mode == item ? .isSelected : [])
                 }
             }.padding(.horizontal,10)
         }
-        .onAppear { load(session.tools.color) }
+        .onAppear {
+            load(session.tools.color)
+            mode = SwatchMode(rawValue: session.tools.lastColorTab ?? "") ?? .disc
+        }
         .sheet(isPresented: $editingCode) {
             HexColorEntry(current: session.tools.color) { pigment in
                 session.tools.remember(pigment)
@@ -502,24 +529,6 @@ struct StudioColors: View {
             .accessibilityIdentifier("fill-threshold-presets")
         }
         .padding(.horizontal, 14).padding(.vertical, 3)
-    }
-
-    private var wheel: some View {
-        let radius = 103.0
-        return ZStack {
-            Circle().stroke(AngularGradient(colors:ring,center:.center),lineWidth:30)
-                .frame(width:radius*2,height:radius*2)
-            Circle().stroke(.white,lineWidth:3)
-                .frame(width:21,height:21).shadow(radius:1.5)
-                .offset(x:radius*cos(hue * .pi * 2),y:radius*sin(hue * .pi * 2))
-        }
-        .frame(width:240,height:240)
-        .contentShape(Circle())
-        .gesture(DragGesture(minimumDistance:0).onChanged { gesture in
-            let a = atan2(gesture.location.y-120,gesture.location.x-120)
-            hue = (a/(2 * .pi)+1).truncatingRemainder(dividingBy:1)
-        })
-        .overlay { square.frame(width:166,height:166).clipShape(Circle()).contentShape(Circle()) }
     }
 
     private var square: some View {
@@ -594,7 +603,7 @@ struct StudioColors: View {
                         .overlay { if session.tools.color.hex == pigment.hex { Circle().stroke(.white,lineWidth:2).frame(width:15,height:15) } }
                 }
                 .buttonStyle(.plain).accessibilityLabel("#"+pigment.hex)
-                .accessibilityIdentifier("swatch-"+pigment.hex)
+                .accessibilityIdentifier((editable ? "custom-swatch-" : "swatch-") + pigment.hex)
                 if editable {
                     tile.contextMenu {
                         Button("Remove swatch", role: .destructive) {
