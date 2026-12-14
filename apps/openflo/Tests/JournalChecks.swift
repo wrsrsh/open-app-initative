@@ -6,7 +6,59 @@ enum JournalChecks {
         try datesAndReminders()
         history()
         try draftAndPrivacy()
+        try conversationVisibility()
+        print("Passed reply targeting, blocked profiles, filtered counts and restoration")
         print("Passed journal date boundaries, sample history, private previews and local edits")
+    }
+
+    private static func conversationVisibility() throws {
+        let first = LocalReply(author: "Maple", text: "Café table")
+        let child = LocalReply(author: "Oak", text: "Blue bookmark", parent: first.id, own: true)
+        let leaf = LocalReply(author: "Elm", text: "Red marker", parent: child.id)
+        let hidden = LocalReply(author: "Birch", text: "Hidden notebook", hidden: true)
+        let other = LocalReply(author: "Pine", text: "Notebook", parent: UUID())
+        let post = LocalPost(id: "reading", topic: "Books", author: "Aster", title: "Cafe table",
+                             text: "Morning stories", comments: [first, child, leaf, hidden, other])
+        var book = CycleBook()
+        book.posts = [post]
+        func hits(_ value: String) -> [ConversationMatch] { book.conversations(matching: ConversationTerm(value)) }
+
+        precondition(hits(" ... ").isEmpty && hits("hidden").isEmpty)
+        precondition(hits("table morning").isEmpty, "Search must not join words across fields")
+        let unfiltered = post.visibleReplies(muting: nil)
+        precondition(unfiltered.map(\.id) == [first.id, child.id, leaf.id, other.id])
+        precondition(unfiltered[2].parent == first.id && unfiltered.last?.parent == nil)
+        precondition(hits("cafe-table").first?.matchingReplies.map(\.id) == [first.id])
+        precondition(hits("book mark").first?.matchingReplies.map(\.id) == [child.id])
+        precondition(hits("notebook").first?.matchingReplies.map(\.id) == [other.id])
+        precondition(hits("Books").first?.visibleCount == 4)
+
+        book.mutedAuthors = [first.author]
+        let onlyTitle = hits("CAFE table")
+        precondition(onlyTitle.first?.matchingReplies.isEmpty == true && onlyTitle.first?.visibleCount == 3)
+        let orphan = hits("Blue bookmark").first?.matchingReplies.first
+        precondition(orphan?.id == child.id && orphan?.parent == nil)
+        precondition(hits("red marker").first?.matchingReplies.first?.parent == child.id)
+        precondition(book.posts == [post], "Blocking must leave saved relationships untouched")
+        let bytes = try JSONEncoder().encode(book)
+        book = try JSONDecoder().decode(CycleBook.self, from: bytes)
+        precondition(hits("cafe").first?.matchingReplies.isEmpty == true)
+        book.mutedAuthors?.remove(first.author)
+        precondition(hits("blue").first?.matchingReplies.first?.parent == first.id)
+        book.localHideReasons[post.id] = "Hidden"
+        precondition(hits("books").isEmpty)
+        book.localHideReasons.removeValue(forKey: post.id)
+        book.muted.insert(post.topic)
+        precondition(hits("Blue bookmark").isEmpty)
+        book.muted.remove(post.topic)
+        book.mutedAuthors = [post.author]
+        precondition(hits("Blue bookmark").isEmpty)
+        book.mutedAuthors = nil
+        precondition(hits("Blue bookmark").first?.id == post.id)
+
+        var broken = post
+        broken.comments[0].parent = child.id
+        precondition(broken.visibleReplies(muting: nil).allSatisfy { $0.parent == nil })
     }
 
     private static func datesAndReminders() throws {

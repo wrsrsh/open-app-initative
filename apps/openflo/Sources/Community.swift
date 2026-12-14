@@ -49,9 +49,6 @@ enum StudyCommunity {
 }
 extension Journal {
     var communityName:String {prefs.alias.isEmpty ? "Quiet meadow":prefs.alias}
-    var localFeed:[LocalPost] {
-        book.posts.filter{!book.muted.contains($0.topic) && book.mutedAuthors?.contains($0.author) != true}
-    }
     func modifyPost(_ id:String,_ change:(inout LocalPost)->Void) {
         guard let i=book.posts.firstIndex(where:{$0.id==id}) else{return}
         var draft=book.posts[i]
@@ -121,12 +118,17 @@ struct ChoiceBar:View {
     }
 }
 
+struct ReplyDestination: Hashable {
+    let discussion: String
+    let reply: UUID
+}
+
 struct CommunityHome:View {
     @EnvironmentObject private var journal:Journal
     @State private var selection="Popular"
     @State private var showPost=false
     @State private var showNotices=false
-    @State private var path=[String]()
+    @State private var path = NavigationPath()
     @State private var prompt:LocalPost?
     @State private var hidden:String?
     @State private var showOptions = false
@@ -171,12 +173,12 @@ struct CommunityHome:View {
     }
 
     private var shown:[LocalPost] {
-        journal.localFeed.filter{post in
+        journal.book.communityFeed.filter{post in
             switch selection {
             case "Following":journal.book.following.contains(post.topic)
             case "Saved":post.saved
             case "My posts":post.own==true
-            case "My comments":post.comments.contains(where:{$0.own==true})
+            case "My comments":post.visibleReplies(muting:journal.book.mutedAuthors).contains(where:{$0.own==true})
             default:true
             }
         }
@@ -236,6 +238,9 @@ struct CommunityHome:View {
                 }.buttonStyle(.plain).padding(14).accessibilityIdentifier("new-post")
             }
             .toolbar(.hidden,for:.navigationBar)
+            .navigationDestination(for: ReplyDestination.self) { target in
+                DiscussionThread(identifier: target.discussion, targetReply: target.reply)
+            }
             .navigationDestination(for:String.self) {name in
                 switch name {
                 case "@rules": CommunityRules()
@@ -295,7 +300,7 @@ struct FeedCard:View {
     var thread=false
     private var following:Bool {journal.book.following.contains(post.topic)}
     private var comments:[LocalReply] {
-        post.comments.filter{!$0.hidden && journal.book.mutedAuthors?.contains($0.author) != true}
+        post.visibleReplies(muting: journal.book.mutedAuthors)
     }
     var body:some View {
         VStack(alignment:.leading,spacing:12) {

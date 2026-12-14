@@ -145,6 +145,8 @@ struct DiscussionThread:View {
     @EnvironmentObject private var journal:Journal
     @Environment(\.dismiss) private var dismiss
     let identifier:String
+    var targetReply: UUID? = nil
+    @AccessibilityFocusState private var focusedReply: UUID?
     @State private var sort="Top"
     @State private var comment=""
     @State private var parent:LocalReply?
@@ -153,10 +155,13 @@ struct DiscussionThread:View {
     @State private var confirmDelete=false
     @State private var opening=true
     @FocusState private var composing:Bool
-    private var post:LocalPost? {journal.book.posts.first{$0.id==identifier}}
+    private var post:LocalPost? {
+        guard journal.book.localHideReasons[identifier] == nil else { return nil }
+        return journal.book.communityFeed.first { $0.id == identifier }
+    }
     private var clean:String {comment.trimmingCharacters(in:.whitespacesAndNewlines)}
     private var replies:[LocalReply] {
-        (post?.comments ?? []).filter{!$0.hidden && journal.book.mutedAuthors?.contains($0.author) != true}
+        post?.visibleReplies(muting: journal.book.mutedAuthors) ?? []
     }
     private var comments:[LocalReply] {
         let roots=replies.filter{$0.parent==nil}
@@ -193,6 +198,11 @@ struct DiscussionThread:View {
                             FeedCard(post:post,open:{withAnimation{proxy.scrollTo("comments",anchor:.top)}},thread:true)
                             ChoiceBar(options:["Top","Newest","My"],selection:$sort,group:"reply-sort").id("comments")
                             Text("Fictional conversation · Nothing is sent").font(.caption).foregroundStyle(.secondary)
+                            if let targetReply, !replies.contains(where: { $0.id == targetReply }) {
+                                Label("This reply is no longer visible.", systemImage: "eye.slash")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("reply-unavailable")
+                            }
                             if comments.isEmpty { ContentUnavailableView("No replies yet",systemImage:"bubble") }
                             ForEach(comments){row in
                                 reply(row)
@@ -202,6 +212,13 @@ struct DiscussionThread:View {
                             }
                         }.padding(.bottom,20)
                     }.scrollDismissesKeyboard(.interactively)
+                        .task(id: targetReply) {
+                            guard let targetReply, replies.contains(where: { $0.id == targetReply }) else { return }
+                            await Task.yield()
+                            guard !Task.isCancelled else { return }
+                            proxy.scrollTo("reply-" + targetReply.uuidString, anchor: .center)
+                            focusedReply = targetReply
+                        }
                         .onChange(of:sort) {_,new in if new=="My" {withAnimation{proxy.scrollTo("comments",anchor:.top)}} }
                         .safeAreaInset(edge:.bottom){
                             if post.archived==true {
@@ -234,6 +251,7 @@ struct DiscussionThread:View {
                 Button("Report comment"){reported=true}
                 Button("Report user"){reported=true}
                 Button("Block user",role:.destructive){
+                    if parent?.author == row.author { parent = nil }
                     var people=journal.book.mutedAuthors ?? []
                     people.insert(row.author)
                     journal.book.mutedAuthors=people
@@ -260,8 +278,14 @@ struct DiscussionThread:View {
         return HStack(alignment:.top,spacing:9) {
             AliasMark(index:row.own==true ? journal.prefs.communityAvatar ?? 0:(index+1)%6,size:26)
             VStack(alignment:.leading,spacing:8) {
+                if row.id == targetReply {
+                    Label("Search match", systemImage: "magnifyingglass")
+                        .font(.caption.bold()).accessibilityIdentifier("reply-match")
+                }
                 Text(row.author).font(.caption.bold()).foregroundStyle(.secondary)
                 Text(row.text).font(.callout).fixedSize(horizontal:false,vertical:true)
+                    .accessibilityFocused($focusedReply, equals: row.id)
+                    .accessibilityIdentifier(row.id == targetReply ? "reply-match-text" : "reply-body-" + String(index))
                 HStack {
                     if post?.archived != true {
                         Button("Reply"){
@@ -282,8 +306,15 @@ struct DiscussionThread:View {
                         .foregroundStyle(row.liked ? Color.rose:Color.secondary).accessibilityIdentifier("reply-like-\(index)")
                 }.font(.footnote)
             }.padding(12).background(Color.quiet,in:.rect(cornerRadius:13))
-            CircleButton("ellipsis","More",id:"reply-menu-\(index)"){options=row}.frame(width:27)
+                .overlay {
+                    if row.id == targetReply {
+                        RoundedRectangle(cornerRadius: 13).stroke(Color.rose, lineWidth: 1.5)
+                            .allowsHitTesting(false)
+                    }
+                }
+            CircleButton("ellipsis","More",id:"reply-menu-\(index)"){options=row}.frame(width:44)
         }.padding(.horizontal,12)
+            .id("reply-" + row.id.uuidString)
     }
     private var composer:some View {
         VStack(spacing:4) {

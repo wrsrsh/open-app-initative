@@ -24,8 +24,15 @@ struct CommunityInterests:View {
                     if filter=="All" {
                         if let muted=journal.book.mutedAuthors,!muted.isEmpty {
                             Text("Blocked example profiles").font(.headline)
-                            ForEach(muted.sorted(),id:\.self) {name in
-                                HStack {Text(name);Spacer();Button("Unblock"){journal.book.mutedAuthors?.remove(name)}}
+                            ForEach(Array(muted.sorted().enumerated()), id: \.element) { index, name in
+                                HStack {
+                                    Text(name)
+                                    Spacer()
+                                    Button("Unblock") { journal.book.mutedAuthors?.remove(name) }
+                                        .frame(minHeight: 44)
+                                        .accessibilityLabel("Unblock " + name)
+                                        .accessibilityIdentifier("unblock-profile-" + String(index))
+                                }
                             }
                         }
                         if !journal.book.localHideReasons.isEmpty {
@@ -68,20 +75,47 @@ struct CommunitySearch: View {
     @State private var mode="All"
     @FocusState private var focus:Bool
     private let popular=["pre menstrual symptoms","sleep","checkup","skin","periods","recipes","activity","relationships"]
-    private var normalized:String {text.lowercased().filter{$0.isLetter || $0.isNumber}}
-    private func contains(_ string:String) ->Bool {
-        let haystack=string.lowercased().filter{$0.isLetter || $0.isNumber}
-        return !normalized.isEmpty && haystack.contains(normalized)
+    private func discussionResult(_ match: ConversationMatch) -> some View {
+        let item = match.post
+        let count = match.visibleCount == 1 ? "1 comment" : "\(match.visibleCount) comments"
+        return NavigationLink(value: item.id) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(StudyCommunity.icon(item.topic) + " " + item.topic).font(.footnote)
+                Text(item.title).font(.headline).multilineTextAlignment(.leading)
+                Text(count).font(.caption).foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading).contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(item.topic + ", " + item.title)
+        .accessibilityValue(count)
+        .accessibilityIdentifier("search-post-" + item.id)
     }
-    private var visible:[LocalPost] {journal.localFeed.filter{journal.book.localHideReasons[$0.id]==nil}}
-    private var discussions:[LocalPost] {
-        visible.filter{item in contains(item.topic+" "+item.title+" "+item.text) || item.comments.contains(where:{!$0.hidden && journal.book.mutedAuthors?.contains($0.author) != true && contains($0.text)})}
+
+    private func replyResults(_ match: ConversationMatch) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Replies · " + match.post.topic).font(.headline).accessibilityAddTraits(.isHeader)
+            ForEach(match.matchingReplies) { row in
+                let index = match.post.comments.firstIndex(where: { $0.id == row.id }) ?? 0
+                NavigationLink(value: ReplyDestination(discussion: match.id, reply: row.id)) {
+                    Text(row.text).font(.callout).multilineTextAlignment(.leading).padding(13)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .background(Color.quiet, in: .rect(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(row.author + ", " + row.text)
+                .accessibilityHint("Opens this reply in its discussion")
+                .accessibilityIdentifier("search-reply-\(match.id)-\(index)")
+            }
+        }
     }
-    private var topics:[String] {
-        let related=Set(discussions.map(\.topic))
-        return StudyCommunity.topics.filter{contains($0) || related.contains($0)}
-    }
+
     var body:some View {
+        let term = ConversationTerm(text)
+        let discussions = journal.book.conversations(matching: term)
+        let related = Set(discussions.map(\.post.topic))
+        let topics = StudyCommunity.topics.filter { term.matches($0) || related.contains($0) }
+        let replyGroups = discussions.filter { !$0.matchingReplies.isEmpty }
         VStack(spacing:10) {
             HStack {
                 InlineSearch(query:$text,id:"chat-query").focused($focus)
@@ -98,20 +132,14 @@ struct CommunitySearch: View {
                             }.buttonStyle(.plain).accessibilityIdentifier("popular-"+name)
                         }
                     } else {
-                        if let hint=popular.first(where:contains),hint != text {
+                        if let hint=popular.first(where:term.matches),hint != text {
                             Button {text=hint;focus=false} label:{Label(hint,systemImage:"magnifyingglass")}
                                 .accessibilityIdentifier("search-hint")
                         }
                         if !discussions.isEmpty && ["All","Secret Chats"].contains(mode) {
                             Text("Secret Chats").floHeading(22)
-                            ForEach(discussions) {item in
-                                NavigationLink(value:item.id) {
-                                    VStack(alignment:.leading,spacing:6) {
-                                        Text(StudyCommunity.icon(item.topic)+" "+item.topic).font(.footnote)
-                                        Text(item.title).font(.headline).multilineTextAlignment(.leading)
-                                        Text("\(item.comments.count) comments").font(.caption).foregroundStyle(.secondary)
-                                    }.frame(maxWidth:.infinity,alignment:.leading).contentShape(.rect)
-                                }.buttonStyle(.plain).accessibilityIdentifier("search-post-"+item.id)
+                            ForEach(discussions) { match in
+                                discussionResult(match)
                                 Divider()
                             }
                         }
@@ -122,22 +150,15 @@ struct CommunitySearch: View {
                             }
                         }
                         if ["All","Replies"].contains(mode) {
-                            ForEach(discussions){item in
-                                let replies=item.comments.filter{!$0.hidden && journal.book.mutedAuthors?.contains($0.author) != true && contains($0.text)}
-                                if !replies.isEmpty {
-                                    Text("Replies · "+item.topic).font(.headline)
-                                    ForEach(replies){row in
-                                        NavigationLink(value:item.id) {
-                                            Text(row.text).font(.callout).multilineTextAlignment(.leading).padding(13)
-                                                .frame(maxWidth:.infinity,alignment:.leading).background(Color.quiet,in:.rect(cornerRadius:12))
-                                        }.buttonStyle(.plain)
-                                    }
-                                }
-                            }
+                            ForEach(replyGroups) { match in replyResults(match) }
                         }
                         if (mode=="Interests" && topics.isEmpty) || (mode=="Secret Chats" && discussions.isEmpty)
-                            || (mode=="Replies" && !discussions.contains(where:{$0.comments.contains(where:{contains($0.text)})}))
-                            || (topics.isEmpty && discussions.isEmpty) {ContentUnavailableView.search(text:text)}
+                            || (mode=="Replies" && replyGroups.isEmpty)
+                            || (topics.isEmpty && discussions.isEmpty) {
+                            ContentUnavailableView.search(text:text)
+                                .accessibilityElement(children: .combine)
+                                .accessibilityIdentifier("search-no-results")
+                        }
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading).padding()
             }.scrollDismissesKeyboard(.interactively)

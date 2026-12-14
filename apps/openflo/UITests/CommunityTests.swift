@@ -98,6 +98,66 @@ extension OpenFloUITests {
         tap("report-receipt")
     }
 
+    func testReplySearchTargetsVisibleMatch() {
+        community()
+        tap("community-search")
+        enter("chat-query", "weekly plans")
+        tap("results-Replies")
+        tap("search-reply-cycle-2")
+        let match = need("reply-match-text")
+        XCTAssertTrue(match.wait(for: \.isHittable, toEqual: true, timeout: 4),
+                      "A result should reveal the requested reply without a manual scroll")
+        XCTAssertTrue(match.label.contains("weekly plans"))
+        XCTAssertTrue(need("reply-menu-2").isHittable)
+        proof("reply-target")
+        back()
+        XCTAssertEqual(need("chat-query").value as? String, "weekly plans")
+        XCTAssertTrue(need("results-Replies").isSelected)
+        need("search-reply-cycle-2")
+
+        // The synthetic archive contains the word both in the post title and
+        // in exactly one reply. Blocking that author leaves a title match.
+        let clear = app.buttons["Clear"].firstMatch
+        XCTAssertTrue(clear.waitForExistence(timeout: 4))
+        clear.tap()
+        enter("chat-query", "table")
+        tap("search-reply-archive-0")
+        XCTAssertTrue(need("reply-match-text").label.contains("table"))
+        XCTAssertFalse(find("reply-send").exists)
+        tap("reply-menu-0")
+        tap("Block user")
+        need("reply-unavailable")
+        XCTAssertTrue(find("reply-match-text").waitForNonExistence(timeout: 4))
+        back()
+        XCTAssertTrue(need("results-Replies").isSelected)
+        need("search-no-results")
+        XCTAssertFalse(find("search-reply-archive-0").exists)
+        proof("reply-filter-empty")
+        tap("results-All")
+        XCTAssertEqual(need("search-post-archive").value as? String, "1 comment")
+
+        app.terminate()
+        launch(reset: false, mid: true)
+        tap("tab-Secret Chats")
+        tap("community-search")
+        enter("chat-query", "table")
+        XCTAssertEqual(need("search-post-archive").value as? String, "1 comment")
+        tap("results-Replies")
+        need("search-no-results")
+        tap("Cancel")
+        tap("community-interests")
+        tap("unblock-profile-0")
+        XCTAssertTrue(find("unblock-profile-0").waitForNonExistence(timeout: 4))
+        back()
+        tap("community-search")
+        enter("chat-query", "table")
+        XCTAssertEqual(need("search-post-archive").value as? String, "2 comments")
+        tap("results-Replies")
+        tap("search-reply-archive-0")
+        XCTAssertTrue(need("reply-match-text").label.contains("table"))
+        proof("reply-profile-restored")
+    }
+
     func testSearchConversation(){
         community()
         shot(175,"before-search","community-search")

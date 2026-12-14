@@ -357,6 +357,70 @@ struct LocalReply: Codable, Identifiable, Equatable {
     var parent: UUID?
     var own: Bool?
 }
+// Normalization is shared by suggestions and local discussion results. Matching
+// one field at a time avoids hits that span the end of a title and the body.
+struct ConversationTerm {
+    private let key: String
+    init(_ query: String) { key = Self.normalized(query) }
+    var isEmpty: Bool { key.isEmpty }
+    func matches(_ value: String) -> Bool {
+        !key.isEmpty && Self.normalized(value).contains(key)
+    }
+    private static func normalized(_ value: String) -> String {
+        value.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US_POSIX"))
+            .filter { $0.isLetter || $0.isNumber }
+    }
+}
+
+struct ConversationMatch: Identifiable {
+    let post: LocalPost
+    let visibleCount: Int
+    let matchingReplies: [LocalReply]
+    var id: String { post.id }
+}
+
+extension LocalPost {
+    /// Derive the same two-level thread for previews, reply links and counts.
+    /// Keep the stored ancestry intact. If a parent is unavailable, an otherwise
+    /// visible reply stands on its own until that parent becomes visible again.
+    func visibleReplies(muting names: Set<String>?) -> [LocalReply] {
+        let shown = comments.filter { !$0.hidden && names?.contains($0.author) != true }
+        let rows = Dictionary(shown.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        return shown.map { row in
+            guard var next = row.parent else { return row }
+            var projected = row
+            projected.parent = nil
+            var visited: Set<UUID> = [row.id]
+            while let parent = rows[next], visited.insert(next).inserted {
+                projected.parent = next
+                guard let ancestor = parent.parent else { return projected }
+                next = ancestor
+            }
+            // A malformed cycle has no navigable root.
+            if visited.contains(next) { projected.parent = nil }
+            return projected
+        }
+    }
+}
+
+extension CycleBook {
+    var communityFeed: [LocalPost] {
+        posts.filter { !muted.contains($0.topic) && mutedAuthors?.contains($0.author) != true }
+    }
+
+    func conversations(matching term: ConversationTerm) -> [ConversationMatch] {
+        guard !term.isEmpty else { return [] }
+        return communityFeed.compactMap { item in
+            guard localHideReasons[item.id] == nil else { return nil }
+            let replies = item.visibleReplies(muting: mutedAuthors)
+            let matches = replies.filter { term.matches($0.text) }
+            guard !matches.isEmpty || term.matches(item.topic) || term.matches(item.title)
+                || term.matches(item.text) || term.matches(item.question ?? "") else { return nil }
+            return ConversationMatch(post: item, visibleCount: replies.count, matchingReplies: matches)
+        }
+    }
+}
+
 struct ChatLine: Codable, Identifiable, Equatable {
     var id = UUID()
     var isMine: Bool
