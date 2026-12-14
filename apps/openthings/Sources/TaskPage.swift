@@ -12,6 +12,7 @@ struct TaskPage: View {
     @Environment(\.dismiss) private var dismiss
     let list: TaskList
     @State private var sheet: PlannerSheet?
+    @State private var movement: PlannerSheet?
     @State private var filter: String?
     @State private var revealedCompleted = Set<UUID>()
     // The List can keep an editor alive for its removal animation. Its binding
@@ -65,7 +66,7 @@ struct TaskPage: View {
         .onDisappear { if sheet == nil { closeExpanded() } }
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
-        .background(ThingsColor.page.ignoresSafeArea())
+        .background(ThingsColor.page.overlay(Color.primary.opacity(expanded == nil ? 0 : 0.025)).ignoresSafeArea())
         .refreshable { sheet = .quickFind }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -78,10 +79,19 @@ struct TaskPage: View {
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { if expanded != nil { controls } }
-        .overlay(alignment: .bottom) { if expanded == nil { controls } }
+        .overlay(alignment: .bottom) { if expanded == nil && movement == nil { controls } }
         .sheet(item: $sheet, onDismiss: { selected.removeAll() }) {
             PlannerModal(sheet: $sheet, content: $0)
         }
+        .fullScreenCover(item: $movement, onDismiss: { selected.removeAll() }) { request in
+            PlannerModal(sheet: $movement, content: request)
+                .background {
+                    Color.black.opacity(0.21).ignoresSafeArea()
+                        .onTapGesture { movement = nil }
+                }
+                .presentationBackground(.clear)
+        }
+        .toolbar(movement == nil ? .visible : .hidden, for: .navigationBar)
         .alert(list == .smart(.trash) ? "Empty Trash?" : "Delete \(planner.book.title(list))?", isPresented: $deleting) {
             if list == .smart(.trash) {
                 Button("Empty Trash", role: .destructive) {
@@ -376,7 +386,7 @@ struct TaskPage: View {
                 ExpandedTodo(draft: $expandedDraft, save: { closeExpanded() }, open: {
                     if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
                 }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
-                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden)
+                    .listRowInsets(EdgeInsets()).listRowSeparator(.hidden).listRowBackground(Color.clear)
             } else {
             TaskLine(item: item, list: list, selected: selected.contains(item.id), selecting: !selected.isEmpty,
                      timelineDay: day, open: { open(item, on: day) }, toggle: { toggle(item) })
@@ -402,7 +412,7 @@ struct TaskPage: View {
                         Button("When", systemImage: "calendar") { sheet = .schedule([item.id], false) }
                         Button("Deadline", systemImage: "flag") { sheet = .schedule([item.id], true) }
                         Button("Tags", systemImage: "tag") { sheet = .tags([item.id]) }
-                        Button("Move", systemImage: "folder") { sheet = .move([item.id]) }
+                        Button("Move", systemImage: "folder") { beginMove([item.id]) }
                         if let project, project.headings.contains(where: { $0.id != item.heading }) {
                             Menu("Move to Heading", systemImage: "text.alignleft") {
                                 ForEach(project.headings.filter { $0.id != item.heading }) { heading in
@@ -436,10 +446,16 @@ struct TaskPage: View {
                     }
                     return true
                 }
-                .opacity(expanded == nil ? 1 : 0.44)
+                .opacity(expanded == nil ? 1 : 0.32)
                 .taskRowInsets()
             }
         }
+    }
+
+    private func beginMove(_ ids: Set<UUID>) {
+        closeExpanded()
+        selected = ids
+        movement = .move(ids)
     }
 
     private func closeExpanded() {
@@ -449,10 +465,9 @@ struct TaskPage: View {
 
     @ViewBuilder private var controls: some View {
         if let expanded {
-            HStack(spacing: 29) {
+            HStack(spacing: 35) {
                 Button("Move", systemImage: "arrow.right") {
-                    closeExpanded()
-                    sheet = .move([expanded.id])
+                    beginMove([expanded.id])
                 }.accessibilityIdentifier("expanded.move")
                 Button { closeExpanded(); trash([expanded.id]) } label: { Image(systemName: "trash") }
                     .accessibilityLabel("Delete")
@@ -461,12 +476,12 @@ struct TaskPage: View {
                     sheet = .editor(expanded, nil)
                 } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More")
             }
-            .font(.subheadline.weight(.medium)).foregroundStyle(.white)
-            .padding(.horizontal, 21).frame(minHeight: 47)
+            .font(.body.weight(.medium)).foregroundStyle(.white)
+            .padding(.horizontal, 21).frame(minWidth: 215, minHeight: 47)
             .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 10))
             .padding(.bottom, 9)
         } else if !selected.isEmpty {
-            HStack(spacing: 23) {
+            HStack(spacing: 27) {
                 if archived {
                     Button("Restore", systemImage: "arrow.uturn.backward") {
                         let ids = selected
@@ -477,7 +492,7 @@ struct TaskPage: View {
                     }
                 } else {
                     Button("When", systemImage: "calendar") { sheet = .schedule(selected, false) }
-                    Button("Move", systemImage: "arrow.right") { sheet = .move(selected) }
+                    Button("Move", systemImage: "arrow.right") { beginMove(selected) }
                         .accessibilityIdentifier("things.move")
                 }
                 if list != .smart(.trash) {
@@ -494,8 +509,8 @@ struct TaskPage: View {
                     } label: { Image(systemName: "ellipsis") }.accessibilityLabel("More Actions")
                 }
             }
-            .font(.subheadline.weight(.medium)).foregroundStyle(.white)
-            .padding(.horizontal, 18).frame(minHeight: 48)
+            .font(.body.weight(.medium)).foregroundStyle(.white)
+            .padding(.horizontal, 18).frame(maxWidth: 342, minHeight: 48)
             .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 11))
             .padding(.bottom, 9)
         } else {
@@ -671,6 +686,7 @@ struct TaskLine: View {
                     }
                     if selecting {
                         Image(systemName: selected ? "circle.inset.filled" : "circle")
+                            .font(.system(size: 21, weight: .medium))
                             .foregroundStyle(selected ? ThingsColor.blue : Color.secondary)
                     }
                 }

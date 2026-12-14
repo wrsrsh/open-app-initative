@@ -191,6 +191,7 @@ struct MovePanel: View {
     @EnvironmentObject private var planner: Planner
     @Environment(\.dismiss) private var dismiss
     @Environment(\.verticalSizeClass) private var height
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var query = ""
     @State private var searching = false
     @State private var unfolded: Set<UUID> = []
@@ -245,9 +246,10 @@ struct MovePanel: View {
         .padding(.horizontal, 18)
         .background(Color(red: 0.155, green: 0.167, blue: 0.20), in: RoundedRectangle(cornerRadius: 12))
         .shadow(color: .black.opacity(0.21), radius: 11, y: 3)
-        .padding(.horizontal, 16)
-        .padding(.top, height == .compact || typing ? 12 : 60)
-        .padding(.bottom, height == .compact || typing ? 12 : 94)
+        .frame(maxWidth: 540)
+        .padding(.horizontal, 18)
+        .padding(.top, height == .compact || typing || textSize.isAccessibilitySize ? 12 : 68)
+        .padding(.bottom, height == .compact || typing || textSize.isAccessibilitySize ? 12 : 94)
         .presentationBackground(.clear).presentationDragIndicator(.hidden)
         .environment(\.colorScheme, .dark)
     }
@@ -303,12 +305,12 @@ struct MovePanel: View {
                 } else {
                     ListIcon(list: list, size: 19).saturation(0.4)
                 }
-                Text(title).font(.body.weight(isArea(list) ? .semibold : .regular)).lineLimit(2)
+                Text(title).font(.body.weight(isArea(list) ? .semibold : .regular)).lineLimit(2).layoutPriority(1)
                 Spacer()
                 if current {
                     Image(systemName: "checkmark").font(.body.bold()).foregroundStyle(ThingsColor.blue)
                 }
-            }.frame(minHeight: 45).contentShape(Rectangle())
+            }.frame(minHeight: 46).contentShape(Rectangle())
         }
         .accessibilityLabel(title)
         .accessibilityValue(current ? "Current destination" : "")

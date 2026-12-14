@@ -15,8 +15,8 @@ struct ExpandedTodo: View {
                 VStack(alignment: .leading, spacing: 11) {
                     TextField("To-Do", text: $draft.title, axis: .vertical)
                         .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
-                    TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(4...)
-                        .font(.system(size: 17)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
+                    TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(5...)
+                        .font(.system(size: 18)).lineSpacing(1).accessibilityIdentifier("expanded.notes")
                     if draft.start != nil || draft.deadline != nil {
                         HStack(spacing: 14) {
                             if let start = draft.start {
@@ -41,7 +41,7 @@ struct ExpandedTodo: View {
                 }
             }
             HStack(spacing: 24) {
-                Button("Done", action: save).font(.subheadline).foregroundStyle(ThingsColor.blue)
+                Button("Done", action: save).font(.subheadline.weight(.medium)).foregroundStyle(ThingsColor.blue)
                     .accessibilityIdentifier("expanded.done")
                 Spacer()
                 Button { panel(.schedule([draft.id], false)) } label: { Image(systemName: "calendar") }
@@ -51,12 +51,12 @@ struct ExpandedTodo: View {
                     .accessibilityIdentifier("expanded.details")
                 Button { panel(.schedule([draft.id], true)) } label: { Image(systemName: "flag") }
                     .accessibilityLabel("Deadline")
-            }.foregroundStyle(.secondary).padding(.top, 19)
+            }.foregroundStyle(.secondary).font(.system(size: 19)).padding(.top, 19)
         }
         .buttonStyle(.plain)
-        .padding(.vertical, 19).padding(.horizontal, 17)
+        .padding(.vertical, 21).padding(.horizontal, 16)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 8))
-        .shadow(color: .black.opacity(0.07), radius: 9, y: 2)
+        .shadow(color: .black.opacity(0.13), radius: 12, y: 3)
         .padding(.vertical, 12)
     }
 }
