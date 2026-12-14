@@ -189,6 +189,70 @@ pub extern "C" fn waypoint() -> *const f32 {
 }
 
 #[unsafe(no_mangle)]
+pub extern "C" fn pin_site(x: i32, z: i32) -> i32 {
+    with(|s| {
+        let site = if x == -1 && z == -1 {
+            Trail::here(&s.game)
+        } else {
+            Trail::surface(&s.game.world, x, z)
+        };
+        site.map_or(-1, |p| index(p) as i32)
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn pins() -> usize {
+    with(|s| {
+        s.transfer.clear();
+        s.game.pins.encode(&mut s.transfer);
+        s.transfer.len()
+    })
+}
+
+/// Adding and renaming read UTF-8 text from the normal transfer buffer.
+#[unsafe(no_mangle)]
+pub extern "C" fn edit_pin(action: u32, id: usize) -> u32 {
+    with(|s| {
+        let name = std::str::from_utf8(&s.transfer).unwrap_or_default();
+        let g = &mut s.game;
+        let changed = match action {
+            0 if id < VOLUME => g.pins.add(coords(id), name),
+            1 => g.pins.rename(id, name),
+            2 => g.pins.track(Some(id)),
+            3 => g.pins.track(None),
+            4 => g.pins.remove(id),
+            _ => false,
+        };
+        if changed {
+            g.revision = g.revision.wrapping_add(1);
+        }
+        changed as u32
+    })
+}
+
+/// A map preview does not change a live route. A walk request runs the same
+/// search again against the latest terrain before taking control of the view.
+#[unsafe(no_mangle)]
+pub extern "C" fn pin_route(site: usize, walk: u32) -> *const f32 {
+    with(|s| {
+        if site >= VOLUME {
+            return std::ptr::null();
+        }
+        let Some(trail) = Trail::to_pin(&s.game, coords(site)) else {
+            return std::ptr::null();
+        };
+        s.planning.clear();
+        s.planning.push(trail.steps().len() as f32);
+        s.planning
+            .extend(trail.steps().iter().map(|&c| index(c) as f32));
+        if walk != 0 {
+            s.trail = Some(trail);
+        }
+        s.planning.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
 pub extern "C" fn seed() -> u32 {
     with(|s| s.game.world.seed)
 }

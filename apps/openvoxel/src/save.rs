@@ -1,11 +1,12 @@
 //! Versioned, little-endian save stream. Terrain and water are regenerated
-//! from the seed. Only edits, inventory and expedition state are persisted.
+//! from the seed. Pin-free saves keep their v2 layout. A v3 save includes
+//! its named places between the inventory and the terrain edits.
 use crate::{game::Game, material::*, math::*, player::blocked, terrain::*};
 use std::collections::BTreeSet;
 
 const MAGIC: &[u8] = b"DUSK";
-const VERSION: u8 = 2;
-pub const LIMIT: usize = VOLUME * 5 + 256;
+const VERSION: u8 = 3;
+pub const LIMIT: usize = VOLUME * 5 + 256 + crate::pins::MAX_PINS * (4 + 4 * crate::pins::MAX_NAME);
 
 fn checksum(bytes: &[u8]) -> u32 {
     bytes
@@ -35,7 +36,8 @@ impl Reader<'_> {
 impl Game {
     pub fn save(&self) -> Vec<u8> {
         let mut bytes = MAGIC.to_vec();
-        bytes.push(VERSION);
+        let places = !self.pins.entries().is_empty();
+        bytes.push(if places { VERSION } else { 2 });
         for n in [self.world.seed, self.day, self.mined, self.built] {
             bytes.extend(n.to_le_bytes());
         }
@@ -52,6 +54,9 @@ impl Game {
         }
         for n in self.inventory {
             bytes.extend(n.to_le_bytes());
+        }
+        if places {
+            self.pins.encode(&mut bytes);
         }
         for (&index, &block) in &self.world.edits {
             if block == SIGNAL {
@@ -135,6 +140,9 @@ impl Game {
         game.hour = hour;
         game.mined = mined;
         game.built = built;
+        if version >= 3 {
+            game.pins = crate::pins::Pins::decode(&mut r.0)?;
+        }
         let mut seen = BTreeSet::new();
         while !r.0.is_empty() {
             let index = r.u32()? as usize;

@@ -155,11 +155,23 @@ fn route(game: &Game, target: Vec3, tower: bool) -> Option<Vec<Cell>> {
         return Some(Vec::new());
     }
     let first = start(world, game.player.feet)?;
-    let goal = target.cell();
+    search(world, first, target.cell(), 56, !tower, |p| {
+        at_target(world, feet(p) + Vec3(0., EYE, 0.), target, tower)
+    })
+}
+
+fn search(
+    world: &World,
+    first: Cell,
+    goal: Cell,
+    allowance: i32,
+    mining: bool,
+    reached: impl Fn(Cell) -> bool,
+) -> Option<Vec<Cell>> {
     let heuristic = |p: Cell| {
         let x = (p.0 - goal.0).abs();
         let z = (p.2 - goal.2).abs();
-        (x.max(z) * 10 + x.min(z) * 4 - 56).max(0)
+        (x.max(z) * 10 + x.min(z) * 4 - allowance).max(0)
     };
     let mut frontier = BinaryHeap::new();
     let mut visited = BTreeMap::new();
@@ -171,7 +183,7 @@ fn route(game: &Game, target: Vec3, tower: bool) -> Option<Vec<Cell>> {
             continue;
         }
         let p = coords(id);
-        if at_target(world, feet(p) + Vec3(0., EYE, 0.), target, tower) {
+        if reached(p) {
             let mut path = vec![p];
             let mut cursor = id;
             while cursor != initial {
@@ -187,7 +199,7 @@ fn route(game: &Game, target: Vec3, tower: bool) -> Option<Vec<Cell>> {
             };
             // Removing a deposit that bridged two banks must not cut off
             // the walk back. Approach it from an independent foothold.
-            if !tower && q + DOWN == goal {
+            if mining && q + DOWN == goal {
                 continue;
             }
             let index = index(q);
@@ -213,9 +225,51 @@ pub struct Trail {
     pub goal: Objective,
     path: Vec<Cell>,
     cursor: usize,
+    pin: bool,
 }
 
 impl Trail {
+    /// Use the surface for a point picked on the map. Marking a spot by
+    /// hand preserves its floor so places in caves and houses work too.
+    pub fn surface(world: &World, x: i32, z: i32) -> Option<Cell> {
+        if !(0..WIDTH).contains(&x) || !(0..WIDTH).contains(&z) {
+            return None;
+        }
+        let mut p = Cell(x, world.top(x, z) + 1, z);
+        if world.get(p) == WATER {
+            p.1 = SEA - 1;
+        }
+        (clear(world, p) && supported(world, p)).then_some(p)
+    }
+
+    pub fn here(game: &Game) -> Option<Cell> {
+        start(&game.world, game.player.feet)
+    }
+
+    /// A named place needs an actual landing, unlike the approach to a
+    /// tower or a mineral deposit that can be reached from a few steps away.
+    pub fn to_pin(game: &Game, destination: Cell) -> Option<Self> {
+        let world = &game.world;
+        if game.player.flying || !clear(world, destination) || !supported(world, destination) {
+            return None;
+        }
+        let origin = Self::here(game)?;
+        let path = search(world, origin, destination, 0, false, |cell| {
+            cell == destination
+        })?;
+        Some(Self {
+            target: feet(destination) + Vec3(0., EYE, 0.),
+            goal: game.objective(),
+            path,
+            cursor: 0,
+            pin: true,
+        })
+    }
+
+    pub fn steps(&self) -> &[Cell] {
+        &self.path
+    }
+
     pub fn plan(game: &Game) -> Option<Self> {
         let goal = game.objective();
         let mut skipped = Vec::new();
@@ -229,6 +283,7 @@ impl Trail {
                     goal,
                     path,
                     cursor: 0,
+                    pin: false,
                 });
             }
             skipped.push(target.cell());
@@ -261,6 +316,11 @@ impl Trail {
             }
             self.cursor += 1;
         }
+        if self.pin && self.at_end() {
+            input.forward = 0.;
+            input.right = 0.;
+            return;
+        }
         let waypoint = self.path.get(self.cursor).copied();
         let aim = if let Some(&node) = self.path.get(self.cursor + 3) {
             feet(node) + Vec3(0., EYE - 0.56, 0.)
@@ -270,6 +330,11 @@ impl Trail {
         let d = aim - player.eye();
         let turn = d.0.atan2(-d.2) - player.yaw;
         let pitch = d.1.atan2(d.0.hypot(d.2)).clamp(-1.43, 1.36);
+        let pitch = if self.pin {
+            pitch.clamp(-0.42, 0.3)
+        } else {
+            pitch
+        };
         let blend = if reduced { 1. } else { 1. - (-15. * dt).exp() };
         player.look(
             turn.sin().atan2(turn.cos()) * blend,
