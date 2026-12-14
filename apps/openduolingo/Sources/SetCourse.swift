@@ -256,7 +256,7 @@ struct SetCourse: View {
                 if !end.isEmpty { Text(end).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary) }
                 if multiple {
                     Image(systemName: selected ? "checkmark.square.fill" : "square")
-                        .font(.title2).foregroundStyle(selected ? .pool : .outline)
+                        .font(.title2).foregroundStyle(selected ? Color.pool : Color.outline)
                 }
             }.multilineTextAlignment(.leading)
         }.buttonStyle(ChoiceStyle(selected: selected)).accessibilityIdentifier(id)
