@@ -35,7 +35,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The seventh full run passed 31 of 36 tests. Review confirmed 127 of 128 reference screens and 51 of 52 ordered flows. Use the HUG-176 attachments marked Reviewed for that run. Screen 072 captured a closed Loop menu. All five failed tests passed individually in later runs. All 22 feature issues have a recording and two stills across the reviewed builds. The sample-album tests use the simulator only. Real authentication, network sharing and cloud sync still need independent verification.
+All 36 tests passed in photos-13. The 258 captures covered 126 of 128 archive screens and 51 of 52 ordered flows. Two slideshow screenshots showed the menu in the wrong state. The follow-up passed both checks with Loop off and on and closed the ordered flow. All 22 feature issues have examples. Real device authentication, external sharing and cloud sync still need independent verification.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -55,9 +55,13 @@ The seventh full run passed 31 of 36 tests. Review confirmed 127 of 128 referenc
 | photos-10 · retest | 1/1 | 0/6 | — | — | — |
 | photos-11 · retest | 1/3 | 0/24 | — | — | — |
 | photos-12 · retest | 2/2 | 0/17 | — | — | — |
+| photos-13 | 36/36 | 196/258 | 74.06 | 126/128 | 51/52 |
+| photos-14 · retest | 1/1 | 11/12 | 47.82 | 11/128 | 6/52 |
 
 ### What changed
 
+- **photos-14** The Loop menu was visible in both states on screens 071 and 072. This run records the slideshow only. The light and dark surfaces and selected looks still differ appreciably from the reference.
+- **photos-13** The library, calendar, privacy, trim and export tests passed together. The review keeps the two mistimed menu frames visible while excluding them from the ranking. Compare HUG-176 with the shorter HUG-169 recording for the corrected interaction. Apple Photos runtime 80.22 over 34 · Mobbin 72.76 over 162.
 - **photos-12** Both remaining checks passed. The automatic cover survived relaunch. A hidden movie and its extracted frame remained private after backgrounding and reopening the app. See HUG-155 and HUG-172 for the recordings.
 - **photos-11** Frame extraction, preview, saving, reopening and reverting the edit passed. February appeared at the right location. Reset still needed the picker and the sample frame had lost its provenance.
 - **photos-10** The audible trim passed through relaunch. Both exported streams ran for 7.2 seconds. The decoded audio matched the selected interval at 0 ms offset and all 36 sampled video frames matched. The edited clip, soundtrack and check results are on HUG-168.
@@ -73,6 +77,7 @@ The seventh full run passed 31 of 36 tests. Review confirmed 127 of 128 referenc
 
 ### Source milestones
 
+- [a9b62f2](https://github.com/wrsrsh/open-app-initative/commit/a9b62f2) Keep the wrong menu states out of the screen count and retain their original screenshots.
 - [80d38ac](https://github.com/wrsrsh/open-app-initative/commit/80d38ac) Show twelve looks with warm, cool and neutral fades. Preserve saved mixes and exercise cancellation before applying a new look.
 - [4229d94](https://github.com/wrsrsh/open-app-initative/commit/4229d94) Pin the screen 072 correction to the reviewed file hash. The unmodified recording remains available.
 - [b87b428](https://github.com/wrsrsh/open-app-initative/commit/b87b428) Record the source of frames in the simulator’s isolated sample library. Imported items never qualify for the sample confirmation.
@@ -223,7 +228,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenFlo · Builds and verification
 
-The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 reference screens with a mean similarity of 73.66 out of 100. All 70 routes have evidence and 60 are complete in order. All 40 feature issues have reviewed clips and image pairs. The return from the Partner tab and the ten mistimed captures need another run.
+Flo’s fifth run passed 42 of 43 tests. Review covered all 358 archive screens and 69 of 70 flows in sequence. One capture showed the assistant as it was closing. A targeted follow-up passed the appearance and metric preference checks. These tests use fictional journal data with no medical validation or external health service.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflo)
 
@@ -235,9 +240,13 @@ The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 ref
 | flo-02 | 34/43 | 311/325 | 74.49 | 311/358 | 22/70 |
 | flo-03 | 39/43 | 388/402 | 73.79 | 344/358 | 64/70 |
 | flo-04 | 42/43 | 392/416 | 73.66 | 349/358 | 60/70 |
+| flo-05 | 42/43 | 401/418 | 74.53 | 358/358 | 69/70 |
+| flo-06 · retest | 1/1 | 10/11 | 75.31 | 10/358 | 1/70 |
 
 ### What changed
 
+- **flo-06** The selected profile retained its unit choice after relaunch. The simulator kept dark mode across tabs. Ten comparable frames averaged 75.31. See HUG-266 for the clip.
+- **flo-05** The 401 verified visual comparisons averaged 74.53. One check found that the sample profile reset its metric setting on launch. The check-in walkthrough is on HUG-248. The complete recording, rankings and three motion comparisons are on HUG-301.
 - **flo-04** Verified 415 screenshots and a held category from the recording. Posting a poll, voting, chart scrolling and reading the week 42 entry passed. In dark mode the profile button did not accept taps after returning from Partner. Ten captures still show an earlier screen, an obstructing sheet or a moving picker. Each retains its hash and rejection reason. Four additional screenshots lack a reliable video timestamp. The review excludes them from motion comparisons. Two of three motion references have an interval, and the final check-in still needs an endpoint.
 - **flo-03** Captured 401 XCTest stills and one verified frame of a held category. The recorder skipped time during calendar setup. Matching the app’s own screenshots against the video reduced mean grayscale error from 37.59 to 2.88 out of 255. Eleven stills with uncertain timing keep their screenshot scores and are excluded from clips and motion measurements.
 - **flo-02** The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.
@@ -245,6 +254,9 @@ The fourth run passed 42 of 43 tests. The 392 scored images cover 349 of 358 ref
 
 ### Source milestones
 
+- [30feb6f](https://github.com/wrsrsh/open-app-initative/commit/30feb6f) Wait for the assistant to leave the screen before capturing cycle detail.
+- [36cc640](https://github.com/wrsrsh/open-app-initative/commit/36cc640) Exclude the hash of the closing assistant image from the cycle detail results.
+- [01ad8d0](https://github.com/wrsrsh/open-app-initative/commit/01ad8d0) Reopen the same local journal during the preference check and verify the metric setting and appearance after relaunch.
 - [794b2e3](https://github.com/wrsrsh/open-app-initative/commit/794b2e3) Draw original resting, discomfort and completion scenes. Motion pauses when the app is inactive or Reduce Motion is enabled. The test now records returning to Today.
 - [07dbeb3](https://github.com/wrsrsh/open-app-initative/commit/07dbeb3) Use a light preview on a dark Partner screen while keeping both fictional accounts and the selected view.
 - [255ae84](https://github.com/wrsrsh/open-app-initative/commit/255ae84) Adjust the night palette for Today, Insights, Secret Chats, Messages and Settings, including the contrast of the Log period action.
