@@ -73,3 +73,81 @@ struct InkRaster {
         return painted
     }
 }
+
+/// The threshold at which a pixel first joins a connected fill is the
+/// smallest maximum channel difference on any path back to the seed pixel.
+/// Compute it once for a small preview, then dragging the threshold only
+/// needs to recolor the mask. Final artwork always uses its full resolution.
+struct FloodPreview {
+    private let source: InkRaster
+    private let thresholds: [UInt8]
+    private let color: [UInt8]
+    private let identical: Bool
+
+    init?(source: InkRaster, x: Int, y: Int, color: Pigment) {
+        let width = source.width, height = source.height
+        guard (0..<width).contains(x), (0..<height).contains(y) else { return nil }
+        self.source = source
+        let seed = y*width+x
+        let offset = seed*4
+        let original = Array(source.bytes[offset..<(offset+4)])
+        self.color = [color.red,color.green,color.blue].map { UInt8(clamping:Int(($0*255).rounded())) } + [255]
+        identical = self.color == original
+        guard !identical else { thresholds = []; return }
+        var levels = [UInt8](repeating:255,count:width*height)
+        var pending = [[Int]](repeating:[],count:255)
+        levels[seed] = 0
+        pending[0].append(seed)
+        func visit(_ index: Int, level: Int) {
+            guard levels[index] == 255 else { return }
+            var needed = level
+            let offset = index*4
+            for channel in 0..<4 {
+                let difference = abs(Int(source.bytes[offset+channel])-Int(original[channel]))
+                needed = max(needed,difference)
+            }
+            // 255 includes the entire page. Its bucket never needs traversal.
+            guard needed < 255 else { return }
+            levels[index] = UInt8(needed)
+            pending[needed].append(index)
+        }
+        for level in 0..<255 {
+            // Visiting in ascending order guarantees that no later path can
+            // improve on the level at which a pixel entered the queue.
+            while let index = pending[level].popLast() {
+                let column = index % width
+                if column > 0 { visit(index-1,level:level) }
+                if column+1 < width { visit(index+1,level:level) }
+                if index >= width { visit(index-width,level:level) }
+                if index+width < levels.count { visit(index+width,level:level) }
+            }
+        }
+        thresholds = levels
+    }
+
+    func rendered(tolerance: Int) -> InkRaster {
+        guard !identical else { return source }
+        let limit = UInt8(clamping:tolerance)
+        var output = source
+        for i in thresholds.indices where thresholds[i] <= limit {
+            let offset = i*4
+            output.bytes[offset] = color[0]
+            output.bytes[offset+1] = color[1]
+            output.bytes[offset+2] = color[2]
+            output.bytes[offset+3] = 255
+        }
+        return output
+    }
+}
+
+struct ThresholdDrag {
+    let origin: CGPoint
+    let initial: Int
+    let width: CGFloat
+
+    func tolerance(at position: CGPoint) -> Int {
+        guard width > 0, position.x.isFinite else { return initial }
+        let progress = max(-1,min(1,(position.x-origin.x) / (width*0.76)))
+        return max(0,min(255,initial+Int((progress*255).rounded())))
+    }
+}
