@@ -226,6 +226,19 @@ def exclusions(app, run, captures, pairs):
     return entries
 
 
+def visual_only(app, pairs, links):
+    """Document useful visual examples without adding them to scored alignments."""
+    notes = read(app / "docs" / "visual-references.json", {})
+    if set(pairs) & set(notes):
+        raise ValueError("A scored pairing cannot also be visual-only")
+    for name, note in notes.items():
+        target = note.get("reference")
+        if (not isinstance(note.get("reason"), str) or not note["reason"].strip()
+                or not links.get(target, "").startswith("https://")):
+            raise ValueError("Missing visual reference link or reason for " + name)
+    return notes
+
+
 def compare(run):
     meta = read(run / "capture.json")
     slug = SCHEMES[meta["scheme"]]
@@ -239,6 +252,7 @@ def compare(run):
         if set(pairs) & set(more):
             raise ValueError("Duplicate pairing in " + p.name)
         pairs.update(more)
+    examples = visual_only(app, pairs, links)
     rejected = exclusions(app, run, meta["captures"], pairs)
     screens = []
     for cap in meta["captures"]:
@@ -249,6 +263,12 @@ def compare(run):
         target = pairs.get(cap["name"])
         if cap["name"] in rejected:
             row.update(rejectedReference=target, exclusionReason=rejected[cap["name"]]["reason"])
+        elif cap["name"] in examples:
+            example = examples[cap["name"]]
+            ref = example["reference"]
+            path, _ = locate(refs, ref)
+            row.update(visualReference=ref, visualReason=example["reason"],
+                       source=links[ref], referenceSHA256=sha(path))
         elif target:
             path, archive = locate(refs, target)
             row.update(reference=target, source=links.get(target), referenceSHA256=sha(path),
@@ -357,16 +377,21 @@ details{{padding:16px;background:var(--card);margin:1em 0;border-radius:12px;ove
         info = "No directly comparable reference"
         if row.get("exclusionReason"):
             reason = escape(row["exclusionReason"])
-            target = row["rejectedReference"]
-            info = (f"Excluded reference {escape(target)} · {reason}" if target else
+            rejected = row["rejectedReference"]
+            info = (f"Excluded reference {escape(rejected)} · {reason}" if rejected else
                     f"Excluded from issue evidence · {reason}")
+        if row.get("visualReference"):
+            target = row["visualReference"]
         if target:
             if local:
                 file, archive = locate(refs, target)
                 path = escape(os.path.relpath(file, run))
                 ref = f'<figure><figcaption>Reference</figcaption><a href="{path}"><img loading="lazy" alt="{escape(target)}" src="{path}"></a></figure>'
             anchor = f'<a href="{escape(row["source"])}">Source {escape(target)}</a>' if row["source"] else f"Reference {escape(target)}"
-            info = f"{anchor} · SSIM {row['ssim']:.3f} · MAE {row['mae']:.1f}<br>Largest color gap in the {row['biggestColorGap']}"
+            if row.get("visualReference"):
+                info = f"{anchor} · Unscored<br>{escape(row['visualReason'])}"
+            else:
+                info = f"{anchor} · SSIM {row['ssim']:.3f} · MAE {row['mae']:.1f}<br>Largest color gap in the {row['biggestColorGap']}"
         seek = f'<button data-seek="{row["elapsed"]}">▶ {clock(row["elapsed"])}</button>' if video and row["elapsed"] is not None else ""
         if row.get("timingReview"):
             seek = "Timing uncertain · still only"
@@ -407,7 +432,7 @@ def write(run, result, bundle=False):
     write_csv(run / "screens.csv", ranked, ["name", "reference", "score", "ssim", "mae", "biggestColorGap", "elapsed", "test", "source", "sha256",
                                              "origin", "frameIndex", "frameRate", "fromCapture", "toCapture", "fraction", "recordingSHA256",
                                              "testElapsed", "videoFrame", "initialVideoError", "videoError", "timingReview", "clockJump",
-                                             "rejectedReference", "exclusionReason"])
+                                             "rejectedReference", "exclusionReason", "visualReference", "visualReason"])
     write_csv(run / "flows.csv", sorted(result["flows"], key=lambda a: -(a["orderedScore"] or 0)), [
         "number", "name", "count", "matched", "coverage", "pairedMean", "inOrder", "orderedScore", "sequence", "missing", "test", "url"])
     extra = []

@@ -47,6 +47,38 @@ class CompareTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     compare.exclusions(app, run, still, mapping)
 
+    def test_unscored_links_require_an_explicit_reason(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            app = Path(tmp)
+            (app / "docs").mkdir()
+            policy = app / "docs" / "visual-references.json"
+            notes = {"example": {"reference": "older.png", "reason": "Older 16:9 display"}}
+            links = {"older.png": "https://example.org/review"}
+            policy.write_text(json.dumps(notes))
+            self.assertEqual(compare.visual_only(app, {}, links), notes)
+            for pairs, urls in [({"example": "other.png"}, links), ({}, {}), ({}, {"older.png": "bad"})]:
+                with self.assertRaises(ValueError):
+                    compare.visual_only(app, pairs, urls)
+            notes["example"]["reason"] = " "
+            policy.write_text(json.dumps(notes))
+            with self.assertRaises(ValueError):
+                compare.visual_only(app, {}, links)
+
+    def test_examples_and_rejected_frames_have_no_image_score(self):
+        frame = dict(name="example", test="x/test", elapsed=None, file="screens/example.png",
+                     reference=None, score=None, source="https://example.org/review")
+        example = dict(frame, visualReference="older.png", visualReason="Earlier display shape")
+        reject = dict(frame, name="omitted", rejectedReference="004", exclusionReason="Wrong screen")
+        result = dict(scheme="Example", app="test", status="Incomplete", recording=None,
+                      screens=[example, reject], flows=[], summary=dict(captures=2, paired=0, mean=None,
+                      bySource={}, archiveTotal=0))
+        report = compare.report(Path("example-01"), result, local=False)
+        self.assertIn("Earlier display shape", report)
+        self.assertIn("Wrong screen", report)
+        self.assertIn("https://example.org/review", report)
+        self.assertNotIn('src="older.png"', report)
+        self.assertNotIn("SSIM 0.", report)
+
     def test_equal_and_distinct(self):
         white = np.full((852, 393, 3), 255.0, dtype=np.float32)
         black = white * 0
