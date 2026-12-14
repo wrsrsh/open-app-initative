@@ -105,6 +105,7 @@ struct WriterTextView: UIViewRepresentable {
         var parent: WriterTextView
         var painting = false
         var renderedSources: [Attribution] = []
+        private var inspection: (source: String, options: WriterOptions, result: WriterInspection)?
         init(parent: WriterTextView) { self.parent = parent }
 
         func textViewDidBeginEditing(_ textView: UITextView) { parent.selection.editing = true }
@@ -191,25 +192,12 @@ struct WriterTextView: UIViewRepresentable {
                 storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: span)
                 storage.addAttribute(.foregroundColor, value: UIColor.secondaryLabel, range: span)
             }
-            if options.syntax {
-                let tagger = NLTagger(tagSchemes: [.lexicalClass])
-                tagger.string = source
-                let shades: [NLTag: UIColor] = [.adjective: .systemOrange, .noun: .systemBlue, .verb: .systemPink,
-                                                 .adverb: .systemPurple, .conjunction: .systemTeal]
-                tagger.enumerateTags(in: source.startIndex..<source.endIndex, unit: .word, scheme: .lexicalClass,
-                                     options: [.omitWhitespace, .omitPunctuation]) { tag, token in
-                    if let tag, let color = shades[tag] {
-                        storage.addAttribute(.foregroundColor, value: color, range: NSRange(token, in: source))
-                    }
-                    return true
+            if options.syntax || options.style {
+                if inspection?.source != source || inspection?.options != options {
+                    inspection = (source, options, WriterInspection(source: source, options: options))
                 }
-            }
-            if options.style {
-                for span in Markdown.warnings(source, patterns: options.patterns) {
-                    storage.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: span)
-                    storage.addAttribute(.strikethroughColor, value: UIColor.systemRed, range: span)
-                }
-            }
+                inspection?.result.decorate(storage)
+            } else { inspection = nil }
             if options.authors {
                 for mark in sources where NSMaxRange(mark.range) <= storage.length {
                     let color = mark.author == .ai ? UIColor.systemPurple : UIColor.secondaryLabel
