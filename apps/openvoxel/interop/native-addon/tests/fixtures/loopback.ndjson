@@ -1,0 +1,6 @@
+{"capacity":1,"kind":"status","mapped":true,"ok":true,"ping_us":821,"players":0,"protocol":5,"version":"1.7.10"}
+{"compression":null,"configurations":0,"decoded_bytes":105,"disconnected":false,"entity":71,"frames_in":4,"frames_out":5,"joined":true,"joins":1,"keepalives":1,"kind":"join","ok":true,"position":[112.125,72.25,-49.5],"protocol":5,"rotation":[27.5,-12],"session_us":79563,"teleports":1}
+{"compression":null,"configurations":0,"decoded_bytes":137,"disconnected":true,"entity":71,"frames_in":5,"frames_out":5,"joined":true,"joins":1,"keepalives":1,"kind":"join","ok":true,"position":[34.125,72.25,-96.5],"protocol":5,"rotation":[27.5,-12],"session_us":26831,"teleports":1}
+{"capacity":1,"kind":"status","mapped":true,"ok":true,"ping_us":473,"players":0,"protocol":775,"version":"26.1"}
+{"compression":256,"configurations":1,"decoded_bytes":108072,"disconnected":false,"entity":71,"frames_in":34,"frames_out":8,"joined":true,"joins":1,"keepalives":1,"kind":"join","ok":true,"position":[31.125,72.25,-107.5],"protocol":775,"rotation":[27.5,-12],"session_us":212559,"teleports":1}
+{"compression":256,"configurations":1,"decoded_bytes":108103,"disconnected":true,"entity":71,"frames_in":35,"frames_out":8,"joined":true,"joins":1,"keepalives":1,"kind":"join","ok":true,"position":[21.125,72.25,-127.5],"protocol":775,"rotation":[27.5,-12],"session_us":47481,"teleports":1}
