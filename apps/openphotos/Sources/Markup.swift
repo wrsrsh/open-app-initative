@@ -166,6 +166,8 @@ struct MarkupScreen: View {
     @State private var editingText: UUID?
     @State private var kind=Mark.Kind.pen
     @State private var color=Color.black
+    @State private var pickingColor = false
+    @State private var workingColor = Color.black
     @State private var thickness=2.0
     @State private var selecting=false
     @State private var erasing=false
@@ -229,6 +231,10 @@ struct MarkupScreen: View {
                 }
                 Button("Cancel",role:.cancel){}
             }
+            .sheet(isPresented: $pickingColor, onDismiss: { color = workingColor }) {
+                MarkupPalette(choice: $workingColor)
+                    .presentationDetents([.height(454), .large])
+            }
             .sheet(isPresented:$descriptionSheet){descriptionEditor}
             .sheet(isPresented:$signature){SignatureDraft(commit:placeSignature).presentationDetents([.medium,.large])}
             .sheet(isPresented:$stickers) {
@@ -254,6 +260,10 @@ struct MarkupScreen: View {
         var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=1
         UIColor(color).getRed(&r,green:&g,blue:&b,alpha:&a)
         return [r,g,b,a]
+    }
+    private var inkDescription: String {
+        let values = ink.map { Int((min(1, max(0, $0)) * 100).rounded()) }
+        return "Red \(values[0])%, green \(values[1])%, blue \(values[2])%, opacity \(values[3])%"
     }
     private func remember(_ prior:[Mark]) {
         guard prior != marks else {return}
@@ -360,8 +370,15 @@ struct MarkupScreen: View {
                     .frame(maxWidth: .infinity, minHeight: 52)
             }
             .accessibilityLabel("Loupe")
-            ColorPicker("Color",selection:$color,supportsOpacity:true)
-                .labelsHidden().frame(maxWidth:.infinity,minHeight:48).accessibilityIdentifier("markup.color")
+            Button {
+                workingColor = color
+                pickingColor = true
+            } label: {
+                MarkupSwatch(selection: color)
+            }
+            .accessibilityLabel("Color")
+            .accessibilityValue(inkDescription)
+            .accessibilityIdentifier("markup.color")
                 .onChange(of:color) {_,_ in
                     if let i=activeIndex {
                         let prior=marks
