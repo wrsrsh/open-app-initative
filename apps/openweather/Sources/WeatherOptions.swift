@@ -13,7 +13,7 @@ struct WeatherOptions: View {
                     Image(systemName:"sparkles").foregroundStyle(.yellow).frame(width:42,height:42)
                 }.accessibilityLabel("Demo plans").accessibilityIdentifier("options-plans")
                 Spacer()
-                Text("OPENWEATHER").font(.narrow(19))
+                Text("OPENWEATHER").font(.narrow(21))
                 Spacer()
                 Button { desk.pane = nil } label: { Image(systemName:"xmark").frame(width:42,height:42) }
                     .accessibilityLabel("Close options").accessibilityIdentifier("options-close")
@@ -29,7 +29,7 @@ struct WeatherOptions: View {
             ScrollView {
                 VStack(spacing:0) {
                     Text("SKINS").font(.weatherMono(11)).tracking(1.0).padding(.top,6).padding(.bottom,19)
-                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:4),spacing:22) {
+                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:4),spacing:20) {
                         ForEach(WeatherSkin.allCases) { skin in
                             Button { desk.pane = .skin(skin) } label: {
                                 VStack(spacing:2) {
@@ -40,8 +40,8 @@ struct WeatherOptions: View {
                                             }
                                         }
                                         .padding(.vertical,5)
-                                    Text(skin.rawValue.uppercased()).font(.weatherMono(11,bold:true))
-                                    Text(skin.label.uppercased()).font(.weatherMono(10)).foregroundStyle(.secondary)
+                                    Text(skin.rawValue.uppercased()).font(.weatherMono(11.5,bold:true)).tracking(0.45)
+                                    Text(skin.label.uppercased()).font(.weatherMono(10.5)).tracking(0.55).foregroundStyle(.secondary)
                                 }
                                 .lineLimit(1).minimumScaleFactor(0.63)
                                 .frame(maxWidth:.infinity)
@@ -53,7 +53,7 @@ struct WeatherOptions: View {
                             .accessibilityIdentifier("skin-"+skin.rawValue)
                         }
                     }
-                    .padding(.horizontal,4).padding(.bottom,43)
+                    .padding(.horizontal,5).padding(.bottom,40)
                     divider
                     row("Location","location.fill",.blue,value:desk.place.name.uppercased()) { desk.pane = .places }
                     row("Units","ruler.fill",.orange,value:unitLine) { showUnits = true }

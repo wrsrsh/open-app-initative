@@ -38,7 +38,7 @@ extension WeatherSkin {
         case .graphite: [0x242327,0x67666B,0x27262A]
         case .amber: [0xFFF08A,0xFFAE00,0xE88400]
         case .opal: [0x92E8FC,0xFEFAFF,0xE5B6FF]
-        case .chroma: [0xF88A33,0x251931,0x116FF6,0x52EBFD]
+        case .chroma: [0xF47A25,0x100E22,0x111778,0x24BBE9]
         case .dice: [0xFFFFFF,0xE2E6F2]
         case .play: [0x75E4DF,0x46BDF0]
         case .brass: [0xF99B23,0xFFFEA1,0xD7953E]
@@ -254,7 +254,18 @@ struct FacetedBadge: View {
                 hexagon.fill(LinearGradient(colors:skin.badge,startPoint:.topLeading,endPoint:.bottomTrailing))
                 if skin != .dice && skin != .wire { FacetedFinish(skin:skin) }
                 hexagon.stroke(.white.opacity(0.28),lineWidth:0.8)
-                if skin == .play {
+                if skin == .chroma {
+                    hexagon.fill(AngularGradient(
+                        colors:[Color(weather:0x16BCF5),Color(weather:0x0334AF),Color(weather:0x100B2E),
+                                Color(weather:0xF49E2B),Color(weather:0xFE5721),Color(weather:0x10276C),
+                                Color(weather:0x101129),Color(weather:0x16BCF5)],
+                        center:.center, angle:.degrees(-22)))
+                    hexagon.fill(RadialGradient(colors:[.black,.black.opacity(0.82),.clear],
+                                                center:UnitPoint(x:0.44,y:0.26),
+                                                startRadius:side*0.15,endRadius:side*0.67))
+                    Capsule().fill(.white.opacity(0.39)).frame(width:side*0.32,height:max(1,side*0.043))
+                        .rotationEffect(.degrees(-25)).offset(x:side*0.16,y:-side*0.19)
+                } else if skin == .play {
                     Circle().fill(.white).frame(width:side*0.41,height:side*0.41)
                         .overlay { Circle().fill(.black).frame(width:side*0.18,height:side*0.18) }
                         .offset(x:side*0.21,y:side*0.11)

@@ -23,12 +23,15 @@ struct SkinGallery: View {
     let reduced: Bool
     @State private var selection: WeatherSkin
     @State private var showingSky = false
+    @State private var centered: WeatherSkin?
+    @State private var movedStrip = false
     @State private var applying = false
 
     init(desk: ForecastDesk,initial: WeatherSkin,reduced: Bool) {
         self.desk = desk
         self.reduced = reduced
         _selection = State(initialValue:initial)
+        _centered = State(initialValue:initial)
     }
 
     private var index: Int { WeatherSkin.allCases.firstIndex(of:selection) ?? 0 }
@@ -49,10 +52,20 @@ struct SkinGallery: View {
                             .frame(width:300*s,height:184*s)
                     }
                     BigReading(text:selection == .play ? "53" : "11",skin:selection)
-                        .frame(width:w*0.94,height:(combined ? 278 : 547)*s)
+                        .frame(width:w * (selection == .chroma && !combined ? 1.04 : 0.94),
+                               height:(combined ? 278 : 547)*s)
                     Spacer(minLength:0)
                 }
+                .frame(width:w)
                 .padding(.top,(combined ? 21 : 49)*s)
+                .contentShape(Rectangle())
+                .onTapGesture { flip() }
+                .accessibilityElement(children:.ignore)
+                .accessibilityLabel(selection.rawValue)
+                .accessibilityValue(combined ? "Weather and type" : "Type only")
+                .accessibilityAction { flip() }
+                .accessibilityAddTraits(.isButton)
+                .accessibilityIdentifier("skin-artwork")
                 .id(selection)
                 .transition(.opacity)
                 LinearGradient(stops:[
@@ -72,7 +85,7 @@ struct SkinGallery: View {
                     }.padding(.horizontal,9)
                     Spacer()
                     Button {
-                        withAnimation(reduced ? nil : .snappy(duration:0.32)) { showingSky.toggle() }
+                        flip()
                     } label: {
                         VStack(spacing:3*s) {
                             Text(String(format:"SKN×%03d",index+1)).font(.weatherMono(12*s,bold:true))
@@ -89,6 +102,7 @@ struct SkinGallery: View {
                     }
                     .accessibilityValue(combined ? "Weather and type" : "Type only")
                     .accessibilityHint("Switch preview style")
+                    .accessibilityLabel(selection.rawValue + ", " + selection.label)
                     .accessibilityIdentifier("skin-info")
                     Button {
                         applying = true
@@ -109,7 +123,7 @@ struct SkinGallery: View {
                     .accessibilityIdentifier("skin-wear")
                     .padding(.top,27*s).padding(.bottom,43*s)
                     badges(w,s)
-                        .padding(.bottom,20*s)
+                        .padding(.bottom,27*s)
                 }
                 .foregroundStyle(.white)
                 .buttonStyle(.plain)
@@ -120,7 +134,7 @@ struct SkinGallery: View {
                     .padding(.horizontal,17*s)
             }
             .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance:45).onEnded { drag in
+            .simultaneousGesture(DragGesture(minimumDistance:45).onEnded { drag in
                 let delta = drag.translation
                 if delta.height > abs(delta.width) && delta.height > 64 { desk.pane = .settings }
                 else if abs(delta.width) > abs(delta.height), drag.startLocation.y < h-135*s {
@@ -132,38 +146,49 @@ struct SkinGallery: View {
     }
 
     private func badges(_ w: CGFloat,_ s: CGFloat) -> some View {
-        ScrollViewReader { proxy in
-            ScrollView(.horizontal) {
-                HStack(spacing:23*s) {
-                    ForEach(WeatherSkin.allCases) { skin in
-                        Button { choose(skin) } label: {
-                            FacetedBadge(skin:skin)
-                                .frame(width:61*s,height:61*s)
-                                .overlay {
-                                    if selection == skin { Gem().stroke(.white,lineWidth:1.5).padding(-4) }
-                                }
-                                .padding(6*s)
-                        }
-                        .id(skin)
-                        .accessibilityLabel(skin.rawValue)
-                        .accessibilityAddTraits(selection == skin ? .isSelected : [])
-                        .accessibilityIdentifier("preview-"+skin.rawValue)
+        ScrollView(.horizontal) {
+            HStack(spacing:18*s) {
+                ForEach(WeatherSkin.allCases) { skin in
+                    Button { choose(skin) } label: {
+                        FacetedBadge(skin:skin)
+                            .frame(width:61*s,height:61*s)
+                            .overlay {
+                                if selection == skin { Gem().stroke(.white,lineWidth:1.5).padding(-4) }
+                            }
+                            .padding(6*s)
                     }
+                    .id(skin)
+                    .accessibilityLabel(skin.rawValue)
+                    .accessibilityAddTraits(selection == skin ? .isSelected : [])
+                    .accessibilityIdentifier("preview-"+skin.rawValue)
                 }
-                .padding(.horizontal,max(0,(w-73*s)/2))
             }
-            .scrollIndicators(.hidden)
-            .onAppear { proxy.scrollTo(selection,anchor:.center) }
-            .onChange(of:selection) { _,new in
-                withAnimation(reduced ? nil : .snappy(duration:0.36)) { proxy.scrollTo(new,anchor:.center) }
+            .scrollTargetLayout()
+        }
+        .contentMargins(.horizontal,max(0,(w-73*s)/2),for:.scrollContent)
+        .scrollTargetBehavior(.viewAligned)
+        .scrollPosition(id:$centered,anchor:.center)
+        .scrollIndicators(.hidden)
+        .frame(height:79*s)
+        .accessibilityIdentifier("skin-strip")
+        .onScrollPhaseChange { _,phase in
+            if phase == .interacting { movedStrip = true }
+            if phase == .idle, movedStrip {
+                movedStrip = false
+                if let centered,centered != selection { choose(centered) }
             }
         }
+    }
+
+    private func flip() {
+        withAnimation(reduced ? nil : .snappy(duration:0.32)) { showingSky.toggle() }
     }
 
     private func choose(_ next: WeatherSkin) {
         withAnimation(reduced ? nil : .easeInOut(duration:0.24)) {
             showingSky = false
             selection = next
+            centered = next
         }
         if desk.atlas.effects { UISelectionFeedbackGenerator().selectionChanged() }
     }
