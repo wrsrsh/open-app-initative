@@ -6,6 +6,7 @@ pub mod courier;
 pub mod edit;
 pub mod flight;
 pub mod hoops;
+pub mod lab;
 pub mod math;
 pub mod meet;
 pub mod mesh;

@@ -23,6 +23,7 @@ struct Session {
     still: Mesh,
     live: Mesh,
     overlay: usize,
+    line_info: [f32; 14],
     dirty: bool,
     transfer: Vec<u8>,
     header: [f32; 36],
@@ -43,6 +44,7 @@ impl Session {
             still: Mesh::default(),
             live: Mesh::default(),
             overlay: 0,
+            line_info: [0.; 14],
             dirty: true,
             transfer: vec![],
             header: [0.; 36],
@@ -69,6 +71,7 @@ impl Session {
         self.leave_meet();
         self.run = Run::new(self.studio.course());
         self.view.preview = None;
+        self.view.chart = None;
         self.view.ghost.clear();
         self.dirty = true;
         self.isolated = self.studio.course().isolated();
@@ -284,12 +287,69 @@ pub extern "C" fn mode(value: u32) {
             _ => Mode::Lobby,
         };
         s.view.preview = None;
+        s.view.chart = None;
         s.run = if value == 3 {
             Run::school(s.studio.course())
         } else {
             Run::new(s.studio.course())
         };
     });
+}
+
+/// Ask for one of the six launch examples or let the lab choose. Proposals
+/// stay separate from the editable piece list, its revision and its history.
+#[unsafe(no_mangle)]
+pub extern "C" fn chart(from: usize, to: usize, method: usize, animate: u32) -> *const f32 {
+    with(|s| {
+        if s.view.mode != Mode::Build || s.studio.job().is_some() {
+            return std::ptr::null();
+        }
+        let Some(line) = crate::lab::Chart::preview(s.studio.course(), from, to, method) else {
+            return std::ptr::null();
+        };
+        let mut min = line.takeoff;
+        let mut max = min;
+        for t in &line.path {
+            let V(x, y, z) = t.feet;
+            min = V(min.0.min(x), min.1.min(y), min.2.min(z));
+            max = V(max.0.max(x), max.1.max(y), max.2.max(z));
+        }
+        s.line_info = [
+            line.line as u8 as f32,
+            line.arrived as u8 as f32,
+            line.seconds,
+            line.closest,
+            line.touched.map_or(-1., |i| i as f32),
+            line.jump_at,
+            line.leg.yaw(),
+            line.leg.lift() as u8 as f32,
+            min.0,
+            min.1,
+            min.2,
+            max.0,
+            max.1,
+            max.2,
+        ];
+        s.view.chart = Some(line);
+        s.view.animate_chart = animate != 0;
+        s.view.preview = None;
+        s.line_info.as_ptr()
+    })
+}
+
+/// Retry the same approach, including the start phase of moving pieces.
+#[unsafe(no_mangle)]
+pub extern "C" fn try_line() -> u32 {
+    with(|s| {
+        let Some(chart) = &s.view.chart else { return 0 };
+        let Some(run) = chart.leg.launch(s.studio.course()) else {
+            return 0;
+        };
+        s.run = run;
+        s.view.mode = Mode::Flight;
+        s.view.ghost.clear();
+        1
+    })
 }
 
 #[unsafe(no_mangle)]
@@ -435,7 +495,11 @@ pub extern "C" fn snapshot() -> *const f32 {
         let (undo, redo) = s.studio.history();
         let f = r.flyer;
         let next = r.next(c);
-        let p = c.pads[next].anchor();
+        let p = if s.view.chart.is_some() {
+            c.pads[next].center(r.seconds)
+        } else {
+            c.pads[next].anchor()
+        };
         s.header = [
             s.view.mode as u8 as f32,
             s.studio.revision as f32,

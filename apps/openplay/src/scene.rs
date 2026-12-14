@@ -27,6 +27,8 @@ pub struct View {
     pub ghost_outfit: Option<usize>,
     pub ghost_poses: Vec<Sample>,
     pub show_ghost: bool,
+    pub chart: Option<crate::lab::Chart>,
+    pub animate_chart: bool,
 }
 
 impl Default for View {
@@ -39,6 +41,8 @@ impl Default for View {
             ghost_outfit: None,
             ghost_poses: vec![],
             show_ghost: true,
+            chart: None,
+            animate_chart: true,
         }
     }
 }
@@ -98,7 +102,9 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     let edit = view.mode == Mode::Build;
     let flight = view.mode == Mode::Flight;
     let phase = if edit {
-        0.
+        view.chart
+            .as_ref()
+            .map_or(0., |line| line.time(clock, view.animate_chart))
     } else if flight {
         run.seconds
     } else {
@@ -109,7 +115,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     let mut landing = None;
     let mut floor = f32::NEG_INFINITY;
     for (i, &pad) in course.pads.iter().enumerate() {
-        let p = if edit {
+        let p = if edit && view.chart.is_none() {
             pad.anchor()
         } else {
             pad.center(phase)
@@ -141,7 +147,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             };
             pads::collectible(m, base, clock + i as f32 * 0.71);
         }
-        if edit && studio.selected() == Some(i) {
+        if edit && view.chart.is_none() && studio.selected() == Some(i) {
             pads::outline(m, pad, 0x113570);
             if pad.kind == Kind::Shuttle {
                 for side in [-1., 1.] {
@@ -159,6 +165,12 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         {
             floor = p.1;
             landing = Some(p);
+        }
+    }
+    if let Some(chart) = &view.chart {
+        chart.draw(m, course, phase, edit);
+        if edit && let Some(guide) = Pose::replay(&chart.path, &chart.poses, phase) {
+            courier::draw(m, guide, phase, view.outfit, false, false);
         }
     }
     if !edit {

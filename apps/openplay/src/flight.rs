@@ -1,12 +1,12 @@
 //! Fixed-step third-person platform physics. Pads have one-way upper surfaces.
 //! A player can jump up through an overhang and land on the way down.
-use crate::{math::*, yard::*};
+use crate::{lab::Leg, math::*, yard::*};
 
-const DT: f32 = 1. / 120.;
+pub(crate) const DT: f32 = 1. / 120.;
 const WALK: f32 = 8.25;
 const GRAVITY: f32 = 23.5;
 const TAKEOFF: f32 = 10.5;
-const RADIUS: f32 = 0.29;
+pub(crate) const RADIUS: f32 = 0.29;
 const BREAK_DELAY: f32 = 0.78;
 const RESET_DELAY: f32 = 3.1;
 const MAX_GLIDE: f32 = 1.5;
@@ -131,6 +131,7 @@ pub struct Run {
     pub respawn_flash: f32,
     pub celebration: f32,
     last_hoop: Option<(usize, f32)>,
+    leg: Option<Leg>,
     brake_at_edges: bool,
     broken: Vec<f32>,
     lowest: f32,
@@ -174,11 +175,35 @@ impl Run {
             respawn_flash: 0.,
             celebration: 0.,
             last_hoop: None,
+            leg: None,
             brake_at_edges: false,
             broken: vec![-RESET_DELAY; course.pads.len()],
             lowest,
             accumulator: 0.,
         }
+    }
+
+    /// Stage a practice flight from the resting center of a piece. At time
+    /// zero, springs, boosts, drafts and paper respond just as on landing.
+    pub(crate) fn practice(course: &Course, leg: Leg) -> Self {
+        let mut run = Self::new(course);
+        run.leg = Some(leg);
+        let id = leg.from();
+        run.safe = id;
+        let pad = course.pads[id];
+        run.flyer = Flyer::at(pad, id, 0.);
+        run.flyer.facing = leg.yaw();
+        if matches!(
+            pad.kind,
+            Kind::Spring | Kind::Draft | Kind::Boost | Kind::Paper
+        ) {
+            run.land(course, id);
+        }
+        run.trace[0] = TracePoint {
+            feet: run.flyer.feet,
+            facing: leg.yaw(),
+        };
+        run
     }
 
     /// Only the introductory run brakes at the two takeoff points.
@@ -191,6 +216,9 @@ impl Run {
     }
 
     pub fn next(&self, course: &Course) -> usize {
+        if let Some(leg) = self.leg {
+            return leg.to();
+        }
         self.flags
             .get(self.passed)
             .copied()
@@ -231,11 +259,19 @@ impl Run {
         if self.complete {
             return;
         }
-        self.flyer = Flyer::at(course.pads[self.safe], self.safe, self.seconds);
+        if let Some(leg) = self.leg {
+            // Rewind the moving pieces too, so every attempt has the same
+            // timing as the line shown in the lab.
+            let falls = self.falls;
+            *self = Self::practice(course, leg);
+            self.falls = falls;
+        } else {
+            self.flyer = Flyer::at(course.pads[self.safe], self.safe, self.seconds);
+            self.broken.fill(-RESET_DELAY);
+            self.last_hoop = None;
+        }
         self.falls = self.falls.saturating_add(1);
         self.respawn_flash = 0.42;
-        self.broken.fill(-RESET_DELAY);
-        self.last_hoop = None;
         self.emit(Event::Return);
     }
 
@@ -407,6 +443,14 @@ impl Run {
         }
     }
 
+    fn reach_target(&mut self, i: usize) -> bool {
+        if self.leg.is_some_and(|leg| leg.to() == i) {
+            self.complete = true;
+            self.emit(Event::Finish);
+            return true;
+        }
+        false
+    }
     fn through_hoop(&mut self, i: usize, direction: V) {
         self.used[i] = true;
         self.last_hoop = Some((i, self.seconds));
@@ -418,14 +462,20 @@ impl Run {
         f.boost_axis = direction;
         f.buffered = 0.;
         f.coyote = 0.;
-        self.emit(Event::Gust);
+        if !self.reach_target(i) {
+            self.emit(Event::Gust);
+        }
     }
 
     fn land(&mut self, course: &Course, i: usize) {
         self.used[i] = true;
         self.flyer.squish = 1.;
         self.emit(Event::Land);
+        if self.reach_target(i) {
+            return;
+        }
         match course.pads[i].kind {
+            Kind::Flag | Kind::Gate if self.leg.is_some() => {}
             Kind::Spring | Kind::Draft => {
                 self.flyer.grounded = None;
                 self.flyer.coyote = 0.;
