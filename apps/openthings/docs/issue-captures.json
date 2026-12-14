@@ -1,0 +1,35 @@
+{
+  "Walk through the introduction to the five planning lists": [
+    "things-002-welcome",
+    "things-003-inbox",
+    "things-004-dates",
+    "things-005-logbook",
+    "things-006-projects",
+    "things-007-tutorial-home"
+  ],
+  "Catch a new task without leaving the current list": [
+    "things-014-inbox",
+    "things-015-quick-entry"
+  ],
+  "Expose the expanded task and destination chooser": [
+    "things-008-expanded-task",
+    "things-010-move"
+  ],
+  "Place work on Today, This Evening and Upcoming": [
+    "things-016-when",
+    "things-017-today",
+    "things-019-upcoming"
+  ],
+  "Finish a heading and inspect progress in a project": [
+    "things-020-project",
+    "things-023-new-heading"
+  ],
+  "Search notes and tags across areas": [
+    "things-021-quick-find",
+    "things-022-notes"
+  ],
+  "Restore Logbook entries and check the dark palette": [
+    "things-012-logbook",
+    "things-011-dark-home"
+  ]
+}

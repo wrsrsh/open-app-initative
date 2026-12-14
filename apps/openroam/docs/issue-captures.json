@@ -1,0 +1,36 @@
+{
+  "Choose a graph and preserve its data boundary": [
+    "roam-003-graph-list",
+    "roam-020-create-page",
+    "roam-021-new-page",
+    "roam-022-graph-switcher"
+  ],
+  "Send a thought to a daily note": [
+    "roam-001-quick-capture",
+    "roam-002-daily-note",
+    "roam-004-capture-draft",
+    "roam-005-recent",
+    "roam-006-timestamped-note"
+  ],
+  "Traverse the date stream": [
+    "roam-018-calendar",
+    "roam-019-tomorrow"
+  ],
+  "Split, indent and fold blocks": [
+    "roam-008-slash-commands",
+    "roam-009-nested-blocks",
+    "roam-010-folded"
+  ],
+  "Toggle tasks and reopen the unfinished list": [
+    "roam-009-nested-blocks",
+    "roam-011-completed",
+    "roam-012-done-tasks"
+  ],
+  "Create wiki links and resolve backlinks": [
+    "roam-004-capture-draft",
+    "roam-006-timestamped-note",
+    "roam-007-backlinks",
+    "roam-015-field-notes",
+    "roam-016-reading-group"
+  ]
+}
