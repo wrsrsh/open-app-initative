@@ -3,6 +3,7 @@ import Foundation
 struct LocalAnswer: Sendable {
     let text: String
     var artifact: ChatArtifact?
+    var references: [ChatReference]?
 }
 
 /// Extracts material directly from the user's text. The non-generative engine
@@ -14,10 +15,15 @@ enum LocalStudio {
         let brief = input.engine == .brief || lower.contains("shorter")
         let files = input.prompt.files
         let previous = input.history.last { $0.author == .assistant && $0.state == .ready }
-        let previousFiles = input.history.last { $0.author == .user && !$0.files.isEmpty }?.files ?? []
-        let continuation = ["these", "that", "those", "shorter", "longer", "again", "above", "it ", "them", "the file", "the notes"].contains { lower.contains($0) }
-        let material = files.isEmpty && continuation ? previousFiles : files
-        var source = material.map { String($0.body.prefix(45_000)) }.joined(separator: "\n")
+        let previousInput = input.history.last { $0.author == .user && !$0.files.isEmpty }
+        let pointers: Set<String> = ["these", "that", "those", "shorter", "longer", "again", "above", "it", "them"]
+        let terms = lower.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let continuation = terms.contains { pointers.contains($0) } ||
+            ["the file", "the document", "the notes", "same files", "same document"].contains { lower.contains($0) }
+        let supplied: ChatMessage? = !files.isEmpty ? input.prompt : continuation ? previousInput : nil
+        let material = supplied?.files ?? []
+        let documentLimit = 45_000 / max(1, material.count)
+        var source = material.map { String($0.body.prefix(documentLimit)) }.joined(separator: "\n")
         let pieces = prompt.split(maxSplits: 1, whereSeparator: { $0.isNewline || $0 == ":" })
         let instruction = pieces.first.map(String.init) ?? ""
         if source.isEmpty && pieces.count == 2 { source = String(pieces[1]).trimmed }
@@ -127,15 +133,32 @@ enum LocalStudio {
             return result(heading, body: "## \(heading)\n\n" + steps)
         }
         if !source.isEmpty {
-            let question = instruction.contains("?") || ["what ", "when ", "who ", "where ", "why "].contains { lower.hasPrefix($0) }
-            let maxLines = brief || question ? 2 : 5
-            let highlights = ranked(lines, query: question ? instruction : "", limit: maxLines)
+            let question = instruction.contains("?") ||
+                ["what ", "when ", "who ", "where ", "why ", "which ", "find ", "search ", "quote ", "locate "]
+                .contains { lower.hasPrefix($0) }
+            let maxLines = brief ? 2 : 5
+            if let supplied, !material.isEmpty {
+                if question {
+                    let matches = DocumentSearch.lookup(prompt, in: supplied, limit: brief ? 2 : 4)
+                    guard !matches.isEmpty else {
+                        return LocalAnswer(text: "I couldn’t find those terms in the selected files. Try a name, an exact phrase in quotation marks or a different attachment.")
+                    }
+                    return passages(matches, title: "Matching passages")
+                }
+                let highlights = ranked(lines, query: "", limit: maxLines)
+                let references = highlights.compactMap { passageReference($0, in: supplied) }
+                if !references.isEmpty {
+                    let sampled = material.contains { $0.body.count > documentLimit }
+                    let note = sampled ? "\n\nBased on the first \(documentLimit.formatted()) characters of each file." : ""
+                    return passages(references, title: "Key points", note: note)
+                }
+            }
+            let highlights = ranked(lines, query: question ? instruction : "", limit: question ? 2 : maxLines)
             guard !highlights.isEmpty else {
                 return LocalAnswer(text: "I couldn’t find matching words in the selected text. Try a name or a phrase from the document.")
             }
             let header = question ? "Matching passages" : "Key points"
-            let citations = material.isEmpty ? "" : "\n\n**Source**  " + material.map(\.name).joined(separator: " · ")
-            let body = "## \(header)\n\n" + highlights.map { "- " + $0 }.joined(separator: "\n\n") + citations
+            let body = "## \(header)\n\n" + highlights.map { "- " + $0 }.joined(separator: "\n\n")
             return result(header, body: body)
         }
         if asks(["summari", "rewrite", "shorter", "extract", "proofread", "clean up"]) { return needText("work with") }
@@ -152,6 +175,27 @@ enum LocalStudio {
 
         Attach a file with the plus button or paste your notes on the next line.
         """)
+    }
+
+    private static func passageReference(_ passage: String, in document: ChatMessage) -> DocumentSearch.Hit? {
+        for (order, file) in document.files.enumerated() {
+            guard let range = file.body.range(of: passage, options: .literal) else { continue }
+            let span = NSRange(range, in: file.body)
+            let line = file.body[..<range.lowerBound].reduce(1) { $0 + ($1.isNewline ? 1 : 0) }
+            let ref = ChatReference(messageID: document.id, fileID: file.id, line: line,
+                                    location: span.location, length: span.length)
+            return DocumentSearch.Hit(reference: ref, fileName: file.name, quote: passage, score: 0, order: order)
+        }
+        return nil
+    }
+
+    private static func passages(_ hits: [DocumentSearch.Hit], title: String, note: String = "") -> LocalAnswer {
+        let blocks = hits.enumerated().map { index, hit in
+            let fileName = hit.fileName.components(separatedBy: .newlines).joined(separator: " ")
+            return "> \(hit.quote)\n\n**\(index + 1)**   \(fileName) · line \(hit.reference.line)"
+        }
+        let body = "## \(title)\n\n" + blocks.joined(separator: "\n\n") + note
+        return LocalAnswer(text: body, artifact: .init(title: title, revisions: [body]), references: hits.map(\.reference))
     }
 
     private static func result(_ title: String, body: String) -> LocalAnswer {

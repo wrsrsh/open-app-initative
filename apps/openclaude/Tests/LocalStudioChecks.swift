@@ -21,6 +21,24 @@ struct LocalStudioChecks {
         precondition(cards.text.contains("### Kerning") && cards.text.contains("### Leading"))
         let search = answer("Who will book the studio?", files: [.fieldNotes])
         precondition(search.text.contains("Maya") && !search.text.contains("Theo"))
+        let files = [ChatAttachment.fieldNotes, .readingList]
+        let sourced = answer("Who will book the studio?", files: files)
+        precondition(sourced.references?.count == 1 && sourced.references?.first?.line == 2)
+        precondition(sourced.text.contains("Workshop notes.md") && !sourced.text.contains("Reading list.txt"))
+        let second = answer("Which term means space between pairs of letters?", files: files)
+        precondition(second.text.contains("Kerning") && second.text.contains("Reading list.txt"))
+        precondition(!second.text.contains("Workshop notes.md"))
+        let absent = answer("Where is the lavender?", files: files)
+        precondition(absent.references == nil && absent.text.contains("couldn’t find"))
+        var dialogue = ChatThread(draft: .init(text: "Summarize", files: files))
+        let question = dialogue.request()!
+        let summary = LocalStudio.reply(to: question)
+        precondition(summary.references?.count ?? 0 > 0)
+        dialogue.receive(question, text: summary.text, state: .ready, references: summary.references)
+        dialogue.draft.text = "In the notes, who will book the studio?"
+        let next = LocalStudio.reply(to: dialogue.request()!)
+        precondition(next.references?.first?.messageID == question.prompt.id)
+        precondition(next.text.contains("Maya"))
         let actions = answer("List action items", files: [.fieldNotes])
         precondition(actions.text.contains("Theo") && !actions.text.contains("budget"))
         let csv = "Item,Amount\n\"Books, pens\",120\nInk,40\nFood,80"
