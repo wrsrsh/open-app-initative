@@ -35,6 +35,54 @@ final class OpenFlightyUITests: XCTestCase {
         if element("desk-"+title).waitForExistence(timeout:1) {tap("desk-"+title)}
         else {button(title)}
     }
+    func reveal(_ name: String) {
+        for _ in 0..<3 {
+            if element(name).exists && element(name).isHittable { return }
+            app.swipeUp()
+        }
+    }
+
+    func testRejectReportsAndRecoverOffline() {
+        launch("-fresh", "-sample")
+        tap("flight-JL2")
+        tap("detail-actions")
+        button("Flight updates")
+        tap("report.current")
+        XCTAssertEqual(element("report.route").label, "HND → SFO")
+        XCTAssertEqual(element("report.gate").label, "114")
+        shot("flighty-037-report")
+        tap("report.wrong")
+        XCTAssertTrue(element("report.response").label.contains("unchanged"))
+        XCTAssertEqual(element("report.route").label, "HND → SFO")
+        shot("flighty-038-wrong-route")
+        tap("report.missing")
+        XCTAssertTrue(element("report.position").label.contains("estimated"))
+        shot("flighty-039-position-missing")
+        reveal("report.expired")
+        tap("report.expired")
+        XCTAssertTrue(element("report.response").label.contains("too old"))
+        shot("flighty-040-expired")
+        reveal("report.offline")
+        tap("report.offline")
+        XCTAssertTrue(element("report.response").label.contains("Offline"))
+        shot("flighty-041-offline")
+        app.terminate()
+        launch()
+        tap("flight-JL2")
+        tap("detail-actions")
+        button("Flight updates")
+        XCTAssertTrue(element("report.route").waitForExistence(timeout: 5))
+        XCTAssertEqual(element("report.route").label, "HND → SFO")
+        XCTAssertEqual(element("report.gate").label, "114")
+        shot("flighty-042-offline-reopen")
+        reveal("report.retry")
+        tap("report.retry")
+        XCTAssertEqual(element("report.gate").label, "115")
+        XCTAssertTrue(element("report.position").label.contains("Observed"))
+        shot("flighty-043-retry")
+        tap("report.done")
+    }
+
     func testLandingAndSearch() {
         launch("-fresh")
         shot("flighty-001-welcome",delay:2)

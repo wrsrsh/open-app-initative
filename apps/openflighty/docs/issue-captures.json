@@ -40,6 +40,15 @@
     "flighty-017-timeline",
     "flighty-018-delayed"
   ],
+  "Validate data freshness and offline recovery": [
+    "flighty-037-report",
+    "flighty-038-wrong-route",
+    "flighty-039-position-missing",
+    "flighty-040-expired",
+    "flighty-041-offline",
+    "flighty-042-offline-reopen",
+    "flighty-043-retry"
+  ],
   "Preserve passenger details through edits and sharing": [
     "flighty-013-expanded",
     "flighty-014-editor",
