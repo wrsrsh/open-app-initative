@@ -172,7 +172,7 @@ struct ExercisePage: View {
                     ForEach(round.tiles, id: \.self) { i in
                         tile(i, above: true)
                     }
-                }.accessibilityIdentifier("built.sentence")
+                }
             }
             Divider()
             TileRun {
