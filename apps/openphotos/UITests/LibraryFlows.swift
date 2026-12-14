@@ -19,19 +19,42 @@ extension OpenPhotosUITests {
         tab("Collections");tap("profile")
         tap("profile.examples");tap("profile.close");tab("Library")
         snap(3,"more-items",pier)
+        app.terminate()
+        open(reset:false)
+        require("photo.IMG_6382")
+        require(pier)
+    }
+
+    func testPhotoStudioRemovalAndRelaunch() {
+        open(portrait: true, studio: true)
+        require("photo.Study18")
+        snap(3,"studio-before-removal","grid.select")
         tap("grid.select")
+        require("selection.show")
+        app.swipeDown()
+        let selected = ["photo.Portrait", "photo.Ribbon", "photo.Noon"]
+        for cell in selected { XCTAssertTrue(require(cell).isHittable) }
         snap(85,"start-removal","selection.show")
-        tap(pier);tap("photo.IMG_6385");tap("photo.IMG_6383")
+        for cell in selected {
+            tap(cell)
+            XCTAssertTrue(require(cell).isSelected)
+        }
         snap(86,"selected-items")
         tap("action.delete")
         snap(87,"confirm-removal","Delete 3 Photos")
         tap("Delete 3 Photos")
+        require("grid.select")
         snap(88,"removed-items")
-        XCTAssertFalse(element(pier).exists)
+        for cell in selected { XCTAssertFalse(element(cell).exists) }
         app.terminate()
-        open(reset:false)
-        require("photo.IMG_6382")
-        XCTAssertFalse(element(pier).exists)
+        open(reset: false)
+        require("photo.Study18")
+        app.swipeDown()
+        require("photo.Study04")
+        for cell in selected { XCTAssertFalse(element(cell).exists) }
+        // The later studies still share both graphics with the removed rows.
+        require("photo.Study05")
+        require("photo.Study06")
     }
     func testPhotoGridOptions(){
         portrait()

@@ -11,10 +11,11 @@ final class OpenPhotosUITests: XCTestCase {
         continueAfterFailure = false
     }
 
-    func open(reset: Bool = true, welcome: Bool = false, empty: Bool = false, sampleUnlock: Bool = false, portrait: Bool = false, small: Bool = false, audible: Bool = false, memory: Bool = false) {
+    func open(reset: Bool = true, welcome: Bool = false, empty: Bool = false, sampleUnlock: Bool = false, portrait: Bool = false, small: Bool = false, audible: Bool = false, memory: Bool = false, studio: Bool = false) {
         app.launchArguments = ["-fixture-library", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if audible { app.launchArguments.append("-audible-example") }
         if memory { app.launchArguments.append("-memory-fixtures") }
+        if studio { app.launchArguments.append("-selection-fixtures") }
         if sampleUnlock { app.launchArguments.append("-confirm-example-albums") }
         if portrait { app.launchArguments.append("-portrait-fixtures") }
         if small { app.launchArguments += ["-small-fixtures","-voice-example"] }

@@ -281,7 +281,9 @@ final class Library {
                     state.photos.append(Photo(id:"Portrait",file:sample.file,originalName:sample.file,
                         captured:date,added:date,width:1440,height:1440,sample:sample,keywords:"portrait",zoneID:"UTC"))
                     #if DEBUG && targetEnvironment(simulator)
-                    if inputs.contains("-memory-fixtures"), let portrait = state.photos.last {
+                    if inputs.contains("-selection-fixtures"), let portrait = state.photos.last {
+                        state.photos = try StudioExamples.make(in: root, portrait: portrait)
+                    } else if inputs.contains("-memory-fixtures"), let portrait = state.photos.last {
                         state.photos = try MemoryExamples.make(in: root, portrait: portrait, samples: state.photos)
                     }
                     #endif
