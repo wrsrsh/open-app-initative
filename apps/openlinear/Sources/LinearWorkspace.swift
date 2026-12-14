@@ -138,12 +138,12 @@ struct InboxEntry: Identifiable, Codable, Equatable {
     var created = Date()
 }
 
-enum IssueScope: Hashable {
+enum IssueScope: Hashable, Codable {
     case mine, created, subscribed, recent, all, triage, active, backlog
     case project(UUID), team(String), cycle(Int), label(String), person(String), children(UUID)
 }
 
-struct IssueFilter: Equatable {
+struct IssueFilter: Equatable, Codable {
     var query = ""
     var states: Set<Workflow> = []
     var priorities: Set<Priority> = []
@@ -163,6 +163,16 @@ struct IssueFilter: Equatable {
               !openOnly || !item.status.closed else { return false }
         return item.matches(query)
     }
+}
+
+struct SavedIssueView: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title = ""
+    var scope: IssueScope
+    var filter: IssueFilter
+    var board = false
+    var grouped = true
+    var pinned = false
 }
 
 enum LinearTab: String, CaseIterable, Codable, Identifiable {
@@ -196,6 +206,27 @@ struct LinearWorkspace: Codable, Equatable {
     var notifyProjects = true
     var cycle = 14
     var issueDraft: LinearIssue?
+    var viewRecords: [SavedIssueView]?
+    var savedViews: [SavedIssueView] { viewRecords ?? [] }
+
+    @discardableResult
+    mutating func saveView(_ draft: SavedIssueView) -> Bool {
+        var item = draft
+        item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !item.title.isEmpty, !savedViews.contains(where: {
+            $0.id != item.id && $0.title.localizedCaseInsensitiveCompare(item.title) == .orderedSame
+        }) else { return false }
+        var all = savedViews
+        if let index = all.firstIndex(where: { $0.id == item.id }) { all[index] = item }
+        else { all.append(item) }
+        viewRecords = all
+        return true
+    }
+
+    mutating func removeView(_ id: UUID) {
+        viewRecords?.removeAll { $0.id == id }
+    }
+
     var activeProjects: [LinearProject] { projects.filter { $0.deleted == nil } }
     var activeIssues: [LinearIssue] { issues.filter { $0.deleted == nil } }
     var primaryTeam: String { teams.first?.id ?? "APP" }
