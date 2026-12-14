@@ -42,15 +42,38 @@
   ],
   "Finish a heading and inspect progress in a project": [
     "things-020-project",
-    "things-023-new-heading"
+    "things-023-new-heading",
+    "things-054-heading-progress",
+    "things-055-task-dropped",
+    "things-056-heading-folded",
+    "things-057-moved-task-open",
+    "things-058-updated-progress",
+    "things-059-finish-heading",
+    "things-060-project-complete",
+    "things-061-finished-rows",
+    "things-062-reopened-heading"
   ],
   "Search notes and tags across areas": [
     "things-021-quick-find",
-    "things-022-notes"
+    "things-022-notes",
+    "things-063-create-shared-tag",
+    "things-064-tag-second-project",
+    "things-065-title-search",
+    "things-066-note-only-match",
+    "things-067-filter-in-notes",
+    "things-068-shared-across-projects",
+    "things-069-clear-to-lists",
+    "things-070-open-tag",
+    "things-071-persistent-tag"
   ],
   "Restore Logbook entries and check the dark palette": [
     "things-012-logbook",
-    "things-011-dark-home"
+    "things-011-dark-home",
+    "things-072-canceled-removal",
+    "things-077-in-trash",
+    "things-078-restored-in-rome",
+    "things-079-completed-in-logbook",
+    "things-080-returned-in-dark"
   ],
   "Handle repeats, reminders and calendar access": [
     "things-027-calendar-denied",
@@ -64,6 +87,10 @@
   "Keep a small widget and deep link consistent": [
     "things-024-widget-preview",
     "things-025-widget-task",
-    "things-026-widget-today"
+    "things-026-widget-today",
+    "things-073-widget-refreshed",
+    "things-074-saved-link",
+    "things-075-deleted-link-warning",
+    "things-076-link-fallback"
   ]
 }
