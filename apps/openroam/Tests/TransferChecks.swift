@@ -12,7 +12,12 @@ struct TransferChecks {
         let data = try GraphTransfer.data(for: example)
         let result = try GraphTransfer.decode(data)
         precondition(result == example)
-        let imported = try workspace.importCopy(data)
+        let preview = try workspace.reviewCopy(data)
+        precondition(preview.title == "Serena_Cearra (2)" && preview.graph == example)
+        precondition(preview.pageCount == example.available.count && preview.dayCount == 1)
+        precondition(preview.noteCount == 9 && preview.referenceCount >= 5)
+        precondition(workspace.graphs == [example] && workspace.current == example.id)
+        let imported = workspace.importCopy(preview)
         precondition(imported != example.id && workspace.graph.name == "Serena_Cearra (2)")
         precondition(workspace.graph.pages == example.pages && workspace.graph.captures == example.captures)
         precondition(workspace.graph.backlinks(to: example.page(named: "Field Notes")!.id).count == 2)
@@ -25,7 +30,10 @@ struct TransferChecks {
         twins.pages[1].blocks.append(twins.pages[0].blocks[0])
         var orphan = example
         orphan.pages[0].blocks[0].level = 1
+        var missingPage = example
+        missingPage.captureDestination = .page(UUID())
         let badInputs = try [Data("{}".utf8), Data("[]".utf8), GraphTransfer.data(for: repeated),
+                             GraphTransfer.data(for: missingPage),
                              GraphTransfer.data(for: twins), GraphTransfer.data(for: orphan)]
         for bytes in badInputs {
             do {
@@ -41,6 +49,26 @@ struct TransferChecks {
         try disk.backup(example)
         let loaded = try GraphTransfer.decode(Data(contentsOf: disk.backupURL))
         precondition(loaded == example)
-        print("OpenRoam graph transfer, reference integrity, duplicate IDs, malformed archive and local backup passed")
+        let original = try Data(contentsOf: disk.url)
+        let file = dir.appendingPathComponent("Field Notes.json")
+        try data.write(to: file, options: .atomic)
+        let checked = try workspace.reviewCopy(Data(contentsOf: file))
+        try data.prefix(data.count / 2).write(to: file, options: .atomic)
+        do {
+            _ = try workspace.reviewCopy(Data(contentsOf: file))
+            fatalError("Truncated JSON file was accepted")
+        } catch GraphTransferError.invalidData { }
+        let retained = try Data(contentsOf: disk.url)
+        precondition(workspace == before && retained == original)
+        precondition(checked.title == "Serena_Cearra (3)")
+        let newID = workspace.importCopy(checked)
+        precondition(workspace.graph.id == newID && workspace.graph.pages == example.pages)
+        precondition(workspace.graph.captures == example.captures)
+        workspace.importCopy(checked)
+        precondition(workspace.graph.name == "Serena_Cearra (4)")
+        try disk.save(workspace)
+        let reopened = try disk.open(sample: false)
+        precondition(reopened == workspace && reopened.graphs[0] == example)
+        print("OpenRoam transfer, preview, identity, malformed files and backup recovery passed")
     }
 }

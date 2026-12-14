@@ -4,7 +4,7 @@ enum GraphTransferError: LocalizedError {
     case invalidData, emptyName, ambiguousPages, repeatedBlocks, invalidIndentation, invalidRecord
     var errorDescription: String? {
         switch self {
-        case .invalidData: "Choose a JSON graph exported by OpenRoam."
+        case .invalidData: "Choose a complete JSON export from OpenRoam or paste its full contents."
         case .emptyName: "The graph or a page has no title."
         case .ambiguousPages: "The graph contains duplicate page names or identifiers."
         case .repeatedBlocks: "The graph contains duplicate block identifiers."
@@ -47,6 +47,9 @@ enum GraphTransfer {
         guard Set(graph.recent).count == graph.recent.count,
               Set(graph.captures.map(\.id)).count == graph.captures.count,
               graph.recent.allSatisfy(pageIDs.contains) else { throw GraphTransferError.invalidRecord }
+        if case .page(let id) = graph.captureDestination, !pageIDs.contains(id) {
+            throw GraphTransferError.invalidRecord
+        }
         // Captures may point at a block removed after the capture was made. Limit the
         // history to surviving destinations without changing any valid reference IDs.
         let surviving = Dictionary(uniqueKeysWithValues: graph.pages.map { ($0.id, Set($0.blocks.map(\.id))) })
@@ -55,25 +58,68 @@ enum GraphTransfer {
     }
 }
 
+/// Import reviews keep the validated snapshot in memory. A change to the
+/// file in Files cannot silently substitute a different graph after review.
+struct GraphImportReview: Equatable {
+    let graph: NoteGraph
+    let title: String
+    let pageCount: Int
+    let noteCount: Int
+    let dayCount: Int
+    let referenceCount: Int
+    let draftCount: Int
+    let trashedCount: Int
+
+    fileprivate init(graph: NoteGraph, title: String) {
+        self.graph = graph
+        self.title = title
+        let pages = graph.available
+        pageCount = pages.count
+        noteCount = pages.reduce(0) { $0 + $1.blocks.count }
+        dayCount = pages.filter { $0.daily != nil }.count
+        referenceCount = pages.reduce(0) { total, page in
+            total + page.blocks.reduce(0) { $0 + $1.tokens.count }
+        }
+        draftCount = graph.drafts.values.filter { !$0.isEmpty }.count
+        trashedCount = graph.pages.count - pages.count
+    }
+}
+
 extension RoamLibrary {
-    /// Graph identifiers are workspace-level. Page and block identifiers are local
-    /// to the imported graph, so retaining them preserves all internal references.
-    @discardableResult
-    mutating func importCopy(_ data: Data) throws -> UUID {
-        var value = try GraphTransfer.decode(data)
-        let title = value.name.trimmingCharacters(in: .whitespacesAndNewlines)
+    private func copyTitle(_ original: String) -> String {
+        let title = original.trimmingCharacters(in: .whitespacesAndNewlines)
         var candidate = title
         var suffix = 1
-        while graphs.contains(where: { $0.name.caseInsensitiveCompare(candidate) == .orderedSame }) {
+        let taken = Set(graphs.map { $0.name.lowercased() })
+        while taken.contains(candidate.lowercased()) {
             suffix += 1
             candidate = title + " (\(suffix))"
         }
-        value.name = candidate
+        return candidate
+    }
+
+    func reviewCopy(_ data: Data) throws -> GraphImportReview {
+        let graph = try GraphTransfer.decode(data)
+        return GraphImportReview(graph: graph, title: copyTitle(graph.name))
+    }
+
+    /// Graph identifiers belong to the workspace. Keeping page and block IDs
+    /// local to each graph preserves internal links without sharing edits.
+    @discardableResult
+    mutating func importCopy(_ review: GraphImportReview) -> UUID {
+        var value = review.graph
+        value.name = copyTitle(value.name)
         value.id = UUID()
         value.visited = Date()
         graphs.append(value)
         current = value.id
         return value.id
+    }
+
+    @discardableResult
+    mutating func importCopy(_ data: Data) throws -> UUID {
+        let review = try reviewCopy(data)
+        return importCopy(review)
     }
 }
 
