@@ -2,6 +2,7 @@ import Foundation
 
 @main enum LedgerChecks {
     static func main() throws {
+        StatementChecks.run()
         for invalid in ["", " ", "-1", "1.", ".01", "0.00", "0", "1.222", "5 3", "+1", "1e3", "4,25", "NaN", "$3", "1.١", "100000000"] {
             precondition(Cash.parse(invalid) == nil, invalid)
         }
