@@ -24,6 +24,10 @@ const strokes = {
   cube:"m2 7 10-5 10 5v10l-10 5-10-5ZM2 7l10 5 10-5m-10 5v10",
   upload:"M12 16V2M6 8l6-6 6 6M3 14v7h18v-7",
   download:"M12 2v14m-6-6 6 6 6-6M3 16v5h18v-5",
+  camera:"M5 6h2l2-3h6l2 3h2a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Zm11.5 7.5a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0",
+  grid:"M3 3h18v18H3ZM9 3v18M15 3v18M3 9h18M3 15h18",
+  reset:"M3 11a9 9 0 1 1 2.6 7.3M3 4v7h7",
+  lens:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
   plus:"M12 3v18M3 12h18"
 };
 export const icon = name => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + strokes[name] + '"/></svg>';

@@ -126,6 +126,7 @@ function pause(name, state, saved) {
     '<button class="ghost" data-action="settings">' + icon("settings") + 'Settings</button>' +
     '<button class="ghost" data-action="export">' + icon("download") + 'Save file</button>' +
     '<button class="ghost" data-action="travel" data-value="0">' + icon("home") + 'Camp</button></div>' +
+    '<button class="ghost" data-action="camera">' + icon("camera") + 'Field camera</button>' +
     '<button class="ghost" data-action="title">Return to title</button>';
 }
 

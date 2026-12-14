@@ -79,6 +79,30 @@
     <button id="focus-button" class="ghost" data-action="capture">Click to look around</button>
   </section>
 
+  <section id="studio" aria-label="Field camera">
+    <h2><i data-icon="camera"></i>Field camera</h2>
+    <div id="frames" role="group" aria-label="Picture format">
+      <button data-shape="wide">Wide</button>
+      <button data-shape="square">Square</button>
+      <button data-shape="portrait">Portrait</button>
+    </div>
+    <button class="round" id="leave-studio" data-icon="close" aria-label="Close camera"></button>
+    <div id="exposure">
+      <div id="framing" tabindex="0" role="img" aria-label="Drag or use the arrow keys to frame a picture"></div>
+    </div>
+    <div id="camera-tools">
+      <button id="grid" class="ghost" aria-pressed="false" aria-label="Grid" title="Grid" data-icon="grid"></button>
+      <button id="realign" class="ghost" aria-label="Reset view" title="Reset view" data-icon="reset"></button>
+      <label id="angle">
+        <i data-icon="lens"></i>
+        <input type="range" min="30" max="95" step="1" id="field-angle" aria-label="Field of view">
+        <span id="degrees"></span>
+      </label>
+      <div id="details"><b id="dimensions"></b><small role="status" id="camera-status"></small></div>
+      <button class="gold" id="save-shot"><i data-icon="download"></i>Save PNG</button>
+    </div>
+  </section>
+
   <dialog id="book">
     <div class="sheet">
       <header><h2 id="heading"></h2><button class="close" data-action="close" data-icon="close" aria-label="Close"></button></header>

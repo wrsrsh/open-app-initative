@@ -39,6 +39,10 @@ On a touch device, use the left stick and swipe the scene to look. The hand gath
 
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
 
+## Field camera
+
+Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use the arrow keys. Hold Shift with an arrow for fine adjustments. The slider and mouse wheel change the field of view. Toggle the grid to line up the horizon or use the circular arrow to restore the original view. **Save PNG** renders a clean picture without the interface or guides. Wide prints are 1920 × 1080, square prints are 1600 × 1600 and portrait prints are 1440 × 1800. The camera pauses the expedition. Closing it restores the original direction.
+
 ## Storage and scope
 
 The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time and tower progress. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
@@ -56,6 +60,8 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/first_lens.py --record
 # Restore all three towers from camp and revisit every stop
 .venv/bin/python tests/restore.py --record
+# Take full-resolution PNGs at three aspect ratios
+.venv/bin/python tests/camera.py --record
 # Compare terrain, lighting, diving, focus loss and backups
 .venv/bin/python tests/scenarios.py --record
 # To include recordings of both browser sessions
