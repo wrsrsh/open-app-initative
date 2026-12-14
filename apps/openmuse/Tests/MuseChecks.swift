@@ -5,6 +5,7 @@ struct MuseChecks {
     static func main() throws {
         try CopyChecks.run()
         try CameraChecks.run()
+        try DocumentChecks.run()
         var work = MuseWorkspace.fieldNotes
         precondition(work.valid && work.inbox == work.outbox && work.inbox.count == 3)
         let root = work.root
