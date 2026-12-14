@@ -198,13 +198,14 @@ struct MovePanel: View {
     @FocusState private var typing: Bool
     var selection: [Todo]
     var choose: (TaskList, UUID?) -> Void
+    private var term: String { query.trimmingCharacters(in: .whitespacesAndNewlines) }
 
     var body: some View {
         VStack(spacing: 0) {
             HStack {
                 Button {
                     searching.toggle()
-                    if searching { typing = true } else { query = "" }
+                    if !searching { typing = false; query = "" }
                 } label: {
                     Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass")
                         .foregroundStyle(.secondary).frame(width: 42, height: 46)
@@ -213,8 +214,9 @@ struct MovePanel: View {
                 Button("Cancel") { dismiss() }.foregroundStyle(.white).accessibilityIdentifier("move.cancel")
             }.overlay { Text("Move").font(.headline) }
             if searching {
-                TextField("Search projects and areas", text: $query)
-                    .focused($typing)
+                TextField("Search projects, areas and headings", text: $query)
+                    .focused($typing).onAppear { typing = true }
+                    .submitLabel(.search).onSubmit { typing = false }
                     .autocorrectionDisabled().textInputAutocapitalization(.never)
                     .padding(10).background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
                     .accessibilityIdentifier("move.query")
@@ -223,7 +225,7 @@ struct MovePanel: View {
                 VStack(alignment: .leading, spacing: 0) {
                     if matches("Inbox") { destination(.smart(.inbox)) }
                     if matches("No Project") { destination(.smart(.anytime)) }
-                    if query.isEmpty && planner.book.projects.contains(where: { $0.area == nil }) {
+                    if term.isEmpty && planner.book.projects.contains(where: { $0.area == nil }) {
                         Divider().padding(.vertical, 10)
                     }
                     projects(area: nil)
@@ -234,8 +236,9 @@ struct MovePanel: View {
                         }
                         projects(area: area.id)
                     }
-                    if !query.isEmpty && !hasMatches {
+                    if !term.isEmpty && !hasMatches {
                         Text("No destinations found").foregroundStyle(.secondary)
+                            .accessibilityIdentifier("move.empty")
                             .frame(maxWidth: .infinity).padding(.top, 60)
                     }
                 }.padding(.vertical, 10)
@@ -255,8 +258,10 @@ struct MovePanel: View {
     }
 
     @ViewBuilder private func projects(area: UUID?) -> some View {
-        ProjectGroup(area: area, moving: true, searching: !query.isEmpty) { project in
-            if matches(project.title) {
+        ProjectGroup(area: area, moving: true, searching: !term.isEmpty) { project in
+            let matchingProject = matches(project.title)
+            let headings = project.headings.filter { matches($0.title) }
+            if matchingProject {
                 HStack {
                     destination(.project(project.id))
                     if !project.headings.isEmpty {
@@ -275,8 +280,16 @@ struct MovePanel: View {
                     }
                 }
             }
-            if unfolded.contains(project.id) || !query.isEmpty {
-                ForEach(project.headings.filter { matches($0.title) }) { heading in
+            if !matchingProject && !headings.isEmpty {
+                HStack(spacing: 8) {
+                    ProjectDisc(id: project.id, size: 16, color: ThingsColor.blue)
+                    Text(project.title).font(.subheadline.weight(.semibold))
+                        .accessibilityIdentifier("move.context." + project.title)
+                }
+                .padding(.vertical, 7)
+            }
+            if unfolded.contains(project.id) || !term.isEmpty {
+                ForEach(headings) { heading in
                     destination(.project(project.id), heading: heading).padding(.leading, 27)
                 }
             }
@@ -287,7 +300,7 @@ struct MovePanel: View {
         let loose = list == .smart(.anytime)
         let title = heading?.title ?? (loose ? "No Project" : planner.book.title(list))
         let current = !selection.isEmpty && selection.allSatisfy { todo in
-            planner.book.parent(of: todo) == list && (heading == nil || heading?.id == todo.heading)
+            planner.book.parent(of: todo) == list && heading?.id == todo.heading
         }
         return Button {
             choose(list, heading?.id)
@@ -312,7 +325,7 @@ struct MovePanel: View {
                 }
             }.frame(minHeight: 46).contentShape(Rectangle())
         }
-        .accessibilityLabel(title)
+        .accessibilityLabel(heading == nil ? title : title + ", " + planner.book.title(list))
         .accessibilityValue(current ? "Current destination" : "")
         .accessibilityAddTraits(current ? .isSelected : [])
         .accessibilityIdentifier((heading == nil ? "list." : "move.heading.") + title)
@@ -331,7 +344,7 @@ struct MovePanel: View {
         }
     }
 
-    private func matches(_ text: String) -> Bool { query.isEmpty || text.localizedCaseInsensitiveContains(query) }
+    private func matches(_ text: String) -> Bool { term.isEmpty || text.localizedCaseInsensitiveContains(term) }
 }
 
 struct ListEditor: View {

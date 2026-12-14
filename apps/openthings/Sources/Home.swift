@@ -218,7 +218,11 @@ struct PlannerModal: View {
             }
         case .move(let ids):
             MovePanel(selection: planner.book.todos.filter { ids.contains($0.id) }) { list, heading in
-                planner.update(ids) { $0.file(in: list, under: heading) }
+                if case .project(let project) = list, let heading {
+                    planner.edit { $0.assign(ids, to: heading, in: project) }
+                } else {
+                    planner.update(ids) { $0.file(in: list) }
+                }
             }
         }
     }

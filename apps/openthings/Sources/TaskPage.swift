@@ -72,6 +72,9 @@ struct TaskPage: View {
             ToolbarItem(placement: .topBarTrailing) {
                 if !selected.isEmpty {
                     Button("Done") { selected.removeAll() }
+                        .buttonStyle(.borderedProminent).tint(ThingsColor.blue)
+                        .buttonBorderShape(.roundedRectangle(radius: 6))
+                        .accessibilityIdentifier("selection.done")
                 } else {
                     Menu { menu } label: { Image(systemName: "ellipsis") }
                         .accessibilityLabel("List Options").accessibilityIdentifier("things.options")
@@ -91,7 +94,8 @@ struct TaskPage: View {
                 }
                 .presentationBackground(.clear)
         }
-        .toolbar(movement == nil ? .visible : .hidden, for: .navigationBar)
+        .navigationBarBackButtonHidden(!selected.isEmpty)
+        .toolbar(movement == nil && expandedID == nil ? .visible : .hidden, for: .navigationBar)
         .alert(list == .smart(.trash) ? "Empty Trash?" : "Delete \(planner.book.title(list))?", isPresented: $deleting) {
             if list == .smart(.trash) {
                 Button("Empty Trash", role: .destructive) {
@@ -694,9 +698,15 @@ struct TaskLine: View {
                 .contentShape(Rectangle())
             }
             .accessibilityValue(details)
+            .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("task." + item.title)
         }
         .buttonStyle(.plain)
-        .background(selected ? ThingsColor.blue.opacity(0.20) : .clear, in: RoundedRectangle(cornerRadius: 7))
+        .background {
+            if selected {
+                RoundedRectangle(cornerRadius: 7).fill(ThingsColor.blue.opacity(0.20))
+                    .padding(.horizontal, -10)
+            }
+        }
     }
 }
