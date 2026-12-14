@@ -44,6 +44,7 @@ struct FeaturePage: View {
                            systemImage: saved ? "bookmark.fill" : "bookmark") {
                         shelf.toggleWant(first)
                     }.accessibilityIdentifier("club.save")
+                        .accessibilityLabel(saved ? "Remove from Want to Read" : "Want to Read")
                         .accessibilityAddTraits(saved ? .isSelected : [])
                 }
             }

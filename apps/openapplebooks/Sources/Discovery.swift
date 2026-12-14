@@ -125,7 +125,7 @@ struct SearchView: View {
                 } else if !showingResults {
                     if !completions.isEmpty {
                         heading("Suggestions")
-                        forTerms(completions)
+                        forTerms(completions, source: "suggestion")
                     }
                     heading("Top Results")
                     forBooks(Array(matches.prefix(5)))
@@ -175,7 +175,7 @@ struct SearchView: View {
                 forBooks(discover)
             }
             heading("Trending")
-            forTerms(["jane austen", "the great gatsby", "sherlock holmes", "mary shelley", "the secret garden", "edgar allan poe", "horror", "short stories"])
+            forTerms(["jane austen", "the great gatsby", "sherlock holmes", "mary shelley", "the secret garden", "edgar allan poe", "horror", "short stories"], source: "trending")
             heading("Browse Categories")
             ForEach(Array(Set(Book.catalog.map(\.genre))).sorted(), id: \.self) { genre in
                 NavigationLink(value: Destination.genre(genre)) {
@@ -191,7 +191,7 @@ struct SearchView: View {
     @ViewBuilder private var history: some View {
         if !shelf.data.searches.isEmpty {
             heading("Recently Searched") { shelf.data.searches = [] }
-            forTerms(shelf.data.searches)
+            forTerms(shelf.data.searches, source: "history")
         }
         if !shelf.viewed.isEmpty {
             heading("Recently Viewed") { shelf.data.viewed = [] }
@@ -214,7 +214,7 @@ struct SearchView: View {
         }.padding(.top, 27)
     }
 
-    private func forTerms(_ items: [String]) -> some View {
+    private func forTerms(_ items: [String], source: String) -> some View {
         ForEach(Array(items.enumerated()), id: \.element) { index, term in
             Button { submit(term) } label: {
                 HStack(spacing: 7) {
@@ -228,7 +228,7 @@ struct SearchView: View {
                 }.frame(minHeight: 51).contentShape(Rectangle()).padding(.leading, 7)
             }.buttonStyle(.plain)
                 .accessibilityLabel(term)
-                .accessibilityIdentifier((searching ? "suggestion." : focused ? "history." : "trending.") + String(index))
+                .accessibilityIdentifier(source + "." + String(index))
             Divider()
         }
     }

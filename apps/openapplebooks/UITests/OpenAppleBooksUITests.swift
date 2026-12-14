@@ -719,7 +719,9 @@ final class OpenAppleBooksUITests: XCTestCase {
         XCTAssertTrue(field.waitForExistence(timeout: 5))
         field.tap()
         expect("row.styles")
-        XCTAssertFalse(element("history.0").exists || element("search.clear.Recently Viewed").exists)
+        expect("trending.0")
+        XCTAssertFalse(element("history.0").exists)
+        XCTAssertFalse(element("search.clear.Recently Viewed").exists)
     }
 
     func testProfileFromEmptyHome() {

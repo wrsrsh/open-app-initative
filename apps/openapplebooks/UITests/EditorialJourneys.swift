@@ -30,11 +30,16 @@ extension OpenAppleBooksUITests {
         club.tap()
         snap(175, "reading-club", "club.save")
         let bookmark = expect("club.save")
-        let saved = bookmark.isSelected
-        bookmark.tap()
-        XCTAssertTrue(bookmark.wait(for: \.isSelected, toEqual: !saved, timeout: 4))
-        bookmark.tap()
-        XCTAssertTrue(bookmark.wait(for: \.isSelected, toEqual: saved, timeout: 4))
+        let original = bookmark.label
+        let actions = ["Want to Read", "Remove from Want to Read"]
+        XCTAssertTrue(actions.contains(original))
+        let inverse = actions.first { $0 != original }!
+        for action in [inverse, original] {
+            bookmark.tap()
+            XCTAssertTrue(bookmark.wait(for: \.label, toEqual: action, timeout: 5))
+            let notice = element("reader.notice")
+            if notice.exists { _ = notice.waitForNonExistence(timeout: 4) }
+        }
         position("row.pride", near: 0.30)
         snap(176, "club-pick", "club.prompt")
         position("club.explore")
