@@ -124,8 +124,16 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             pads::pennant(m, pad, clock, flag_order < run.passed);
             flag_order += 1;
         }
+        if pad.kind == Kind::Hoop {
+            crate::hoops::wind(m, pad, clock, run.hoop_age(i));
+        }
         if pad.ribbon && (edit || !run.collected[i]) {
-            pads::collectible(m, p, clock + i as f32 * 0.71);
+            let base = if pad.kind == Kind::Hoop {
+                p - Y * 1.37
+            } else {
+                p
+            };
+            pads::collectible(m, base, clock + i as f32 * 0.71);
         }
         if edit && studio.selected() == Some(i) {
             pads::outline(m, pad, 0x113570);
@@ -138,7 +146,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             }
         }
         if on_screen
-            && !pad.kind.scenic()
+            && !pad.kind.airborne()
             && p.1 <= run.flyer.feet.1 + 0.01
             && p.1 > floor
             && pad.spans(run.flyer.feet, p, 0.)
@@ -165,7 +173,9 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
     if let Some((pad, valid)) = view.preview.filter(|_| edit) {
         m.style = 4;
         let color = if valid { 0x53e5a7 } else { RED };
-        if pad.kind.scenic() && pad.valid() {
+        if pad.kind == Kind::Hoop && pad.valid() {
+            crate::hoops::frame(m, pad, color);
+        } else if pad.kind.scenic() && pad.valid() {
             scenery::ornament(m, pad, color, clock);
         } else {
             let q = pad.anchor() - Y * 0.18;

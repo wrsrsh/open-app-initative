@@ -136,6 +136,9 @@ fn deck(m: &mut Mesh, pad: Pad, paint: Color) {
 
 pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
     let paint = INKS[pad.ink as usize];
+    if pad.kind == Kind::Hoop {
+        return crate::hoops::frame(m, pad, paint);
+    }
     if pad.kind.scenic() {
         return crate::scenery::ornament(m, pad, paint, clock);
     }
@@ -214,7 +217,7 @@ pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
                 });
             }
         }
-        Kind::Paper | Kind::Balloon | Kind::Mill | Kind::Koi => {}
+        Kind::Paper | Kind::Balloon | Kind::Mill | Kind::Koi | Kind::Hoop => {}
         Kind::Boost => {
             for i in -1..=1 {
                 chevron(m, V(0., 0.016, i as f32 * r * 0.48), r * 0.9, WHITE);

@@ -38,6 +38,7 @@ pub enum Event {
     Flag,
     Return,
     Finish,
+    Gust,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -125,6 +126,7 @@ pub struct Run {
     pub trace: Vec<TracePoint>,
     pub respawn_flash: f32,
     pub celebration: f32,
+    last_hoop: Option<(usize, f32)>,
     brake_at_edges: bool,
     broken: Vec<f32>,
     lowest: f32,
@@ -138,7 +140,7 @@ impl Run {
         let lowest = course
             .pads
             .iter()
-            .filter(|p| !p.kind.scenic())
+            .filter(|p| !p.kind.airborne())
             .map(|p| p.top())
             .fold(f32::MAX, f32::min);
         Self {
@@ -159,6 +161,7 @@ impl Run {
             }],
             respawn_flash: 0.,
             celebration: 0.,
+            last_hoop: None,
             brake_at_edges: false,
             broken: vec![-RESET_DELAY; course.pads.len()],
             lowest,
@@ -182,6 +185,12 @@ impl Run {
             .unwrap_or_else(|| course.goal())
     }
 
+    pub fn hoop_age(&self, i: usize) -> f32 {
+        match self.last_hoop {
+            Some((id, when)) if id == i => self.seconds - when,
+            _ => f32::INFINITY,
+        }
+    }
     pub fn paper_age(&self, i: usize) -> f32 {
         self.seconds - self.broken[i]
     }
@@ -208,6 +217,7 @@ impl Run {
         self.falls = self.falls.saturating_add(1);
         self.respawn_flash = 0.42;
         self.broken.fill(-RESET_DELAY);
+        self.last_hoop = None;
         self.emit(Event::Return);
     }
 
@@ -318,7 +328,7 @@ impl Run {
             let mut best = None;
             let mut top = f32::NEG_INFINITY;
             for (i, &p) in course.pads.iter().enumerate() {
-                if p.kind.scenic()
+                if p.kind.airborne()
                     || p.top() > from.1 + 0.0001
                     || p.top() < self.flyer.feet.1
                     || p.top() <= top
@@ -342,6 +352,19 @@ impl Run {
             }
         }
         for (i, &p) in course.pads.iter().enumerate() {
+            if p.kind == Kind::Hoop {
+                if self.flyer.grounded.is_none()
+                    && self.hoop_age(i) > 0.72
+                    && let Some(direction) = p.crossing(from, self.flyer.feet)
+                {
+                    self.through_hoop(i, direction);
+                    if p.ribbon && !self.collected[i] {
+                        self.collected[i] = true;
+                        self.count += 1;
+                    }
+                }
+                continue;
+            }
             if !p.ribbon || self.collected[i] {
                 continue;
             }
@@ -361,6 +384,19 @@ impl Run {
                 facing: self.flyer.facing,
             });
         }
+    }
+
+    fn through_hoop(&mut self, i: usize, direction: V) {
+        self.last_hoop = Some((i, self.seconds));
+        let f = &mut self.flyer;
+        f.gliding = false;
+        f.wind = MAX_GLIDE;
+        f.velocity.1 = f.velocity.1.max(9.8);
+        f.boost = 0.44;
+        f.boost_axis = direction;
+        f.buffered = 0.;
+        f.coyote = 0.;
+        self.emit(Event::Gust);
     }
 
     fn land(&mut self, course: &Course, i: usize) {

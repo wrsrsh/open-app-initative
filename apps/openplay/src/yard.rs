@@ -25,9 +25,10 @@ pub enum Kind {
     Balloon,
     Koi,
     Mill,
+    Hoop,
 }
 impl Kind {
-    pub const ALL: [Kind; 12] = [
+    pub const ALL: [Kind; 13] = [
         Kind::Deck,
         Kind::Spring,
         Kind::Shuttle,
@@ -40,9 +41,13 @@ impl Kind {
         Kind::Balloon,
         Kind::Koi,
         Kind::Mill,
+        Kind::Hoop,
     ];
     pub fn scenic(self) -> bool {
         matches!(self, Kind::Balloon | Kind::Koi | Kind::Mill)
+    }
+    pub fn airborne(self) -> bool {
+        self.scenic() || self == Kind::Hoop
     }
     pub fn endpoint(self) -> bool {
         matches!(self, Kind::Start | Kind::Gate)
@@ -132,11 +137,37 @@ impl Pad {
     pub fn clearance(self) -> f32 {
         let size = (self.w as f32 * self.d as f32).sqrt();
         match self.kind {
+            Kind::Hoop => self.ring_radius(),
             Kind::Balloon => size * 0.84,
             Kind::Koi => size * 0.30,
             Kind::Mill => size * 0.78,
             _ => 1.5,
         }
+    }
+
+    // Rotation swaps both the hoop's plane and its width/depth sliders.
+    pub fn ring_radius(self) -> f32 {
+        if self.turn.is_multiple_of(2) {
+            self.half().0
+        } else {
+            self.half().2
+        }
+    }
+
+    /// Sweep the courier's body center through the circular opening. Entering
+    /// the surrounding box or gliding alongside the hoop does not count.
+    pub fn crossing(self, from: V, to: V) -> Option<V> {
+        let axis = self.heading();
+        let p = from + Y * 0.84 - self.anchor();
+        let d = to - from;
+        let start = p.dot(axis);
+        let along = d.dot(axis);
+        if start == 0. || start.signum() == along.signum() || along.abs() < start.abs() {
+            return None;
+        }
+        let offset = p - d * (start / along);
+        let radius = self.ring_radius() - 0.29;
+        (offset.dot(offset) <= radius * radius).then(|| axis * along.signum())
     }
 
     /// Intersect an ellipsoid around a prop instead of a flat platform.
@@ -271,11 +302,15 @@ impl Course {
                 if arrived[j] || b.kind.scenic() {
                     continue;
                 }
-                let rise = b.top() - a.top();
+                let mut rise = b.top() - a.top();
+                if b.kind == Kind::Hoop {
+                    rise -= b.ring_radius();
+                }
                 let extra = match a.kind {
                     Kind::Spring => 4.,
                     Kind::Draft => 5.,
                     Kind::Boost => 2.,
+                    Kind::Hoop => 7.,
                     _ => 0.,
                 };
                 let r = a.half() + a.travel() + b.half() + b.travel();
@@ -300,7 +335,7 @@ impl Course {
             return None;
         }
         for (i, &pad) in self.pads.iter().enumerate() {
-            let hit = if pad.kind.scenic() {
+            let hit = if pad.kind.airborne() {
                 pad.pick_prop(origin, ray)
             } else {
                 let t = (pad.top() - origin.1) / ray.1;
