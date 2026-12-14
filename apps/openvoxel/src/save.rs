@@ -1,12 +1,16 @@
 //! Versioned, little-endian save stream. Terrain and water are regenerated
 //! from the seed. Without observations the v2 and v3 layouts stay intact.
 //! A v4 save adds a sightings mask and notes before any named places.
+//! Active gardens and completed harvests extend that layout only in v5.
 use crate::{game::Game, material::*, math::*, player::blocked, terrain::*};
 use std::collections::BTreeSet;
 
 const MAGIC: &[u8] = b"DUSK";
-const VERSION: u8 = 4;
-pub const LIMIT: usize = VOLUME * 5 + 256 + crate::pins::MAX_PINS * (4 + 4 * crate::pins::MAX_NAME);
+const VERSION: u8 = 5;
+pub const LIMIT: usize = VOLUME * 5
+    + 256
+    + 5 * crate::garden::MAX_PLANTS
+    + crate::pins::MAX_PINS * (4 + 4 * crate::pins::MAX_NAME);
 
 fn checksum(bytes: &[u8]) -> u32 {
     bytes
@@ -38,8 +42,11 @@ impl Game {
         let mut bytes = MAGIC.to_vec();
         let places = !self.pins.entries().is_empty();
         let seen = self.observed();
-        bytes.push(if seen != 0 {
+        let growing = self.garden.record();
+        bytes.push(if growing {
             VERSION
+        } else if seen != 0 {
+            4
         } else if places {
             3
         } else {
@@ -62,7 +69,7 @@ impl Game {
         for n in self.inventory {
             bytes.extend(n.to_le_bytes());
         }
-        if seen != 0 {
+        if seen != 0 || growing {
             bytes.push(seen | ((places as u8) << 4));
             for note in self.notes.iter().flatten() {
                 bytes.extend(note.day.to_le_bytes());
@@ -72,6 +79,9 @@ impl Game {
         }
         if places {
             self.pins.encode(&mut bytes);
+        }
+        if growing {
+            self.garden.encode(&mut bytes);
         }
         for (&index, &block) in &self.world.edits {
             if block == SIGNAL {
@@ -158,7 +168,7 @@ impl Game {
         let mut places = version == 3;
         if version >= 4 {
             let mask = r.byte()?;
-            if mask & 15 == 0 || mask & !31 != 0 {
+            if (version == 4 && mask & 15 == 0) || mask & !31 != 0 {
                 return None;
             }
             places = mask & 16 != 0;
@@ -182,6 +192,9 @@ impl Game {
         if places {
             game.pins = crate::pins::Pins::decode(&mut r.0)?;
         }
+        if version >= 5 {
+            game.garden = crate::garden::Garden::decode(&mut r.0)?;
+        }
         let mut seen = BTreeSet::new();
         while !r.0.is_empty() {
             let index = r.u32()? as usize;
@@ -201,6 +214,14 @@ impl Game {
             }
         }
         game.world.flood();
+        if game
+            .garden
+            .entries()
+            .iter()
+            .any(|p| !game.world.bed(p.center))
+        {
+            return None;
+        }
         if blocked(&game.world, feet) {
             return None;
         }

@@ -32,6 +32,7 @@ pub struct Game {
     pub creative: bool,
     pub signals: u8,
     pub pins: crate::pins::Pins,
+    pub garden: crate::garden::Garden,
     pub notes: [Option<crate::wildlife::Note>; crate::wildlife::SPECIES],
     pub hour: f32,
     pub day: u32,
@@ -56,6 +57,7 @@ impl Game {
             creative,
             signals: 0,
             pins: crate::pins::Pins::default(),
+            garden: crate::garden::Garden::default(),
             notes: [None; crate::wildlife::SPECIES],
             hour: 16.45,
             day: 1,
@@ -85,10 +87,11 @@ impl Game {
             .position(|&p| (p.center() - self.player.eye()).length_sq() < 5.5 * 5.5)
     }
     pub fn advance_time(&mut self, hours: f32) {
-        self.hour += hours;
-        if self.hour >= 24. {
-            self.hour -= 24.;
-            self.day = self.day.saturating_add(1);
+        let hour = self.hour + hours;
+        if hour >= 24. {
+            self.set_clock(self.day.saturating_add(1), hour - 24.);
+        } else {
+            self.set_clock(self.day, hour);
         }
     }
     pub fn tick(&mut self, dt: f32, input: Input) {
@@ -133,6 +136,9 @@ impl Game {
         self.world.edit(p, block);
         if p.1 <= SEA {
             self.world.flood();
+        }
+        if !self.garden.entries().is_empty() {
+            self.garden.update(&self.world, self.weather());
         }
         self.changed = p;
         self.revision = self.revision.wrapping_add(1);

@@ -7,7 +7,8 @@ const descriptions = [
   ["Boardwalk", "A lit crossing over water or a gap."],
   ["Stairway", "Walk up four levels without jumping."],
   ["Hillside cabin", "A pitched roof and a lantern arch."],
-  ["Observatory", "A skylight for the northern lights."]
+  ["Observatory", "A skylight for the northern lights."],
+  ["Garden bed", "A raised bed with a lantern on its rim."]
 ];
 const warnings = [
   "", "Stay inside the valley", "Blocked · move or turn the plan",

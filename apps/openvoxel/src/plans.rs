@@ -20,14 +20,16 @@ pub enum Project {
     Stairs,
     Cabin,
     Observatory,
+    Garden,
 }
 
-pub const PROJECTS: [Project; 5] = [
+pub const PROJECTS: [Project; 6] = [
     Project::Haven,
     Project::Walkway,
     Project::Stairs,
     Project::Cabin,
     Project::Observatory,
+    Project::Garden,
 ];
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -145,6 +147,7 @@ impl Project {
         let mut cells = Vec::new();
         match self {
             Self::Haven => return ARCH.to_vec(),
+            Self::Garden => return crate::garden::pieces(),
             Self::Walkway => {
                 for d in 0..4 {
                     for x in -1..=1 {
@@ -219,8 +222,27 @@ impl Game {
                         z: start.z + offset,
                         ..start
                     };
-                    let status = self.preview(candidate).status;
-                    if matches!(status, Status::Ready | Status::NotEnough | Status::Locked) {
+                    let preview = self.preview(candidate);
+                    if matches!(
+                        preview.status,
+                        Status::Ready | Status::NotEnough | Status::Locked
+                    ) {
+                        // A lantern arch and a garden fit together at camp.
+                        // Suggest adjacent plots instead of stacking a new
+                        // bed on the roof or dropping a roof on a planted bed.
+                        if project == Project::Garden
+                            && (preview.anchor.1 as f32 - self.player.feet.1).abs() > 2.5
+                        {
+                            continue;
+                        }
+                        if matches!(project, Project::Haven | Project::Garden)
+                            && preview.cells.iter().any(|&(c, _)| {
+                                c.1 == preview.anchor.1
+                                    && (1..=2).any(|h| self.world.bed(c + Cell(0, -h, 0)))
+                            })
+                        {
+                            continue;
+                        }
                         return candidate;
                     }
                 }
@@ -253,7 +275,9 @@ impl Game {
         }
         let status = if !self.creative && self.signals.count_ones() < project.towers() {
             Status::Locked
-        } else if cells.iter().any(|&(p, _)| !inside(p)) {
+        } else if cells.iter().any(|&(p, _)| !inside(p))
+            || (project == Project::Garden && anchor.1 + 2 >= HEIGHT)
+        {
             Status::Outside
         } else if !self.creative && (anchor.center() - self.player.feet).length_sq() > 10. * 10. {
             Status::TooFar

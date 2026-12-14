@@ -46,7 +46,7 @@ class Builder(Walkthrough):
             self.button("plans")
         else:
             self.key("n")
-        assert self.page.locator(".pattern").count() == 5
+        assert self.page.locator(".pattern").count() == 6
         assert self.page.evaluate("() => book.scrollWidth <= book.clientWidth + 1")
 
     def travel(self):
@@ -90,7 +90,7 @@ class Builder(Walkthrough):
         self.plan("undo", "Backspace")
         self.check("Ready")
         self.plan("close", "Escape")
-        assert p.locator(".pattern").count() == 5
+        assert p.locator(".pattern").count() == 6
         self.button("close")
         assert self.state()["items"] == before["items"]
         assert self.state()["built"] == before["built"]
@@ -138,7 +138,7 @@ class Builder(Walkthrough):
         p.locator("button[type=submit]").tap()
         self.step()
         self.button("track")
-        assert p.locator(".pattern:enabled").count() == 5
+        assert p.locator(".pattern:enabled").count() == 6
         self.button("design", 3)
         self.check("Ready")
         self.plan("confirm")

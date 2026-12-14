@@ -3,6 +3,7 @@
 mod bridge;
 mod fauna;
 pub mod game;
+pub mod garden;
 pub mod guide;
 pub mod material;
 pub mod math;

@@ -23,7 +23,7 @@ pub struct Watch {
     pub sky: Weather,
 }
 
-fn front(seed: u32, day: u32) -> (f32, f32) {
+pub(crate) fn front(seed: u32, day: u32) -> (f32, f32) {
     // The first afternoon stays clear for the initial walk to the lake.
     let bits = hash(seed ^ 0x005c_711d, day as i32, 91);
     let t = (bits & 1023) as f32 / 1024.;
@@ -132,8 +132,7 @@ impl Game {
         if !self.creative && self.shelter() != Shelter::Lantern {
             return false;
         }
-        self.hour = target.hour;
-        self.day = target.day;
+        self.set_clock(target.day, target.hour);
         self.cancel();
         self.revision = self.revision.wrapping_add(1);
         self.event = Event::Wake;
