@@ -34,7 +34,17 @@
     "claude-026-artifact",
     "claude-027-edited-artifact",
     "claude-028-original-version",
-    "claude-029-file-export"
+    "claude-029-file-export",
+    "claude-045-study-question",
+    "claude-046-study-answer",
+    "claude-047-study-score",
+    "claude-048-review-missed",
+    "claude-049-study-complete",
+    "claude-050-warm-draft",
+    "claude-051-short-draft",
+    "claude-052-local-copy",
+    "claude-053-exports-list",
+    "claude-054-reopened-copy"
   ],
   "Handle voice input and explicit external actions": [
     "claude-030-voice",
@@ -50,7 +60,11 @@
     "claude-003-message-copied",
     "claude-037-projects",
     "claude-038-starred",
-    "claude-039-project"
+    "claude-039-project",
+    "claude-055-rename",
+    "claude-056-search-renamed",
+    "claude-057-renamed-star",
+    "claude-058-all-again"
   ],
   "Delete a chat and verify local isolation": [
     "claude-040-delete-choice",

@@ -34,7 +34,7 @@ final class OpenClaudeUITests: XCTestCase {
     }
 
     private func bottom(_ app: XCUIApplication) {
-        if app.buttons["chat.latest"].isHittable { tap(app, "chat.latest") }
+        if app.buttons["chat.latest"].exists && app.buttons["chat.latest"].isHittable { tap(app, "chat.latest") }
     }
 
     func testWelcomeAndDraft() {
@@ -44,7 +44,7 @@ final class OpenClaudeUITests: XCTestCase {
         tap(app, "welcome.profile")
         enter(app, "Alex", "welcome.name")
         capture("001-local-profile")
-        if app.buttons["welcome.done"].isHittable { tap(app, "welcome.done") }
+        if app.buttons["welcome.done"].exists && app.buttons["welcome.done"].isHittable { tap(app, "welcome.done") }
         else { visible(app.staticTexts["Independent offline app. Chats stay on this device. No account, email or password required."]).tap() }
         capture("007-keyboard-dismissed")
         tap(app, "welcome.back")
@@ -221,6 +221,104 @@ final class OpenClaudeUITests: XCTestCase {
         tap(app, "Print studio")
         visible(app.buttons["thread.2-day meal plan"])
         capture("039-project")
+    }
+
+    func testPracticeDeckAndReviewMisses() {
+        let app = launch()
+        tap(app, "chat.plus")
+        tap(app, "sample.Reading list.txt")
+        enter(app, "Make study cards")
+        tap(app, "chat.send")
+        tap(app, "answer.artifact")
+        XCTAssertEqual(visible(app.staticTexts["study.term"]).label, "Letterpress")
+        XCTAssertFalse(app.staticTexts["study.definition"].exists)
+        capture("045-study-question")
+        tap(app, "study.reveal")
+        XCTAssertTrue(visible(app.staticTexts["study.definition"]).label.contains("raised type"))
+        capture("046-study-answer")
+        tap(app, "study.known")
+        XCTAssertEqual(visible(app.staticTexts["study.term"]).label, "Kerning")
+        tap(app, "study.reveal")
+        tap(app, "study.again")
+        tap(app, "study.reveal")
+        tap(app, "study.known")
+        XCTAssertEqual(visible(app.staticTexts["study.summary"]).label, "1 left to review")
+        capture("047-study-score")
+        tap(app, "study.review")
+        XCTAssertEqual(visible(app.staticTexts["study.term"]).label, "Kerning")
+        capture("048-review-missed")
+        tap(app, "study.reveal")
+        tap(app, "study.known")
+        XCTAssertEqual(visible(app.staticTexts["study.summary"]).label, "You’ve got the whole deck.")
+        capture("049-study-complete")
+        tap(app, "artifact.close")
+    }
+
+    func testShortenDraftAndExportLocalCopy() {
+        let app = launch()
+        enter(app, "Draft an email about the book fair:\nThe proofs are ready.")
+        tap(app, "chat.send")
+        tap(app, "answer.artifact")
+        let full = visible(app.staticTexts["mail.body"]).label
+        capture("050-warm-draft")
+        tap(app, "mail.B")
+        let brief = visible(app.staticTexts["mail.body"]).label
+        XCTAssertLessThan(brief.count, full.count)
+        XCTAssertTrue(brief.contains("The proofs are ready."))
+        let save = visible(app.buttons["mail.save"])
+        if !save.isHittable { app.swipeUp() }
+        capture("051-short-draft")
+        save.tap()
+        tap(app, "artifact.local")
+        XCTAssertTrue(visible(app.staticTexts["artifact.status"]).label.contains("Email draft.md"))
+        capture("052-local-copy")
+        tap(app, "artifact.versions")
+        tap(app, "Version 1")
+        XCTAssertEqual(visible(app.staticTexts["mail.body"]).label, full)
+        tap(app, "artifact.close")
+        app.terminate()
+        app.launch()
+        tap(app, "chat.history")
+        tap(app, "history.settings")
+        tap(app, "settings.exports")
+        visible(app.buttons["export.Email draft.md"])
+        capture("053-exports-list")
+        tap(app, "export.Email draft.md")
+        let exported = visible(app.staticTexts["export.content"]).label
+        XCTAssertTrue(exported.hasSuffix(brief))
+        XCTAssertFalse(exported.hasSuffix(full))
+        capture("054-reopened-copy")
+    }
+
+    func testRenameAndFindByTitleAfterRelaunch() {
+        let app = launch()
+        tap(app, "chat.history")
+        tap(app, "thread.Workshop planning")
+        tap(app, "chat.options")
+        tap(app, "Rename")
+        let entry = visible(app.alerts.textFields.firstMatch)
+        entry.tap()
+        entry.typeText("Weekend")
+        let changed = entry.value as? String ?? ""
+        XCTAssertTrue(changed.contains("Weekend"))
+        capture("055-rename")
+        visible(app.alerts.buttons["Save"]).tap()
+        app.terminate()
+        app.launch()
+        tap(app, "chat.history")
+        enter(app, "Weekend", "history.query")
+        visible(app.buttons["thread." + changed])
+        XCTAssertFalse(app.buttons["thread.Workshop planning"].exists)
+        capture("056-search-renamed")
+        tap(app, "history.clear")
+        tap(app, "history.filter")
+        tap(app, "Starred")
+        visible(app.buttons["thread." + changed])
+        capture("057-renamed-star")
+        tap(app, "history.filter")
+        tap(app, "All chats")
+        visible(app.buttons["thread.2-day meal plan"])
+        capture("058-all-again")
     }
 
     func testDeleteArchiveAndPrivateChat() {
