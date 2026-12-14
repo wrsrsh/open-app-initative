@@ -26,7 +26,16 @@ import Foundation
         var plan = DeparturePlan()
         plan.notify = true
         plan.drive = 35
+        // Personal leave-for-airport reminders must not follow a moved trip.
+        precondition(records(item, plan: plan) == updated)
+        item.alertLevel = "Arrival only"
+        let arrival = records(item, plan: plan)
+        precondition(arrival.count == 1 && arrival[0].date == item.touchdown)
+        precondition(arrival[0].id == all[2].id && arrival[0].title.contains("Casey"))
+        item.friend = ""
+        item.alertLevel = "All"
         let planned = records(item, plan: plan)
+        precondition(!planned.contains { $0.title.contains("Casey") })
         precondition(planned.count == 4 && planned[0].date == plan.leave(before: item.takeoff))
         let capped = FlightReminder.schedule([item], plans: [item.id:plan], lead: 90, now: now, maximum: 2)
         precondition(capped == Array(planned.prefix(2)))
