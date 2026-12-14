@@ -29,84 +29,191 @@ struct AirportDirectory:View {
     func heading(_ name:String)->some View {
         Text(name).font(.headline).padding(.top,10)
     }
-    @ViewBuilder func row(_ a:Airport)->some View {
-        Button{ select(a) }label:{ AirportRow(a:a) }
-            .buttonStyle(.plain).accessibilityIdentifier("station-"+a.code)
-            .contextMenu {
-                let favorite=library.preferences.favoriteAirports.contains(a.code)
-                Button(favorite ? "Remove favorite" : "Add favorite",systemImage:favorite ? "star.slash" : "star") {library.toggleFavorite(a)}
+    @ViewBuilder func row(_ a: Airport) -> some View {
+        let favorite = library.preferences.favoriteAirports.contains(a.code)
+        HStack(spacing: 5) {
+            Button { select(a) } label: { AirportRow(a: a) }
+                .buttonStyle(.plain).accessibilityIdentifier("station-" + a.code)
+                .accessibilityValue(favorite ? "Saved" : "Not saved")
+                .contextMenu {
+                    Button(favorite ? "Remove favorite" : "Add favorite", systemImage: favorite ? "star.slash" : "star") {
+                        library.toggleFavorite(a)
+                    }
+                }
+            Button { library.toggleFavorite(a) } label: {
+                Image(systemName: favorite ? "star.fill" : "star")
+                    .foregroundStyle(favorite ? Color.orange : Color.secondary)
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel((favorite ? "Remove favorite " : "Save ") + a.code)
+            .accessibilityIdentifier("station.favorite." + a.code)
+        }
         Divider()
     }
 }
-struct AirportDetails:View {
-    @EnvironmentObject var library:FlightLibrary
-    @Environment(\.dismiss) var dismiss
-    var airport:Airport
-    var select:(Trip)->Void
-    @State private var inbound=false
-    @State private var station:Airport?
-    var saved:Bool { library.preferences.favoriteAirports.contains(airport.code) }
-    var relevant:[Trip] {
-        library.sorted.filter{ inbound ? $0.destination==airport.code : $0.origin==airport.code }
-            .sorted { a,b in
-                let pastA=a.touchdown<library.now, pastB=b.touchdown<library.now
-                if pastA != pastB {return pastB}
-                return pastA ? a.takeoff>b.takeoff : a.takeoff<b.takeoff
-            }
-    }
-    var body:some View {
+
+struct AirportDetails: View {
+    @EnvironmentObject private var library: FlightLibrary
+    @Environment(\.dismiss) private var dismiss
+    var airport: Airport
+    var select: (Trip) -> Void
+    @State private var inbound = false
+    @State private var coverage = false
+    private var saved: Bool { library.preferences.favoriteAirports.contains(airport.code) }
+
+    var body: some View {
         NavigationStack {
             ScrollView {
-                RouteMap(trips:[],style:library.preferences.atlas,date:library.now,focus:airport,weather:[:],reset:0,bottom:0,
-                         airportTapped:{_ in},planeTapped:{_ in})
-                    .frame(height:204)
-                VStack(alignment:.leading,spacing:15) {
-                    Text(airport.name).font(.largeTitle.bold()).minimumScaleFactor(0.7)
-                    HStack {
-                        Text(airport.flag+" "+airport.city).font(.headline)
-                        Spacer()
-                        Text(airport.code+" · "+airport.station).font(.callout.monospaced().bold())
-                    }
-                    TimelineView(.periodic(from:.now,by:60)){ _ in
-                        LabeledContent("Local time",value:airport.time(library.now,pattern:"EEE · h:mm a z"))
-                    }
-                    LocalWeather(airport:airport)
-                    Picker("Direction",selection:$inbound) {
-                        Text("Departures").tag(false)
-                        Text("Arrivals").tag(true)
-                    }.pickerStyle(.segmented)
-                    Text("From your itinerary").font(.caption).foregroundStyle(.secondary)
-                    Text("This list covers saved flights only. Airport-wide delays are unavailable.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    if relevant.isEmpty {Text("No matching flights saved.").foregroundStyle(.secondary)}
-                    ForEach(relevant){ t in
-                        Button {select(t)} label:{
-                            HStack {
-                                AirlineMark(flight:t.flight)
-                                VStack(alignment:.leading,spacing:3) {
-                                    Text(inbound ? t.from.city : t.to.city).font(.headline)
-                                    Text(t.flight+" · "+airport.time(inbound ? t.touchdown : t.takeoff,pattern:"d MMM yyyy")).font(.footnote).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text(airport.time(inbound ? t.touchdown : t.takeoff)).font(.headline).foregroundStyle(t.phase(at:library.now).color)
-                            }.padding(.vertical,6)
-                        }.buttonStyle(.plain).accessibilityIdentifier("airport.trip." + t.flight)
-                        Divider()
-                    }
-                }.padding(.horizontal,20).padding(.bottom,40)
+                VStack(alignment: .leading, spacing: 15) {
+                    panorama
+                    station
+                    board
+                    LocalWeather(airport: airport).padding(.horizontal, 17)
+                }
+                .padding(.bottom, 40)
             }
-            .navigationTitle(airport.code).navigationBarTitleDisplayMode(.inline)
-            .toolbar{
-                ToolbarItem(placement:.cancellationAction){Button("Close"){dismiss()}.accessibilityIdentifier("airport-close")}
-                ToolbarItem(placement:.confirmationAction){
-                    Button(saved ? "Remove from favorites" : "Save airport",systemImage:saved ? "star.fill" : "star"){library.toggleFavorite(airport)}
-                        .accessibilityIdentifier("favorite-airport")
+            .navigationTitle(airport.code)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Close") { dismiss() }.accessibilityIdentifier("airport-close")
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(saved ? "Remove from favorites" : "Save airport", systemImage: saved ? "star.fill" : "star") {
+                        library.toggleFavorite(airport)
+                    }
+                    .foregroundStyle(saved ? Color.orange : Color.flightBlue)
+                    .accessibilityIdentifier("favorite-airport")
                 }
             }
+            .sheet(isPresented: $coverage) { scope }
         }
     }
+
+    private var panorama: some View {
+        RouteMap(trips: [], style: library.preferences.atlas, date: library.now, focus: airport,
+                 weather: [:], reset: 0, bottom: 0, airportTapped: { _ in }, planeTapped: { _ in })
+            .frame(height: 162)
+            .overlay(alignment: .bottomTrailing) {
+                let local = airport.time(library.now, pattern: library.preferences.hour24 ? "EEE · HH:mm z" : "EEE · h:mm a z")
+                Label(local, systemImage: "clock")
+                    .font(.subheadline.weight(.medium)).monospacedDigit()
+                    .padding(.horizontal, 12).padding(.vertical, 7)
+                    .background(.regularMaterial, in: Capsule()).padding(10)
+                    .accessibilityLabel("Local time, " + local)
+                    .accessibilityIdentifier("airport.clock")
+            }
+    }
+
+    private var station: some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(airport.name).font(.title.bold()).lineLimit(2).minimumScaleFactor(0.72)
+                .accessibilityIdentifier("airport.name")
+            HStack {
+                Text(airport.flag).accessibilityHidden(true)
+                let country = Locale.current.localizedString(forRegionCode: airport.country) ?? airport.country
+                Text(airport.city + ", " + country).lineLimit(2)
+                Spacer()
+                Text(airport.station).monospaced().fontWeight(.bold)
+            }.font(.subheadline).foregroundStyle(.secondary)
+        }.padding(.horizontal, 19)
+    }
+
+    private var board: some View {
+        let events = FlightDay.board(for: airport, arrivals: inbound, trips: library.archive.trips, at: library.now)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("Your itinerary").font(.headline)
+                Spacer()
+                Button { coverage = true } label: {
+                    Label("Saved flights only", systemImage: "info.circle")
+                        .font(.footnote.weight(.medium)).padding(.vertical, 6)
+                }
+                .accessibilityIdentifier("airport.scope")
+            }
+            Picker("Direction", selection: $inbound) {
+                Text("Departures").tag(false)
+                Text("Arrivals").tag(true)
+            }.pickerStyle(.segmented)
+            if events.isEmpty {
+                Label(inbound ? "No saved arrivals" : "No saved departures", systemImage: "calendar")
+                    .font(.subheadline).foregroundStyle(.secondary).padding(.vertical, 16)
+                    .accessibilityIdentifier("airport.no-flights")
+            }
+            ForEach(events) { t in
+                eventRow(t)
+                if t.id != events.last?.id { Divider() }
+            }
+            Text("Airport-wide traffic and delay information is unavailable.")
+                .font(.caption).foregroundStyle(.secondary)
+        }
+        .padding(15)
+        .background(Color.flightBackground, in: .rect(cornerRadius: 17))
+        .padding(.horizontal, 17)
+    }
+
+    private func eventRow(_ t: Trip) -> some View {
+        let day = FlightDay(t, at: library.now)
+        let stop = inbound ? day.arrival : day.departure
+        let counterpart = inbound ? t.from : t.to
+        let info = t.phase(at: library.now)
+        let inactive = info == .cancelled || (inbound && info == .diverted)
+        let detail = stop.change != 0 && !inactive ? stop.changeText : info.rawValue
+        let color = inactive || stop.change > 0 ? Color.red : info.color
+        let clock = stop.clock(hour24: library.preferences.hour24)
+        let savedBy = t.isFriend ? " · " + t.friend : ""
+        return Button { select(t) } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 8) {
+                    AirlineMark(flight: t.flight)
+                    Text(t.flight + savedBy).font(.subheadline.weight(.medium))
+                    Spacer()
+                    Text(detail).font(.footnote.bold()).foregroundStyle(color)
+                }
+                HStack(alignment: .firstTextBaseline) {
+                    Text(counterpart.city).font(.headline).lineLimit(1).minimumScaleFactor(0.72)
+                    Text(counterpart.code).font(.subheadline.weight(.medium)).foregroundStyle(.secondary)
+                    Spacer(minLength: 3)
+                    Text(clock).font(.title3.bold()).monospacedDigit()
+                        .foregroundStyle(color).strikethrough(inactive, color: .red)
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                }
+                HStack {
+                    Text(airport.time(stop.current, pattern: "EEE d MMM yyyy"))
+                    Spacer()
+                    if !inactive && !stop.place.isEmpty { Text(stop.place) }
+                }.font(.caption).foregroundStyle(.secondary)
+            }
+            .padding(.vertical, 4).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(t.flight)\(savedBy), \(inbound ? "from" : "to") \(counterpart.city), \(detail), \(stop.spoken(hour24: library.preferences.hour24))")
+        .accessibilityIdentifier("airport.trip." + t.flight)
+    }
+
+    private var scope: some View {
+        NavigationStack {
+            List {
+                Section("Your itinerary") {
+                    Text("Departures and arrivals at \(airport.code) come from your saved trips, including friends’ flights. All times here use the airport’s local time zone.")
+                    LabeledContent("Time zone", value: airport.zone)
+                }
+                Section("Airport-wide conditions") {
+                    Label("No traffic report", systemImage: "antenna.radiowaves.left.and.right.slash")
+                        .font(.headline).accessibilityIdentifier("airport.no-report")
+                    Text("There is no airport-wide data source for this board. Your itinerary and station weather cannot establish delays, cancellations or disruption causes for the whole airport.")
+                }
+            }
+            .navigationTitle("About this board").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) {
+                Button("Done") { coverage = false }.accessibilityIdentifier("airport.scope-close")
+            } }
+        }
+        .presentationDetents([.medium, .large])
+    }
 }
+
 struct LocalWeather: View {
     @EnvironmentObject var library: FlightLibrary
     let airport: Airport
@@ -127,7 +234,7 @@ struct LocalWeather: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text(airport.code + " weather").font(.headline)
                     if let date = report?.reading.date {
-                        Text(airport.time(date, pattern: "MMM d · h:mm a z")).font(.caption).foregroundStyle(.secondary)
+                        Text(airport.time(date, pattern: library.preferences.hour24 ? "MMM d · HH:mm z" : "MMM d · h:mm a z")).font(.caption).foregroundStyle(.secondary)
                     }
                 }
                 Spacer()
