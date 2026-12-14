@@ -16,7 +16,10 @@
   "Layer a harmony and change the lead voice": [
     "chantlings-004-harmony",
     "chantlings-005-muted-voice",
-    "chantlings-006-keyboard"
+    "chantlings-006-keyboard",
+    "chantlings-025-drum-above-keys",
+    "chantlings-026-transposed-hold",
+    "chantlings-027-restored-keyboard"
   ],
   "Animate phrasing and handle reduced motion": [
     "chantlings-002-ensemble",
@@ -33,11 +36,17 @@
     "chantlings-018-seek",
     "chantlings-024-full-performance",
     "chantlings-020-saved",
-    "chantlings-023-deleted"
+    "chantlings-023-deleted",
+    "chantlings-031-original-take-retained"
   ],
   "Recover from interruption and export a take": [
     "chantlings-019-wave-ready",
     "chantlings-021-interrupted",
-    "chantlings-022-resumed"
+    "chantlings-022-resumed",
+    "chantlings-028-movie-options",
+    "chantlings-029-encoded-movie",
+    "chantlings-030-movie-in-motion",
+    "chantlings-032-silent-close-up",
+    "chantlings-033-silent-preview"
   ]
 }
