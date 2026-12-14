@@ -4,7 +4,7 @@ struct WeatherOptions: View {
     let desk: ForecastDesk
     @State private var showUnits = false
     @State private var sources = false
-    private var divider: some View { Rectangle().fill(.white.opacity(0.21)).frame(height:1) }
+    private var divider: some View { Rectangle().fill(.white.opacity(0.23)).frame(height:1) }
 
     var body: some View {
         VStack(spacing:0) {
@@ -17,16 +17,23 @@ struct WeatherOptions: View {
                 Spacer()
                 Button { desk.pane = nil } label: { Image(systemName:"xmark").frame(width:42,height:42) }
                     .accessibilityLabel("Close options").accessibilityIdentifier("options-close")
-            }.padding(.horizontal,12)
-            divider
+            }
+            .padding(.horizontal,12).padding(.top,4)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance:20).onEnded { drag in
+                if drag.translation.height > 38 && drag.translation.height > abs(drag.translation.width) {
+                    desk.pane = nil
+                }
+            })
+            divider.padding(.horizontal,16)
             ScrollView {
                 VStack(spacing:0) {
-                    Text("SKINS").font(.weatherMono(11)).tracking(1.4).padding(.vertical,9)
-                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:4),spacing:18) {
+                    Text("SKINS").font(.weatherMono(11)).tracking(1.0).padding(.top,6).padding(.bottom,19)
+                    LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:7),count:4),spacing:22) {
                         ForEach(WeatherSkin.allCases) { skin in
                             Button { desk.pane = .skin(skin) } label: {
                                 VStack(spacing:2) {
-                                    FacetedBadge(skin:skin).frame(width:58,height:58)
+                                    FacetedBadge(skin:skin).frame(width:60,height:60)
                                         .overlay {
                                             if skin == desk.atlas.skin {
                                                 Gem().stroke(.white,lineWidth:1).padding(-5)
@@ -41,10 +48,12 @@ struct WeatherOptions: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(skin.rawValue)
+                            .accessibilityValue(skin.label)
+                            .accessibilityAddTraits(desk.atlas.skin == skin ? .isSelected : [])
                             .accessibilityIdentifier("skin-"+skin.rawValue)
                         }
                     }
-                    .padding(.horizontal,4).padding(.bottom,26)
+                    .padding(.horizontal,4).padding(.bottom,43)
                     divider
                     row("Location","location.fill",.blue,value:desk.place.name.uppercased()) { desk.pane = .places }
                     row("Units","ruler.fill",.orange,value:unitLine) { showUnits = true }
@@ -78,7 +87,12 @@ struct WeatherOptions: View {
         }
         .foregroundStyle(.white)
         .background(.black)
+        .clipShape(.rect(topLeadingRadius:15,topTrailingRadius:15))
         .padding(.top,10)
+        .background(alignment:.top) {
+            RoundedRectangle(cornerRadius:13).fill(Color(white:0.88)).frame(height:42)
+                .padding(.horizontal,17)
+        }
         .frame(maxWidth:.infinity,maxHeight:.infinity)
         .background(Color.black.ignoresSafeArea())
         .sheet(isPresented:$showUnits) { UnitsPanel(desk:desk) }
@@ -98,7 +112,8 @@ struct WeatherOptions: View {
         VStack(spacing:0) {
             Button(action:action) {
                 HStack(spacing:12) {
-                    Image(systemName:icon).foregroundStyle(color).frame(width:24)
+                    Image(systemName:icon).font(.system(size:18,weight:.bold))
+                        .foregroundStyle(color).frame(width:24)
                     Text(title.uppercased()).font(.weatherMono(12,bold:true))
                     Spacer()
                     Text(value).font(.weatherMono(12)).foregroundStyle(.secondary).lineLimit(1)
@@ -114,11 +129,12 @@ struct WeatherOptions: View {
         VStack(spacing:0) {
             Toggle(isOn:value) {
                 HStack(spacing:12) {
-                    Image(systemName:icon).foregroundStyle(color).frame(width:24)
+                    Image(systemName:icon).font(.system(size:18,weight:.bold))
+                        .foregroundStyle(color).frame(width:24)
                     Text(name.uppercased()).font(.weatherMono(12,bold:true))
                 }
             }
-            .tint(.gray).frame(height:56)
+            .tint(Color(white:0.76)).frame(height:56)
             .accessibilityIdentifier("options-"+name)
             divider
         }

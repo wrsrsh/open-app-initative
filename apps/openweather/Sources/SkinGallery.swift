@@ -39,25 +39,28 @@ struct SkinGallery: View {
             let w = geo.size.width, h = geo.size.height
             let s = min(w/393, h/755)
             ZStack {
-                selection.background.ignoresSafeArea()
+                (selection == .play ? Color(weather:0xFFFCF4) : selection.background)
+                    .ignoresSafeArea(edges:.bottom)
+                    .clipShape(.rect(topLeadingRadius:14,topTrailingRadius:14))
                 VStack(spacing:4*s) {
                     if combined {
-                        SkyScene(sky:.mostly,daylight:true,skin:selection,reduced:reduced)
-                            .frame(width:283*s,height:178*s)
+                        SkyScene(sky:selection == .play ? .fair : .mostly,daylight:true,
+                                 skin:selection,reduced:reduced)
+                            .frame(width:300*s,height:184*s)
                     }
                     BigReading(text:selection == .play ? "53" : "11",skin:selection)
-                        .frame(width:w*0.87,height:(combined ? 296 : 510)*s)
+                        .frame(width:w*0.94,height:(combined ? 278 : 547)*s)
                     Spacer(minLength:0)
                 }
-                .padding(.top,24*s)
+                .padding(.top,(combined ? 21 : 49)*s)
                 .id(selection)
                 .transition(.opacity)
                 LinearGradient(stops:[
                     .init(color:.clear,location:0.40),
-                    .init(color:(selection.light ? Color(weather:0x684D43) : Color.black).opacity(0.48),location:0.76),
+                    .init(color:(selection.light ? Color(weather:0x704F43) : Color.black).opacity(selection.light ? 0.56 : 0.15),location:0.79),
                     .init(color:selection.light ? Color(weather:0x684D43) : .black,location:1)
                 ],startPoint:.top,endPoint:.bottom)
-                .ignoresSafeArea().allowsHitTesting(false)
+                .ignoresSafeArea(edges:.bottom).allowsHitTesting(false)
                 VStack(spacing:0) {
                     HStack {
                         Spacer()
@@ -73,7 +76,7 @@ struct SkinGallery: View {
                     } label: {
                         VStack(spacing:3*s) {
                             Text(String(format:"SKN×%03d",index+1)).font(.weatherMono(12*s,bold:true))
-                            Text(selection.rawValue.uppercased()).font(.narrow(36*s))
+                            Text(selection.rawValue.uppercased()).font(.narrow(34*s)).scaleEffect(x:0.76,y:1)
                             Text(selection.label.uppercased()).font(.weatherMono(12*s,bold:true))
                                 .padding(.vertical,4*s).padding(.horizontal,9*s).background(.black.opacity(0.81),in:Capsule())
                             Text(selection.note.uppercased()).font(.weatherMono(12*s))
@@ -83,7 +86,10 @@ struct SkinGallery: View {
                                 .font(.weatherMono(11*s,bold:true))
                         }
                         .shadow(color:.black,radius:3,y:1)
-                    }.accessibilityIdentifier("skin-info")
+                    }
+                    .accessibilityValue(combined ? "Weather and type" : "Type only")
+                    .accessibilityHint("Switch preview style")
+                    .accessibilityIdentifier("skin-info")
                     Button {
                         applying = true
                         let picked = selection
@@ -101,12 +107,17 @@ struct SkinGallery: View {
                     }
                     .disabled(applying)
                     .accessibilityIdentifier("skin-wear")
-                    .padding(.vertical,27*s)
+                    .padding(.top,27*s).padding(.bottom,43*s)
                     badges(w,s)
                         .padding(.bottom,20*s)
                 }
                 .foregroundStyle(.white)
                 .buttonStyle(.plain)
+            }
+            .padding(.top,10*s)
+            .background(alignment:.top) {
+                RoundedRectangle(cornerRadius:13).fill(Color(white:0.89)).frame(height:40)
+                    .padding(.horizontal,17*s)
             }
             .contentShape(Rectangle())
             .gesture(DragGesture(minimumDistance:45).onEnded { drag in
@@ -123,11 +134,11 @@ struct SkinGallery: View {
     private func badges(_ w: CGFloat,_ s: CGFloat) -> some View {
         ScrollViewReader { proxy in
             ScrollView(.horizontal) {
-                HStack(spacing:28*s) {
+                HStack(spacing:23*s) {
                     ForEach(WeatherSkin.allCases) { skin in
                         Button { choose(skin) } label: {
                             FacetedBadge(skin:skin)
-                                .frame(width:64*s,height:64*s)
+                                .frame(width:61*s,height:61*s)
                                 .overlay {
                                     if selection == skin { Gem().stroke(.white,lineWidth:1.5).padding(-4) }
                                 }
@@ -135,10 +146,11 @@ struct SkinGallery: View {
                         }
                         .id(skin)
                         .accessibilityLabel(skin.rawValue)
+                        .accessibilityAddTraits(selection == skin ? .isSelected : [])
                         .accessibilityIdentifier("preview-"+skin.rawValue)
                     }
                 }
-                .padding(.horizontal,max(0,(w-76*s)/2))
+                .padding(.horizontal,max(0,(w-73*s)/2))
             }
             .scrollIndicators(.hidden)
             .onAppear { proxy.scrollTo(selection,anchor:.center) }
