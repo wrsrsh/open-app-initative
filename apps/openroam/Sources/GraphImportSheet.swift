@@ -10,6 +10,7 @@ struct GraphImportSheet: View {
     @State private var source = ""
     @State private var failure: String?
     @State private var review: GraphImportReview?
+    @State private var expandedPages: Set<UUID> = []
     @FocusState private var editing: Bool
 
     var body: some View {
@@ -121,6 +122,8 @@ struct GraphImportSheet: View {
         Section {
             LabeledContent("Source", value: source)
             LabeledContent("New graph", value: review.title)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("New graph").accessibilityValue(review.title)
                 .accessibilityIdentifier("graphImport.target")
         } footer: {
             Text("Import creates an independent copy. Links, block order and dates are preserved.")
@@ -135,39 +138,65 @@ struct GraphImportSheet: View {
         }
         Section("Pages") {
             ForEach(review.graph.available) { page in
-                DisclosureGroup {
-                    if let date = page.daily {
-                        Text(date.formatted(date: .complete, time: .omitted))
-                            .font(.caption).foregroundStyle(.secondary)
-                    }
-                    if page.blocks.isEmpty { Text("Empty page").foregroundStyle(.secondary) }
-                    ForEach(page.blocks) { block in
-                        HStack(alignment: .firstTextBaseline, spacing: 7) {
-                            Image(systemName: block.task?.icon ?? "circle.fill")
-                                .font(.system(size: block.task == nil ? 5 : 12))
-                                .foregroundStyle(RoamPalette.icon)
-                                .accessibilityHidden(true)
-                            Text(block.body).lineLimit(4)
-                        }
-                        .padding(.leading, CGFloat(min(block.level, 6) * 12))
-                        .font(.subheadline)
-                    }
-                } label: {
-                    HStack {
-                        Image(systemName: page.daily == nil ? "doc.text" : "calendar")
-                            .foregroundStyle(RoamPalette.icon)
-                        Text(page.title)
-                        Spacer()
-                        Text("\(page.blocks.count)").foregroundStyle(.secondary)
-                    }
-                }
-                .accessibilityIdentifier("graphImport.page." + page.title)
+                pagePreview(page)
             }
         }
         changeSource
     }
 
+    // Keep the disclosure and its child rows separate. A disclosure's
+    // identifier can otherwise propagate to every label inside the Form.
+    @ViewBuilder
+    private func pagePreview(_ page: OutlinePage) -> some View {
+        let expanded = expandedPages.contains(page.id)
+        Button {
+            if expanded { expandedPages.remove(page.id) }
+            else { expandedPages.insert(page.id) }
+        } label: {
+            HStack {
+                Image(systemName: page.daily == nil ? "doc.text" : "calendar")
+                    .foregroundStyle(RoamPalette.icon)
+                Text(page.title)
+                Spacer()
+                Text("\(page.blocks.count)").foregroundStyle(.secondary)
+                Image(systemName: expanded ? "chevron.down" : "chevron.right")
+                    .font(.caption.weight(.semibold)).foregroundStyle(RoamPalette.link)
+                    .frame(width: 16)
+            }
+            .frame(maxWidth: .infinity, minHeight: 38, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(page.title), \(page.blocks.count) blocks")
+        .accessibilityValue(expanded ? "Expanded" : "Collapsed")
+        .accessibilityIdentifier("graphImport.page." + page.title)
+
+        if expanded {
+            if let date = page.daily {
+                Text(date.formatted(date: .complete, time: .omitted))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if page.blocks.isEmpty { Text("Empty page").foregroundStyle(.secondary) }
+            ForEach(page.blocks.indices, id: \.self) { index in
+                let block = page.blocks[index]
+                HStack(alignment: .firstTextBaseline, spacing: 7) {
+                    Image(systemName: block.task?.icon ?? "circle.fill")
+                        .font(.system(size: block.task == nil ? 5 : 12))
+                        .foregroundStyle(RoamPalette.icon)
+                    Text(verbatim: block.body).lineLimit(4)
+                }
+                .font(.subheadline)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(block.body)
+                .accessibilityValue("Level \(block.level + 1)" + (block.task.map { ", " + $0.rawValue } ?? ""))
+                .accessibilityIdentifier("graphImport.block.\(page.title).\(index)")
+                .padding(.leading, CGFloat(min(block.level, 6) * 12))
+            }
+        }
+    }
+
     private func inspect(_ name: String, load: () throws -> GraphImportReview) {
+        expandedPages.removeAll()
         failure = nil
         do {
             review = try load()

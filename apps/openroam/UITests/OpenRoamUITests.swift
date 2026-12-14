@@ -533,15 +533,41 @@ final class OpenRoamUITests: XCTestCase {
         scrollTo(app.buttons["graphImport.change"], in: app)
         tap(app, "graphImport.change")
         tap(app, "graphImport.backup")
-        _ = field(app, "graphImport.target")
+        let target = field(app, "graphImport.target")
+        XCTAssertEqual(target.value as? String, "Serena_Cearra (2)")
         visible(app.buttons["graphImport.confirm"])
         capture("082-backup-review")
-        let page = app.descendants(matching: .any).matching(identifier: "graphImport.page.Field Notes").firstMatch
+        let page = app.buttons["graphImport.page.Field Notes"]
         scrollTo(page, in: app)
+        XCTAssertEqual(page.value as? String, "Collapsed")
         page.tap()
-        let preview = app.staticTexts["What changes when we write by hand? #research"]
-        scrollTo(preview, in: app)
-        visible(preview)
+        XCTAssertEqual(visible(page).value as? String, "Expanded")
+
+        // The note behind the review sheet contains the same words.
+        // Check the review's own rows and ensure the child is on screen.
+        let rows = [
+            ("Questions for the [[Reading Group]]", "Level 1"),
+            ("What changes when we write by hand? #research", "Level 2"),
+            ("Bring the library books", "Level 1, TODO")
+        ]
+        for (index, expected) in rows.enumerated() {
+            let id = "graphImport.block.Field Notes.\(index)"
+            let item = app.descendants(matching: .any).matching(identifier: id).firstMatch
+            let bottom = app.frame.maxY - 32
+            let top = app.buttons["graphImport.confirm"].frame.maxY + 4
+            for _ in 0..<4 {
+                if item.exists && item.frame.minY >= top && item.frame.maxY <= bottom { break }
+                let earlier = item.exists && item.frame.minY < top
+                let upper = app.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.46))
+                let lower = app.coordinate(withNormalizedOffset: CGVector(dx: 0.67, dy: 0.70))
+                (earlier ? upper : lower).press(forDuration: 0.05, thenDragTo: earlier ? lower : upper,
+                                              withVelocity: .slow, thenHoldForDuration: 0.12)
+            }
+            XCTAssertEqual(visible(item).label, expected.0)
+            XCTAssertEqual(item.value as? String, expected.1)
+            XCTAssertGreaterThanOrEqual(item.frame.minY, top)
+            XCTAssertLessThanOrEqual(item.frame.maxY, bottom)
+        }
         capture("083-reviewed-blocks")
         tap(app, "graphImport.confirm")
         XCTAssertTrue(app.buttons["graphImport.confirm"].waitForNonExistence(timeout: 6))
