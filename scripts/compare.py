@@ -49,25 +49,47 @@ def mean(values):
     return round(statistics.fmean(vals), 2) if vals else None
 
 
-def normalize(path, archive):
+def compare_geometry(actual: Path, reference: Path, target: str):
+    """Use 9:16 only for an identified publisher preview and a same-shape device."""
+    if target.startswith("store/"):
+        with Image.open(reference) as picture:
+            compact = picture.size == (392, 696)
+        if compact:
+            with Image.open(actual) as capture:
+                w, h = capture.size
+            # SE screens are 750 × 1334. Keep full-height devices linked for
+            # inspection, with no score, instead of stretching a short preview.
+            if abs(w / h - 375 / 667) > 0.004:
+                return None
+            return 375, 667
+    return 393, 852
+
+
+def normalize(path, archive, size=(393, 852)):
+    if size not in ((393, 852), (375, 667)) or (archive and size != (393, 852)):
+        raise ValueError("Unknown screen geometry")
     with Image.open(path) as raw:
         im = ImageOps.exif_transpose(raw).convert("RGB")
         if archive:
             if im.width not in (1179, 1180) or im.height != 2676:
                 raise ValueError(f"Unrecognized archive layout {im.size} for {path.name}")
             im = im.crop((0, 0, im.width, 2556))
-        if abs(im.width / im.height - 393 / 852) > 0.025:
+        if abs(im.width / im.height - size[0] / size[1]) > 0.025:
             raise ValueError(f"Reference is framed or a different aspect ratio {path.name}")
-        return np.asarray(im.resize((393, 852), Image.Resampling.LANCZOS), dtype=np.float32)
+        return np.asarray(im.resize(size, Image.Resampling.LANCZOS), dtype=np.float32)
 
 
 def measure(a, b):
-    if a.shape != b.shape or a.shape != (852, 393, 3):
+    if a.shape != b.shape or a.shape not in ((852, 393, 3), (667, 375, 3)):
         raise ValueError("Normalize both images before comparison")
     weights = np.array([0.2126, 0.7152, 0.0722], dtype=np.float32)
-    keep = np.ones((852, 393), dtype=bool)
-    keep[:49, :120] = False
-    keep[:49, -120:] = False
+    h, w = a.shape[:2]
+    keep = np.ones((h, w), dtype=bool)
+    if h == 667:
+        keep[:20, :] = False
+    else:
+        keep[:49, :120] = False
+        keep[:49, -120:] = False
     # Equalize status corners before SSIM windows extend into neighboring pixels.
     lum_a, lum_b = a @ weights, b @ weights
     lum_a[~keep] = lum_b[~keep] = 128.0
@@ -77,7 +99,8 @@ def measure(a, b):
     color = float(mae[keep].mean())
     score = max(0, 100 * (0.70 * structural + 0.30 * (1 - color / 255)))
     bands = {}
-    for name, start, stop in (("top", 0, 200), ("middle", 200, 646), ("bottom", 646, 852)):
+    first, last = round(200 * h / 852), round(646 * h / 852)
+    for name, start, stop in (("top", 0, first), ("middle", first, last), ("bottom", last, h)):
         mask = keep[start:stop]
         bands[name] = round(float(mae[start:stop][mask].mean()), 2)
     return dict(score=round(score, 2), ssim=round(structural, 5), mae=round(color, 3),
@@ -255,6 +278,7 @@ def compare(run):
     examples = visual_only(app, pairs, links)
     rejected = exclusions(app, run, meta["captures"], pairs)
     screens = []
+    compact = False
     for cap in meta["captures"]:
         actual = run / cap["file"]
         if sha(actual) != cap["sha256"]:
@@ -271,8 +295,15 @@ def compare(run):
                        source=links[ref], referenceSHA256=sha(path))
         elif target:
             path, archive = locate(refs, target)
-            row.update(reference=target, source=links.get(target), referenceSHA256=sha(path),
-                       **measure(normalize(actual, False), normalize(path, archive)))
+            size = compare_geometry(actual, path, target)
+            if size is None:
+                row.update(visualReference=target, source=links[target], referenceSHA256=sha(path),
+                           visualReason="9:16 publisher example. This test used a taller display.")
+            else:
+                row.update(reference=target, source=links.get(target), referenceSHA256=sha(path),
+                           **measure(normalize(actual, False, size), normalize(path, archive, size)))
+                if size == (375, 667):
+                    compact = True
         screens.append(row)
     matched = [row for row in screens if row["score"] is not None]
     flows = flows_for(refs, matched)
@@ -292,6 +323,11 @@ def compare(run):
                "unmatchedArchive": sorted(all_archive - seen),
                "uncapturedPairs": sorted(set(pairs) - {r["name"] for r in screens})}
     method = METHOD
+    if compact:
+        method = method.replace("393 × 852 points", "375 × 667 points for 9:16 publisher pairs")
+        method = method.replace("The archive attribution strip is excluded from measurement only. "
+                                "The two top status corners are masked.",
+                                "The full publisher image is used. The 20-point status bar is masked.")
     if preview:
         method = method.replace("The archive attribution strip is excluded from measurement only.",
                                 "Public previews use their full image. Only complete public flows are eligible.")

@@ -34,6 +34,37 @@ class ListingChecks(unittest.TestCase):
         with self.assertRaises(ValueError):
             compare.locate(self.root, "store/001.jpg")
 
+    def test_se_pair_uses_full_height_and_its_own_status_mask(self):
+        from PIL import Image
+
+        actual = self.root / "phone.png"
+        Image.new("RGB", (750, 1334), "white").save(actual)
+        Image.new("RGB", (392, 696), "white").save(self.file)
+        size = compare.compare_geometry(actual, self.file, "store/001.jpg")
+        self.assertEqual(size, (375, 667))
+        a, b = [compare.normalize(p, False, size) for p in (actual, self.file)]
+        self.assertEqual(a.shape, (667, 375, 3))
+        a[:20] = 0
+        self.assertEqual(compare.measure(a, b)["score"], 100)
+        a[-85:] = 0
+        self.assertLess(compare.measure(a, b)["score"], 100)
+        self.assertEqual(compare.measure(a, b)["biggestColorGap"], "bottom")
+        with self.assertRaises(ValueError):
+            compare.normalize(self.file, True, size)
+        with self.assertRaises(ValueError):
+            compare.measure(a, b[:600])
+
+    def test_se_preview_cannot_be_stretched_to_tall_display(self):
+        from PIL import Image
+
+        actual = self.root / "tall.png"
+        Image.new("RGB", (1179, 2556), "white").save(actual)
+        Image.new("RGB", (392, 696), "white").save(self.file)
+        self.assertIsNone(compare.compare_geometry(actual, self.file, "store/001.jpg"))
+        self.assertEqual(compare.compare_geometry(actual, self.file, "001"), (393, 852))
+        with self.assertRaises(ValueError):
+            compare.normalize(self.file, False)
+
     def test_source_integrity(self):
         for bad in [{"url": "https://example.org/1.jpg"}, {"file": "../photo.jpg"}, {"sha256": "wrong"}]:
             self.index(self.data | bad)
