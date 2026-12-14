@@ -50,6 +50,108 @@ final class OpenProcreateUITests: XCTestCase {
         a.press(forDuration:0.08,thenDragTo:b)
     }
 
+    func testDiscHarmonyAndSavedSwatches() {
+        launch()
+        tap("art-Golden hour")
+        verifyCanvas("3 layers, 0 strokes")
+        tap("desk-colors")
+        tap("swatch-FF4B3E")
+        let disc = element("disc-picker")
+        XCTAssertTrue(disc.waitForExistence(timeout: 5))
+        XCTAssertEqual(disc.value as? String, "#FF4B3E")
+        tap("disc-zoom")
+        XCTAssertEqual(disc.label, "Saturation disc")
+        disc.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: 0.16)).doubleTap()
+        XCTAssertEqual(disc.value as? String, "#FFFFFF")
+        shot("097-expanded-white")
+        disc.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: 0.16)).doubleTap()
+        let bright = disc.value as? String ?? ""
+        XCTAssertTrue(bright.hasPrefix("#FF") && bright.hasSuffix("00"), bright)
+        tap("disc-zoom")
+        XCTAssertEqual(disc.label, "Color disc")
+        tap("swatch-FF4B3E")
+        tap("color-Harmony")
+        let mode = element("harmony-mode")
+        XCTAssertTrue(mode.waitForExistence(timeout: 6))
+
+        func choice(_ index: Int) -> XCUIElement { element("harmony-choice-" + String(index)) }
+        func expect(_ kind: String, _ count: Int, line: UInt = #line) {
+            XCTAssertEqual(mode.label, kind, line: line)
+            XCTAssertTrue(choice(count - 1).waitForExistence(timeout: 5), line: line)
+            XCTAssertFalse(choice(count).exists, line: line)
+        }
+        expect("Complementary", 2)
+        XCTAssertEqual(choice(0).label, "#FF4B3E")
+        XCTAssertEqual(choice(1).label, "#3EF2FF")
+        shot("098-complementary")
+        mode.tap()
+        tap("Triadic")
+        expect("Triadic", 3)
+        let family = ["FF4B3E", "3EFF4B", "4B3EFF"]
+        for i in family.indices { XCTAssertEqual(choice(i).label, "#" + family[i]) }
+        let save = tap("harmony-save")
+        XCTAssertFalse(save.isEnabled)
+        shot("099-triadic-group")
+        tap("color-Palettes")
+        func checkPalette() {
+            for code in family {
+                let id = "custom-swatch-" + code
+                XCTAssertTrue(element(id).waitForExistence(timeout: 5))
+                XCTAssertEqual(app.descendants(matching: .any).matching(identifier: id).count, 1)
+            }
+        }
+        checkPalette()
+        tap("custom-swatch-3EFF4B")
+        tap("save-swatch")
+        checkPalette()
+        shot("100-custom-triplet")
+        tap("color-Value")
+        XCTAssertEqual(element("color-hex").label, "#3EFF4B")
+        tap("color-Harmony")
+        expect("Triadic", 3)
+        XCTAssertFalse(save.isEnabled)
+        tap("harmony-choice-1")
+        XCTAssertEqual(choice(0).label, "#4B3EFF")
+        tap("color-done")
+        verifyCanvas("4B3EFF")
+        stroke(CGVector(dx: 0.44, dy: 0.605), CGVector(dx: 0.60, dy: 0.585))
+        verifyCanvas("3 layers, 1 strokes, brush")
+        tap("desk-gallery")
+        XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout: 7))
+        app.terminate()
+
+        launch(fresh: false)
+        tap("art-Golden hour")
+        verifyCanvas("3 layers, 1 strokes, brush")
+        verifyCanvas("4B3EFF")
+        tap("desk-colors")
+        XCTAssertTrue(mode.waitForExistence(timeout: 6))
+        expect("Triadic", 3)
+        XCTAssertEqual(choice(0).label, "#4B3EFF")
+        XCTAssertFalse(save.isEnabled)
+        shot("101-reopened-harmony")
+        for name in ["Split Complementary", "Analogous", "Tetradic"] {
+            mode.tap()
+            tap(name)
+            expect(name, name == "Tetradic" ? 4 : 3)
+        }
+        let wheel = element("harmony-picker")
+        let first = wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.32, dy: 0.30))
+        let last = wheel.coordinate(withNormalizedOffset: CGVector(dx: 0.81, dy: 0.62))
+        first.press(forDuration: 0.09, thenDragTo: last)
+        let changed = choice(0).label
+        XCTAssertNotEqual(changed, "#4B3EFF")
+        element("harmony-value").adjust(toNormalizedSliderPosition: 0.36)
+        XCTAssertNotEqual(choice(0).label, changed)
+        XCTAssertTrue(save.isEnabled)
+        shot("102-tetradic-wheel")
+        tap("color-Palettes")
+        checkPalette()
+        tap("custom-swatch-FF4B3E")
+        tap("color-done")
+        verifyCanvas("FF4B3E")
+    }
+
     func testZoomTwistJoinAndTapHistory() {
         launch()
         tap("gallery-add")
@@ -600,6 +702,8 @@ final class OpenProcreateUITests: XCTestCase {
         width.typeText(digits)
         XCTAssertEqual(width.value as? String, digits)
         XCTAssertTrue(clear.isEnabled)
+        let close = element("canvas-done")
+        if close.waitForExistence(timeout: 2), close.isHittable { close.tap() }
     }
 
     func testCustomCanvasSizePresetAndGalleryOrder() {
@@ -1033,6 +1137,7 @@ extension OpenProcreateUITests {
         XCTAssertTrue(handle.waitForExistence(timeout: 6))
         XCTAssertEqual(handle.frame.midX, floating.midX, accuracy: 2)
         XCTAssertEqual(handle.frame.midY, floating.midY, accuracy: 2)
+        tap("color-Disc")
         // Three short highlights on the water, while the wheel is floating.
         mark(0.625, 0.806, 0.465, 0.830)
         verifyCanvas("4 layers, 1 strokes, brush")
