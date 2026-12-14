@@ -47,7 +47,7 @@ struct ListIcon: View {
         Group {
             switch list {
             case .smart(let bucket):
-                Image(systemName: bucket.glyph).foregroundStyle(bucket.tint)
+                BucketGlyph(bucket: bucket, size: size)
             case .area:
                 Image(systemName: "shippingbox").foregroundStyle(.secondary)
             case .project(let id): ProjectDisc(id: id, size: size * 0.88)
@@ -57,6 +57,53 @@ struct ListIcon: View {
         }
         .font(.system(size: size, weight: .medium))
         .frame(width: size + 4, height: size + 4)
+    }
+}
+
+private struct BucketGlyph: View {
+    let bucket: Bucket
+    let size: CGFloat
+
+    var body: some View {
+        Group {
+            switch bucket {
+            case .inbox:
+                RoundedRectangle(cornerRadius: size * 0.18)
+                    .fill(bucket.tint.gradient)
+                    .overlay {
+                        Image(systemName: "tray.fill")
+                            .font(.system(size: size * 0.61, weight: .semibold))
+                            .foregroundStyle(.white)
+                    }
+            case .anytime:
+                ZStack {
+                    ForEach(0..<3, id: \.self) { level in
+                        Image(systemName: "diamond.fill")
+                            .resizable()
+                            .frame(width: size, height: size * 0.56)
+                            .foregroundStyle(bucket.tint.opacity(0.74 + Double(level) * 0.13))
+                            .offset(y: size * CGFloat(1 - level) * 0.205)
+                    }
+                }
+            case .logbook:
+                RoundedRectangle(cornerRadius: size * 0.12)
+                    .fill(bucket.tint.gradient)
+                    .overlay(alignment: .leading) {
+                        Rectangle().fill(.black.opacity(0.12)).frame(width: size * 0.10)
+                            .padding(.leading, size * 0.09)
+                    }
+                    .overlay {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: size * 0.51, weight: .bold))
+                            .foregroundStyle(.white).offset(x: size * 0.065)
+                    }
+                    .frame(width: size * 0.80)
+            default:
+                Image(systemName: bucket.glyph).foregroundStyle(bucket.tint)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }
 
@@ -222,15 +269,16 @@ private struct ThingsHome: View {
             LazyVStack(alignment: .leading, spacing: 0) {
                 Button { sheet = .quickFind } label: {
                     Label("Quick Find", systemImage: "magnifyingglass")
-                        .font(.system(size: 16)).foregroundStyle(.secondary)
+                        .font(.system(size: 17)).foregroundStyle(.secondary)
                         .frame(maxWidth: .infinity, minHeight: 36)
-                        .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
+                        .background(Color(uiColor: .secondarySystemFill), in: RoundedRectangle(cornerRadius: 8))
                 }
+                .buttonStyle(.plain)
                 .accessibilityIdentifier("things.quickFind")
-                .padding(.horizontal, -6).padding(.top, 4).padding(.bottom, 21)
+                .padding(.horizontal, -6).padding(.bottom, 23)
                 ForEach(Bucket.primary) { bucket in
                     ListButton(list: .smart(bucket))
-                        .padding(.bottom, bucket == .inbox || bucket == .someday ? 10 : 0)
+                        .padding(.bottom, bucket == .inbox || bucket == .someday ? 13 : 2)
                 }
                 group(nil)
                 ForEach(planner.book.areas) { area in
@@ -247,9 +295,9 @@ private struct ThingsHome: View {
                                 }
                             } label: {
                                 Image(systemName: "chevron.down")
-                                    .font(.caption.weight(.medium))
+                                    .font(.system(size: 13, weight: .medium))
                                     .rotationEffect(.degrees(area.collapsed ? 0 : 180))
-                                    .foregroundStyle(.tertiary)
+                                    .foregroundStyle(.secondary)
                                     .frame(width: 38, height: 44)
                             }.accessibilityLabel(area.collapsed ? "Expand \(area.title)" : "Collapse \(area.title)")
                         }
@@ -271,7 +319,8 @@ private struct ThingsHome: View {
         .refreshable { sheet = .quickFind }
         .overlay(alignment: .bottom) {
             Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
-                .accessibilityIdentifier("things.settings").foregroundStyle(.secondary).font(.subheadline)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("things.settings").foregroundStyle(.secondary).font(.callout)
                 .padding(.horizontal, 11).padding(.vertical, 8)
                 .background(.regularMaterial, in: Capsule())
                 .padding(.bottom, 15)

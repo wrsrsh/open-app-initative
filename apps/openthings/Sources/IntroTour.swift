@@ -35,9 +35,9 @@ struct IntroTour: View {
     private let messages = [
         "Welcome. Here’s a quick tour to help you get started.",
         "Drop ideas into your Inbox as soon as they come to mind. Sort them when you have time.",
-        "Choose a few to-dos for Today. Plan future work in Upcoming or save ideas for Someday.",
+        "Choose a few to-dos for Today. Set a date to see future plans in Upcoming, or save an idea for Someday.",
         "Completed to-dos move into your Logbook so you can look back on your progress.",
-        "This is where your projects go. We’ve made a tutorial project to help you get started. Would you like to keep it?"
+        "A project keeps related to-dos together. We’ve made one with examples to try at your own pace. Would you like to keep it?"
     ]
 
     var body: some View {
@@ -140,7 +140,7 @@ struct IntroTour: View {
                             .foregroundStyle(Color(uiColor: .darkGray)).offset(y: -3)
                         Capsule().fill(.white).frame(width: 14, height: 3).offset(y: 17)
                     }
-                    Text("Things").fontWeight(.heavy).tracking(-0.6)
+                    Text("Things").fontWeight(.heavy).tracking(-0.6).foregroundStyle(Color.primary.opacity(0.84))
                         .foregroundStyle(Color(uiColor: .label).opacity(0.80))
                 }.font(.system(size: 41)).frame(maxWidth: .infinity)
                     .padding(.top, 13).padding(.bottom, 19)
