@@ -108,16 +108,25 @@ struct LittlePlanet: View {
 struct StarPrism: View {
     var time: Double
     var pink: Bool
+    var angle: Double = 0
     var body: some View {
         ZStack {
-            Ellipse().fill(pink ? Color.pink : .cyan).opacity(0.45).blur(radius: 38)
+            Ellipse().fill(Color.orbit(0x8ebdff)).opacity(0.55).blur(radius: 39)
+            Rectangle()
+                .fill(LinearGradient(colors: [.white, .orbit(0xb5ecff), .orbit(0x886dfc)],
+                                     startPoint: .top, endPoint: .bottom))
+                .opacity(0.35)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .scaleEffect(0.67)
+                .rotationEffect(.degrees(37 + 23 * sin(time * 0.37 + angle * .pi / 180)))
+                .blur(radius: 2)
             Canvas { c, s in
                 let scale = min(s.width / 330, s.height / 365)
                 c.translateBy(x: s.width / 2, y: s.height / 2)
                 c.scaleBy(x: scale, y: scale)
                 let apex = CGPoint(x: 15 * sin(time / 2), y: -172)
                 let base = CGPoint(x: -6, y: 166)
-                let turn = time * 0.21
+                let turn = time * 0.21 + angle * .pi / 180
                 func ring(_ i: Int, _ top: Bool) -> CGPoint {
                     let a = Double(i) * .pi / 4 + turn + (top ? 0 : 0.16)
                     let r = top ? 143.0 : 115.0
@@ -129,18 +138,22 @@ struct StarPrism: View {
                         if (sin(a) >= 0) != front { continue }
                         let p = ring(i, true), q = ring(i + 1, true)
                         let r = ring(i, false), t = ring(i + 1, false)
-                        let hue = pink ? 0.894 : 0.505
+                        let hue = pink ? 0.886 : 0.494
                         let light = (cos(a + 2.8) + 1) * 0.5
                         func tint(_ saturation: Double, _ brightness: Double) -> Color {
                             Color(hue: hue + light * 0.052, saturation: saturation,
-                                  brightness: min(1, brightness + light * 0.27)).opacity(front ? 0.9 : 0.6)
+                                  brightness: min(1, brightness + light * 0.24)).opacity(front ? 0.78 : 0.53)
                         }
-                        c.shard(apex, p, q, tint(0.11, 0.92))
-                        c.shard(p, r, q, tint(0.32, 0.82))
-                        c.shard(r, t, q, tint(0.44, 0.72))
-                        c.shard(r, base, t, tint(0.47, 0.58))
+                        c.shard(apex, p, q, tint(0.082, 0.98))
+                        c.shard(p, r, q, tint(pink ? 0.32 : 0.18, 0.83))
+                        c.shard(r, t, q, tint(pink ? 0.46 : 0.21, 0.70))
+                        c.shard(r, base, t, tint(pink ? 0.51 : 0.27, 0.56))
                     }
                 }
+            }
+            .overlay(alignment: .top) {
+                Circle().fill(.white.opacity(0.87)).scaleEffect(0.42).blur(radius: 25)
+                    .offset(y: -26).allowsHitTesting(false)
             }
             .shadow(color: .white.opacity(0.6), radius: 12, y: -10)
         }
@@ -152,8 +165,17 @@ struct StarPrism: View {
 struct Mica: View {
     var time: Double
     var speaking = false
+    var hovering = false
+    var salute = false
     var body: some View {
         Canvas { c, s in
+            if hovering {
+                let scale = min(s.width / (salute ? 294 : 252), s.height / 375)
+                c.translateBy(x: s.width / 2, y: s.height / 2 + sin(time * 2) * 4 * scale)
+                c.scaleBy(x: scale, y: scale)
+                c.lanternMoth(time: time, speaking: speaking, salute: salute)
+                return
+            }
             let ratio = min(s.width, s.height) / 340
             c.translateBy(x: s.width / 2, y: s.height / 2 + sin(time * 2) * 5)
             c.scaleBy(x: ratio, y: ratio)
@@ -197,7 +219,86 @@ struct Mica: View {
                 smile.addQuadCurve(to: CGPoint(x: 11, y: -16), control: CGPoint(x: 0, y: -5))
                 c.stroke(smile, with: .color(.midnight), style: StrokeStyle(lineWidth: 4, lineCap: .round))
             }
-        }.aspectRatio(1, contentMode: .fit)
-        .accessibilityElement(children: .ignore).accessibilityLabel("Mica, a honey-colored moth with mint wings")
+        }.aspectRatio(hovering ? (salute ? 0.79 : 0.675) : 1, contentMode: .fit)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(hovering ? "Mica, a honey-colored moth with folded wings" : "Mica, a honey-colored moth with mint wings")
+    }
+}
+
+// Mica glides with open upper wings in the valley and folds them into a
+// lantern-like silhouette while hovering on the small theatre stage.
+private extension GraphicsContext {
+    func lanternMoth(time: Double, speaking: Bool, salute: Bool) {
+        let plum = [0x475678, 0x322448, 0x21172e]
+        let gold = [0xffe982, 0xffab51, 0xda593b]
+        let teal = [0x80f6e1, 0x13cfca, 0x047583]
+        let cocoa = [0x7c4f42, 0x3d2930]
+        let beat = sin(time * 3.7)
+        let head = sin(time * 1.4)
+        let flutter = salute ? -18.0 + beat * 5 : 7.0 + beat * 2
+        for side in [-1.0, 1.0] {
+            var half = self
+            half.scaleBy(x: side, y: 1)
+            var blade = half
+            blade.translateBy(x: 33, y: 20)
+            blade.rotate(by: .degrees(flutter))
+            blade.spot(36, 24, 69, 170, [0xffcb6d, 0xff9749, 0xcf6332])
+            blade.spot(39, 25, 47, 136, [0xffd983, 0xffab50, 0xed793c])
+            blade.spot(41, 59, 24, 33, [0xf9ffe9, 0xf5d56f, 0xe18a42])
+            blade.spot(29, 80, 12, 18, teal)
+            var arm = half
+            arm.translateBy(x: 35, y: 32)
+            arm.rotate(by: .degrees(salute ? 145 + side * beat * 8 : 29 + beat * 7))
+            arm.spot(0, 39, 27, 89, gold)
+            arm.spot(0, 79, 29, 28, gold)
+            var foot = half
+            foot.translateBy(x: 22, y: 116)
+            foot.rotate(by: .degrees(5 * sin(time * 2.6 + side)))
+            foot.spot(0, 14, 32, 60, gold)
+            foot.spot(5, 39, 43, 22, [0xffbf67, 0xe37a43, 0x9f4637])
+        }
+        spot(0, 66, 102, 152, gold)
+        spot(0, 45, 84, 104, [0xfff394, 0xffba56, 0xf88640])
+        spot(0, 64, 52, 28, [0xffffbe, 0xffd662, 0xffad41])
+        spot(0, 4, 118, 47, teal)
+        spot(0, -6, 110, 34, teal)
+        spot(-34, 11, 16, 16, [0xfffbe6, 0xffc44d, 0xe87441])
+
+        var face = self
+        face.translateBy(x: 0, y: -75)
+        face.rotate(by: .degrees(3 * head))
+        for side in [-1.0, 1.0] {
+            var half = face
+            half.scaleBy(x: side, y: 1)
+            var whisker = Path()
+            whisker.move(to: CGPoint(x: 27, y: -49))
+            whisker.addQuadCurve(to: CGPoint(x: 46 + 3 * beat, y: -86),
+                                 control: CGPoint(x: 17, y: -82))
+            half.stroke(whisker, with: .color(.orbit(0xffcd61)),
+                        style: StrokeStyle(lineWidth: 6, lineCap: .round))
+            half.spot(46 + 3 * beat, -86, 24, 24, [0xfffded, 0xffc881, 0xf58176])
+            half.spot(46 + 3 * beat, -86, 14, 14, teal)
+        }
+        face.spot(0, 0, 163, 133, [0xffed8e, 0xffac4e, 0xc35638])
+        face.spot(0, -8, 156, 111, [0xfff6ae, 0xffdf67, 0xffac52])
+        let blink = sin(time * 2.4) > 0.987 ? 0.08 : 1.0
+        for side in [-1.0, 1.0] {
+            let x = side * 27
+            face.spot(side * 49, 7, 24, 12, [0xffae86, 0xff7c5f])
+            face.spot(x, -35 - head, 20, 6, cocoa)
+            if blink == 1 { face.spot(x, -13, 31, 32, [0xffffff, 0xfffce0]) }
+            face.spot(x + 2 * head, -15, 19, 24 * blink, plum)
+            if blink == 1 { face.spot(x - 2, -20, 6, 7, [0xffffff, 0xeefcf4]) }
+        }
+        if speaking {
+            let height = 10 + 8 * sin(time * 12)
+            face.spot(0, 11, 21, height, plum)
+            if height > 8 { face.spot(0, 10 + height * 0.29, 14, height * 0.26, [0xfba1a2, 0xef685f]) }
+        } else {
+            var smile = Path()
+            smile.move(to: CGPoint(x: -10, y: 7))
+            smile.addQuadCurve(to: CGPoint(x: 10, y: 7), control: CGPoint(x: 0, y: 17))
+            face.stroke(smile, with: .color(.midnight), style: StrokeStyle(lineWidth: 3, lineCap: .round))
+        }
     }
 }
