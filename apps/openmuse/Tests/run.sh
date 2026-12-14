@@ -10,5 +10,5 @@ swiftc -swift-version 6 -module-cache-path "$work/modules" \
     Sources/MuseModel.swift Sources/MuseShareQueue.swift Sources/BoardCopies.swift \
     Sources/BoardViewport.swift Sources/LocalDocument.swift Sources/FieldExample.swift \
     Sources/CardLocations.swift Sources/QuickDraft.swift Sources/RecordingFile.swift \
-    Tests/*.swift -o "$work/checks"
+    Sources/FinchPortrait.swift Tests/*.swift -o "$work/checks"
 "$work/checks"

@@ -9,6 +9,7 @@ struct MuseChecks {
         try AudioChecks.run()
         try LocationChecks.run()
         try QuickDraftChecks.run()
+        FinchChecks.run()
         var work = MuseWorkspace.fieldNotes
         precondition(work.valid && work.inbox == work.outbox && work.inbox.count == 3)
         let root = work.root
