@@ -266,6 +266,36 @@ impl Trail {
         })
     }
 
+    /// Approach from outside a bed so the whole flower stays visible.
+    pub fn to_bed(game: &Game, center: Cell) -> Option<Self> {
+        let w = &game.world;
+        if game.player.flying || !w.bed(center) || !w.clear_stem(center) {
+            return None;
+        }
+        let first = Self::here(game)?;
+        let target = center.center() + Vec3(0., 1.2, 0.);
+        let path = search(w, first, center, 45, false, |p| {
+            let eye = feet(p) + Vec3(0., EYE, 0.);
+            let delta = target - eye;
+            if !(2.35..=4.25).contains(&delta.0.hypot(delta.2))
+                || !(-2.55..=0.55).contains(&delta.1)
+            {
+                return false;
+            }
+            DIAGONAL.into_iter().all(|d| {
+                let edge = target + d.base() * 0.35 - Vec3(0., 0.45, 0.);
+                cast(w, eye, edge - eye, 1.).is_none()
+            })
+        })?;
+        Some(Self {
+            target,
+            goal: game.objective(),
+            path,
+            cursor: 0,
+            pin: false,
+        })
+    }
+
     /// A lookout is a clear vantage point, never the animal's cell.
     pub fn photograph(game: &Game, animal: crate::wildlife::Habitat) -> Option<Self> {
         if game.player.flying {

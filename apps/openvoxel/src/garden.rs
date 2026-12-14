@@ -13,18 +13,29 @@ const CORNERS: [Cell; 4] = [
 ];
 
 pub(crate) fn pieces() -> Vec<(Cell, Block)> {
-    let mut cells = vec![(Cell::default(), SHALE), (RIM[0] + UP, LANTERN)];
+    let mut cells = vec![(Cell::default(), SHALE), (RIM[1] + UP, LANTERN)];
     cells.extend(RIM.map(|c| (c, PLANK)));
     cells.extend(CORNERS.map(|c| (c, TILES)));
     cells
 }
 
 impl World {
+    /// The suggested plan puts the lamp to the gardener's right. This
+    /// bearing is also used by the blooms, even for a hand-built bed.
+    pub fn bed_turn(&self, center: Cell) -> Option<u8> {
+        if !inside(center) {
+            return None;
+        }
+        RIM.iter()
+            .position(|&d| self.get(center + d + UP) == LANTERN)
+            .map(|i| (i as u8 + 3) % 4)
+    }
+
     pub fn bed(&self, center: Cell) -> bool {
         inside(center)
             && center.1 + 2 < HEIGHT
             && self.get(center) == SHALE
-            && RIM.iter().any(|&d| self.get(center + d + UP) == LANTERN)
+            && self.bed_turn(center).is_some()
             && RIM.iter().all(|&d| self.get(center + d) == PLANK)
             && CORNERS.iter().all(|&d| self.get(center + d) == TILES)
     }

@@ -267,6 +267,73 @@ pub extern "C" fn sighting(yaw: f32, pitch: f32, degrees: f32, aspect: f32, reco
     })
 }
 
+/// List active planting sites plus the nearest empty frames. The physical
+/// center, never the position in this list, identifies an interaction.
+#[unsafe(no_mangle)]
+pub extern "C" fn garden() -> *const f32 {
+    use crate::garden::MAX_PLANTS;
+    with(|s| {
+        let g = &s.game;
+        let beds = &mut s.planning;
+        let eye = g.player.eye();
+        let mut cells = g.world.beds();
+        cells.sort_by_key(|&c| ((c.center() - eye).length_sq() * 10.) as u32);
+        beds.clear();
+        beds.extend([
+            0.,
+            g.garden.collected() as f32,
+            MAX_PLANTS as f32,
+            g.garden.entries().len() as f32,
+            cells.len() as f32,
+        ]);
+        let mut empty = 0;
+        for center in cells {
+            let plant = g.garden.at(center);
+            if plant.is_none() {
+                if empty >= MAX_PLANTS {
+                    continue;
+                }
+                empty += 1;
+            }
+            let (material, count) = plant.map_or((AIR, 0), |p| p.yield_of(g.garden.bees()));
+            beds.extend([
+                index(center) as f32,
+                g.close_to_bed(center) as u8 as f32,
+                g.world.open_sky(center) as u8 as f32,
+                g.world.clear_stem(center) as u8 as f32,
+                plant.map_or(-1., |p| p.kind as u8 as f32),
+                plant.map_or(-1., |p| p.stage as u8 as f32),
+                material as f32,
+                count as f32,
+            ]);
+            beds[0] += 1.;
+        }
+        beds.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tend(key: usize, seed: usize) -> u32 {
+    use crate::garden::{Care, FLOWERS};
+    with(|s| {
+        if s.receipt.is_some() || key >= VOLUME || seed > FLOWERS.len() {
+            return Care::Missing as u32;
+        }
+        s.game.tend(coords(key), FLOWERS.get(seed).copied()) as u32
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn garden_route(key: usize) -> u32 {
+    with(|s| {
+        if key >= VOLUME {
+            return 0;
+        }
+        s.trail = Trail::to_bed(&s.game, coords(key));
+        s.trail.is_some() as u32
+    })
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn pin_site(x: i32, z: i32) -> i32 {
     with(|s| {

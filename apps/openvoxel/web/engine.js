@@ -60,6 +60,18 @@ export async function createEngine() {
     },
     watchAnimal:(id,revisit=false)=>!!wasm.watch_animal(id,Number(revisit)),
     sighting:wasm.sighting,
+    garden() {
+      const ptr=wasm.garden();
+      const rows=new Float32Array(wasm.memory.buffer,ptr);
+      const beds=Array.from({length:rows[0]},(_,id)=>{
+        const i=5+id*8;
+        return {...pinPoint(rows[i]),near:!!rows[i+1],open:!!rows[i+2],clear:!!rows[i+3],
+          kind:rows[i+4],stage:rows[i+5],item:rows[i+6],amount:rows[i+7]};
+      });
+      return {beds,picked:rows[1],limit:rows[2],planted:rows[3],total:rows[4]};
+    },
+    tend: wasm.tend,
+    gardenRoute: site=>!!wasm.garden_route(site),
     pinSite: wasm.pin_site,
     pinRoute(site, walk=false) {
       const ptr = wasm.pin_route(site,Number(walk));

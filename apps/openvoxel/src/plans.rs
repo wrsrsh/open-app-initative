@@ -212,6 +212,11 @@ impl Game {
             z: z.clamp(0, WIDTH - 1),
             turn,
         };
+        let beds = if project == Project::Garden {
+            self.world.beds()
+        } else {
+            vec![]
+        };
         // Try the nearest clear footing first, especially for wide roofs.
         for radius in 0i32..=6 {
             for dx in -radius..=radius {
@@ -231,7 +236,10 @@ impl Game {
                         // Suggest adjacent plots instead of stacking a new
                         // bed on the roof or dropping a roof on a planted bed.
                         if project == Project::Garden
-                            && (preview.anchor.1 as f32 - self.player.feet.1).abs() > 2.5
+                            && ((preview.anchor.1 as f32 - self.player.feet.1).abs() > 2.5
+                                || beds.iter().any(|b| {
+                                    (b.0 - candidate.x).abs() < 3 && (b.2 - candidate.z).abs() < 3
+                                }))
                         {
                             continue;
                         }

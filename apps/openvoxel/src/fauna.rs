@@ -7,6 +7,8 @@ use crate::{
     wildlife::{Habitats, Species, phase},
 };
 
+mod flowers;
+
 const X: V = V(1., 0., 0.);
 const Y: V = V(0., 1., 0.);
 const Z: V = V(0., 0., 1.);
@@ -483,6 +485,7 @@ pub fn draw(game: &Game, animals: Habitats, stream: &mut Vec<f32>) {
             }
         }
     }
+    flowers::draw(game, &mut m, t);
     stream[0] = (stream.len() / 16) as f32;
 }
 
