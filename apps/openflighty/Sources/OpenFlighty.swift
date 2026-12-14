@@ -72,14 +72,14 @@ struct FlightHome: View {
     @State private var keyVisible = false
     @Environment(\.accessibilityReduceMotion) private var reducedMotion
     private var selected:Trip? { selectedID.flatMap(library.trip) }
-    private var names:[String] {Array(Set(library.friends.map(\.friend))).sorted()}
+    private var names: [String] { library.roster.names }
     private var visible:[Trip] {
         switch desk {
         case .personal: return library.future + (library.preferences.showHistory ? library.history : [])
         case .past: return library.history.filter { t in
             filter.isEmpty || "\(t.flight) \(t.route) \(t.compact) \(t.airline)".localizedCaseInsensitiveContains(filter)
         }
-        case .friends: return library.friends.filter{ t in friend == nil || t.friend==friend }
+        case .friends: return library.roster.active(friend)
         case .airports: return []
         }
     }
@@ -93,6 +93,16 @@ struct FlightHome: View {
     }
     private func present(_ t:Trip) {
         withAnimation(reducedMotion ? nil : .snappy) { selectedID=t.id; snap=t.phase(at:library.now) == .scheduled ? 0.555 : 0.64 }
+    }
+    private func follow(_ trip: Trip, showDetails: Bool) {
+        let saved = library.trip(trip.id) ?? trip
+        let destination: FlightDesk = saved.isFriend ? .friends : saved.phase(at: library.now) == .landed ? .past : .personal
+        sheet = nil
+        friend = nil
+        filter = ""
+        desk = destination
+        if showDetails { present(saved) }
+        else { back() }
     }
     private func back() {
         withAnimation(reducedMotion ? nil : .snappy) { selectedID=nil; snap=0.575 }
@@ -200,6 +210,9 @@ struct FlightHome: View {
         }
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
+        .onChange(of: names) { _, _ in
+            if let friend { self.friend = library.roster.selected(friend) }
+        }
         .sheet(item:$sharing) { FlightShare(brief: $0) }
         .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas.hasDarkWater) }
         .onOpenURL { url in
@@ -224,19 +237,21 @@ struct FlightHome: View {
         switch modal {
         case .settings: FlightSettings()
         case .search: FlightSearch(friend:desk == .friends ? (friend ?? "Friend") : "") { t in
-            desk=t.isFriend ? .friends : (t.phase(at:library.now) == .landed ? .past : .personal)
-            friend=nil; filter="";sheet=nil;present(t)
+            follow(t, showDetails: true)
         }
         case .alternatives(let original): FlightSearch(friend:original.friend,alternativeTo:original) { t in
-            desk=t.isFriend ? .friends : .personal
-            friend=nil; filter="";sheet=nil;present(t)
+            follow(t, showDetails: true)
         }
         case .weather: WeatherPanel(airports:weatherAirports,labels:$weather)
         case .airport(let a): AirportDetails(airport:a,select:{ t in sheet=nil;present(t) })
         case .passport: Passport(onSelect:{ t in sheet=nil; present(t) })
-        case .edit(let t): FlightEditor(initial:t) { edited in sheet=nil;present(edited) }
+        case .edit(let t): FlightEditor(initial:t) { edited in
+            if t.isFriend != edited.isFriend || !FlightRoster.same(t.friend, edited.friend) {
+                follow(edited, showDetails: true)
+            } else { sheet = nil; present(edited) }
+        }
         case .move(let t): TravelerPicker(trip:t) { updated in
-            sheet=nil; desk=updated.isFriend ? .friends : .personal; friend=nil
+            follow(updated, showDetails: selectedID == updated.id)
         }
         case .importEvents: CalendarImport(onSave:{t in sheet=nil;present(t)})
         }
@@ -301,7 +316,7 @@ struct FlightHome: View {
                     Image(systemName:"chevron.down").font(.system(size:12,weight:.heavy))
                 }
                 .frame(height:46).contentShape(Rectangle())
-            }.accessibilityIdentifier("flight-desk")
+            }.accessibilityIdentifier("flight-desk").accessibilityValue(desk.rawValue)
             Spacer(minLength:4)
             if desk != .airports && !visible.isEmpty {
                 Button { sharing = FlightBrief(visible: visible, title: desk.rawValue) } label: {
@@ -337,29 +352,21 @@ struct FlightHome: View {
                 Button { sheet = .search } label:{
                     HStack(spacing:10) {
                         Image(systemName:"magnifyingglass").font(.system(size:16,weight:.semibold))
-                        Text("Search to add flights").font(.system(size:16,weight:.medium))
+                        Text(friend.map { "Add a flight for " + $0 } ?? "Search to add flights")
+                            .font(.system(size:16,weight:.medium)).lineLimit(1).minimumScaleFactor(0.7)
                         Spacer()
                     }.foregroundStyle(.secondary).padding(.horizontal,14)
                         .frame(height:47).background(Color.flightBackground,in:.rect(cornerRadius:14))
                 }.buttonStyle(.plain).accessibilityIdentifier("search-open").padding(.horizontal,15)
+                    .accessibilityValue(desk == .friends ? friend ?? desk.rawValue : desk.rawValue)
             }
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:0) {
                     if desk == .friends && !names.isEmpty {
                         ScrollView(.horizontal,showsIndicators:false) {
                             HStack {
-                                ForEach(["All"]+names,id:\.self){ name in
-                                    Button { friend=name=="All" ? nil : name } label: {
-                                        HStack(spacing:5){
-                                            if name != "All" { ProfileBadge(name:String(name.prefix(1)),size:23) }
-                                            Text(name).font(.footnote.weight(.semibold))
-                                        }.padding(.horizontal,9).frame(height:34)
-                                            .background((friend ?? "All")==name ? Color.flightBackground : Color.clear,in:Capsule())
-                                    }.foregroundStyle(.primary)
-                                        .accessibilityLabel(name)
-                                        .accessibilityIdentifier("friend-filter-"+name)
-                                        .accessibilityAddTraits((friend ?? "All") == name ? .isSelected : [])
-                                }
+                                friendFilter(nil)
+                                ForEach(names, id: \.self) { name in friendFilter(name) }
                             }.padding(.horizontal,15)
                         }.padding(.top,12)
                     }
@@ -372,8 +379,10 @@ struct FlightHome: View {
                             .contextMenu {
                                 Button("Edit Flight",systemImage:"pencil"){sheet = .edit(t)}
                                 Button(t.isFriend ? "Move to My Flights" : "Move to Friends",systemImage:"arrow.left.arrow.right"){
-                                    if t.isFriend {var copy=t;copy.friend="";library.save(copy)}
-                                    else {sheet = .move(t)}
+                                    if t.isFriend {
+                                        let copy = t.reassigned(to: "", defaultReminders: library.preferences.friendDefault)
+                                        if library.save(copy) { follow(copy, showDetails: false) }
+                                    } else { sheet = .move(t) }
                                 }
                                 Button("Share",systemImage:"square.and.arrow.up") { sharing = FlightBrief(visible:[t],title:t.flight) }
                                 Button("Delete Flight",systemImage:"trash",role:.destructive){deleting=t}
@@ -400,6 +409,22 @@ struct FlightHome: View {
                 }.padding(.bottom,40)
             }.scrollDismissesKeyboard(.immediately)
         }
+    }
+    private func friendFilter(_ name: String?) -> some View {
+        let selected = friend == name
+        let label = name ?? "All"
+        return Button { friend = name } label: {
+            HStack(spacing: 5) {
+                if let name { TravelerBadge(person: name, size: 23) }
+                Text(label).font(.footnote.weight(.semibold))
+            }
+            .padding(.horizontal, 10).frame(minHeight: 34)
+            .background(selected ? Color.flightBackground : Color.clear, in: Capsule())
+        }
+        .foregroundStyle(.primary)
+        .accessibilityLabel(name ?? "All friends")
+        .accessibilityIdentifier(name == "All" ? "friend-filter-person.All" : "friend-filter-" + label)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
     @ViewBuilder private var emptyBoard:some View {
         if desk == .past {
@@ -484,11 +509,12 @@ struct FlightRow:View {
         let left=max(1,Int(trip.takeoff.timeIntervalSince(day)/60))
         let late=trip.delay>0
         VStack(alignment:.leading,spacing:6) {
-            if let person=trip.isFriend ? trip.friend : nil {Text(person).font(.caption).foregroundStyle(.secondary).padding(.leading,80)}
             HStack(spacing:12) {
                 VStack(spacing:1) {
                     if trip.isFriend {
-                        ProfileBadge(name:String(trip.friend.prefix(1)),size:40)
+                        TravelerBadge(person: trip.friend, size: 38)
+                        Text(trip.friend).font(.caption2.weight(.medium)).foregroundStyle(.secondary)
+                            .lineLimit(1).minimumScaleFactor(0.75).padding(.top, 3)
                     } else if status == .cancelled || status == .diverted {
                         Image(systemName: status == .cancelled ? "xmark.circle.fill" : "arrow.triangle.branch")
                             .font(.title2.bold()).foregroundStyle(.red)
@@ -528,7 +554,7 @@ struct FlightRow:View {
                 }
             }
         }
-        .padding(.vertical,trip.isFriend ? 21 : 28).padding(.leading,10).padding(.trailing,16)
+        .padding(.vertical,trip.isFriend ? 19 : 28).padding(.leading,10).padding(.trailing,16)
         .contentShape(Rectangle())
     }
     func ticketTime(_ code:String,_ time:Date,_ airport:Airport,delay:Int,departing:Bool)->some View {
