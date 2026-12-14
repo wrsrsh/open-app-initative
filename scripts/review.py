@@ -1,0 +1,159 @@
+"""Rebuild the offline review page from the recorded checkpoints in the journals.
+
+Only named comparisons, scoring metadata and checked public links belong in the
+page. The source images, screenshots, test logs and movies stay in the review
+bundles shared on the matching Hug issues.
+"""
+from __future__ import annotations
+
+import json
+import math
+from pathlib import Path
+import re
+from urllib.parse import urlsplit
+
+ROOT = Path(__file__).resolve().parents[1]
+REPO = "https://github.com/wrsrsh/open-app-initative"
+
+
+def read_json(path):
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def public_link(value):
+    if not isinstance(value, str) or not value.startswith("https://") or len(value) > 600:
+        return ""
+    address = urlsplit(value)
+    if not address.hostname or address.query or address.username or address.password:
+        return ""
+    if any(piece in address.hostname for piece in ("amazonaws.com", ".local", "localhost", "linearusercontent")):
+        return ""
+    if not re.fullmatch(r"[a-z0-9.-]+", address.hostname):
+        return ""
+    return value
+
+
+def ticket_number(value):
+    if not re.fullmatch(r"HUG-[1-9][0-9]+", value):
+        raise ValueError("Unexpected issue identifier")
+    return int(value.split("-")[1])
+
+
+def score(value):
+    if value is None:
+        return None
+    if not isinstance(value, (int, float)) or not math.isfinite(value) or not 0 <= value <= 100:
+        raise ValueError("Invalid comparison score")
+    return round(value, 2)
+
+
+def ticket_list(folder):
+    index = read_json(folder.parents[1] / "docs/hug.json")[folder.name]
+    project = index["url"]
+    if not re.fullmatch(r"https://linear\.app/taicu/project/[\w-]+", project):
+        raise ValueError("Missing project URL for " + folder.name)
+    ids = [ticket_number(t) for t in index["issues"]]
+    labels = [row["title"] for row in read_json(folder / "docs/issues.json")]
+    if len(set(ids)) != len(ids) or len(ids) != len(labels):
+        raise ValueError((folder.name, len(ids), len(labels)))
+    return project, ids[-1], list(zip(ids[:-1], labels[:-1]))
+
+
+def index_run(slug, name, root):
+    if not re.fullmatch("[a-z]+-[0-9]{2,3}", name):
+        raise ValueError("Unexpected run identifier")
+    directory = root / "checkpoints" / name
+    measures = read_json(directory / "comparison.json")
+    meta = read_json(directory / "capture.json")
+    status = read_json(directory / "summary.json")
+    if measures["app"] != slug or measures["run"] != name or meta["name"] != name:
+        raise ValueError("Incorrect run metadata")
+    lookup = {}
+    feature_path = directory / "issues/index.json"
+    if feature_path.is_file():
+        for issue in read_json(feature_path)["issues"]:
+            number = ticket_number(issue["ticket"])
+            for label in issue["captures"]:
+                lookup.setdefault(label, set()).add(number)
+    times = {}
+    entries = []
+    s = measures["summary"]
+    for frame in measures["screens"]:
+        key = frame["name"]
+        if not re.fullmatch(r"[A-Za-z0-9._-]+", key):
+            raise ValueError((name, key))
+        test = frame.get("test", "").split("/")[-1].removesuffix("()")
+        pos = frame.get("elapsed")
+        if pos is not None and (pos < 0 or frame.get("timingReview")):
+            pos = None
+        times[key] = pos
+        entries.append([key, frame.get("reference"), score(frame.get("score")), pos,
+                        public_link(frame.get("source")), sorted(lookup.get(key, ())),
+                        test, frame.get("biggestColorGap")])
+    flows = []
+    for flow in measures.get("flows", []):
+        alignment = flow.get("alignment") or []
+        labels = [row.get("capture") for row in alignment if row.get("capture")]
+        linked = sorted({ticket for key in labels for ticket in lookup.get(key, ())})
+        sequence = flow.get("sequence") or []
+        flows.append([flow["name"], flow["inOrder"], flow["count"], score(flow.get("orderedScore")),
+                      public_link(flow.get("url")), linked, sequence, labels])
+    motion = []
+    for interval in (measures.get("motion") or {}).get("intervals", []):
+        key = interval["name"]
+        motion.append([key, interval["reference"], score(interval["frameMean"]), times.get(key),
+                       public_link(interval.get("source")), sorted(lookup.get(key, ())),
+                       score(interval.get("changeScore")), interval.get("samples")])
+    passed, failed = status["passedTests"], status["failedTests"]
+    if len(entries) != s["captures"] or len(flows) != s["flows"]:
+        raise ValueError("Capture or journey count changed for " + name)
+    return dict(id=name, selected=bool(meta.get("selected")), passed=passed, failed=failed,
+                total=passed + failed + status.get("skippedTests", 0),
+                paired=s["paired"], mean=score(s.get("mean")), matched=s["archiveMatched"],
+                references=s["archiveTotal"], kind=s.get("referenceSet", "archive"),
+                gaps=s.get("unmatchedArchive", []), complete=s["completeOrderedFlows"],
+                screens=entries, flows=flows, motion=motion)
+
+
+def records(root=ROOT):
+    projects = read_json(root / "docs/projects.json")
+    notes = read_json(root / "docs/checkpoints.json")
+    releases = read_json(root / "scripts/games/releases.json")
+    apps = []
+    for slug, app in projects.items():
+        if not re.fullmatch("open[a-z]+", slug):
+            raise ValueError("Bad project slug")
+        folder = root / "apps" / slug
+        project, issue, tickets = ticket_list(folder)
+        info = dict(slug=slug, name=app["name"], about=app["summary"], project=project,
+                    issue=issue, tickets=tickets, guide=f"{REPO}/blob/main/apps/{slug}/docs/atlas.md")
+        if app.get("original"):
+            info["games"] = [[key.split("/")[1], value["sha256"], value["bytes"], value[app["name"].lower()]]
+                             for key, value in reversed(list(releases.items()))]
+            info["runs"] = []
+        else:
+            plan = notes[slug]
+            if ticket_number(plan["issue"]) != issue:
+                raise ValueError("Review issue changed for " + slug)
+            info["status"] = plan["status"]
+            info["runs"] = [dict(index_run(slug, name, root), note=text)
+                            for name, text in reversed(list(plan["runs"].items()))]
+        apps.append(info)
+    return apps
+
+
+def render(data, template):
+    if template.count("<!--DATA-->") != 1:
+        raise ValueError("Expected one embedded data block")
+    text = json.dumps(data, separators=(",", ":"), ensure_ascii=False, allow_nan=False)
+    text = text.replace("<", r"\u003c").replace(">", r"\u003e").replace("&", r"\u0026")
+    text = text.replace('],["', '],\n["')
+    return template.replace("<!--DATA-->", text)
+
+
+if __name__ == "__main__":
+    apps = records()
+    page = render(apps, (ROOT / "scripts/review.html").read_text(encoding="utf-8"))
+    (ROOT / "docs/review.html").write_text(page, encoding="utf-8")
+    runs = [run for app in apps for run in app["runs"]]
+    print(len(apps), "apps,", len(runs), "runs,", sum(len(run["screens"]) for run in runs), "observations")

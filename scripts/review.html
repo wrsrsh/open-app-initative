@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; img-src data:">
+<title>Open Apps · Recording review</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f8fa;color:#1c2439;font:15px/1.5 -apple-system,BlinkMacSystemFont,Inter,"Segoe UI",sans-serif}button,input,select{font:inherit;color:inherit}button,a,input,select{touch-action:manipulation}button,select{cursor:pointer}a{color:#344bd6;text-underline-offset:3px;text-decoration-thickness:1px}a:hover{color:#222466}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #6389ff;outline-offset:2px}button{border:0;background:none}header{display:flex;align-items:center;justify-content:space-between;gap:16px;background:#161e37;color:#f6f8ff;padding:19px max(24px,calc(50% - 695px))}header strong{font-size:17px;letter-spacing:-.5px;display:flex;align-items:center;gap:10px}header span{color:#bec8e9;font-size:13px}header svg{flex-shrink:0}main{max-width:1440px;margin:0 auto;padding:35px 25px 62px;display:grid;grid-template-columns:217px minmax(0,1fr);gap:33px}aside{align-self:start}aside h2,.tag{color:#5b6780;font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.12em}aside h2{margin:0 12px 9px}#nav button{display:flex;align-items:center;text-align:left;gap:10px;width:100%;padding:8px 12px;border-radius:8px;margin-bottom:1px;font-size:14px}#nav button:hover{background:#e9ecf5}#nav button[aria-current=true]{background:#e0e6ff;color:#2b3fab;font-weight:680}#nav small{font-variant-numeric:tabular-nums;margin-left:auto;color:#63708d}#nav b{width:9px;height:9px;border:2px solid #8d9bb1;border-radius:100%;display:block}#nav .pass b{background:#279072;border-color:#279072}#nav .attention b{background:#cc7728;border-color:#cc7728}#nav .game b{border-radius:2px;background:#6871c9;border-color:#6871c9}#choose{display:none}.apphead{display:flex;justify-content:space-between;align-items:start;flex-wrap:wrap;gap:15px}h1{font-size:clamp(30px,3.5vw,45px);line-height:1.13;letter-spacing:-.052em;margin:6px 0 15px}p{margin:0 0 16px}#links{display:flex;gap:9px;align-items:center;flex-wrap:wrap}#links a{font-size:13px;border-radius:8px;background:white;border:1px solid #d8dfef;text-decoration:none;padding:8px 12px;font-weight:630}#links a:first-child{background:#334acb;color:white;border-color:#334acb}#about{color:#46516a;max-width:86ch;line-height:1.58}.runline,.tools{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.runline{margin:25px 0 15px}label{font-size:13px;font-weight:600}input,select{background:#fff;border:1px solid #cdd4e4;padding:9px 12px;border-radius:8px;max-width:100%;min-width:0}select{font-size:14px}.muted{color:#596780;font-size:13px}.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}.metric{padding:16px 18px;background:#fff;border-radius:12px;border:1px solid #dde2ec}.metric strong{display:block;font-size:clamp(23px,2.4vw,32px);line-height:1.35;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.metric small{font-size:12px;color:#596780}.metric.attention strong{color:#975117}.metric.pass strong{color:#18795d}#note{color:#39455c;margin:19px 0 25px;border-left:3px solid #8794f2;padding-left:14px;max-width:100ch}#views{display:flex;gap:22px;align-items:end;border-bottom:1px solid #cdd5e2;overflow:auto}#views button{font-size:14px;color:#5c6680;white-space:nowrap;padding:8px 1px 12px;border-bottom:3px solid transparent;font-weight:620}#views button[aria-pressed=true]{color:#243eaf;border-color:#344bd6}#views small{font-weight:450;margin-left:6px}.tools{margin:18px 0 13px}input{flex:1;min-width:min(200px,100%)}#count{margin:0 2px 11px}.table{background:white;overflow:auto;border-radius:12px;border:1px solid #dce1ed}table{width:100%;border-collapse:collapse;text-align:left;font-size:13px;line-height:1.4}td,th{padding:13px 15px;vertical-align:middle;border-bottom:1px solid #e4e8f0}th{background:#f0f3fa;color:#47536b;font-weight:640;white-space:nowrap}td:first-child{min-width:215px}td small{display:block;color:#69758c;font-size:12px;margin-top:4px;overflow-wrap:anywhere}tr:last-child td{border-bottom:0}tr:hover td{background:#f9faff}td a{white-space:nowrap;margin-right:8px}td a:last-child{margin-right:0}.num{font-variant-numeric:tabular-nums;white-space:nowrap}.gauge{display:inline-flex;align-items:center;gap:9px;white-space:nowrap;font-variant-numeric:tabular-nums}.gauge i{display:block;width:63px;height:6px;border-radius:7px;background:#e6eaf3;overflow:hidden}.gauge b{display:block;height:100%;background:#4e62d4;border-radius:7px}.pill{display:inline-block;color:#3649a5;background:#e9edfd;border-radius:6px;padding:4px 8px;font-weight:600;font-size:12px}code{font-size:12px;overflow-wrap:anywhere}footer{margin-top:22px;padding-top:16px;border-top:1px solid #dce1ec;color:#596780;font-size:13px}footer summary{cursor:pointer;font-weight:600;color:#334564}footer p{max-width:100ch;margin-top:9px}#pager{display:flex;align-items:center;justify-content:end;gap:12px;margin-top:12px}#pager button{border:1px solid #cdd4e4;border-radius:7px;background:#fff;padding:8px 12px}#pager button:disabled{opacity:.5;cursor:auto}[hidden]{display:none!important}noscript{display:block;padding:30px}
+@media(max-width:940px){main{grid-template-columns:1fr;gap:20px;padding:24px 18px}#nav,aside h2{display:none}#choose{display:block;width:100%;font-size:16px}.metric{padding:14px}header{padding:16px 18px}.tools select{flex:1;min-width:130px}}
+@media(max-width:600px){header span{display:none}.metrics{grid-template-columns:1fr 1fr;gap:8px}.runline select{width:100%}.apphead{gap:0}#links{margin:0 0 14px;gap:6px}#links a{padding:8px 10px}#views{gap:17px}#views button{padding:9px 0}.tools input{flex-basis:100%}td,th{padding:12px}td:first-child{min-width:168px}.gauge i{width:36px}body{font-size:14px}h1{font-size:34px}}
+aside,section{min-width:0}.table a{white-space:normal;overflow-wrap:anywhere}body{margin:0}
+@media(max-width:940px){main{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:650px){#views{flex-wrap:wrap;gap:0 16px}#views button{padding:9px 1px}.table,table,tbody{display:block;width:100%}thead{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}tbody tr{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px 3px;border-bottom:1px solid #dce1ed;padding:10px 11px 12px}tbody tr:last-child{border:0}td{display:block;border:none;min-width:0;padding:0;overflow-wrap:anywhere;font-size:12px}td:first-child{grid-column:1/-1;min-width:0;font-size:15px;margin-bottom:3px}td:not(:first-child):before{display:block;content:attr(data-title);color:#61718b;font-size:11px;margin-bottom:3px}td:nth-child(5){grid-column:span 2}td a{display:inline-block;padding:1px 0}td small{font-size:11px}.gauge{gap:4px}tr:has(code) td:nth-child(3){grid-column:span 2}.num{white-space:normal}.tools input,.tools select{font-size:16px}#links a{font-size:12px}#views small{margin-left:4px}#query{width:100%}}
+</style>
+<header><strong><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path fill="#a8b8ff" d="M0 6Q0 0 6 0H12V12H0ZM14 0H20Q26 0 26 6V12H14ZM0 14H12V26H6Q0 26 0 20Z"/><circle cx="20" cy="20" r="6" fill="#53ddbb"/></svg> Open Apps &nbsp; / &nbsp; Recording review</strong><span id="inventory"></span></header>
+<noscript>This offline interactive report uses JavaScript. You can also read the build tables in verification.md.</noscript>
+<main><aside><h2>Projects</h2><select id="choose" aria-label="Choose a project"></select><nav id="nav" aria-label="Projects"></nav></aside>
+<section><div class="apphead"><div><div id="category" class="tag"></div><h1 id="title"></h1></div><div id="links"></div></div>
+<p id="about"></p>
+<div class="runline" id="runs"><label for="run">Recording</label><select id="run"></select><span id="kind" class="muted"></span></div>
+<div class="metrics" id="metrics"></div><p id="note"></p>
+<nav id="views" aria-label="Review type"></nav>
+<div class="tools"><input id="query" type="search" aria-label="Filter records" placeholder="Find a screen, flow, test or issue"><select id="filter" aria-label="Filter by coverage"></select><select id="sort" aria-label="Sort rows"></select></div>
+<p id="count" role="status" class="muted"></p><div class="table" tabindex="0" aria-label="Review records"><table><thead id="head"></thead><tbody id="rows"></tbody></table></div>
+<div id="pager"><button id="prev">Previous</button><span id="position" class="muted"></span><button id="next">Next</button></div>
+<footer><details><summary>Reading the comparisons</summary>
+<p>Choose a recording to inspect one build. A retest covers only the selected cases. The default is the latest full recording. The project summary may also refer to later corrections. Open the review issue and locate the matching run ID to download its walkthrough, review bundle and rankings. Linear requires access to Hug.</p>
+<p>Each score combines luminance structure and RGB agreement for a matched reference. Higher values mean stronger visual agreement. An ordered flow requires the expected screens in sequence within one test. The motion table compares the frame samples and the changes between them. Static intervals can have no change score.</p>
+<p>Unpaired states, missing references and original game recordings carry no similarity score. Time is measured from the start of the video. A dash can indicate an unreliable video timestamp. The screen, test and ticket names remain searchable. Screenshots and recordings are kept in the review bundles.</p></details></footer>
+</section></main>
+<script id="data" type="application/json"><!--DATA--></script>
+<script>
+"use strict"
+const $=id=>document.getElementById(id)
+const apps=JSON.parse($('data').textContent)
+const base='https://linear.app/taicu/issue/HUG-'
+const total=apps.flatMap(a=>a.runs).length
+const perPage=30
+let app,run,mode='Screens',page=0,records=[],headings=[]
+function node(tag,value='',style=''){
+  const item=document.createElement(tag)
+  if(value!==null)item.textContent=value
+  if(style)item.className=style
+  return item
+}
+function anchor(label,href){
+  if(!href||!href.startsWith('https://'))return node('span','—','muted')
+  const a=node('a',label)
+  a.href=href
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  return a
+}
+function labelText(key){
+  const name=key.replace(/^[^-]+-\d+-/,'').replaceAll('-',' ')
+  return name.charAt(0).toUpperCase()+name.slice(1)
+}
+function time(seconds){
+  if(seconds==null)return '—'
+  const t=Math.round(seconds)
+  return String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0')
+}
+function options(select,values){
+  select.replaceChildren(...values.map(([key,text])=>new Option(text,key)))
+}
+function ticket(n){return anchor('HUG-'+n,base+n)}
+function links(numbers){
+  const box=node('div')
+  for(const id of numbers.length?numbers:[app.issue])box.append(ticket(id))
+  return box
+}
+function twoLines(title,sub){
+  const box=node('div')
+  box.append(node('strong',title),node('small',sub))
+  return box
+}
+function gauge(v){
+  if(v===null)return node('span','—','muted')
+  const g=node('span',v.toFixed(2),'gauge')
+  const outer=node('i'),bar=node('b')
+  bar.style.width=Math.max(0,Math.min(100,v))+'%'
+  outer.append(bar)
+  g.append(outer)
+  return g
+}
+function metric(title,value,detail,state=''){
+  const c=node('div','','metric '+state)
+  c.append(node('span',title,'muted'),node('strong',value),node('small',detail))
+  return c
+}
+function latest(item){return item.runs.find(x=>!x.selected)||item.runs[0]}
+function selectApp(slug,preferred){
+  app=apps.find(a=>a.slug===slug)||apps[0]
+  document.title=app.name+' · Open Apps'
+  $('choose').value=app.slug
+  for(const b of $('nav').children)b.setAttribute('aria-current',String(b.dataset.slug===app.slug))
+  $('category').textContent=app.games?'Original Rust game':'iOS study'
+  $('title').textContent=app.name
+  $('links').replaceChildren(anchor('Review · HUG-'+app.issue,base+app.issue),anchor('Guide ↗',app.guide),anchor('Project ↗',app.project))
+  $('about').textContent=app.status||app.about
+  $('runs').hidden=!app.runs.length
+  options($('run'),app.runs.map(r=>[r.id,r.id+'  ·  '+(r.selected?'Retest':'Full recording')+'  ·  '+r.passed+'/'+r.total+' tests']))
+  selectRun(preferred)
+}
+function selectRun(id){
+  run=app.runs.find(x=>x.id===id)||latest(app)
+  const summary=$('metrics')
+  let tabs=[]
+  if(run){
+    $('run').value=run.id
+    const origin=run.references?(run.kind==='public preview'?'Public previews':'Reference archive'):(run.paired?'Published images':'No reference pair')
+    $('kind').textContent=origin
+    summary.replaceChildren(
+      metric('Tests passed',run.passed+' / '+run.total,run.selected?'Selected tests':run.failed+' failed',run.failed?'attention':'pass'),
+      metric('Screens compared',run.paired+' / '+run.screens.length,'Of captured states'),
+      metric('Mean similarity',run.mean===null?'—':run.mean.toFixed(2),run.mean===null?'Unscored':'On paired states'),
+      metric('Ordered flows',run.flows.length?run.complete+' / '+run.flows.length:'—',run.flows.length?'Within one test':'No sequence catalog'))
+    $('note').textContent=(run.references?run.matched+' of '+run.references+' reference states appear in this recording. ':'')+run.note
+    tabs=[['Screens',run.screens.length],['Flows',run.flows.length],['Motion',run.motion.length],['Missing',run.gaps.length]]
+  } else {
+    summary.replaceChildren(metric('Package',app.games[0][0].split('-').at(-1),'Offline collection'),metric('Controls','2','Touch and desktop'),metric('Feature tickets',app.tickets.length,'Linked below'),metric('Comparison','—','Original artwork'))
+    $('note').textContent='Find the reviewed ZIP on the review issue. Extract it and open index.html or either game in a WebGL 2 browser. The ZIP includes instructions and a checksum file.'
+    tabs=[['Builds',app.games.length]]
+  }
+  tabs.push(['Tickets',app.tickets.length])
+  $('views').replaceChildren()
+  for(const [key,count] of tabs){
+    if(!count && key!=='Screens')continue
+    const b=node('button',key)
+    b.append(node('small',String(count)))
+    b.dataset.mode=key
+    b.onclick=()=>show(key)
+    $('views').append(b)
+  }
+  show(tabs[0][0])
+}
+function show(key){
+  mode=key
+  page=0
+  $('query').value=''
+  const tag=app.slug+(run?'/'+run.id:'')+'/'+key
+  if(location.hash!=='#'+tag)location.hash=tag
+  for(const b of $('views').children)b.setAttribute('aria-pressed',String(b.dataset.mode===key))
+  let filters=[],sorts=[]
+  const numeric=[['low','Lowest score first'],['high','Highest score first']]
+  if(key==='Screens'||key==='Motion'){
+    const moving=key==='Motion'
+    records=(moving?run.motion:run.screens).map(([name,ref,s,t,href,ids,detail,extra],i)=>({
+        s,t,i,ok:s!==null,text:[name,labelText(name),ref,detail,extra,...ids.map(n=>'HUG-'+n)],
+        cells:()=>[twoLines(labelText(name),moving?extra+' samples':name+' · '+detail),gauge(s),
+          moving?gauge(detail):node('span',extra||'—','muted'),node('span',time(t),'num'),
+          href?anchor(String(ref)+' ↗',href):node('span',ref||'—','muted'),links(ids)]
+      }))
+    headings=[moving?'Interval':'Captured screen',moving?'Frames':'Similarity',moving?'Change':'Largest color gap','Video','Reference','Ticket']
+    filters=moving?[]:[['ok','Scored'],['other','Unpaired']]
+    sorts=[...numeric,['earliest','Recording order'],['source','Capture name']]
+  }else if(key==='Flows'){
+    records=run.flows.map(([name,done,all,s,href,ids,steps,matched],i)=>({
+      i,s,ok:done===all,text:[name,...steps,...matched,...ids.map(n=>'HUG-'+n)],
+      cells:()=>[twoLines(name,matched.length?matched[0]+' → '+matched.at(-1):'No aligned states'),gauge(s),
+        node('span',done+' / '+all,'num'),anchor('Flow ↗',href),links(ids)]
+    }))
+    headings=['Journey','Ordered score','In order','Reference','Tickets']
+    filters=[['ok','Complete'],['other','Incomplete']]
+    sorts=[['index','Reference order'],...numeric]
+  }else if(key==='Tickets'){
+    records=app.tickets.map(([id,title],i)=>{
+      const hits=run?run.screens.filter(r=>r[5].includes(id)):[]
+      return {i,ok:hits.length>0,text:[title,'HUG-'+id,...hits.map(x=>x[0])],
+        cells:()=>[node('strong',title),...(run?[node('span',String(hits.length)),node('span',time(hits.find(x=>x[3]!=null)?.[3]),'num')]:[]),ticket(id)]}
+    })
+    headings=['Feature',...(run?['Captures','First timestamp']:[]),'Ticket']
+    if(run)filters=[['ok','With captures'],['other','No captures here']]
+  }else if(key==='Missing'){
+    headings=['Reference','Related flows','Recording']
+    records=run.gaps.map((ref,i)=>{
+      const flows=run.flows.filter(f=>f[6].includes(ref))
+      return {i,text:[ref,...flows.map(x=>x[0])],cells:()=>{
+        const box=node('div')
+        for(const f of flows)box.append(anchor(f[0]+' ↗',f[4]),node('br'))
+        if(!flows.length)box.textContent='No linked route'
+        return [node('strong',ref),box,ticket(app.issue)]
+      }}
+    })
+  }else{
+    headings=['Collection','ZIP size','SHA-256','Source']
+    records=app.games.map(([name,hash,size,rev],i)=>({i,text:[name,hash,rev],cells:()=>[
+      node('strong',name),node('span',size.toLocaleString('en-US')+' B','num'),node('code',hash),anchor(rev+' ↗','https://github.com/wrsrsh/open-app-initative/commit/'+rev)]}))
+  }
+  $('filter').hidden=!filters.length
+  $('sort').hidden=!sorts.length
+  options($('filter'),[['all','All entries'],...filters])
+  options($('sort'),sorts)
+  table()
+}
+function table(){
+  const needle=$('query').value.trim().toLowerCase(),f=$('filter').value,sort=$('sort').value
+  let found=records.filter(r=>(f==='all'||(f==='ok')===r.ok)&&r.text.join(' ').toLowerCase().includes(needle))
+  if(sort==='low'||sort==='high'){
+    found.sort((a,b)=>Number(a.s==null)-Number(b.s==null)||(a.s-b.s)*(sort==='low'?1:-1)||a.i-b.i)
+  }else if(sort==='earliest'){
+    found.sort((a,b)=>(a.t??Infinity)-(b.t??Infinity)||a.i-b.i)
+  }else if(sort==='source'){
+    found.sort((a,b)=>a.text[0].localeCompare(b.text[0]))
+  }
+  const pages=Math.max(1,Math.ceil(found.length/perPage))
+  page=Math.min(pages-1,Math.max(0,page))
+  const top=node('tr')
+  top.append(...headings.map(h=>node('th',h)))
+  $('head').replaceChildren(top)
+  const rows=$('rows')
+  rows.replaceChildren()
+  for(const record of found.slice(page*perPage,(page+1)*perPage)){
+    const tr=node('tr')
+    for(const [idx,value] of record.cells().entries()){
+      const td=node('td')
+      td.dataset.title=headings[idx]
+      td.append(value)
+      tr.append(td)
+    }
+    rows.append(tr)
+  }
+  if(!found.length){
+    const tr=node('tr'),td=node('td',records.length?'No matching results. Try another search or filter.':'This recording has no named captures. See the walkthrough for diagnostic video.','muted')
+    td.colSpan=headings.length
+    tr.append(td)
+    rows.append(tr)
+  }
+  $('count').textContent=found.length+' of '+records.length+' '+mode.toLowerCase()+(mode==='Screens'&&run?' · '+run.id:'')
+  $('pager').hidden=pages===1
+  $('position').textContent=(page+1)+' / '+pages
+  $('prev').disabled=page===0
+  $('next').disabled=page>=pages-1
+}
+for(const id of ['query','filter','sort'])$(id).addEventListener('input',()=>{page=0;table()})
+function turn(by){
+  page+=by
+  table()
+  $('views').scrollIntoView({block:'start'})
+}
+$('prev').onclick=()=>turn(-1)
+$('next').onclick=()=>turn(1)
+$('choose').onchange=()=>selectApp($('choose').value)
+$('run').onchange=()=>selectRun($('run').value)
+$('inventory').textContent=apps.length+' projects  /  '+total+' iOS recordings  /  '+apps.filter(a=>a.games).length+' original games'
+options($('choose'),apps.map(a=>[a.slug,a.name]))
+for(const project of apps){
+  const most=latest(project), state=most?(most.failed?'attention':'pass'):'game'
+  const b=node('button','',state)
+  b.dataset.slug=project.slug
+  b.append(node('b'),project.name,node('small',most?most.passed+'/'+most.total:'Rust'))
+  b.title=most?'Latest full recording '+most.id:'Offline collection'
+  b.onclick=()=>{selectApp(project.slug);window.scrollTo(0,0)}
+  $('nav').append(b)
+}
+const selection=location.hash.substring(1).split('/')
+selectApp(selection[0],selection[1])
+const direct=selection.at(-1)
+if([...$('views').children].some(b=>b.dataset.mode===direct))show(direct)
+</script>
+</html>
