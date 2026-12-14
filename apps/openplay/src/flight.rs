@@ -123,6 +123,7 @@ pub struct Run {
     pub trace: Vec<TracePoint>,
     pub respawn_flash: f32,
     pub celebration: f32,
+    brake_at_edges: bool,
     broken: Vec<f32>,
     lowest: f32,
     accumulator: f32,
@@ -156,9 +157,19 @@ impl Run {
             }],
             respawn_flash: 0.,
             celebration: 0.,
+            brake_at_edges: false,
             broken: vec![-RESET_DELAY; course.pads.len()],
             lowest,
             accumulator: 0.,
+        }
+    }
+
+    /// Only the introductory run brakes at the two takeoff points.
+    /// An imported copy, public race or builder playtest runs unassisted.
+    pub fn school(course: &Course) -> Self {
+        Self {
+            brake_at_edges: true,
+            ..Self::new(course)
         }
     }
 
@@ -241,6 +252,19 @@ impl Run {
         if f.boost > 0. {
             target = f.boost_axis * 11.8 + target * 0.36;
             f.boost -= DT;
+        }
+        if self.brake_at_edges
+            && f.buffered <= 0.
+            && let Some(id) = f.grounded
+        {
+            let pad = course.pads[id];
+            // Keep a little room for deceleration at both north-facing
+            // ledges. A fresh press can always take off from the stop.
+            if matches!(pad.kind, Kind::Deck | Kind::Flag)
+                && f.feet.2 <= pad.anchor().2 - pad.half().2 + 1.45
+            {
+                target.2 = target.2.max(0.);
+            }
         }
         let acceleration = if f.grounded.is_some() { 63. } else { 28. };
         let horizontal = f.velocity.flat().towards(target, acceleration * DT);

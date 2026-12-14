@@ -82,6 +82,7 @@ pub extern "C" fn open_course(index: u32, seed: u32) {
         s.open(match index {
             4 => trails::empty(),
             5 => trails::generated(seed),
+            6 => trails::school(),
             i => trails::trail(i as usize),
         })
     });
@@ -91,12 +92,16 @@ pub extern "C" fn open_course(index: u32, seed: u32) {
 pub extern "C" fn mode(value: u32) {
     with(|s| {
         s.view.mode = match value {
-            1 => Mode::Flight,
+            1 | 3 => Mode::Flight,
             2 => Mode::Build,
             _ => Mode::Lobby,
         };
         s.view.preview = None;
-        s.run = Run::new(s.studio.course());
+        s.run = if value == 3 {
+            Run::school(s.studio.course())
+        } else {
+            Run::new(s.studio.course())
+        };
     });
 }
 

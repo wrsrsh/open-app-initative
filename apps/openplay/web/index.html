@@ -25,7 +25,10 @@
       </nav>
     </header>
     <section id="poster" class="sheet">
-      <div class="line"><div id="difficulty"></div><span id="personal"></span></div>
+      <div class="line">
+        <div id="difficulty"></div><span id="personal"></span>
+        <button id="school" data-act="school" hidden><i data-icon="wing"></i>Flight school</button>
+      </div>
       <h1 id="course-name"></h1>
       <div id="badges"></div>
       <div class="play-row">
@@ -53,6 +56,10 @@
     </header>
     <div id="route"><i data-icon="arrow"></i><span></span></div>
     <div id="onboard" class="sheet"></div>
+    <div id="lesson" class="sheet" role="status" hidden>
+      <b id="lesson-number"></b>
+      <div><strong id="lesson-title"></strong><p id="lesson-step"></p></div>
+    </div>
     <div id="air"><i data-icon="wing"></i><progress max="1" value="1" aria-label="Glide time"></progress></div>
     <div id="touch">
       <div id="joystick" role="application" aria-label="Movement"><b></b></div>

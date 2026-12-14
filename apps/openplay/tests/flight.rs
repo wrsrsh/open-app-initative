@@ -150,6 +150,69 @@ fn pilot(course: &Course) -> Run {
 }
 
 #[test]
+fn school_brakes_then_accepts_a_tap_and_a_held_glide() {
+    let course = school();
+    course.validate().unwrap();
+    assert_eq!(course.isolated(), None);
+    let forward = Input {
+        forward: 1.,
+        ..Input::default()
+    };
+    let jump = Input {
+        jump: true,
+        ..forward
+    };
+    for dt in [1. / 120., 1. / 60., 1. / 30., 0.083, 0.137, 0.2] {
+        let mut run = Run::school(&course);
+        let hold = |run: &mut Run, input| {
+            for _ in 0..(2.4_f32 / dt).ceil() as usize {
+                run.advance(&course, dt, input);
+            }
+        };
+        hold(&mut run, forward);
+        assert_eq!(run.flyer.grounded, Some(1));
+        assert_eq!(run.count, 1);
+        assert_eq!(run.flyer.velocity, ZERO);
+        run.advance(&course, dt, jump);
+        hold(&mut run, forward);
+        assert_eq!(run.safe, 2);
+        assert_eq!(run.passed, 1);
+        assert_eq!(run.flyer.grounded, Some(2));
+        assert_eq!(run.flyer.velocity, ZERO);
+        hold(&mut run, jump);
+        assert_eq!(run.falls, 0);
+        assert!(run.complete, "failed to land at dt={dt}, {:?}", run.flyer);
+    }
+}
+
+#[test]
+fn a_short_second_jump_teaches_recovery_and_races_remain_unassisted() {
+    let course = school();
+    let forward = Input {
+        forward: 1.,
+        ..Input::default()
+    };
+    let jump = Input {
+        jump: true,
+        ..forward
+    };
+    let mut run = Run::school(&course);
+    walk(&mut run, &course, 120, forward);
+    for _ in 0..2 {
+        walk(&mut run, &course, 1, jump);
+        walk(&mut run, &course, 160, forward);
+    }
+    assert_eq!(run.falls, 1);
+    assert!(!run.complete);
+    assert_eq!(run.flyer.grounded, Some(2));
+    walk(&mut run, &course, 120, jump);
+    assert!(run.complete);
+    let mut race = Run::new(&course);
+    walk(&mut race, &course, 160, forward);
+    assert!(race.falls > 0);
+}
+
+#[test]
 fn every_published_trail_can_be_flown_without_skips() {
     for i in 0..4 {
         let course = trail(i);

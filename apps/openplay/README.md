@@ -15,7 +15,9 @@ Open [Kiteyard on loopback](http://127.0.0.1:8174/) in a WebGL 2 and WebAssembly
 
 ## Play
 
-Choose Sunfish Pier for a first flight. Move with WASD or the arrow keys and jump with Space. Keep Space held after the apex to unfold the wings and glide. Land to recharge. Drag the scene or press Q and E to turn. Scroll to change the camera distance. A phone or tablet has a movement stick and a jump button.
+Choose **Flight school** on Sunfish Pier for a short lesson. Walk through a ribbon, tap jump to reach the flag and hold jump to glide to the finish. The practice lane slows the courier at each edge so you can read the next instruction. It leaves race records and saved yards unchanged.
+
+In a regular race, jump just before the edge. Move with WASD or the arrow keys and jump with Space. Keep Space held after the apex to unfold the wings and glide. Land to recharge. Drag the scene or press Q and E to turn. Scroll to change the camera distance. A phone or tablet has a movement stick and a jump button.
 
 | Action | Control |
 | --- | --- |
@@ -65,9 +67,12 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/play.py --record
 .venv/bin/python tests/scenarios.py --record
 .venv/bin/python tests/scenery.py --record
+.venv/bin/python tests/school.py --record
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes all four trails, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
+
+`tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
 
 Use `--out DIRECTORY` to choose a destination for screenshots and per-device `journey.json` results. The default is `../../checkpoints/openplay-browser/`. Optional WebM files show the controlled-clock walkthrough and include breaks between clock steps. The `?metrics` query enables a read-only `kiteyard-frame` event on the canvas for tests. The editor uses the rendered view to project grid coordinates.
 

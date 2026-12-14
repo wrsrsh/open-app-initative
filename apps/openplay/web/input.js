@@ -5,12 +5,15 @@ export function controls(canvas,api,editor){
   const keys=new Set();
   const stick=$("joystick");
   let turn=null, steering=null, jumping=null, dx=0, dz=0;
+  // Preserve a quick tap even if both events arrive between rendered frames.
+  let pressedJump=false;
   let yaw=0, pitch=.415, radius=8.5;
   const race=()=>api.active()&&api.state().mode===1;
   function stop(){
     keys.clear();
     dx=dz=0;
     steering=jumping=turn=null;
+    pressedJump=false;
     stick.firstElementChild.style.transform="";
     editor.cancel();
   }
@@ -34,6 +37,7 @@ export function controls(canvas,api,editor){
     e.preventDefault();
     if(e.repeat)return;
     if(!ctrl && !(mode===2 && e.code==="KeyD"&&e.shiftKey))keys.add(e.code);
+    if(mode===1&&!ctrl&&e.code==="Space")pressedJump=true;
     if(mode===2){
       if(e.code==="KeyS"&&ctrl)api.action("save");
       else if(e.code==="Space")api.action("test");
@@ -79,7 +83,9 @@ export function controls(canvas,api,editor){
     const y=e.clientY-rect.y-rect.height/2;
     const r=rect.width*.30;
     const mag=Math.max(r,Math.hypot(x,y));
-    dx=x/mag;dz=-y/mag;
+    // Let a thumb near the vertical axis travel straight along narrow pads.
+    dx=Math.abs(x)<r*.16&&Math.abs(y)>r*.65?0:x/mag;
+    dz=-y/mag;
     stick.firstElementChild.style.transform="translate("+(dx*r)+"px,"+(-dz*r)+"px)";
   }
   stick.addEventListener("pointerdown",e=>{
@@ -92,6 +98,7 @@ export function controls(canvas,api,editor){
   $("jump").addEventListener("pointerdown",e=>{
     if(!race())return;
     jumping=e.pointerId;
+    pressedJump=true;
     $("jump").setPointerCapture(e.pointerId);
   });
   function up(e){
@@ -113,7 +120,9 @@ export function controls(canvas,api,editor){
     yaw+=(key("KeyE")-key("KeyQ"))*dt*2.30;
     const forward=key("KeyW")-key("KeyS")+key("ArrowUp")-key("ArrowDown")+dz;
     const side=key("KeyD")-key("KeyA")+key("ArrowRight")-key("ArrowLeft")+dx;
-    return [dt,forward,side,Number(keys.has("Space")||jumping!==null),yaw];
+    const jump=pressedJump||keys.has("Space")||jumping!==null;
+    pressedJump=false;
+    return [dt,forward,side,Number(jump),yaw];
   }
   return {read,stop,reset,camera:()=>({yaw,pitch,radius})};
 }

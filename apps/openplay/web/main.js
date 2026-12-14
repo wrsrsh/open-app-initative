@@ -15,7 +15,7 @@ const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed;
-let index=0,worldID=null,saved=true,testing=false,pages=[];
+let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
 
 const active=()=>running&&!dialog.open;
@@ -48,7 +48,7 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,options,worlds,result,removed});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed});
 }
 function dismiss(){
   if(dialog.open)dialog.close();
@@ -64,8 +64,15 @@ function close(){
   else dismiss();
 }
 
+// The practice lane is available from Sunfish Pier only. Leave the
+// selected trail, saved yards and race records untouched.
+function lesson(enabled){
+  learning=enabled;
+  engine.open(enabled?6:0,0);
+}
 function gallery(){
   dismiss();
+  if(learning)lesson(false);
   testing=false;
   engine.mode(0);
   sync();
@@ -112,20 +119,27 @@ function play(practice){
   testing=practice;
   result=null;
   sound.enable(options.audio);
-  engine.mode(1);
-  best=practice?null:store.record(store.signature(engine));
+  engine.mode(learning?3:1);
+  best=practice||learning?null:store.record(store.signature(engine));
   engine.ghost(best?store.unpack(best.path):new Uint8Array());
   sync();
   setScreen("race");
   input.reset(plan[state.safe].turn*Math.PI/2);
   followY=state.feet[1];
-  raceHud(state,testing,options,input.camera().yaw);
+  raceHud(state,testing,options,input.camera().yaw,learning);
 }
 function action(id,v){
   repaint=true;
   const n=Number(v);
   if(state.mode===2&&editor.action(id,v))return;
   switch(id){
+    case "school":
+      if(index!==0||state.mode!==0)return;
+      lesson(true);
+      return play(false);
+    case "start-race":
+      lesson(false);
+      return play(false);
     case "play": return play(false);
     case "pause": return present("pause",true);
     case "settings":case "help":case "file":case "outfit":case "rename":case "create":
@@ -260,13 +274,15 @@ function resize({density,limit}){
 }
 function rig(dt){
   const aspect=canvas.width/canvas.height;
-  const portrait=aspect<.90;
+  const portrait=state.mode===0?innerWidth<=innerHeight:aspect<.90;
   const [x,y,z]=state.feet;
   if(state.mode===2)return editor.view();
   if(state.mode===0){
     const arc=reduced.matches?0:Math.sin(elapsed*.29)*.035;
+    // Keep the courier above the poster on short phones.
+    const compact=Math.max(0,Math.min(1,(710-innerHeight)/145));
     return {rig:{
-      target:portrait?[x,y+.07,z-.48]:[x-1.03*aspect,y+1.07,z-.63],
+      target:portrait?[x,y+.07-.55*compact,z-.48]:[x-1.03*aspect,y+1.07,z-.63],
       yaw:-.285+arc,pitch:portrait?.21:.162,radius:portrait?5.29:5.11,fov:portrait?68:53
     }};
   }
@@ -286,9 +302,9 @@ function simulate(dt){
   state=engine.state();
   if(state.event)sound.cue(state.event);
   if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
-  raceHud(state,testing,options,input.camera().yaw);
+  raceHud(state,testing,options,input.camera().yaw,learning);
   if(state.complete && !result){
-    result=testing?{}:store.complete(store.signature(engine),state,engine);
+    result=testing||learning?{}:store.complete(store.signature(engine),state,engine);
     input.stop();
   }
   if(state.complete&&state.celebration>=.95)present("finish",true);
@@ -318,6 +334,7 @@ function frame(now){
           position:[...state.feet],speed:[...state.velocity],count:state.length,
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
+          gliding:state.gliding,learning,
           selection:state.mode===2 && state.selected>=0 ? {...plan[state.selected]} : null,
           view:{eye:view.eye,ahead:view.ahead,across:view.across,above:view.above,lens:view.lens}};
         canvas.dispatchEvent(new CustomEvent("kiteyard-frame",{detail}));

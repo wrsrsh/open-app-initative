@@ -74,6 +74,25 @@ pub fn trail(index: usize) -> Course {
     Course::new(TITLES[i], i as u8, pads)
 }
 
+/// Two gaps on the same heading. The last one is beyond the reach of
+/// a tap from the practice stop, but leaves room to land with a glide.
+pub fn school() -> Course {
+    let p = Pad::new;
+    Course::new(
+        "Flight school",
+        2,
+        vec![
+            p(Start, 0, 22, 0, 10, 8, 0),
+            p(Deck, 0, 15, 0, 10, 6, 2).ribbon(),
+            p(Flag, 0, 5, 0, 10, 8, 5),
+            p(Gate, 0, -10, 0, 10, 8, 1),
+            p(Balloon, -9, 7, 4, 5, 5, 4),
+            p(Koi, 9, -2, 7, 5, 4, 3).turn(3),
+            p(Mill, -10, -10, -3, 7, 6, 0),
+        ],
+    )
+}
+
 pub fn empty() -> Course {
     Course::new(
         "My skyway",

@@ -14,6 +14,7 @@ export function decorate(){
 }
 export function cover(name,state,index,best){
   $("course-name").textContent=name;
+  $("school").hidden=index!==0;
   $("difficulty").textContent=index<0?"My world":["Easy","Medium","Medium","Expert"][index];
   $("difficulty").dataset.level=String(index<0?3:[0,1,1,2][index]);
   $("personal").innerHTML=best?icon("clock")+clock(best.seconds):"";
@@ -34,13 +35,46 @@ export function toast(text){
   timer=setTimeout(()=>$("toast").classList.remove("visible"),1750);
 }
 
-export function raceHud(state,test,options,angle){
+function coach(state,touch,learning){
+  const card=$("lesson"),race=$("race");
+  card.hidden=!learning||state.complete;
+  if(card.hidden){
+    if(race.dataset.cue)delete race.dataset.cue;
+    return;
+  }
+  function hint(step,title,info,cue=""){
+    const show=(id,text)=>{
+      if($(id).textContent!==text)$(id).textContent=text;
+    };
+    show("lesson-number",step+"/3");
+    show("lesson-title",title);
+    show("lesson-step",info);
+    if(race.dataset.cue!==cue)race.dataset.cue=cue;
+  }
+  const walk=touch?"Push the stick straight up.":"Hold W to walk forward.";
+  const [_,height,z]=state.feet;
+  if(height<-.4)return hint(state.passed?3:2,"Try again",
+    state.passed?"Your flag saved this spot.":"Wait at the edge before jumping.");
+  if(!state.passed){
+    if(state.ground<0)return hint(2,"Aim for the flag","Keep moving forward.");
+    if(z>14.2)return hint(1,"Walk through the ribbon",walk,"walk");
+    return hint(2,"Jump to the flag",
+      touch?"Keep the stick up. Tap ↑ once.":"Keep W down. Tap Space once.","jump");
+  }
+  if(state.gliding)return hint(3,"Wings open!","Keep holding both controls.","jump");
+  if(state.ground>=0&&z>3.2)return hint(3,"Walk to the edge",walk,"walk");
+  return hint(3,"Glide to the arch",
+    touch?"Stick up. Hold ↑ until you land.":"Hold W and Space until you land.","jump");
+}
+
+export function raceHud(state,test,options,angle,learning){
   $("back-edit").hidden=!test;
-  $("time").textContent=clock(state.seconds);
+  $("time").textContent=learning?"Lesson":clock(state.seconds);
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
   $("ribbons").lastElementChild.textContent=state.collected+"/"+state.ribbons;
   const prompt=$("onboard");
-  prompt.hidden=state.seconds>.01;
+  coach(state,options.touch,learning);
+  prompt.hidden=learning||state.seconds>.01;
   if(!prompt.hidden)prompt.innerHTML=options.touch?
     "Move with the stick. Hold ↑ to jump and glide.":
     "<span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump · hold to glide</span><span>Drag to look</span>";
@@ -48,14 +82,14 @@ export function raceHud(state,test,options,angle){
   $("route").firstElementChild.style.transform="rotate("+(direction-Math.PI*.5)+"rad)";
   $("route").lastElementChild.textContent=state.passed===state.flags?"Finish":"Flag "+(state.passed+1);
   $("route").hidden=state.complete||state.event>=3||$("toast").classList.contains("visible");
-  $("air").hidden=state.ground>=0||state.complete;
+  $("air").hidden=learning||state.ground>=0||state.complete;
   $("air").querySelector("progress").value=state.wind;
   $("flash").style.opacity=state.flash*1.1;
   if(messages[state.event])toast(messages[state.event]);
 }
 
 export function modal(page,context){
-  const {state,name,index,test,options,worlds,result,removed}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed}=context;
   const dismiss=button("close","Resume","primary","play");
   const select=(id,label,list,value) => '<label>'+label+'<select id="'+id+'" name="'+id+'">'+
     list.map((item,i)=>'<option value="'+i+'" '+(i===value?"selected":"")+'>'+esc(item)+'</option>').join("")+
@@ -63,7 +97,7 @@ export function modal(page,context){
   const check=(id,label)=>'<label class="line">'+label+'<input type="checkbox" id="'+id+'" '+(options[id]?"checked":"")+'></label>';
   const text=value=>'<label>World name<input type="text" maxlength="28" required name="name" value="'+esc(value)+'"></label>';
   const title={
-    settings:"Settings",outfit:"Pilot colors",pause:"Taking a breather",finish:"Course complete!",
+    settings:"Settings",outfit:"Pilot colors",pause:"Taking a breather",finish:learning?"Ready to race!":"Course complete!",
     help:state.mode===2?"Build your course":"How to fly",create:"Build a world",library:"My worlds",
     file:"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
   }[page];
@@ -73,6 +107,12 @@ export function modal(page,context){
       '<div class="columns">'+button("reset","Checkpoint","outline","restart")+button("restart","Restart","outline","play")+
       button("help","How to fly","outline","help")+button("settings","Settings","outline","settings")+'</div>'+
       (test?button("back-edit","Return to editor","navy","brush"):button("home","Course gallery","bare","home"));
+  }else if(page==="finish"&&learning){
+    body='<div class="score"><small>Flight school</small><b>Wings earned!</b></div>'+
+      '<p>You reached the flag and glided to the arch. In a race, jump before the edge. The flags will save your place.</p>'+
+      button("start-race","Race Sunfish Pier","primary","play")+
+      button("restart","Practice again","outline","restart")+
+      button("home","Course gallery","bare","home");
   }else if(page==="finish"){
     body='<div class="score"><small>'+(test?"Playtest":result?.faster?"New personal best":"Finish time")+
       '</small><b>'+clock(state.seconds)+'</b></div><div class="line"><span>'+state.collected+'/'+state.ribbons+
