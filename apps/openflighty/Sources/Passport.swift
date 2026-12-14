@@ -115,35 +115,38 @@ struct Passport:View {
         PassportPeriodStrip(periods: periods, selection: $period, prefix: "period.", dark: true)
     }
     private var world:some View {
-        VStack(spacing:9) {
+        let places = stats.countries
+        return VStack(spacing: 6) {
             // A decorative strip must never dictate the width of the passport.
             Color.clear.frame(height:28).overlay {
-                HStack(spacing:10){
+                HStack(spacing: 8) {
                     ForEach(0..<26,id:\.self){ n in
                         if n%6==3 && !active.isEmpty {
-                            Text(active[n%active.count].origin).font(.caption.weight(.bold))
-                        } else {Image(systemName:n%4==0 ? "globe.americas.fill" : "airplane").font(.system(size:11))}
+                            Text(active[n%active.count].origin).font(.system(size: 10, weight: .semibold))
+                        } else {Image(systemName:n%4==0 ? "globe.americas.fill" : "airplane").font(.system(size:9))}
                     }
                 }
                 .foregroundStyle(LinearGradient(colors:[.pink,.purple,.cyan],startPoint:.leading,endPoint:.trailing))
                 .fixedSize()
             }.clipped().accessibilityHidden(true)
-            WorldMap(routes:active).accessibilityIdentifier("passport.map").aspectRatio(1.92,contentMode:.fit).padding(.horizontal,10)
-            if !stats.countries.isEmpty {
-                let places = stats.countries
-                HStack(spacing: places.count > 10 ? -7 : -3) {
+            WorldMap(routes: active).accessibilityIdentifier("passport.map")
+                .aspectRatio(1.83, contentMode: .fit)
+            if !places.isEmpty {
+                HStack(spacing: places.count > 10 ? -6 : -2) {
                     ForEach(Array(places.prefix(13))) { airport in
-                        Text(airport.flag).font(.system(size: 32)).frame(width: 26, height: 26)
-                            .clipShape(Circle()).overlay(Circle().stroke(ink, lineWidth: 1.5))
+                        Text(airport.flag).font(.system(size: 39)).fixedSize().frame(width: 25, height: 25)
+                            .clipShape(Circle()).overlay(Circle().stroke(ink, lineWidth: 1.25))
                     }
                     if places.count > 13 {
                         Text("+\(places.count - 13)").font(.caption.bold()).padding(.horizontal, 5)
                             .frame(minHeight: 26).background(.indigo, in: Capsule())
                     }
                 }
-                .padding(.vertical, 15)
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel("\(places.count) countries and territories")
+                .padding(.top, 5).padding(.bottom, 14)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel("Countries and territories")
+                .accessibilityValue(String(places.count))
+                .accessibilityIdentifier("passport.flags")
             }
         }.frame(maxWidth:.infinity).padding(.vertical,9)
         .background(LinearGradient(colors:[indigo,ink.opacity(0.32)],startPoint:.top,endPoint:.bottom),in:.rect(cornerRadius:30))
@@ -151,15 +154,21 @@ struct Passport:View {
     }
     private var passport:some View {
         VStack(alignment:.leading,spacing:20) {
-            Divider().overlay(.white.opacity(0.12))
+            Divider().overlay(.white.opacity(0.12)).accessibilityHidden(true)
             HStack {
                 VStack(alignment:.leading,spacing:4){
-                    Text(period == "ALL TIME" ? "MY FLIGHTY PASSPORT" : period + " FLIGHTY PASSPORT").font(.system(size:19,weight:.medium,design:.rounded)).lineLimit(2).minimumScaleFactor(0.75)
+                    Text(period == "ALL TIME" ? "MY FLIGHTY PASSPORT" : period + " FLIGHTY PASSPORT")
+                        .font(.system(size: 18, weight: .medium)).tracking(0.45)
+                        .lineLimit(2).minimumScaleFactor(0.75).accessibilityIdentifier("passport.caption")
                     Label("PASSPORT · PASS · PASAPORTE",systemImage:"person.text.rectangle").font(.caption2.bold()).opacity(0.65)
                 }
                 Spacer()
-                Image(systemName:"airplane").font(.title3).rotationEffect(.degrees(-38)).frame(width:37,height:37)
-                    .background(LinearGradient(colors:[.mint,.orange,.purple,.white],startPoint:.topLeading,endPoint:.bottomTrailing),in:.rect(cornerRadius:9))
+                Image(systemName: "airplane").font(.headline).rotationEffect(.degrees(-38))
+                    .foregroundStyle(ink.opacity(0.28)).frame(width: 33, height: 33)
+                    .background(LinearGradient(colors: [.cyan, .white, .pink.opacity(0.86), .mint, .white],
+                                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                                in: .rect(cornerRadius: 7))
+                    .accessibilityHidden(true)
             }
             HStack(alignment:.top,spacing:12){
                 VStack(alignment:.leading,spacing:20) {
@@ -174,11 +183,8 @@ struct Passport:View {
                     }
                 }.frame(maxWidth:.infinity,alignment:.leading)
             }
-            Rectangle().fill(LinearGradient(colors:[.purple,.cyan,.purple],startPoint:.leading,endPoint:.trailing))
-                .frame(height:3).opacity(0.46)
-            let signature=active.prefix(7).map(\.origin).joined(separator:"<<")
-            Text("\(period.replacingOccurrences(of:" ",with:"<"))<<OPENFLIGHTY<<<<\(signature)\n\(active.count)<<\(stats.miles)<<<\(stats.minutes)<<<\(signature)")
-                .font(.system(size:10,design:.monospaced)).tracking(1).foregroundStyle(LinearGradient(colors:[.white.opacity(0.72),.cyan.opacity(0.73),.white.opacity(0.61)],startPoint:.leading,endPoint:.trailing)).lineLimit(2).minimumScaleFactor(0.70)
+            PassportSignature(period: period, trips: active, miles: stats.miles, minutes: stats.minutes)
+                .padding(.top, 3)
             if active.contains(where:{$0.source == .example}) {
                 Text("Includes sample flights · " + duration(stats.minutes)).font(.caption).opacity(0.7)
             }
@@ -193,6 +199,52 @@ struct Passport:View {
     }
 }
 
+/// The signature contains aggregate data and airport codes only. Seat,
+/// booking, traveler and aircraft registration fields never enter the image.
+private struct PassportSignature: View {
+    let period: String
+    let trips: [Trip]
+    let miles: Int
+    let minutes: Int
+
+    var body: some View {
+        let cities = trips.prefix(5).map(\.origin).joined(separator: "<<")
+        let token = period.replacingOccurrences(of: " ", with: "<")
+        let line1 = token + "<<OPENFLIGHTY<<" + cities
+        let line2 = "\(trips.count)<<\(miles)MI<<\(minutes)MIN<<" + cities
+        VStack(spacing: 1) {
+            Canvas { canvas, size in
+                let colors: [Color] = [.mint, .cyan, .purple, .pink, .cyan, .mint]
+                let spectrum = Gradient(colors: colors)
+                for n in 0..<8 {
+                    let offset = CGFloat(n)
+                    let edge = 12 + offset * 2
+                    let y = 4 + offset * 0.8
+                    var band = Path()
+                    band.move(to: .init(x: edge - 9, y: 1))
+                    band.addLine(to: .init(x: edge, y: size.height / 2))
+                    band.addLine(to: .init(x: edge - 9, y: size.height - 1))
+                    band.move(to: .init(x: edge + 7, y: y))
+                    band.addLine(to: .init(x: size.width - edge - 7, y: y))
+                    band.move(to: .init(x: size.width - edge + 9, y: 1))
+                    band.addLine(to: .init(x: size.width - edge, y: size.height / 2))
+                    band.addLine(to: .init(x: size.width - edge + 9, y: size.height - 1))
+                    canvas.stroke(band, with: .linearGradient(spectrum, startPoint: .zero,
+                                  endPoint: CGPoint(x: size.width, y: 0)), lineWidth: 0.36)
+                }
+            }
+            .opacity(0.73).frame(height: 17).padding(.horizontal, -12)
+            Text(verbatim: line1 + "\n" + line2)
+                .font(.system(size: 10, weight: .medium, design: .monospaced)).tracking(0.95)
+                .lineLimit(2).minimumScaleFactor(0.69).multilineTextAlignment(.center)
+                .foregroundStyle(LinearGradient(colors: [.white.opacity(0.68), .mint.opacity(0.78), .white.opacity(0.68)],
+                                                startPoint: .leading, endPoint: .trailing))
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityHidden(true)
+    }
+}
+
 private struct WorldMap:View {
     let routes:[Trip]
     var body:some View {
@@ -201,8 +253,8 @@ private struct WorldMap:View {
             func point(_ p: WorldPoint) -> CGPoint {
                 CGPoint(x: (180 + p.lon) / 360 * size.width, y: (84 - p.lat) / 150 * size.height)
             }
-            let land = Gradient(colors: [Color(red: 0.53, green: 0.12, blue: 1),
-                                         Color(red: 0.31, green: 0.18, blue: 0.92)])
+            let land = Gradient(colors: [Color(red: 0.44, green: 0, blue: 0.99),
+                                         Color(red: 0.28, green: 0.02, blue: 0.94)])
             for ring in WorldOutline.rings {
                 guard let start = ring.first else { continue }
                 var path = Path()
@@ -218,14 +270,17 @@ private struct WorldMap:View {
                     path.move(to: point(start))
                     for p in segment.dropFirst() { path.addLine(to: point(p)) }
                 }
-                context.stroke(path, with: .color(.white.opacity(0.18)), lineWidth: 3.5)
-                context.stroke(path, with: .color(.white.opacity(0.87)), lineWidth: 1.1)
+                context.stroke(path, with: .color(.white.opacity(0.16)), lineWidth: 2.5)
+                context.stroke(path, with: .color(.white.opacity(0.9)), lineWidth: 0.95)
             }
             let visited = Set(density.routes.flatMap { [$0.from, $0.to] })
             for a in visited {
                 let p = point(WorldPoint(a))
-                context.fill(Path(ellipseIn: CGRect(x: p.x-3, y: p.y-3, width: 6, height: 6)), with: .color(.orange.opacity(0.48)))
-                context.fill(Path(ellipseIn: CGRect(x: p.x-2, y: p.y-2, width: 4, height: 4)), with: .color(.yellow))
+                let marker = Path(ellipseIn: CGRect(x: p.x - 2.3, y: p.y - 2.3, width: 4.6, height: 4.6))
+                let glow = Path(ellipseIn: CGRect(x: p.x - 4, y: p.y - 4, width: 8, height: 8))
+                context.fill(glow, with: .color(.orange.opacity(0.23)))
+                context.fill(marker, with: .color(.orange))
+                context.stroke(marker, with: .color(.white.opacity(0.96)), lineWidth: 0.85)
             }
         }
         .clipped().accessibilityLabel("Completed routes")

@@ -707,16 +707,26 @@ final class OpenFlightyUITests: XCTestCase {
         tap("flight-desk")
         if element("passport").waitForExistence(timeout: 1) { tap("passport") }
         else { button("Flighty Passport") }
+        func check(_ heading: String, flights: Int, duration: String, airports: Int, carriers: Int, flags: Int) {
+            let title = element("passport.caption")
+            XCTAssertTrue(title.wait(for: \.label, toEqual: heading + " FLIGHTY PASSPORT", timeout: 5))
+            let count = element("passport.score.FLIGHTS")
+            XCTAssertTrue(count.waitForExistence(timeout: 5))
+            XCTAssertTrue(count.label.contains(String(flights)))
+            XCTAssertTrue(element("passport.score.FLIGHT TIME").label.contains(duration))
+            XCTAssertTrue(element("passport.score.AIRPORTS").label.contains(String(airports)))
+            XCTAssertTrue(element("passport.score.AIRLINES").label.contains(String(carriers)))
+            XCTAssertEqual(element("passport.flags").value as? String, String(flags))
+            XCTAssertTrue(element("passport.share").isHittable)
+        }
         tap("period.2026")
-        let count = element("passport.score.FLIGHTS")
-        XCTAssertTrue(count.waitForExistence(timeout: 5))
-        XCTAssertTrue(count.label.contains("9"))
+        check("2026", flights: 9, duration: "2d 17h", airports: 12, carriers: 7, flags: 7)
         shot("flighty-132-annual-passport")
         tap("period.DEC 26")
+        check("DEC 26", flights: 2, duration: "6h 53m", airports: 3, carriers: 2, flags: 1)
         shot("flighty-133-monthly-passport")
-        XCTAssertTrue(count.label.contains("2"))
         tap("period.ALL TIME")
-        XCTAssertTrue(count.label.contains("9"))
+        check("MY", flights: 9, duration: "2d 17h", airports: 12, carriers: 7, flags: 7)
         shot("flighty-134-restored-passport")
         tap("passport-close")
     }
