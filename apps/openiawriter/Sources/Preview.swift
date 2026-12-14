@@ -60,9 +60,10 @@ struct WriterPreview: View {
                         })
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: 625, alignment: .leading)
             .font(.system(size: 19, design: design))
-            .lineSpacing(5).padding(.horizontal, 25).padding(.vertical, 27)
+            .lineSpacing(5).padding(.horizontal, 23).padding(.vertical, 27)
+            .frame(maxWidth: .infinity)
             .textSelection(.enabled)
         }.accessibilityIdentifier("writer.previewBody")
         .safeAreaInset(edge: .bottom, spacing: 0) {

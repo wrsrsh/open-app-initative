@@ -70,7 +70,10 @@ final class WriterSelection: ObservableObject {
         guard let view, view.markedTextRange == nil,
               let coordinator = view.delegate as? WriterTextView.Coordinator else { return }
         let mode = coordinator.parent.options.focus
-        guard mode != .off || view.isFirstResponder else { return }
+        if mode == .off && !view.isFirstResponder {
+            coordinator.updateMargins(view)
+            return
+        }
         coordinator.paint(view)
         if mode != .typewriter { view.scrollRangeToVisible(view.selectedRange) }
     }
@@ -98,7 +101,6 @@ struct WriterTextView: UIViewRepresentable {
         view.accessibilityIdentifier = "writer.editor"
         view.accessibilityLabel = "Document"
         view.textContainer.lineFragmentPadding = 0
-        view.textContainerInset = UIEdgeInsets(top: 34, left: 25, bottom: 130, right: 25)
         view.keyboardDismissMode = .interactive
         view.backgroundColor = .clear
         view.tintColor = UIColor(red: 0, green: 0.68, blue: 0.86, alpha: 1)
@@ -272,9 +274,16 @@ struct WriterTextView: UIViewRepresentable {
             }
             storage.endEditing()
             view.typingAttributes = attrs
-            let centered = options.focus == .typewriter
+            updateMargins(view)
+        }
+
+        func updateMargins(_ view: UITextView) {
+            let centered = parent.options.focus == .typewriter
             let inset: CGFloat = centered ? max(60, view.bounds.height * 0.35) : 34
-            view.textContainerInset = UIEdgeInsets(top: inset, left: 25, bottom: centered ? inset : 130, right: 25)
+            let column = 34 * CGFloat(parent.options.fontSize)
+            let side = max(23, (view.bounds.width - column) * 0.5)
+            let margins = UIEdgeInsets(top: inset, left: side, bottom: centered ? inset : 130, right: side)
+            if margins != view.textContainerInset { view.textContainerInset = margins }
             if centered, let position = view.selectedTextRange?.end {
                 let y = max(0, view.caretRect(for: position).minY - inset)
                 view.setContentOffset(CGPoint(x: 0, y: y), animated: false)

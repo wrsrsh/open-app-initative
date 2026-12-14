@@ -332,21 +332,21 @@ struct LibraryPane: View {
         Button {
             if location == .trash { restore(file) } else { store.open(file.id) }
         } label: {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: 9) {
                 Image(systemName: file.starred ? "star.fill" : "doc.text").font(.system(size: 18, weight: .light))
                     .foregroundStyle(file.starred ? Color.orange : Color.secondary).frame(width: 21)
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 3) {
                     HStack {
-                        Text(book.options.extensions ? file.name : file.stem).lineLimit(1)
+                        Text(book.options.extensions ? file.name : file.stem).font(.callout).lineLimit(1).layoutPriority(1)
                         Spacer()
                         Text(file.modified, format: .dateTime.month(.twoDigits).day().year(.twoDigits))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     if book.options.excerpts && !file.text.isEmpty {
-                        Text(file.synopsis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2)
+                        Text(file.synopsis).font(.subheadline).foregroundStyle(.secondary).lineLimit(2).lineSpacing(1)
                     }
                 }
-            }.padding(.vertical, 5).contentShape(Rectangle())
+            }.padding(.vertical, 2).contentShape(Rectangle())
         }
         .buttonStyle(.plain).accessibilityIdentifier("writer.file." + file.name)
         .contextMenu {

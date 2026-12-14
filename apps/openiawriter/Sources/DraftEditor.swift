@@ -11,9 +11,11 @@ enum WriterPanel: String, Identifiable {
 struct DraftEditor: View {
     @EnvironmentObject private var store: WriterStore
     @Environment(\.scenePhase) private var phase
+    @Environment(\.colorScheme) private var appearance
     @State var draft: Manuscript
     @StateObject private var selection = WriterSelection()
     @State private var preview = false
+    @State private var barsHidden = false
     @State private var sourceEdit: WriterSourceEdit?
     @State private var panel: WriterPanel?
     @State private var editingName = false
@@ -49,14 +51,37 @@ struct DraftEditor: View {
                     }
             }
         }
+        .background(Color(white: appearance == .dark ? 0.10 : 0.99).ignoresSafeArea())
+        .overlay(alignment: .topTrailing) {
+            if barsHidden {
+                Button {
+                    barsHidden = false
+                } label: {
+                    Image(systemName: "arrow.down.right.and.arrow.up.left")
+                        .font(.system(size: 14, weight: .medium))
+                        .frame(width: 30, height: 30)
+                        .background(.thinMaterial, in: Circle())
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel("Show Toolbars")
+                .accessibilityIdentifier("writer.showBars")
+                .keyboardShortcut("f", modifiers: [.command, .shift])
+                .padding(.trailing, 4)
+            }
+        }
+        .statusBarHidden(barsHidden)
+        .toolbar(barsHidden ? .hidden : .visible, for: .navigationBar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             if selection.editing && !preview {
                 VStack(spacing: 0) {
                     completionBar
-                    keyboardBar
+                    if !barsHidden { keyboardBar }
                 }
             }
-            else if sourceEdit == nil { bottomBar }
+            else if sourceEdit == nil && !barsHidden { bottomBar }
         }
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(sourceEdit != nil)
@@ -67,7 +92,7 @@ struct DraftEditor: View {
                 } label: {
                     Text(draft.stem).font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.primary).lineLimit(1)
-                }.disabled(sourceEdit != nil).accessibilityIdentifier("writer.outline")
+                }.buttonStyle(.plain).disabled(sourceEdit != nil).accessibilityIdentifier("writer.outline")
             }
             ToolbarItem(placement: .topBarTrailing) {
                 Menu {
@@ -76,6 +101,13 @@ struct DraftEditor: View {
                     if !preview, let target = currentLink {
                         Button("Open Wikilink", systemImage: "arrow.up.forward") { follow(target) }
                             .keyboardShortcut(.return, modifiers: .command)
+                    }
+                    if !barsHidden {
+                        Button("Hide Toolbars", systemImage: "arrow.up.left.and.arrow.down.right") {
+                            barsHidden = true
+                        }
+                        .keyboardShortcut("f", modifiers: [.command, .shift])
+                        .accessibilityIdentifier("writer.hideBars")
                     }
                     Button("Quick Search", systemImage: "magnifyingglass") { show(.outline) }
                     Button("Find and Replace", systemImage: "text.magnifyingglass") { show(.find) }
@@ -149,8 +181,8 @@ struct DraftEditor: View {
             }.accessibilityLabel("Focus and Formatting").accessibilityIdentifier("writer.focus")
             Spacer()
             Button { show(.stats) } label: {
-                Text("\(stats.words) words").font(.subheadline).foregroundStyle(.secondary)
-            }.accessibilityIdentifier("writer.stats")
+                Text("\(stats.words) words").font(.subheadline).monospacedDigit().foregroundStyle(.secondary)
+            }.buttonStyle(.plain).accessibilityIdentifier("writer.stats")
             Spacer()
             Button {
                 selection.view?.resignFirstResponder()
