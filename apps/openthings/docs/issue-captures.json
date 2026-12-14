@@ -31,5 +31,10 @@
   "Restore Logbook entries and check the dark palette": [
     "things-012-logbook",
     "things-011-dark-home"
+  ],
+  "Keep a small widget and deep link consistent": [
+    "things-024-widget-preview",
+    "things-025-widget-task",
+    "things-026-widget-today"
   ]
 }

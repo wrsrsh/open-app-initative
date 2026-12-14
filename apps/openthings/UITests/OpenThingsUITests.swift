@@ -123,6 +123,22 @@ final class OpenThingsUITests: XCTestCase {
         visible(app.buttons["task.Buy party decorations"])
     }
 
+    func testTodayWidgetPreview() {
+        let app = library()
+        tap(app, "things.settings")
+        let toggle = visible(app.switches["things.shareWidget"])
+        toggle.tap()
+        let first = visible(app.buttons["widget.Borrow Emma’s travel guide"])
+        capture("024-widget-preview")
+        first.tap()
+        visible(app.buttons["editor.save"])
+        capture("025-widget-task")
+        tap(app, "editor.cancel")
+        tap(app, "list.Today")
+        visible(app.buttons["task.Borrow Emma’s travel guide"])
+        capture("026-widget-today")
+    }
+
     func testPlanAndSearch() {
         let app = library()
         tap(app, "list.Upcoming")

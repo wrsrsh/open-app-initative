@@ -311,6 +311,29 @@ private struct PlannerSettings: View {
                 } header: { Text("General") } footer: {
                     Text("Display events for the next seven days in Today and Upcoming.")
                 }
+                Section {
+                    Toggle("Today Widget", isOn: $planner.widgetEnabled)
+                        .accessibilityIdentifier("things.shareWidget")
+                    if planner.widgetEnabled {
+                        HStack {
+                            Spacer()
+                            ThingsTodayFace(summary: planner.book.widgetData(from: planner.today).days.first,
+                                            small: true) { route in
+                                dismiss()
+                                Task { @MainActor in
+                                    try? await Task.sleep(for: .milliseconds(450))
+                                    planner.follow(route)
+                                }
+                            }
+                            .padding(14).frame(width: 170, height: 170)
+                            .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 22))
+                            .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                            Spacer()
+                        }.padding(.vertical, 11)
+                    }
+                } footer: {
+                    Text("Share only the titles and IDs shown in the widget, task counts, and evening and deadline indicators. Tap a task in the preview to open it.")
+                }
                 Section("Lists") {
                     ForEach([Bucket.tomorrow, .deadlines, .trash]) { bucket in
                         ListButton(list: .smart(bucket)) { dismiss(); planner.path.append(.smart(bucket)) }

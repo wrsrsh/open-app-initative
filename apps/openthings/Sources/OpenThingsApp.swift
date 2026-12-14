@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 @preconcurrency import EventKit
 @preconcurrency import UserNotifications
 
@@ -14,6 +15,12 @@ struct OpenThingsApp: App {
                 .tint(ThingsColor.blue)
                 .preferredColorScheme(planner.appearance.scheme)
                 .onAppear { planner.refresh() }
+                .onOpenURL { url in
+                    if let route = ThingsWidgetData.Route(url: url) { planner.follow(route) }
+                }
+                .sheet(item: $planner.linkedTask) { item in
+                    TodoEditor(draft: item).environmentObject(planner)
+                }
                 .onChange(of: phase) { _, phase in
                     if phase == .active { planner.refresh() }
                 }
@@ -93,6 +100,14 @@ final class Planner: ObservableObject {
     }
     @Published var path: [TaskList] = []
     @Published var error: String?
+    @Published var linkedTask: Todo?
+    @Published var widgetEnabled = false {
+        didSet {
+            guard !sample else { return }
+            UserDefaults.standard.set(widgetEnabled, forKey: "shareTodayWidget")
+            syncWidget()
+        }
+    }
     @Published private var undoStack: [TaskBook] = []
     @Published private var redoStack: [TaskBook] = []
     private let events = EKEventStore()
@@ -112,6 +127,7 @@ final class Planner: ObservableObject {
         onboarding = tour
         if sample && args.contains("--dark") { appearance = .dark }
         if !sample {
+            widgetEnabled = UserDefaults.standard.bool(forKey: "shareTodayWidget")
             appearance = Appearance(rawValue: UserDefaults.standard.string(forKey: "appearance") ?? "") ?? .system
         }
         let practice = sample && args.contains("--practice")
@@ -134,6 +150,7 @@ final class Planner: ObservableObject {
     func refresh() {
         today = Calendar.current.startOfDay(for: Date())
         reloadAgenda()
+        syncWidget()
         syncReminders()
     }
 
@@ -159,6 +176,7 @@ final class Planner: ObservableObject {
         do {
             try disk.write(changed)
             book = changed
+            syncWidget()
             syncReminders()
             return true
         } catch {
@@ -248,6 +266,32 @@ final class Planner: ObservableObject {
                     if start < tomorrow(offset + 1), end > date || start == date { agenda[date, default: []].append(entry) }
                 }
             }
+        }
+    }
+
+    func follow(_ route: ThingsWidgetData.Route) {
+        guard !onboarding else { return }
+        switch route {
+        case .today:
+            linkedTask = nil
+            path = [.smart(.today)]
+        case .add:
+            linkedTask = newTask(in: .smart(.today))
+        case .item(let id):
+            guard let item = book.linkedTodo(id) else {
+                linkedTask = nil
+                error = "This to-do is no longer available."
+                return
+            }
+            linkedTask = item
+        }
+    }
+
+    private func syncWidget() {
+        guard !sample, disk != nil else { return }
+        let data = widgetEnabled ? book.widgetData(from: today) : nil
+        if ThingsWidgetData.publish(data) {
+            WidgetCenter.shared.reloadTimelines(ofKind: ThingsWidgetData.kind)
         }
     }
 

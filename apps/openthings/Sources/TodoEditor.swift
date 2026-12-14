@@ -43,6 +43,9 @@ struct TodoEditor: View {
             .scrollDismissesKeyboard(.interactively)
             HStack(spacing: 22) {
                 if existing {
+                    Button {
+                        UIPasteboard.general.url = ThingsWidgetData.Route.item(draft.id).url
+                    } label: { Image(systemName: "link") }.accessibilityLabel("Copy To-Do Link")
                     Button { deleting = true } label: { Image(systemName: "trash") }.accessibilityLabel("Delete")
                 }
                 Spacer()
