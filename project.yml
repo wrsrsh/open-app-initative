@@ -370,6 +370,45 @@ targets:
     settings:
       base:
         TEST_TARGET_NAME: OpenPinterest
+  OpenDuolingo:
+    templates: [iPhone]
+    sources:
+      - path: apps/openduolingo/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenDuolingoUITests
+    dependencies:
+      - target: OpenDuolingoWidget
+        embed: true
+  OpenDuolingoWidget:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenDuolingo.Widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: apps/openduolingo/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OpenDuolingo
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: apps/openduolingo/Widgets
+      - path: apps/openduolingo/Sources/Lessons.swift
+  OpenDuolingoUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openduolingo/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenDuolingo
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenDuolingo
   OpenFlighty:
     templates: [iPhone]
     settings:
