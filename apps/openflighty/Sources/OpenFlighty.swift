@@ -43,13 +43,12 @@ enum FlightDesk:String, CaseIterable, Identifiable {
     }
 }
 enum FlightSheet:Identifiable {
-    case search, alternatives(Trip), settings, passport, weather, airport(Airport), edit(Trip), move(Trip), importEvents
+    case search, alternatives(Trip), settings, weather, airport(Airport), edit(Trip), move(Trip), importEvents
     var id:String {
         switch self {
         case .search:"search"
         case .alternatives(let trip):"alternatives"+trip.id.uuidString
         case .settings:"settings"
-        case .passport:"passport"
         case .weather:"weather"
         case .airport(let a):a.code
         case .edit(let t):"edit"+t.id.uuidString
@@ -63,6 +62,7 @@ struct FlightHome: View {
     @State private var desk=FlightDesk.personal
     @State private var selectedID:UUID?
     @State private var sheet:FlightSheet?
+    @State private var passportVisible = false
     @State private var sharing: FlightBrief?
     @State private var snap:CGFloat=0.575
     @GestureState private var displacement:CGFloat=0
@@ -214,6 +214,12 @@ struct FlightHome: View {
         }
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
+        .fullScreenCover(isPresented: $passportVisible) {
+            Passport { trip in
+                passportVisible = false
+                present(trip)
+            }
+        }
         .onChange(of: names) { _, _ in
             if let friend { self.friend = library.roster.selected(friend) }
         }
@@ -221,6 +227,7 @@ struct FlightHome: View {
         .sheet(isPresented: $keyVisible) { FlightMapKey(density: FlightDensity(visible), satellite: library.preferences.atlas.hasDarkWater) }
         .onOpenURL { url in
             guard let id = FlightGlance.tripID(url), let trip = library.trip(id) else { return }
+            passportVisible = false
             sheet = nil
             sharing = nil
             desk = trip.isFriend ? .friends : trip.phase(at: library.now) == .landed ? .past : .personal
@@ -251,7 +258,6 @@ struct FlightHome: View {
         }
         case .weather: WeatherPanel(airports:weatherAirports,labels:$weather)
         case .airport(let a): AirportDetails(airport:a,select:{ t in sheet=nil;present(t) })
-        case .passport: Passport(onSelect:{ t in sheet=nil; present(t) })
         case .edit(let t): FlightEditor(initial:t) { edited in
             if t.isFriend != edited.isFriend || !FlightRoster.same(t.friend, edited.friend) {
                 follow(edited, showDetails: true)
@@ -277,6 +283,12 @@ struct FlightHome: View {
         let stations=mapped.flatMap{[$0.from,$0.to]}+library.preferences.favoriteAirports.compactMap{Airport.byCode[$0]}
         return stations.isEmpty ? Array(Airport.matches("").prefix(4)) : stations.filter{seen.insert($0.code).inserted}
     }
+    private var mapDescription: String {
+        let atlas = library.preferences.atlas
+        let placement = atlas.placement(for: selected, at: library.now)
+        if let focus = placement.focus { return "Automatic, " + focus.code + " airport" }
+        return atlas == .automatic ? "Automatic, " + placement.style.rawValue : placement.style.rawValue
+    }
     private var tools:some View {
         VStack(spacing:10) {
             VStack(spacing:0) {
@@ -290,7 +302,9 @@ struct FlightHome: View {
                             .accessibilityIdentifier("airports-tool")
                     }
                 } label: { Image(systemName: selected == nil ? "globe.americas.fill" : "map.fill").frame(width:44,height:44) }
-                    .accessibilityLabel("Map options").accessibilityIdentifier("map-options")
+                    .accessibilityLabel("Map options")
+                    .accessibilityValue(mapDescription)
+                    .accessibilityIdentifier("map-options")
                 Button { sheet = .weather } label: {
                     Image(systemName:library.preferences.showClouds ? "cloud.sun.fill" : "cloud.fill").frame(width:44,height:44)
                 }.accessibilityLabel("Weather").accessibilityIdentifier("weather")
@@ -315,7 +329,7 @@ struct FlightHome: View {
                         .accessibilityIdentifier("desk-"+tab.id)
                 }
                 Divider()
-                Button("Flighty Passport",systemImage:"book.closed.fill"){sheet = .passport}.accessibilityIdentifier("passport")
+                Button("Flighty Passport",systemImage:"book.closed.fill"){passportVisible = true}.accessibilityIdentifier("passport")
                 Button("Import Calendar",systemImage:"calendar.badge.plus"){sheet = .importEvents}
                 if library.archive.trips.contains(where:{$0.source == .example}) {
                     Button("Clear examples",systemImage:"minus.circle",role:.destructive){cancelSample=true}
@@ -404,7 +418,7 @@ struct FlightHome: View {
                         Divider().padding(.leading,desk == .past ? 63 : 92)
                     }
                     if !visible.isEmpty || !library.history.isEmpty {
-                        Button {sheet = .passport} label:{
+                        Button {passportVisible = true} label:{
                             HStack {
                                 Image(systemName:"book.closed.fill")
                                 Text("Flighty Passport")

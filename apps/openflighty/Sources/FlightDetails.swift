@@ -188,21 +188,30 @@ struct FlightDetails:View {
                 HStack(spacing: 8) {
                     Text("Confirmation")
                     Spacer()
-                    Button { revealBooking.toggle() } label: {
-                        HStack(spacing: 8) {
-                            Text(verbatim: revealBooking ? t.booking : "••••••")
-                                .font(.system(.subheadline, design: .monospaced))
-                            Image(systemName: revealBooking ? "eye.slash" : "eye")
-                                .foregroundStyle(Color.flightBlue)
-                        }
-                        .frame(minHeight: 44)
-                        .contentShape(Rectangle())
+                    if revealBooking {
+                        Text(verbatim: t.booking)
+                            .font(.system(.subheadline, design: .monospaced))
+                            .textSelection(.disabled)
+                            .privacySensitive()
+                            .accessibilityIdentifier("booking.code")
+                    } else {
+                        Text(verbatim: "••••••")
+                            .font(.system(.subheadline, design: .monospaced))
+                            .accessibilityLabel("Confirmation code hidden")
+                            .accessibilityIdentifier("booking.concealed")
+                    }
+                    Button {
+                        revealBooking.toggle()
+                    } label: {
+                        Image(systemName: revealBooking ? "eye.slash" : "eye")
+                            .font(.body)
+                            .foregroundStyle(Color.flightBlue)
+                            .frame(width: 44, height: 44)
+                            .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(revealBooking ? "Confirmation \(t.booking)" : "Show confirmation code")
+                    .accessibilityLabel(revealBooking ? "Hide confirmation code" : "Show confirmation code")
                     .accessibilityValue(revealBooking ? "Visible" : "Hidden")
-                    .accessibilityHint(revealBooking ? "Hide the confirmation code" : "Reveal the confirmation code")
                     .accessibilityIdentifier("booking.reveal")
                 }
             }

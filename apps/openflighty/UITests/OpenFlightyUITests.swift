@@ -512,6 +512,7 @@ final class OpenFlightyUITests: XCTestCase {
         openEditor()
         revealBookingField("entry-Seat")
         XCTAssertEqual(element("entry-Seat").value as? String, "12B")
+        XCTAssertEqual(element("entry-Booking code").value as? String, "DEMO77")
         shot("flighty-103-saved-seat")
         tap("clear.Seat")
         tap("cancel-edit")
@@ -523,19 +524,29 @@ final class OpenFlightyUITests: XCTestCase {
         XCTAssertTrue(element("save-edit").waitForNonExistence(timeout: 6))
         reveal("booking.reveal")
         let booking = app.buttons["booking.reveal"].firstMatch
-        let hidden = app.buttons.matching(NSPredicate(format: "identifier == %@ AND value == %@",
-                                                      "booking.reveal", "Hidden")).firstMatch
-        let revealed = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",
-                                                        "booking.reveal", "DEMO77")).firstMatch
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
-        XCTAssertTrue(booking.isHittable)
+        let masked = app.staticTexts["booking.concealed"].firstMatch
+        let code = app.staticTexts["booking.code"].firstMatch
+        func assertConcealed() {
+            XCTAssertTrue(booking.waitForExistence(timeout: 5))
+            XCTAssertTrue(booking.wait(for: \.label, toEqual: "Show confirmation code", timeout: 5))
+            XCTAssertTrue(masked.waitForExistence(timeout: 5))
+            XCTAssertEqual(masked.label, "Confirmation code hidden")
+            XCTAssertTrue(code.waitForNonExistence(timeout: 5))
+            XCTAssertFalse(app.staticTexts["DEMO77"].exists)
+            XCTAssertFalse(booking.label.contains("DEMO77"))
+            XCTAssertFalse((booking.value as? String ?? "").contains("DEMO77"))
+            XCTAssertTrue(booking.isHittable)
+        }
+        assertConcealed()
         booking.tap()
-        XCTAssertTrue(revealed.waitForExistence(timeout: 5))
-        XCTAssertTrue(element("booking.reveal").label.contains("DEMO77"))
+        XCTAssertTrue(booking.wait(for: \.label, toEqual: "Hide confirmation code", timeout: 5))
+        XCTAssertTrue(code.waitForExistence(timeout: 5))
+        XCTAssertTrue(code.wait(for: \.label, toEqual: "DEMO77", timeout: 5))
+        XCTAssertTrue(masked.waitForNonExistence(timeout: 5))
+        XCTAssertTrue(booking.isHittable)
         shot("flighty-104-booking-visible")
         booking.tap()
-        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
-        XCTAssertFalse(element("booking.reveal").label.contains("DEMO77"))
+        assertConcealed()
         shot("flighty-105-booking-hidden")
         let share = app.buttons["flight.share"].firstMatch
         XCTAssertTrue(share.waitForExistence(timeout: 5))
@@ -646,6 +657,10 @@ final class OpenFlightyUITests: XCTestCase {
             button(name)
         }
         tap("flight-JL2")
+        let automatic = element("globe.airport.HND")
+        XCTAssertTrue(automatic.waitForExistence(timeout: 6))
+        choose("Terrain")
+        XCTAssertTrue(automatic.waitForNonExistence(timeout: 6))
         shot("flighty-122-pacific-route", delay: 1.5)
         choose("Globe")
         let departure = element("globe.airport.HND"), arrival = element("globe.airport.SFO")
@@ -683,6 +698,8 @@ final class OpenFlightyUITests: XCTestCase {
         tap("flight-JL2")
         XCTAssertTrue(departure.waitForExistence(timeout: 6))
         shot("flighty-131-globe-restored")
+        tap("detail-close")
+        XCTAssertTrue(element("globe.surface").waitForExistence(timeout: 6))
     }
 
     func testPassportAnnualAndMonthlyCards() {
