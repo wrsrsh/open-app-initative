@@ -98,10 +98,8 @@ struct GraphList: View {
 struct QuickCapture: View {
     @EnvironmentObject private var store: GraphStore
     @State private var graphID: UUID?
-    @State private var selected = Date()
-    @State private var choosing = false
+    @State private var destinationGraph: NoteGraph?
     @State private var discarding = false
-    @State private var conflict: CaptureDestination?
     @State private var selection: TextSelection?
     @State private var showingDrafts = false
     @FocusState private var active: Bool
@@ -187,21 +185,13 @@ struct QuickCapture: View {
                 .font(.system(size: 14))
             }.scrollDismissesKeyboard(.interactively)
         }
-        .sheet(isPresented: $choosing) { calendar }
+        .sheet(item: $destinationGraph) { CapturePagePicker(graph: $0) }
         .sheet(isPresented: $showingDrafts) { CaptureDraftList(graphID: graph.id) }
         .alert("Discard this draft?", isPresented: $discarding) {
             Button("Cancel", role: .cancel) {}
             Button("Discard", role: .destructive) { selection = nil; discard() }
         } message: {
             Text("Saved entries stay in the graph.")
-        }
-        .alert("Another draft is saved here", isPresented: Binding(
-            get: { conflict != nil }, set: { if !$0 { conflict = nil } }
-        ), presenting: conflict) { target in
-            Button("Stay Here", role: .cancel) {}
-            Button("Open Saved Draft") { change(target, carry: false) }
-        } message: { _ in
-            Text("Your current draft will stay on its original page.")
         }
     }
 
@@ -227,53 +217,16 @@ struct QuickCapture: View {
     }
 
     private func destinationPicker(at stamp: Date) -> some View {
-        Menu {
-            Button("Today", systemImage: "calendar") { change(.today) }
-            Button("Tomorrow", systemImage: "sunrise") { change(.day(offset(1))) }
-                .accessibilityIdentifier("capture.tomorrow")
-            Button("Choose Date…", systemImage: "calendar.badge.plus") {
-                active = false
-                if case .day(let day) = graph.captureTarget { selected = day }
-                else { selected = Date() }
-                choosing = true
-            }.accessibilityIdentifier("capture.calendar")
-            Section("Pages") {
-                ForEach(graph.available.sorted { $0.modified > $1.modified }) { item in
-                    Button(item.title) { change(.page(item.id)) }
-                        .accessibilityIdentifier("capture.destination." + item.title)
-                }
-            }
+        Button {
+            active = false
+            selection = nil
+            destinationGraph = graph
         } label: {
             menuRow("Page", name: pageLabel, hint: graph.captureTarget == .today ? RoamDate.title(stamp) : "")
-        }.accessibilityIdentifier("capture.page")
-    }
-
-    private var calendar: some View {
-        NavigationStack {
-            List {
-                DatePicker("Daily note", selection: $selected, displayedComponents: .date)
-                    .datePickerStyle(.graphical)
-                Button("Yesterday") { selected = offset(-1) }
-                Button("Today") { selected = Date() }
-                Button("Tomorrow") { selected = offset(1) }.accessibilityIdentifier("capture.nextDay")
-            }
-            .navigationTitle("Daily Note")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { choosing = false } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Choose") {
-                        choosing = false
-                        change(.day(Calendar.current.startOfDay(for: selected)))
-                    }.accessibilityIdentifier("capture.choose")
-                }
-            }
         }
-    }
-
-    private func offset(_ days: Int) -> Date {
-        let day = Calendar.current.startOfDay(for: Date())
-        return Calendar.current.date(byAdding: .day, value: days, to: day) ?? day
+        .buttonStyle(.plain)
+        .accessibilityHint("Choose a daily note or search pages in this graph")
+        .accessibilityIdentifier("capture.page")
     }
 
     private var entry: some View {
@@ -311,19 +264,6 @@ struct QuickCapture: View {
             } label: { Label("Child", systemImage: "increase.indent") }
                 .accessibilityIdentifier("capture.child")
         }.foregroundStyle(RoamPalette.link).frame(minHeight: 36)
-    }
-
-    private func change(_ destination: CaptureDestination, carry: Bool = true) {
-        active = false
-        selection = nil
-        let id = graph.id
-        var success = false
-        guard store.commit({ book in
-            book.mutate(id) { success = $0.selectCapture(destination, carryDraft: carry) }
-        }) else { return }
-        if success { return }
-        if carry { conflict = destination }
-        else { store.error = "Choose another page. The selected page is no longer available." }
     }
 
     private func discard() {
