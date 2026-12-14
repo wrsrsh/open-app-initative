@@ -83,6 +83,7 @@ pub extern "C" fn open_course(index: u32, seed: u32) {
             4 => trails::empty(),
             5 => trails::generated(seed),
             6 => trails::school(),
+            7..=10 => trails::wind_race(index as usize - 7),
             i => trails::trail(i as usize),
         })
     });
