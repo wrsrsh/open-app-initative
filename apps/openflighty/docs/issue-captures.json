@@ -31,13 +31,28 @@
   "Search by flight, route and departure date": [
     "flighty-004-search",
     "flighty-005-result",
-    "flighty-006-confirm"
+    "flighty-006-confirm",
+    "flighty-160-jfk-lhr",
+    "flighty-161-lhr-jfk",
+    "flighty-162-type-friday",
+    "flighty-163-friday-route",
+    "flighty-164-carrier-query",
+    "flighty-165-no-match",
+    "flighty-166-enter-missing",
+    "flighty-173-recent-query",
+    "flighty-174-recents-removed"
   ],
   "Save a flight once and reopen it across launches": [
     "flighty-005-result",
     "flighty-006-confirm",
     "flighty-007-detail",
-    "flighty-008-relaunch"
+    "flighty-008-relaunch",
+    "flighty-167-review-times",
+    "flighty-168-reject-duplicate",
+    "flighty-169-next-day",
+    "flighty-170-two-days",
+    "flighty-171-other-traveler",
+    "flighty-172-friend-copy"
   ],
   "Complete manual entry, corrections and removal": [
     "flighty-033-manual",
