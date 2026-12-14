@@ -23,7 +23,7 @@ struct Session {
     still: Mesh,
     live: Mesh,
     overlay: usize,
-    line_info: [f32; 14],
+    line_info: [f32; 17],
     dirty: bool,
     transfer: Vec<u8>,
     header: [f32; 36],
@@ -44,7 +44,7 @@ impl Session {
             still: Mesh::default(),
             live: Mesh::default(),
             overlay: 0,
-            line_info: [0.; 14],
+            line_info: [0.; 17],
             dirty: true,
             transfer: vec![],
             header: [0.; 36],
@@ -329,6 +329,9 @@ pub extern "C" fn chart(from: usize, to: usize, method: usize, animate: u32) -> 
             max.0,
             max.1,
             max.2,
+            line.takeoff.0,
+            line.takeoff.1,
+            line.takeoff.2,
         ];
         s.view.chart = Some(line);
         s.view.animate_chart = animate != 0;

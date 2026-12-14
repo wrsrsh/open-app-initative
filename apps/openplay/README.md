@@ -93,6 +93,7 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 | Nudge a selected pad | Arrow keys |
 | Undo or redo | Ctrl or ⌘ with Z or Shift + Z |
 | Remove a selection | Delete or Backspace |
+| Rehearse one crossing | L or Flight Lab |
 | Try the course | Space or Test |
 
 **Hoop** sits in the platform tray. Try a six-unit hoop midway between the start and finish of a blank yard. Its default center is three units above the floor. The center height is measured from the grid. Rotate it a quarter turn for an east–west jump. The dimension across the opening sets its diameter. The other dimension sets the length of its streamers. A hoop has no landing surface.
@@ -100,6 +101,16 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 **Scenery** switches the tray to animated decorations. Paint and turn a striped balloon, a koi windsock or a windmill island. Select **Platforms** to return. Decorations are picked in three dimensions and can be resized, duplicated, moved and restored like other pieces. The courier flies through them. Keep them beside the path to leave clear sight lines. Each yard can hold up to 180 pieces in total.
 
 Every yard has a start and a finish. The editor preserves both endpoints. It checks collisions, including shuttle travel, and can flag gaps that look too wide. Test the full route to check timing. Flag order can be changed in the inspector. Test flights leave personal bests unchanged.
+
+### Flight Lab
+
+Choose the arc button in the editor, open **Flight Lab** from World options or press L. Pick a takeoff and a target. A selected platform can serve as your starting point. If you select the finish or a hoop, the lab instead looks for a nearby takeoff.
+
+Choose **Find a line** to compare six straight approaches. You can also choose one yourself. Watch the flight from the side, from above or from behind. Blue shows a landing or hoop crossing. Orange ends at the first missed landing or fall. The number beside a miss is the closest distance to the target in grid units. A miss leaves room for a different angle, approach or takeoff time.
+
+Choose **Try it** to fly that gap. Move forward and jump at the gold ring between the yellow arrows. Practice starts at half speed. Use the speed button in the lab or pause menu to switch to full speed. The clock shows time in the course. R, checkpoint or Y returns to takeoff and rewinds the moving pieces. Springs and updrafts lift you as soon as you move.
+
+Use **Edit target** to adjust a landing in Properties, then reopen the lab to check your change. Try the full route with **Test** before sharing it. Gap practice leaves race records, repair badges and saved courses untouched. For a repair, use **Copy to My worlds** to experiment on a separate copy.
 
 ### Place and edit without a pointer
 
@@ -126,6 +137,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/school.py --record
 .venv/bin/python tests/controller.py --record
 .venv/bin/python tests/grid.py --record
+.venv/bin/python tests/lab.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
@@ -136,6 +148,8 @@ make playtest PYTHON=.venv/bin/python
 Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
+
+`tests/lab.py` compares a missed jump with an edge glide. Both desktop and touch players test the recommended path, move the landing higher, undo the edit and fly through a hoop. A simulated controller checks spring launches. The three camera views are tested at seven sizes. Rust tests independently replay the predicted contacts at 120 Hz.
 
 `tests/grid.py` places and revises pieces via the keyboard and a synthetic gamepad, verifies a rejected overlap leaves the revision unchanged, then checks camera movement, history and switching to test flight.
 

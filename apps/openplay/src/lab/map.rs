@@ -20,7 +20,9 @@ impl Chart {
         m.style = 1;
         let outline = |m: &mut Mesh, p: Pad, ink: Color| {
             if p.kind == Kind::Hoop {
-                crate::hoops::frame(m, p, ink);
+                let normal = p.heading();
+                let tangent = normal.cross(Y);
+                m.arc(p.anchor(), tangent, Y, p.ring_radius() + 0.15, 0.08, ink);
             } else {
                 m.group(Transform::shift(p.center(phase) - p.anchor()), |m| {
                     pads::outline(m, p, ink)
@@ -41,6 +43,18 @@ impl Chart {
             let q = point + d * 0.15 + Y * 0.045;
             let p = q - d * 0.29 + d.cross(Y) * 0.18 * sign;
             m.pole(p, q, 0.065, BUTTER);
+            // Keep the takeoff visible on both sides of the courier.
+            if !preview && self.jump_at > 0. {
+                let side = d.cross(Y) * sign;
+                for width in [1.06, 1.51] {
+                    let head = point + side * width;
+                    for step in [-1., 1.] {
+                        let tail = head + side * 0.26 + d * (0.24 * step);
+                        m.pole(head, tail, 0.10, INK);
+                        m.pole(head + Y * 0.06, tail + Y * 0.06, 0.076, BUTTER);
+                    }
+                }
+            }
         }
         if preview {
             for (i, pair) in self.path.windows(2).enumerate() {

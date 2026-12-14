@@ -283,6 +283,8 @@ impl Run {
             return;
         }
         if self.ticks == 0 && !input.jump && input.forward.abs() + input.side.abs() < 0.001 {
+            // The reset flash can fade before the next practice attempt.
+            self.respawn_flash = (self.respawn_flash - dt.clamp(0., 0.2)).max(0.);
             return;
         }
         if input.jump && !self.flyer.held {

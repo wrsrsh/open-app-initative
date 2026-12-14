@@ -142,7 +142,8 @@ export function createEditor(engine, canvas, api) {
     $("edit-name").innerHTML='<span>'+esc(engine.name())+'</span>'+icon(job?"spanner":"brush");
     document.querySelector('[data-act="undo"]').disabled=!state.undo;
     document.querySelector('[data-act="redo"]').disabled=!state.redo;
-    $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("");
+    $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("")+
+      (job?"":button("lab","Flight Lab","icon-only bare","arc"));
     const scroll=$("palette").scrollLeft;
     const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12];
     $("switch-kit").hidden=!!job;
@@ -179,6 +180,7 @@ export function createEditor(engine, canvas, api) {
         themes.map((v,i)=>'<option value="'+i+'" '+(state.theme===i?"selected":"")+'>'+v+'</option>').join("")+
         '</select></label><p>'+(state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
           "Select a piece to move it or change its size and paint.")+'</p>'+
+        button("lab","Flight Lab","navy","arc")+
         button("help","Editor guide","outline","help");
     } else {
       const index=(p.kind===3 && p.order)?" "+p.order:"";
@@ -561,5 +563,9 @@ export function createEditor(engine, canvas, api) {
     moveCamera(x*dt*rig.radius*.56,z*dt*rig.radius*.56);
   }
   function cancel(){drag=null;drawn=false;engine.clearPreview();}
-  return {reset,refresh,action,pan,key,cancel,commit,controller,view:()=>({rig:currentRig(),gridHeight:plane})};
+  function adjust(index){
+    choose(index);
+    properties(true);
+  }
+  return {reset,refresh,action,pan,key,cancel,commit,controller,adjust,view:()=>({rig:currentRig(),gridHeight:plane})};
 }

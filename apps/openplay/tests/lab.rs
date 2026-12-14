@@ -103,6 +103,12 @@ fn paper_lift_boost_and_shuttle_restart_from_the_same_state() {
             assert_eq!(run.tearing(2), kind == Paper);
             assert_eq!(run.safe, 2);
             assert_eq!(run.trace.len(), 1);
+            for _ in 0..3 {
+                run.advance(&c, 0.2, Input::default());
+            }
+            assert_eq!(run.respawn_flash, 0.);
+            assert_eq!(run.ticks, 0);
+            assert_eq!(run.flyer.feet, first.feet);
         }
         assert_eq!(run.falls, 4);
     }

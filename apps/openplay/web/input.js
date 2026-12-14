@@ -87,6 +87,7 @@ export function controls(canvas,api,editor,options){
       if(e.code==="KeyS"&&ctrl)api.action("save");
       else if(e.code==="Space")api.action("test");
       else if(e.code==="KeyH")api.action("help");
+      else if(e.code==="KeyL")api.action("lab");
       else editor.key(e.code,ctrl,e.shiftKey);
     }else{
       if(e.code==="Escape"||e.code==="KeyP")api.action("pause");

@@ -4,6 +4,7 @@ import { frameBudget } from "./quality.js";
 import { pilotLog } from "./pilot.js";
 import { splitNotice } from "./meet.js";
 import { createEditor } from "./editor.js";
+import { flightLab } from "./lab.js";
 import { controls } from "./input.js";
 import { createAudio } from "./sound.js";
 import { cover, decorate, modal, raceHud, toast } from "./gallery.js";
@@ -17,7 +18,7 @@ const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed,log,job;
-let pendingJob=0,meet=null;
+let pendingJob=0,meet=null,lab=null,lastPair=null;
 const lastCard=[0,4];
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
@@ -56,7 +57,8 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob,meet});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob,meet,lab});
+  if(page==="lab")lab.change();
 }
 function dismiss(){
   if(dialog.open){
@@ -71,6 +73,8 @@ function dismiss(){
   repaint=true;
 }
 function close(){
+  if(pages.at(-1)==="lab")return build(false);
+  if(lab&&pages.at(-1)==="finish")return examine();
   if(pages.at(-1)==="podium")return meet.pilot<0?gallery():present("leave-meet");
   if(pages.at(-1)==="finish")return testing?build(false):gallery();
   pages.pop();
@@ -86,7 +90,7 @@ function lesson(enabled){
 }
 function gallery(){
   dismiss();
-  meet=null;
+  meet=lab=lastPair=null;
   if(learning)lesson(false);
   testing=false;
   engine.mode(0);
@@ -141,6 +145,9 @@ function fresh(){
 }
 
 function build(initial){
+  if(initial)lastPair=null;
+  else if(lab)lastPair=lab.pair;
+  lab=null;
   dismiss();
   testing=false;
   engine.mode(2);
@@ -149,6 +156,18 @@ function build(initial){
   if(initial)editor.reset();
   else editor.refresh();
   save();
+}
+// The builder keeps its selection and camera. Each line uses a temporary
+// run with its own target, independent of the regular course timer.
+function examine(){
+  if(job||(!lab&&state.mode!==2))return;
+  dismiss();
+  testing=false;
+  engine.mode(2);
+  sync();
+  setScreen("builder");
+  lab??=flightLab(engine,plan,state.selected,lastPair,reduced);
+  present("lab",true);
 }
 function settle(retire=false){
   if(!meet || !engine.meet(retire?4:3))return;
@@ -162,7 +181,10 @@ function play(practice){
   sound.enable(options.audio);
   const tag=$("pilot-tag");
   tag.hidden=!meet;
-  if(meet){
+  if(lab){
+    if(!engine.tryLine())return build(false);
+    best=null;
+  }else if(meet){
     if(!engine.meet(2))return gallery();
     meet=engine.meetBoard();
     const {name,paint}=log.outfits[meet.pilot];
@@ -175,9 +197,9 @@ function play(practice){
   }
   sync();
   setScreen("race");
-  input.reset(plan[state.safe].turn*Math.PI/2);
+  input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
   followY=state.feet[1];
-  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job,lab);
 }
 function action(id,v){
   repaint=true;
@@ -267,8 +289,16 @@ function action(id,v){
       }
       return leave(id==="jobs");
     case "leave":return leave(false);
-    case "test":return play(true);
-    case "back-edit":return build(false);
+    case "lab":return examine();
+    case "lab-speed":return lab.toggleSpeed();
+    case "lab-done":return build(false);
+    case "lab-move":{
+      const target=lab.pair.to;
+      build(false);
+      return editor.adjust(target);
+    }
+    case "lab-fly":case "test":return play(true);
+    case "back-edit":return lab?examine():build(false);
     case "save":
       save();
       return toast(saved?"Saved in this browser.":"Download a copy to keep your changes.");
@@ -283,9 +313,9 @@ function action(id,v){
       engine.recover();
       sync();
       followY=state.feet[1];
-      input.reset(plan[state.safe].turn*Math.PI/2);
+      input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
       sound.cue(11);
-      return toast("Back at checkpoint");
+      return toast(lab?"Back at takeoff":"Back at checkpoint");
   }
 }
 
@@ -301,6 +331,11 @@ function bind(){
   dialog.addEventListener("click",e=>{if(e.target===dialog)close();});
   dialog.addEventListener("change",e=>{
     const node=e.target;
+    if(lab&&node.id.startsWith("lab-")){
+      lab.change(node.id);
+      repaint=true;
+      return;
+    }
     if(node.id==="party-rule"){
       $("party-hint").hidden=node.value==="0";
       $("sprint-hint").hidden=node.value==="1";
@@ -379,7 +414,7 @@ function rig(dt){
   const aspect=canvas.width/canvas.height;
   const portrait=state.mode===0?innerWidth<=innerHeight:aspect<.90;
   const [x,y,z]=state.feet;
-  if(state.mode===2)return editor.view();
+  if(state.mode===2)return lab?{rig:lab.rig(),chart:true}:editor.view();
   if(state.mode===0){
     const arc=reduced.matches?0:Math.sin(elapsed*.29)*.035;
     // Keep the courier above the poster on short phones.
@@ -402,12 +437,15 @@ function simulate(dt){
   if(state.mode===2){input.read(dt);return;}
   if(state.mode!==1)return;
   const previousFlag=state.passed;
-  engine.advance(...input.read(dt));
+  const controls=input.read(dt);
+  // Only the practice clock slows. Turning and menus stay responsive.
+  if(lab?.slow&&!state.complete)controls[0]*=.5;
+  engine.advance(...controls);
   state=engine.state();
   if(job)job=engine.repairStatus();
   if(state.event)sound.cue(state.event);
-  if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
-  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job);
+  if(state.event===11)input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
+  raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job,lab);
   if(meet && state.passed>previousFlag){
     const split=engine.split();
     if(split!==null)toast(splitNotice(split,state.passed));
@@ -429,7 +467,9 @@ function frame(now){
     lastFrame=now;
     input.poll(dt);
     const choice=state.mode===0?Math.min(options.quality,2):options.quality;
-    const graphics=budget(now,choice,active()&&!document.hidden);
+    const preview=lab&&pages.at(-1)==="lab"&&!reduced.matches;
+    const graphics=budget(now,choice,(active()||preview)&&!document.hidden);
+    if(preview)repaint=true;
     resize(graphics);
     if(active()){
       simulate(dt);
@@ -437,7 +477,7 @@ function frame(now){
       if(animating)repaint=true;
     }
     if(repaint){
-      if(active())elapsed+=Math.min(.20,Math.max(0,now-lastPaint)/1000);
+      if(active()||preview)elapsed+=Math.min(.20,Math.max(0,now-lastPaint)/1000);
       lastPaint=now;
       const camera=rig(dt);
       const view=render(state,elapsed,{...camera,quality:graphics.quality});
@@ -448,6 +488,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
+          lab:lab?{...lab.pair,...lab.report}:null,
           meet:meet?{pilot:meet.pilot,leader:meet.leader,round:meet.round}:null,
           repair:job?{id:job.id,used:job.used,installed:job.installed,certified:job.certified}:null,
           pads:state.mode===1?plan.map(p=>({...p})):null,

@@ -98,16 +98,35 @@ function coach(state,touch,learning,pad,tapGlide){
     touch?"Stick up. Hold ↑ until you land.":"Hold W and Space until you land.","jump");
 }
 
-export function raceHud(state,test,options,angle,learning,wind,job){
+export function raceHud(state,test,options,angle,learning,wind,job,lab){
+  if($("race").classList.contains("in-lab")!==!!lab){
+    $("race").classList.toggle("in-lab",!!lab);
+    $("onboard").classList.remove("jump-cue");
+    $("flags").hidden=$("ribbons").hidden=!!lab;
+    const reset=lab?"Return to takeoff":"Return to checkpoint";
+    const face=lab?"Face the target":"Turn toward the next flag or finish";
+    const back=$("back-edit");
+    const text=lab?"Lab":"Editor";
+    if(back.lastChild.nodeValue!==text)back.lastChild.nodeValue=text;
+    $("route").title=face+" (F)";
+    const restart=$("race").querySelector('[data-act="reset"]');
+    restart.setAttribute("aria-label",reset);
+    restart.title=reset+" (R)";
+  }
   $("back-edit").hidden=!test;
-  $("time").textContent=job?job.used+"/"+job.budget+" used":learning?"Lesson":clock(state.seconds);
+  $("time").textContent=lab?(lab.slow?"½ speed":"Practice"):job?job.used+"/"+job.budget+" used":learning?"Lesson":clock(state.seconds);
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
   $("ribbons").lastElementChild.textContent=state.collected+"/"+state.ribbons;
   const prompt=$("onboard");
   const pad=document.body.hasAttribute("data-pad");
   coach(state,options.touch,learning,pad,options.tapGlide);
-  prompt.hidden=learning||state.seconds>.01;
-  if(!prompt.hidden&&job){
+  const ready=lab&&!lab.report.lift&&!state.complete&&state.ground===lab.pair.from;
+  prompt.hidden=learning||(!ready&&state.seconds>.01);
+  if(!prompt.hidden&&lab){
+    const jump=ready&&lab.atRing(state);
+    prompt.classList.toggle("jump-cue",jump);
+    prompt.textContent=lab.guide(true,pad,options.touch,options.tapGlide,jump);
+  }else if(!prompt.hidden&&job){
     const key=pad?"A":options.touch?"↑":"Space";
     const cue=(options.tapGlide?"Tap ":"Hold ")+key+" at each edge.";
     prompt.textContent=(job.remaining?"Parts missing. You can still practice.":
@@ -123,12 +142,12 @@ export function raceHud(state,test,options,angle,learning,wind,job){
     "<span><kbd>WASD</kbd> Move</span><span><kbd>Space</kbd> Jump · hold to glide</span><span>Drag to look</span>";
   const direction=Math.atan2(state.marker[0]-state.feet[0],state.feet[2]-state.marker[2])-angle;
   $("route").firstElementChild.style.transform="rotate("+(direction-Math.PI*.5)+"rad)";
-  $("route").lastElementChild.textContent=state.passed===state.flags?"Face finish":"Face flag "+(state.passed+1);
+  $("route").lastElementChild.textContent=lab?"Face "+lab.target:state.passed===state.flags?"Face finish":"Face flag "+(state.passed+1);
   $("route").hidden=state.complete||learning;
   $("air").hidden=learning||state.ground>=0||state.complete;
   $("air").querySelector("progress").value=state.wind;
   $("flash").style.opacity=state.flash*1.1;
-  if(messages[state.event])toast(messages[state.event]);
+  if(messages[state.event])toast(lab&&state.event===11?"Back at takeoff":messages[state.event]);
 }
 
 function wardrobe(log,current,tour){
@@ -164,7 +183,7 @@ function passport(log,tour){
 }
 
 export function modal(page,context){
-  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob,meet}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob,meet,lab}=context;
   const prize=result?.earned?.length?
     button("outfit","New colors · "+result.earned.join(" and "),"prize","helmet"):"";
   const dismiss=button("close","Resume","primary","play");
@@ -174,14 +193,28 @@ export function modal(page,context){
   const check=(id,label)=>'<label class="line">'+label+'<input type="checkbox" id="'+id+'" '+(options[id]?"checked":"")+'></label>';
   const text=value=>'<label>World name<input type="text" maxlength="28" required name="name" value="'+esc(value)+'"></label>';
   const title={
-    party:"Pass and play",podium:"Flight board","leave-meet":"End this match?",retire:"Retire this pilot?",
+    lab:"Flight Lab",party:"Pass and play",podium:"Flight board","leave-meet":"End this match?",retire:"Retire this pilot?",
     club:"Repair Club","broken-draft":"Damaged draft","reset-job":"Restart this repair?",
-    settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:job?"Repair report":learning?"Ready to race!":"Course complete!",
+    settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:lab?"Target reached!":job?"Repair report":learning?"Ready to race!":"Course complete!",
     help:state.mode===2?"Build your course":"How to fly",create:"Build a world",library:"My worlds",
     file:job?"Repair options":"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
   }[page];
   let body;
-  if(page==="party"){
+  if(page==="lab"){
+    body=lab.panel();
+  }else if(lab&&page==="finish"){
+    body='<div class="score"><small>Flight Lab · '+lab.target+'</small><b>'+clock(state.seconds)+'</b></div>'+
+      '<p>Keep testing this crossing or return to the editor to try the whole course.</p>'+
+      button("back-edit","Back to Flight Lab","primary","arc")+
+      button("restart","Try again","outline","restart")+
+      button("lab-done","Return to editor","bare","brush");
+  }else if(lab&&page==="pause"){
+    body='<div class="line"><h3>Flight Lab</h3><span>'+clock(state.seconds)+'</span></div>'+dismiss+
+      '<p>'+lab.guide(true,document.body.hasAttribute("data-pad"),options.touch,options.tapGlide)+'</p>'+lab.speed()+
+      '<div class="columns">'+button("reset","Retry","outline","restart")+button("settings","Settings","outline","settings")+'</div>'+
+      button("back-edit","Back to Flight Lab","navy","arc")+
+      button("lab-done","Return to editor","bare","brush");
+  }else if(page==="party"){
     body=partySetup(name,state,log);
   }else if(page==="podium"){
     body=results(name,meet,log);
@@ -245,6 +278,7 @@ export function modal(page,context){
   }else if(page==="file"){
     body='<h3>'+esc(name)+'</h3><p>Changes save in this browser. Download a file to keep a backup or pass a course to a friend.</p>'+
       button("download","Download .kite","primary","download")+button("save","Save now","outline","save")+
+      button("lab","Flight Lab","navy","arc")+
       '<div class="columns">'+button("rename","Rename","outline","brush")+button("help","Editor guide","outline","help")+'</div>'+
       button("home","Course gallery","bare","home");
   }else if(page==="unsaved"){
@@ -260,6 +294,7 @@ export function modal(page,context){
       '<p>Choose Hoop or press J. Set its center three units above takeoff and four or five units beyond the edge. Rotate it to face the gap.</p>'+
       '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
+      (job?"":'<p>Flight Lab lets you rehearse a crossing. Press L or use the arc button. Choose a takeoff and target, then try the move from the gold ring.</p>')+
       '<h3>Grid controls</h3>'+
       '<p>On a keyboard, choose a piece with 1 to 0 or J for a hoop. Move with arrows and press Enter to build. Page Up and Page Down step through pieces. The bracket keys change width, or depth with Shift.</p>'+
       '<p>On a controller, A previews a deck. Choose a piece with the shoulders, move with the left stick or direction pad, rotate with X and adjust height with the triggers. A confirms and B cancels. Click either stick to select an existing piece. Rotate the view with the right stick. View undoes an edit, Menu opens world options and Y starts a test.</p>'+
@@ -278,6 +313,7 @@ export function modal(page,context){
     body+=button("close","Got it","primary","check");
   }
   const dialog=$("dialog");
+  dialog.classList.toggle("flight-lab",page==="lab");
   dialog.querySelector("h2").textContent=title;
   $("content").innerHTML=body;
   $("warning").textContent="";

@@ -125,7 +125,7 @@ export function renderView(canvas,engine) {
   const map=shadeMap(gl);
   engine.refresh();
 
-  return (state,time,{ rig, quality=2, gridHeight=0 }={}) => {
+  return (state,time,{ rig, quality=2, gridHeight=0, chart=false }={}) => {
     const {width,height}=canvas;
     const view=rig||{ target:[0,.7,20],yaw:0,pitch:.38,radius:10,fov:58 };
     const frame=camera(view,width/height);
@@ -135,7 +135,7 @@ export function renderView(canvas,engine) {
     const scale=Math.max(12,view.radius*1.36);
     const uniforms={
       ...frame,...lighting,sun,lightX,lightY,scale,origin:view.target,pilot:state.feet,time,moon:state.theme===3?1:0,
-      occlusion:0,editing:state.mode===2,gridY:gridHeight,shadowPass:false,shadows:quality>0
+      occlusion:0,editing:state.mode===2&&!chart,gridY:gridHeight,shadowPass:false,shadows:quality>0
     };
     engine.meshes(time,(i,data,overlay)=>models[i].upload(data,overlay));
     gl.disable(gl.BLEND);
@@ -166,7 +166,7 @@ export function renderView(canvas,engine) {
     mesh(uniforms);
     models[1].draw(true);
     gl.bindVertexArray(null);
-    if (state.mode===2) {
+    if (state.mode===2&&!chart) {
       floor(uniforms);
       gl.drawArrays(gl.TRIANGLES,0,3);
     }

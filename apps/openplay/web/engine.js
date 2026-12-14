@@ -34,6 +34,15 @@ export async function createEngine(){
   return {
     open: w.open_course, mode: w.mode, advance:w.advance, recover:w.recover,
     appearance:w.appearance, refresh:w.refresh, select:w.select,
+    tryLine:()=>!!w.try_line(),
+    chart(from,to,method,animate){
+      const ptr=w.chart(from,to,method,Number(animate));
+      if(!ptr)return null;
+      const a=new Float32Array(w.memory.buffer,ptr,17);
+      return {line:a[0],arrived:!!a[1],seconds:a[2],closest:a[3],touched:a[4],jumpAt:a[5],
+        yaw:a[6],lift:!!a[7],low:Array.from(a.slice(8,11)),high:Array.from(a.slice(11,14)),
+        takeoff:Array.from(a.slice(14,17))};
+    },
     meet:(op,count=0,rule=0)=>!!w.meet(op,count,rule),
     meetBoard(){
       const pointer=w.meet_board();

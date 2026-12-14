@@ -706,4 +706,70 @@ body[data-pad] :is(button,input,select):focus{
   #pilot-tag::before{width:7px;height:7px}
   #route{padding-inline:10px}
 }
+
+/* The lab dialog reserves a clear region of sky for the animated arc. */
+#tools button[data-act="lab"]{background:#fff0b0;color:#7c5312}
+body:has(#dialog.flight-lab[open]) #builder{visibility:hidden}
+#dialog.flight-lab{
+  width:min(490px,calc(100vw - 22px));max-height:60dvh;
+  margin:auto auto max(15px,env(safe-area-inset-bottom));padding:18px;
+  border-radius:22px;box-shadow:0 6px 0 #17295024,0 12px 32px #10204926;
+}
+#dialog.flight-lab::backdrop{background:none;backdrop-filter:none}
+.flight-lab .dialog-head{margin-bottom:10px}
+.flight-lab .dialog-head h2{font-size:1.45rem}
+#lab-fields,.lab-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#lab-fields label{min-width:0}
+#lab-fields select{width:100%;min-height:41px;padding:7px 8px;font-size:1rem;font-weight:700}
+#content #lab-fields label{gap:4px;color:#354e72;font-size:.82rem}
+#finding{
+  display:flex;align-items:center;gap:13px;padding:11px 13px;
+  background:#fff0d8;color:#88400d;border-radius:15px;
+}
+#finding[data-hit="true"]{background:#dcf6f1;color:#085c52}
+#finding b{font-weight:850;font-variant-numeric:tabular-nums}
+#finding .icon{width:26px;height:26px}
+#content #finding p{color:var(--ink);line-height:1.35;font-size:.89rem;margin-top:1px}
+.lab-actions button{padding:13px 9px;min-height:44px}
+.flight-lab #warning:empty{display:none}
+#lab-speed{background:var(--mist);color:#22579b;box-shadow:none;padding:8px 11px}
+#lab-speed[aria-pressed="true"]{background:#dcecff;color:#134583}
+.flight-lab #lab-speed{position:absolute;top:17px;right:68px;border-radius:11px;font-size:.91rem;min-height:34px}
+.in-lab #time{border:0;padding-right:0;letter-spacing:-.03em}
+.in-lab #onboard.jump-cue{background:var(--gold);outline:3px solid var(--ink);font-size:1.1rem}
+@media(max-width:540px),(max-height:480px){
+  .flight-lab #lab-speed{top:13px;right:58px}
+}
+@media(max-height:390px) and (orientation:landscape){
+  .flight-lab #lab-speed{top:10px}
+}
+@media(orientation:landscape){
+  #dialog.flight-lab{
+    width:clamp(272px,32vw,368px);max-height:94dvh;
+    margin:auto max(16px,env(safe-area-inset-right)) auto auto;
+  }
+}
+@media(max-width:540px),(max-height:480px){
+  #dialog.flight-lab{padding:13px;border-radius:19px}
+  .flight-lab .dialog-head{margin-bottom:5px}
+  .flight-lab .dialog-head h2{font-size:1.31rem}
+  .flight-lab #content,#lab-fields,.lab-actions{gap:8px}
+  #finding{padding:8px 10px;gap:8px;border-radius:12px;font-size:.92rem}
+  #finding .icon{width:19px;height:19px}
+  #content #finding p{font-size:.84rem}
+  .lab-actions button{padding:9px 5px;gap:6px}
+  #lab-fields select{min-height:38px;font-size:.94rem;padding:6px}
+}
+@media(max-height:390px) and (orientation:landscape){
+  .flight-lab #content,#lab-fields,.lab-actions{gap:6px}
+  #lab-fields select{min-height:32px;font-size:.89rem;padding:4px}
+  #content #lab-fields label{gap:2px}
+  .lab-actions button{min-height:36px}
+  #dialog.flight-lab{padding:10px}
+  #finding{padding-block:6px}
+  .in-lab #onboard{max-width:48vw;text-wrap:balance;text-align:center}
+}
+@media(max-height:550px) and (orientation:portrait){
+  #tools button{height:32px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
