@@ -18,6 +18,7 @@ private struct AircraftResults: View {
     let periods: [String]
     @Binding var period: String
     @State private var metric = PassportMetrics.Metric.flights
+    @State private var selection: PassportMetrics.Breakdown?
 
     private let skyInk = Color(red: 0.025, green: 0.18, blue: 0.31)
     private var summary: String {
@@ -51,6 +52,13 @@ private struct AircraftResults: View {
                 }
             }
         }
+        .sheet(item: $selection) { group in
+            AircraftBreakdown(group: group, period: period)
+        }
+    }
+
+    private func inspect(_ field: FlightReportStatistics.Rank, _ key: String) {
+        selection = report.breakdown(field, named: key)
     }
 
     private var header: some View {
@@ -103,33 +111,9 @@ private struct AircraftResults: View {
             }
             if let leader = planes.first {
                 Spacer(minLength: 3)
-                VStack(alignment: .leading, spacing: 5) {
-                    Text("Most flown aircraft").font(.subheadline.weight(.semibold))
-                    Text(leader.id).font(.system(size: 36, weight: .medium)).lineLimit(1).minimumScaleFactor(0.53)
-                        .accessibilityIdentifier("aircraft.leader")
-                    Text(count(leader.flights) + " · " + duration(leader.minutes))
-                        .font(.subheadline).foregroundStyle(skyInk.opacity(0.88))
-                }
-                AirframeIllustration(type: leader.id)
-                    .shadow(color: .black.opacity(0.21), radius: 6, y: 5)
-                    .padding(.horizontal, -6).padding(.top, -11)
+                winner(leader)
                 ForEach(Array(planes.dropFirst().prefix(2).enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: 8) {
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text(item.id).font(.subheadline.weight(.semibold)).lineLimit(2).minimumScaleFactor(0.75)
-                            Text(count(item.flights)).font(.footnote).opacity(0.90)
-                        }
-                        .foregroundStyle(.white).shadow(color: .black.opacity(0.24), radius: 2)
-                        .frame(width: type.isAccessibilitySize ? 148 : 110, alignment: .leading)
-                        Color.clear
-                            .frame(maxWidth: .infinity).frame(height: 63)
-                            .overlay(alignment: .leading) {
-                                AirframeIllustration(type: item.id)
-                                    .frame(width: 310)
-                                    .shadow(color: .black.opacity(0.17), radius: 4, y: 3)
-                            }
-                    }
-                    .padding(.leading, index == 1 && !type.isAccessibilitySize ? 42 : 0)
+                    runnerUp(item, indented: index == 1)
                 }
             } else {
                 Text("No aircraft types recorded").font(.headline)
@@ -137,7 +121,12 @@ private struct AircraftResults: View {
             }
             if let frequent = tails.first {
                 Divider().overlay(.white.opacity(0.20))
-                featuredRegistration(frequent)
+                Button { inspect(.registration, frequent.id) } label: {
+                    featuredRegistration(frequent).contentShape(Rectangle())
+                }
+                .accessibilityLabel([frequent.id, frequent.caption, count(frequent.flights)].joined(separator: ", "))
+                .accessibilityHint("Show flights with this registration")
+                .accessibilityIdentifier("aircraft.featuredTail")
             }
             if !planes.isEmpty {
                 Spacer(minLength: 0)
@@ -164,6 +153,55 @@ private struct AircraftResults: View {
         .foregroundStyle(skyInk).buttonStyle(.plain)
         .background(AircraftBackdrop())
         .clipped()
+    }
+
+    private func winner(_ leader: PassportMetrics.Totals) -> some View {
+        let summary = count(leader.flights) + " · " + duration(leader.minutes)
+        return Button { inspect(.aircraft, leader.id) } label: {
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text("Most flown aircraft").font(.subheadline.weight(.semibold))
+                    Image(systemName: "chevron.right").font(.caption.bold()).opacity(0.65)
+                }
+                Text(leader.id).font(.system(size: 40, weight: .medium))
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                Text(summary).font(.subheadline).foregroundStyle(skyInk.opacity(0.9))
+                AirframeIllustration(type: leader.id)
+                    .shadow(color: .black.opacity(0.24), radius: 5, y: 5)
+                    .padding(.horizontal, -6).padding(.top, type.isAccessibilitySize ? 0 : -12)
+            }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("aircraft.leader")
+        .accessibilityLabel(leader.id).accessibilityValue(summary)
+        .accessibilityHint("Show flights on this aircraft type")
+    }
+
+    private func runnerUp(_ item: PassportMetrics.Totals, indented: Bool) -> some View {
+        let layout = type.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 6))
+        return Button { inspect(.aircraft, item.id) } label: {
+            layout {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(item.id).font(.subheadline.weight(.semibold))
+                        .lineLimit(type.isAccessibilitySize ? nil : 2).minimumScaleFactor(0.84)
+                    Text(count(item.flights)).font(.footnote).opacity(0.9)
+                }
+                .foregroundStyle(.white).shadow(color: .black.opacity(0.4), radius: 2)
+                .frame(width: type.isAccessibilitySize ? nil : 88, alignment: .leading)
+                Color.clear.frame(maxWidth: .infinity).frame(height: 62)
+                    .overlay(alignment: .leading) {
+                        AirframeIllustration(type: item.id)
+                            .frame(width: 332, height: 87)
+                            .shadow(color: .black.opacity(0.19), radius: 4, y: 4)
+                    }
+            }
+            .padding(.leading, indented && !type.isAccessibilitySize ? 54 : 0)
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(item.id + ", " + count(item.flights))
+        .accessibilityHint("Show flights on this aircraft type")
+        .accessibilityIdentifier("aircraft.runner." + item.id)
     }
 
     private func fact(_ name: String, _ value: String, badge: String) -> some View {
@@ -196,8 +234,6 @@ private struct AircraftResults: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(.white)
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("aircraft.featuredTail")
     }
 
     private func types(_ planes: [PassportMetrics.Totals]) -> some View {
@@ -240,8 +276,8 @@ private struct AircraftResults: View {
                 }
             }
             .padding(.bottom, 5)
-            ForEach(rows) { row in
-                rank(row, peak: peak)
+            VStack(spacing: 0) {
+                ForEach(rows) { row in rank(row, peak: peak) }
             }
         }
     }
@@ -252,21 +288,27 @@ private struct AircraftResults: View {
         let layout = type.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 5))
             : AnyLayout(HStackLayout(spacing: 9))
-        return layout {
-            Text(entry.id).font(.subheadline.weight(.semibold))
-                .lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.70)
-                .frame(width: type.isAccessibilitySize ? nil : 91, alignment: .leading)
-            GeometryReader { g in
-                RoundedRectangle(cornerRadius: 5).fill(Color.blue)
-                    .frame(width: max(2, g.size.width * fraction))
-            }
-            .frame(height: 16)
-            Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
-                .lineLimit(1).minimumScaleFactor(0.72)
-                .frame(width: type.isAccessibilitySize ? nil : (metric == .flights ? 29 : 83), alignment: .trailing)
+        return Button { inspect(.aircraft, entry.id) } label: {
+            layout {
+                Text(entry.id).font(.subheadline.weight(.semibold))
+                    .lineLimit(type.isAccessibilitySize ? 2 : 1).minimumScaleFactor(0.70)
+                    .frame(width: type.isAccessibilitySize ? nil : 91, alignment: .leading)
+                GeometryReader { g in
+                    RoundedRectangle(cornerRadius: 5).fill(Color.blue)
+                        .frame(width: max(2, g.size.width * fraction))
+                }
+                .frame(height: 16)
+                Text(value).font(.subheadline.monospacedDigit()).foregroundStyle(.secondary)
+                    .lineLimit(1).minimumScaleFactor(0.72)
+                    .frame(width: type.isAccessibilitySize ? nil : (metric == .flights ? 29 : 83), alignment: .trailing)
+                if !type.isAccessibilitySize {
+                    Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
+                }
+            }.frame(minHeight: 44).contentShape(Rectangle())
         }
-        .accessibilityElement(children: .ignore)
+        .buttonStyle(.plain)
         .accessibilityLabel("\(entry.id), \(value)")
+        .accessibilityHint("Show the flights counted in this rank")
         .accessibilityIdentifier("aircraft.type." + entry.id)
     }
 
@@ -294,26 +336,51 @@ private struct AircraftResults: View {
 
     private func breakdown(_ rows: [PassportMetrics.Totals], field: FlightReportStatistics.Rank) -> some View {
         let total = rows.reduce(0) { $0 + $1.flights }
-        return VStack(alignment: .leading, spacing: 9) {
+        return VStack(alignment: .leading, spacing: 1) {
             Text(field.rawValue + " recorded on \(total) of \(report.trips.count) flights")
                 .font(.footnote).foregroundStyle(.secondary)
             ForEach(Array(rows.enumerated()), id: \.element.id) { index, item in
-                HStack {
-                    RoundedRectangle(cornerRadius: 5)
-                        .fill(field == .cabin ? Color.blue.opacity(min(1, 0.42 + Double(index) * 0.25)) :
-                                [Color.green, .orange, .blue, .purple, .teal][index % 5])
-                        .frame(width: 15, height: 15).accessibilityHidden(true)
-                    Text(item.id)
-                    Spacer()
-                    Text("\(item.flights)").monospacedDigit()
-                    Text((Double(item.flights) / Double(total)).formatted(.percent.precision(.fractionLength(0))))
-                        .monospacedDigit().foregroundStyle(.secondary)
-                        .frame(minWidth: type.isAccessibilitySize ? 88 : 54, alignment: .trailing)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityIdentifier("aircraft." + field.rawValue + "." + item.id)
+                fieldButton(item, field: field, index: index, total: total)
             }
         }
+    }
+
+    private func fieldColor(_ field: FlightReportStatistics.Rank, index: Int) -> Color {
+        if field == .cabin {
+            return Color.blue.opacity(min(1.0, 0.42 + Double(index) * 0.25))
+        }
+        let colors: [Color] = [.green, .orange, .blue, .purple, .teal]
+        return colors[index % colors.count]
+    }
+
+    private func fieldButton(_ item: PassportMetrics.Totals, field: FlightReportStatistics.Rank,
+                             index: Int, total: Int) -> some View {
+        let tint = fieldColor(field, index: index)
+        let label = "\(item.id), \(count(item.flights)) of \(total)"
+        return Button { inspect(field, item.id) } label: {
+            fieldRow(item, tint: tint, total: total)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+        .accessibilityHint("Show these flights")
+        .accessibilityIdentifier("aircraft." + field.rawValue + "." + item.id)
+    }
+
+    private func fieldRow(_ item: PassportMetrics.Totals, tint: Color, total: Int) -> some View {
+        let ratio = Double(item.flights) / Double(max(1, total))
+        let percent = ratio.formatted(.percent.precision(.fractionLength(0)))
+        let width: CGFloat = type.isAccessibilitySize ? 88 : 54
+        return HStack {
+            RoundedRectangle(cornerRadius: 5).fill(tint)
+                .frame(width: 15, height: 15).accessibilityHidden(true)
+            Text(item.id)
+            Spacer()
+            Text(String(item.flights)).monospacedDigit()
+            Text(percent).monospacedDigit().foregroundStyle(.secondary)
+                .frame(minWidth: width, alignment: .trailing)
+            Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
+        }
+        .frame(minHeight: 44).contentShape(Rectangle())
     }
 
     private func registrations(_ entries: [PassportMetrics.Registration]) -> some View {
@@ -321,23 +388,28 @@ private struct AircraftResults: View {
             Text("Most Frequent Tails").font(.title3.weight(.semibold))
             ForEach(entries) { item in
                 let leading = entries.first?.id == item.id
-                HStack {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Text(item.id).font(leading ? .largeTitle.bold() : .headline)
-                            .lineLimit(1).minimumScaleFactor(0.62)
-                        if !item.caption.isEmpty {
-                            Text(item.caption).font(.subheadline).foregroundStyle(.secondary)
+                Button { inspect(.registration, item.id) } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 7) {
+                            Text(item.id).font(leading ? .largeTitle.bold() : .headline)
+                                .lineLimit(1).minimumScaleFactor(0.62)
+                            if !item.caption.isEmpty {
+                                Text(item.caption).font(.subheadline).foregroundStyle(.secondary)
+                            }
                         }
-                    }
-                    Spacer(minLength: 6)
-                    if leading && !type.isAccessibilitySize {
-                        RegistrationProfile(registration: item.id, ink: .secondary)
-                            .frame(maxWidth: 136)
-                    }
-                    Text(count(item.flights)).font(.subheadline)
-                        .foregroundStyle(.secondary).monospacedDigit()
+                        Spacer(minLength: 6)
+                        if leading && !type.isAccessibilitySize {
+                            RegistrationProfile(registration: item.id, ink: .secondary)
+                                .frame(maxWidth: 136)
+                        }
+                        Text(count(item.flights)).font(.subheadline)
+                            .foregroundStyle(.secondary).monospacedDigit()
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.tertiary)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
                 }
-                .accessibilityElement(children: .combine)
+                .buttonStyle(.plain)
+                .accessibilityLabel([item.id, item.caption, count(item.flights)].joined(separator: ", "))
+                .accessibilityHint("Show flights with this registration")
                 .accessibilityIdentifier("aircraft.Registration." + item.id)
             }
         }
