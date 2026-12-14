@@ -6,6 +6,11 @@ struct BestsellersPage: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
+                Text("Current Bestsellers")
+                    .font(.system(.largeTitle, design: .serif, weight: .bold))
+                    .lineLimit(2).minimumScaleFactor(0.82)
+                    .accessibilityAddTraits(.isHeader)
+                    .padding(.horizontal, 34).padding(.top, 12)
                 rail("Charting books", id: "books", editions: shelf.visibleBooks(["frankenstein", "pride", "styles", "dalloway", "garden"]))
                 rail("Charting free books", id: "free", editions: shelf.visibleBooks(["dracula", "holmes", "treasure", "gatsby", "dorian"]))
                 rail("Charting audiobooks", id: "audio", editions: shelf.audio)
@@ -14,20 +19,21 @@ struct BestsellersPage: View {
                 NavigationLink("Top Charts", value: Destination.charts(false))
                     .padding(30).accessibilityIdentifier("charts.all")
             }
-        }.navigationTitle("Current Bestsellers")
+        }
+        .navigationTitle("").navigationBarTitleDisplayMode(.inline)
     }
 
     @ViewBuilder
     private func rail(_ title: String, id: String, editions: [Book]) -> some View {
         if !editions.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                sectionLink(title, .list(title, editions))
+                sectionLink(title, .list(title, editions), compact: true)
                     .accessibilityIdentifier("charts." + id)
-                    .padding(.horizontal, 30).padding(.top, 30)
+                    .padding(.horizontal, 34).padding(.top, 30)
                 ScrollView(.horizontal) {
                     HStack(alignment: .top, spacing: 16) {
                         ForEach(editions) { book in
-                            let width: CGFloat = book.kind == .audio ? 180 : 146
+                            let width: CGFloat = 156
                             VStack(alignment: .leading, spacing: 3) {
                                 NavigationLink(value: Destination.details(book)) {
                                     VStack(alignment: .leading, spacing: 2) {
@@ -54,9 +60,9 @@ struct BestsellersPage: View {
                                     .accessibilityIdentifier("chart.add." + book.id)
                             }.frame(width: width, alignment: .leading)
                         }
-                    }.scrollTargetLayout().padding(.vertical, 14)
+                    }.scrollTargetLayout().padding(.top, 19).padding(.bottom, 16)
                 }
-                .contentMargins(.horizontal, 30, for: .scrollContent)
+                .contentMargins(.horizontal, 34, for: .scrollContent)
                 .scrollTargetBehavior(.viewAligned).scrollIndicators(.hidden)
             }
         }

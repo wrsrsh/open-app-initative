@@ -135,9 +135,9 @@ struct ChartsPage: View {
                     .font(.subheadline).opacity(0.77)
             }.padding(.horizontal, 30).padding(.top, 30)
             StoreRibbon(title: audio ? "Stories" : "Fiction", note: audio ? "A voice for every story." : "Novels and short stories.",
-                        books: first, background: 0x262626)
+                        books: first, background: 0x262626, compact: true)
             StoreRibbon(title: audio ? "Poetry" : "Nonfiction", note: audio ? "A short listening break." : "In the authors’ own words.",
-                        books: second, background: 0x262626)
+                        books: second, background: 0x262626, compact: true)
         }
         .padding(.bottom, 25)
         .frame(maxWidth: .infinity, alignment: .leading)

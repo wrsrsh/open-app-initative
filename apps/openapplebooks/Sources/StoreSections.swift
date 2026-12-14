@@ -187,18 +187,19 @@ struct StoreRibbon: View {
     let note: String
     let books: [Book]
     let background: UInt32
+    var compact = false
 
     var body: some View {
         if !books.isEmpty {
             VStack(alignment: .leading, spacing: 5) {
-                sectionLink(title, .grid(title, books))
+                sectionLink(title, .grid(title, books), compact: compact)
                     .padding(.horizontal, 30).accessibilityIdentifier("ribbon." + title)
-                Text(note).font(.subheadline).opacity(0.82).padding(.horizontal, 30)
+                if !compact { Text(note).font(.subheadline).opacity(0.82).padding(.horizontal, 30) }
                 ScrollView(.horizontal) {
                     HStack(spacing: 16) {
                         ForEach(books) { item in
                             NavigationLink(value: Destination.details(item)) {
-                                Cover(book: item, width: item.kind == .audio ? 164 : 156)
+                                Cover(book: item, width: compact ? 162 : item.kind == .audio ? 164 : 156)
                             }.buttonStyle(.plain).accessibilityLabel(item.credit)
                         }
                     }.padding(.top, 18).padding(.bottom, 12).scrollTargetLayout()
@@ -206,7 +207,10 @@ struct StoreRibbon: View {
                     .contentMargins(.horizontal, 30, for: .scrollContent)
             }
             .padding(.vertical, 25).foregroundStyle(.white)
-            .background(Color(rgb: background).gradient)
+            .background {
+                if compact { Color(rgb: background) }
+                else { Rectangle().fill(Color(rgb: background).gradient) }
+            }
         }
     }
 }
