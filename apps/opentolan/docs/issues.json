@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Move from the star field into a personal introduction",
+    "description": "## Interaction\n\nLaunch without a saved companion. Step through the animated planet, pause mid-transition, dismiss and return with Reduce Motion enabled.\n\n## Expected result\n\nThe first action becomes available once the scene is ready. Skipping motion reaches the same name field. No user information is requested before the introduction.\n\n## References\n\n[Mobbin flow, steps 1, 2, 3, 4](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b7/77/38/b77738c3-6fd3-e3b2-6937-f59f9c9b18fe/1_-_6.5.png/320x480bb.jpg) · [Guide](https://www.tolans.com/about-tolan)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Arrival",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Protect contact information during onboarding",
+    "description": "## Interaction\n\nEnter a display name, substitute a fictional number for the opt-in example and exercise short, incorrect and accepted local demonstration codes. Navigate backward before confirming.\n\n## Expected result\n\nInput focus, disabled actions and back navigation are predictable. The demonstration sends no SMS, collects no credentials and clearly identifies its offline state.\n\n## References\n\n[Mobbin flow, steps 4, 5, 6, 7, 8, 9](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/eb/ec/ea/ebecea30-1177-3b54-b997-db8d6e1136ef/3_-_6.5.png/320x480bb.jpg) · [Product FAQ](https://www.tolans.com/faq)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Arrival",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Choose an age and meet a new companion",
+    "description": "## Interaction\n\nCheck the boundaries of the age picker, then advance to the companion introduction, reveal sequence and arrival scene.\n\n## Expected result\n\nThe selected value persists through Back. An unsupported age is handled explicitly, and no real birth date is stored in the research recording.\n\n## References\n\n[Mobbin flow, steps 10, 11, 12, 13, 14, 15, 16](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b7/77/38/b77738c3-6fd3-e3b2-6937-f59f9c9b18fe/1_-_6.5.png/320x480bb.jpg) · [Guide](https://www.tolans.com/about-tolan)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Arrival",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Handle typed messages and interrupted replies",
+    "description": "## Interaction\n\nOpen the companion home, enter a short check-in and a follow-up, interrupt a response and return from the background.\n\n## Expected result\n\nMessages remain in order. A local response identifies its source. Interrupted text can be retried once without duplicating the user message.\n\n## References\n\n[Mobbin flow, steps 15, 16](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/eb/ec/ea/ebecea30-1177-3b54-b997-db8d6e1136ef/3_-_6.5.png/320x480bb.jpg) · [Product FAQ](https://www.tolans.com/faq)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Conversation",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Offer a voice session with an accessible alternative",
+    "description": "## Interaction\n\nOpen Talk, try a denied microphone and recover using text. In an enabled test, start input, interrupt it and explicitly end the session.\n\n## Expected result\n\nRecording starts only on a deliberate control. The active mic is apparent, stops when the app leaves the foreground and leaves no unrequested recording.\n\n## References\n\n[Mobbin flow, steps 16](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/eb/ec/ea/ebecea30-1177-3b54-b997-db8d6e1136ef/3_-_6.5.png/320x480bb.jpg) · [Guide](https://www.tolans.com/about-tolan)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Conversation",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Choose a daily prompt and revisit it",
+    "description": "## Interaction\n\nOpen a question, answer it, leave the conversation and return to the day’s prompt. Skip a second question and create a new intention.\n\n## Expected result\n\nAn answer links to its thread and a skipped prompt can be revisited. A new day does not duplicate the preceding check-in.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/b6416543-ef87-439c-8be2-3a38935ac372) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b8/25/2a/b8252af5-7606-d999-27bb-888eb7b090bd/5_-_6.5.png/320x480bb.jpg) · [Product FAQ](https://www.tolans.com/faq)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Conversation",
+    "reference": "https://mobbin.com/explore/screens/b6416543-ef87-439c-8be2-3a38935ac372"
+  },
+  {
+    "title": "Review remembered details before saving them",
+    "description": "## Interaction\n\nCreate an example memory from one conversation, edit it and mark a different detail as private. Remove a remembered item and open another thread.\n\n## Expected result\n\nThe memory list follows the explicit selection. Deleted or private information no longer appears in future local suggestions.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/b6416543-ef87-439c-8be2-3a38935ac372) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/35/15/f7/3515f730-f310-a750-23a2-dd0ad20451bd/4_-_6.5.png/320x480bb.jpg) · [Guide](https://www.tolans.com/about-tolan)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Reflection and control",
+    "reference": "https://mobbin.com/explore/screens/b6416543-ef87-439c-8be2-3a38935ac372"
+  },
+  {
+    "title": "Read the journal, change appearance and clear a session",
+    "description": "## Interaction\n\nOpen an entry by date, change the companion environment and restart. Cancel a history reset and then confirm it in the sample profile.\n\n## Expected result\n\nA new theme does not change the transcript. The journal restores its day and content, and reset clears only the indicated profile.\n\n## References\n\n[Mobbin flow, steps 15](https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891) · [Mobbin screen](https://mobbin.com/explore/screens/ad2b05e4-e5da-418d-9e2c-f8d5c508fade) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f8/16/50/f816507c-021c-cddc-722e-6564968fb49c/6_-_6.5.png/320x480bb.jpg) · [Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/d4/3c/2a/d43c2a17-c2b9-16b9-9a7d-8379b17b51ab/7_-_6.5.png/320x480bb.jpg) · [Product FAQ](https://www.tolans.com/faq)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Reflection and control",
+    "reference": "https://mobbin.com/explore/flows/379d229b-eb96-43fe-8147-66b6b8bcf891"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/tolan-your-friendly-guide/id6477549878)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/tolan-your-friendly-guide/id6477549878"
+  }
+]

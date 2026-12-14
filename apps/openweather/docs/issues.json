@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Open a place and read the current condition",
+    "description": "## Interaction\n\nChoose a saved place with a fixed cloudy example. Check the oversized temperature, condition label and seven-day row. Reopen at night and compare a sunny day.\n\n## Expected result\n\nThe place, date and units describe the same forecast. Night and day scenes match the observation time and remain readable in low contrast.\n\n## References\n\n[Mobbin flow, steps 10](https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328) · [Mobbin flow, steps 5, 6](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad) · [Mobbin screen](https://mobbin.com/explore/screens/6e535b76-89ac-4b43-a6ae-572cd3af381e) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b1/1b/10/b11b1055-ba4b-7dc9-bf1a-c63e5b090850/331bbcb8-fbae-482d-88b2-878a4f823c53_weather-iphoneB-1.png/320x480bb.jpg) · [Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/70/47/33/704733e3-d2cc-80d2-ccbc-93f0da5af64c/e5c7abc1-8200-4b00-9e71-c1db97d75fdc_weather-iphoneB-8.png/320x480bb.jpg)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Forecast",
+    "reference": "https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328"
+  },
+  {
+    "title": "Explore hourly changes and detail cards",
+    "description": "## Interaction\n\nScrub through the hour strip and open temperature, sun and air details. Move between adjacent days and close the weather panel.\n\n## Expected result\n\nThe visible time, selected hour, chart and units move together. Missing air or sun values are shown as unavailable. The selected place survives the return.\n\n## References\n\n[Mobbin flow, steps 7, 8, 9](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6b/ab/1e/6bab1e8e-2705-4718-5ff9-2e9b0e579589/81964e46-2d92-4644-96ce-d3a864bb5d58_weather-iphoneB-2.png/320x480bb.jpg) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/fb/12/69/fb1269a1-b04a-5246-5eaa-c6dd5b7abb22/fa6d8b5e-5729-4829-98fb-99b540bb6f5c_weather-iphoneB-4.png/320x480bb.jpg) · [Weather options](https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Forecast",
+    "reference": "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+  },
+  {
+    "title": "Handle saved places, location and offline weather",
+    "description": "## Interaction\n\nDecline location, search for a place, save it, switch to another and remove the first. Disconnect the forecast provider and reopen the saved place.\n\n## Expected result\n\nManual location remains available. The last valid update has a time and a stale indicator. An offline example never claims to be a current observation.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/6e535b76-89ac-4b43-a6ae-572cd3af381e) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6b/ab/1e/6bab1e8e-2705-4718-5ff9-2e9b0e579589/81964e46-2d92-4644-96ce-d3a864bb5d58_weather-iphoneB-2.png/320x480bb.jpg) · [Changing a skin](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Forecast",
+    "reference": "https://mobbin.com/explore/screens/6e535b76-89ac-4b43-a6ae-572cd3af381e"
+  },
+  {
+    "title": "Convert units and compare precipitation detail",
+    "description": "## Interaction\n\nChange Celsius to Fahrenheit, inspect wind and rain and return to the initial unit system. Repeat while a future hour is selected.\n\n## Expected result\n\nDisplay rounding does not alter the source data. Units remain consistent across overview, detail and any widget preview.\n\n## References\n\n[Mobbin flow, steps 5, 6, 7](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6b/ab/1e/6bab1e8e-2705-4718-5ff9-2e9b0e579589/81964e46-2d92-4644-96ce-d3a864bb5d58_weather-iphoneB-2.png/320x480bb.jpg) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/30/46/a5/3046a5c8-044e-22ce-4950-0686367d52b7/b3638168-cb21-475b-b123-4162c0e4ebbf_weather-iphoneB-3.png/320x480bb.jpg) · [Weather options](https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Conditions and alerts",
+    "reference": "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+  },
+  {
+    "title": "Present an example alert and review its timing",
+    "description": "## Interaction\n\nUse a dated demonstration alert, reveal details and dismiss it. Move the example clock outside its validity window.\n\n## Expected result\n\nTest alerts are unmistakable and expire correctly. Missing forecasts do not generate a false all-clear. No real weather warning is sent.\n\n## References\n\n[Mobbin flow, steps 6](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/22/dd/9a/22dd9a9a-fc3c-6a3b-30a8-f7618c1265ed/d2f825d8-6ad6-47fe-a991-20568ed51554_weather-iphoneB-5.png/320x480bb.jpg)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Conditions and alerts",
+    "reference": "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+  },
+  {
+    "title": "Select and preview a skin",
+    "description": "## Interaction\n\nOpen the skin library, compare a dark and colorful theme, apply one and return to the main scene. Reopen the chooser after a fresh launch.\n\n## Expected result\n\nThe preview has a reversible selection. Applying a skin retains the same place and forecast, and motion settings remain respected.\n\n## References\n\n[Mobbin flow, steps 1, 2, 3, 4, 5, 6](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8c/2a/15/8c2a15e6-8e51-a545-f9f4-f13dde740631/bcd4dd21-d6b1-430a-bf04-bc4040d7a4c9_weather-iphoneB-6.png/320x480bb.jpg) · [Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/0e/c7/aa/0ec7aac6-c745-468b-0a84-9e68693a81f9/813f4bf8-b25f-4296-9042-2446d82f960b_weather-iphoneB-7.png/320x480bb.jpg) · [Weather options](https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Personalization",
+    "reference": "https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad"
+  },
+  {
+    "title": "Check the upgrade and coin sequence without billing",
+    "description": "## Interaction\n\nOpen the options page, compare plan presentations, cancel a simulated selection, then complete a local demonstration of the coin reveal.\n\n## Expected result\n\nNo charge or StoreKit request occurs. Cancel leaves the selected skin unchanged. The example animation can be skipped without locking navigation.\n\n## References\n\n[Mobbin flow, steps 1, 2, 3, 4, 5, 6, 7, 8, 9, 10](https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/8c/2a/15/8c2a15e6-8e51-a545-f9f4-f13dde740631/bcd4dd21-d6b1-430a-bf04-bc4040d7a4c9_weather-iphoneB-6.png/320x480bb.jpg) · [Changing a skin](https://mobbin.com/explore/flows/26c02e4a-98b4-4c22-83b5-97e52fff3fad)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Personalization",
+    "reference": "https://mobbin.com/explore/flows/86e2b50b-881c-42d6-9e42-c97ac75c3328"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/not-boring-weather/id1531063436)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/not-boring-weather/id1531063436"
+  }
+]

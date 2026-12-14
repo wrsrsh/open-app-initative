@@ -1,0 +1,50 @@
+[
+  {
+    "title": "Enter the stage and discover the voices",
+    "description": "## Interaction\n\nOpen the dark stage, reveal the ensemble and activate each original singer without microphone access. Try a second touch while the first is held.\n\n## Expected result\n\nEach voice has a distinct color, silhouette and timbre. Visual feedback follows the active voice and all held notes end on release.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/Purple126/v4/eb/10/19/eb1019f1-a6e2-c891-698b-722f26b43770/0ca99ef4-6737-43bd-a291-c801f4aef555_chantlings_screenshot_B_02.png/392x696bb.png) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/78/cd/15/78cd15ca-ac5d-83fa-16be-d09511e0b9b2/8d9fee1f-c967-4225-a393-3816ba6f457c_iphone5.png/392x696bb.png) · [Harmony playground](https://www.iorama.studio/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Sound and stage",
+    "reference": "https://www.iorama.studio/chantlings"
+  },
+  {
+    "title": "Measure a sustained pitch and reject silence",
+    "description": "## Interaction\n\nPlay a known tone, a second octave, quiet background audio and silence through controlled input. Capture the detected note and confidence over time.\n\n## Expected result\n\nStable pitches resolve consistently, and the pitch display rests during silence. No stale frequency is reused for the next phrase.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/78/cd/15/78cd15ca-ac5d-83fa-16be-d09511e0b9b2/8d9fee1f-c967-4225-a393-3816ba6f457c_iphone5.png/392x696bb.png) · [Publisher media](https://www.iorama.studio/press/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Sound and stage",
+    "reference": "https://www.iorama.studio/press/chantlings"
+  },
+  {
+    "title": "Request the microphone at the point of singing",
+    "description": "## Interaction\n\nChoose Sing, refuse access, reopen the stage and play using touch. In an enabled environment start recording and switch away from the app.\n\n## Expected result\n\nPermission is requested only after intent. Capture stops in the background and the touch alternative stays usable when permission is denied.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/78/cd/15/78cd15ca-ac5d-83fa-16be-d09511e0b9b2/8d9fee1f-c967-4225-a393-3816ba6f457c_iphone5.png/392x696bb.png) · [Harmony playground](https://www.iorama.studio/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Sound and stage",
+    "reference": "https://www.iorama.studio/chantlings"
+  },
+  {
+    "title": "Layer a harmony and change the lead voice",
+    "description": "## Interaction\n\nHold a note as a reference, activate two supporting parts and adjust the harmony. Mute one singer and change the pitch while another is active.\n\n## Expected result\n\nIntervals match the selected arrangement. Muting one voice leaves the others active, and summed output remains within the playback range.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource116/v4/78/cd/15/78cd15ca-ac5d-83fa-16be-d09511e0b9b2/8d9fee1f-c967-4225-a393-3816ba6f457c_iphone5.png/392x696bb.png) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c3/55/9a/c3559aae-1f37-f99c-b8a2-a0ad21f7c62c/11893e79-998e-49f2-9d14-0ca4a89c8578_screenshot_02.png/392x696bb.png) · [Publisher media](https://www.iorama.studio/press/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Ensemble",
+    "reference": "https://www.iorama.studio/press/chantlings"
+  },
+  {
+    "title": "Animate phrasing and handle reduced motion",
+    "description": "## Interaction\n\nVary pitch and intensity in a short controlled phrase. Repeat with Reduce Motion enabled and with output silenced.\n\n## Expected result\n\nMouth and breathing cues follow the phrase rather than a fixed loop. Reduced motion keeps a clear visual indicator, and no essential action depends on sound alone.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c3/55/9a/c3559aae-1f37-f99c-b8a2-a0ad21f7c62c/11893e79-998e-49f2-9d14-0ca4a89c8578_screenshot_02.png/392x696bb.png) · [Harmony playground](https://www.iorama.studio/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Ensemble",
+    "reference": "https://www.iorama.studio/chantlings"
+  },
+  {
+    "title": "Record, replay and remove a performance",
+    "description": "## Interaction\n\nStart a short phrase, stop it, replay and scrub to a new position. Discard the take, record another and reopen the app.\n\n## Expected result\n\nOnly the accepted take is retained. A canceled take leaves no orphaned local recording. Replaying never resumes microphone capture.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c3/55/9a/c3559aae-1f37-f99c-b8a2-a0ad21f7c62c/11893e79-998e-49f2-9d14-0ca4a89c8578_screenshot_02.png/392x696bb.png) · [Publisher media](https://www.iorama.studio/press/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Recording",
+    "reference": "https://www.iorama.studio/press/chantlings"
+  },
+  {
+    "title": "Recover from interruption and export a take",
+    "description": "## Interaction\n\nInterrupt output or unplug an audio route during playback, resume manually and export the accepted phrase to a local file.\n\n## Expected result\n\nThe session has one active source. The exported sample decodes and has the recorded duration, and interruption cannot leave a looping voice running.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/Purple116/v4/c3/55/9a/c3559aae-1f37-f99c-b8a2-a0ad21f7c62c/11893e79-998e-49f2-9d14-0ca4a89c8578_screenshot_02.png/392x696bb.png) · [Harmony playground](https://www.iorama.studio/chantlings)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Recording",
+    "reference": "https://www.iorama.studio/chantlings"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/chantlings/id1560632579)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/chantlings/id1560632579"
+  }
+]

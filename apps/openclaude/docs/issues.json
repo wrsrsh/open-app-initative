@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Open a private demonstration workspace",
+    "description": "## Interaction\n\nStart at the welcome art, inspect the available sign-in options, dismiss the keyboard and continue through the local sample path.\n\n## Expected result\n\nThe workspace is clearly identified. No sign-in secret is stored and no external model runs without deliberate setup.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/a5867a0e-b5be-4dbe-a264-b1171573e66d) · [Mobbin screen](https://mobbin.com/explore/screens/db22ab00-b734-4c01-b0fa-d84a60306e8c) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f7/89/01/f78901f3-b6ee-2520-1a13-ab6e7174ffa8/Useful_answers.png/392x696bb.png) · [Product overview](https://support.claude.com/en/articles/18694317-get-started-with-the-new-look-in-claude)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "First conversation",
+    "reference": "https://mobbin.com/explore/screens/a5867a0e-b5be-4dbe-a264-b1171573e66d"
+  },
+  {
+    "title": "Write a prompt and change the model selection",
+    "description": "## Interaction\n\nOpen a new thread, select an available provider or a labeled example, compose multiline text and switch away before sending.\n\n## Expected result\n\nThe composer preserves the draft and selection. Empty sends are disabled and the chosen model or local mode stays visible.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/f7/89/01/f78901f3-b6ee-2520-1a13-ab6e7174ffa8/Useful_answers.png/392x696bb.png) · [Downloads](https://claude.com/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "First conversation",
+    "reference": "https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426"
+  },
+  {
+    "title": "Attach, inspect and remove a sample document",
+    "description": "## Interaction\n\nChoose a small text file, preview its contents and cancel a second import. Remove one item before sending and try an oversized file.\n\n## Expected result\n\nOnly selected input becomes part of the conversation. Invalid or inaccessible files have a clear recovery action. No hidden attachment is sent.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426) · [Mobbin screen](https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e4/ad/b6/e4adb622-b16a-684d-ba0e-7a6c1e2462e8/Ideas_-__Files.png/392x696bb.png) · [Product overview](https://support.claude.com/en/articles/18694317-get-started-with-the-new-look-in-claude)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "First conversation",
+    "reference": "https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426"
+  },
+  {
+    "title": "Stream, stop and retry a response",
+    "description": "## Interaction\n\nAsk for a structured answer, stop after several lines, then retry. Simulate an interrupted request and navigate to another thread before it completes.\n\n## Expected result\n\nThe partial answer remains distinguishable from a completed response. A retry targets the right conversation and late output cannot appear in a different thread.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d) · [Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/8f/6f/df8f6f5f-e0c2-7386-05c5-a537aa5f3d7f/Write.png/392x696bb.png) · [Downloads](https://claude.com/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Thread controls",
+    "reference": "https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d"
+  },
+  {
+    "title": "Read Markdown and inspect a reusable result",
+    "description": "## Interaction\n\nOpen an answer with headings, lists, code and links. Copy a block, display a longer artifact, revise it and export the result.\n\n## Expected result\n\nThe original text is recoverable, copied code preserves whitespace and horizontal scrolling stays inside the code view. Unsafe content never executes as a local script.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0d/d4/29/0dd42900-1921-0a99-001e-d4f6122850a2/Build_App.png/392x696bb.png) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/e4/ad/b6/e4adb622-b16a-684d-ba0e-7a6c1e2462e8/Ideas_-__Files.png/392x696bb.png) · [Product overview](https://support.claude.com/en/articles/18694317-get-started-with-the-new-look-in-claude)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Thread controls",
+    "reference": "https://mobbin.com/explore/screens/5b803dd6-750b-4e13-b1e6-b9fc8b4b767d"
+  },
+  {
+    "title": "Handle voice input and explicit external actions",
+    "description": "## Interaction\n\nStart and stop a voice draft, deny access and continue typing. Inspect a proposed external action and dismiss it.\n\n## Expected result\n\nNo audio is retained without approval. Dismissing a proposal causes no external change. Unconfigured integrations explain what is missing.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/71/dd/16/71dd1672-4474-0296-d748-a99cd462525e/Voice_Mode.png/392x696bb.png) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/2b/12/67/2b1267e4-2f28-6e1e-5557-a8a2836ef523/Tools.png/392x696bb.png) · [Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/5f/18/58/5f1858e7-99cc-59eb-c7fe-92ff4e5414e0/Code_Review.png/392x696bb.png) · [Downloads](https://claude.com/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Thread controls",
+    "reference": "https://mobbin.com/explore/screens/160dd19d-0632-49a6-8cff-a00cf361e426"
+  },
+  {
+    "title": "Find, star and group conversations",
+    "description": "## Interaction\n\nSearch a phrase in titles and message text, open the result, star it, move it to a project and filter the history to starred conversations.\n\n## Expected result\n\nThe search result returns to the exact thread. Renaming changes every list entry. Clearing the filter restores recent order.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/07/fc/8d/07fc8d42-3bf2-7587-d32c-2b311201bd54/Dispatch.png/392x696bb.png) · [Product overview](https://support.claude.com/en/articles/18694317-get-started-with-the-new-look-in-claude)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "History and privacy",
+    "reference": "https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf"
+  },
+  {
+    "title": "Delete a chat and verify local isolation",
+    "description": "## Interaction\n\nCancel deletion once, archive another thread and delete the first. Restart with the same sample profile and inspect search, drafts and saved artifacts.\n\n## Expected result\n\nThe deleted content cannot be reopened by search or a stale link. Unrelated conversations and their attachments remain intact.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf) · [Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/df/8f/6f/df8f6f5f-e0c2-7386-05c5-a537aa5f3d7f/Write.png/392x696bb.png) · [Downloads](https://claude.com/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "History and privacy",
+    "reference": "https://mobbin.com/explore/screens/7b603fb2-8d36-4c05-bad5-9185eadebfaf"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/claude-by-anthropic/id6473753684)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/claude-by-anthropic/id6473753684"
+  }
+]
