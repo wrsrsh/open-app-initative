@@ -61,7 +61,7 @@ export function toast(text){
   timer=setTimeout(()=>$("toast").classList.remove("visible"),1750);
 }
 
-function coach(state,touch,learning){
+function coach(state,touch,learning,pad,tapGlide){
   const card=$("lesson"),race=$("race");
   card.hidden=!learning||state.complete;
   if(card.hidden){
@@ -77,7 +77,7 @@ function coach(state,touch,learning){
     show("lesson-step",info);
     if(race.dataset.cue!==cue)race.dataset.cue=cue;
   }
-  const walk=touch?"Push the stick straight up.":"Hold W to walk forward.";
+  const walk=pad?"Push the left stick forward.":touch?"Push the stick straight up.":"Hold W to walk forward.";
   const [_,height,z]=state.feet;
   if(height<-.4)return hint(state.passed?3:2,"Try again",
     state.passed?"Your flag saved this spot.":"Wait at the edge before jumping.");
@@ -85,11 +85,12 @@ function coach(state,touch,learning){
     if(state.ground<0)return hint(2,"Aim for the flag","Keep moving forward.");
     if(z>14.2)return hint(1,"Walk through the ribbon",walk,"walk");
     return hint(2,"Jump to the flag",
-      touch?"Keep the stick up. Tap ↑ once.":"Keep W down. Tap Space once.","jump");
+      pad?"Stick forward. Tap A once.":touch?"Keep the stick up. Tap ↑ once.":"Keep W down. Tap Space once.","jump");
   }
-  if(state.gliding)return hint(3,"Wings open!","Keep holding both controls.","jump");
+  if(state.gliding)return hint(3,"Wings open!",tapGlide?"Keep moving forward.":"Keep holding both controls.","jump");
   if(state.ground>=0&&z>3.2)return hint(3,"Walk to the edge",walk,"walk");
   return hint(3,"Glide to the arch",
+    tapGlide?"Jump once, then keep moving forward.":pad?"Stick forward. Hold A until you land.":
     touch?"Stick up. Hold ↑ until you land.":"Hold W and Space until you land.","jump");
 }
 
@@ -99,9 +100,14 @@ export function raceHud(state,test,options,angle,learning,wind){
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
   $("ribbons").lastElementChild.textContent=state.collected+"/"+state.ribbons;
   const prompt=$("onboard");
-  coach(state,options.touch,learning);
+  const pad=document.body.hasAttribute("data-pad");
+  coach(state,options.touch,learning,pad,options.tapGlide);
   prompt.hidden=learning||state.seconds>.01;
-  if(!prompt.hidden&&wind){
+  if(!prompt.hidden&&options.tapGlide){
+    prompt.textContent=(wind?"Jump at the edge. ":"")+"Tap "+(pad?"A":options.touch?"↑":"Space")+" to jump and glide. Tap again to fold.";
+  }else if(!prompt.hidden&&pad){
+    prompt.textContent=wind?"Jump at the edge. Hold A to glide through the hoops.":"Left stick moves · Hold A to glide · X faces flag";
+  }else if(!prompt.hidden&&wind){
     prompt.textContent=options.touch?"Jump at the edge. Hold ↑ to glide through the hoops.":"Jump at the edge. Hold Space to glide through the hoops.";
   }else if(!prompt.hidden)prompt.innerHTML=options.touch?
     "Move with the stick. Hold ↑ to jump and glide.":
@@ -188,7 +194,8 @@ export function modal(page,context){
   }else if(page==="settings"){
     body=select("quality","Graphics",["Fast · no shadows","Balanced","Full","Auto · adapt to speed"],options.quality)+
       check("audio","Sound effects")+check("ghost","Race your fastest replay")+
-      check("touch","Touch controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
+      check("touch","Touch controls")+check("tapGlide","Glide after a tap")+
+      check("contrast","High contrast controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){
     body=wardrobe(log,options.outfit,Number(index>=4));
   }else if(page==="logbook"){
@@ -233,6 +240,10 @@ export function modal(page,context){
       '<p>Tap the arrow at the top or press F to face the next flag or finish. Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
       '<p>Jump through a striped hoop to catch another gust. Release movement after the ring to land nearby, or keep gliding across a longer gap.</p>'+
       '<p>Springs and updrafts lift you. Arrows add speed. Leave the paper pads before they tear.</p>';
+    if(state.mode!==2)body+='<h3>Standard controller</h3>'+
+      '<p>Left stick moves, right stick looks. A jumps and glides. X faces the next flag. Y returns to a checkpoint. The shoulders zoom. Menu pauses.</p>'+
+      '<p>Use the direction pad to choose a control. Press the bottom button (A) to open it and the right button (B) to go back. In the gallery, Y opens Flight school on Sunfish Pier and X remixes the course.</p>'+
+      '<h3>Glide after a tap</h3><p>Turn this on in Settings to glide from one tap of the jump button. Tap again to fold your wings. Landing, pausing and losing focus clear the glide.</p>';
     body+=button("close","Got it","primary","check");
   }
   const dialog=$("dialog");

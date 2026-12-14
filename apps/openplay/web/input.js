@@ -1,19 +1,30 @@
+import { gamepad, padMenu } from "./gamepad.js";
+
 const $ = id => document.getElementById(id);
 const clamp=(n,lo,hi)=>Math.max(lo,Math.min(hi,n));
 
-export function controls(canvas,api,editor){
+export function controls(canvas,api,editor,options){
   const keys=new Set();
   const stick=$("joystick");
   let turn=null, steering=null, jumping=null, dx=0, dz=0;
   // Preserve a quick tap even if both events arrive between rendered frames.
-  let pressedJump=false;
+  let pressedJump=false, previousJump=false, latched=false, tabbing=false;
+  let pad=null;
+  const controller=gamepad(()=>{
+    const pause=race()&&!api.state().complete;
+    stop();
+    if(pause)api.action("pause");
+    api.toast("Controller disconnected");
+  });
   let yaw=0, pitch=.415, radius=8.5;
   const race=()=>api.active()&&api.state().mode===1;
   function stop(){
     keys.clear();
     dx=dz=0;
     steering=jumping=turn=null;
-    pressedJump=false;
+    pressedJump=latched=previousJump=tabbing=false;
+    controller.release();
+    pad=null;
     stick.firstElementChild.style.transform="";
     editor.cancel();
   }
@@ -29,6 +40,33 @@ export function controls(canvas,api,editor){
     pitch=.415;
     turn=null;
   }
+  function poll(dt){
+    pad=controller.poll(dt);
+    if(!pad)return;
+    if($("dialog").open){
+      return padMenu(pad,$("dialog"),()=>api.action("close"),$("content").querySelector(".primary"));
+    }
+    const state=api.state();
+    if(state.mode===0){
+      if(pad.pressed(9))return api.action("play");
+      if(pad.pressed(3)&&!$("school").hidden)return api.action("school");
+      if(pad.pressed(2))return api.action("remix");
+      if(pad.pressed(4)||pad.pressed(5))return api.action("tour",Number(pad.pressed(5)));
+      return padMenu(pad,$("lobby"),()=>api.action("settings"),$("poster").querySelector('[data-act="play"]'));
+    }
+    if(state.mode===2){
+      return padMenu(pad,$("builder"),()=>api.action("file"),$("show-props"));
+    }
+    if(state.complete)return;
+    if(pad.pressed(9))return api.action("pause");
+    if(pad.pressed(2))return api.action("face");
+    if(pad.pressed(3))return api.action("reset");
+    const curve=n=>n*(.35+.65*Math.abs(n));
+    yaw+=curve(pad.rx)*dt*2.6;
+    pitch=clamp(pitch+curve(pad.ry)*dt*1.8,.05,1.24);
+    radius=clamp(radius+dt*7*(Number(pad.down(4))-Number(pad.down(5))),4.8,14);
+  }
+  addEventListener("pointerdown",()=>{tabbing=false;},true);
   addEventListener("keydown",e=>{
     if(!api.active()||e.target.matches("input,select,textarea"))return;
     const mode=api.state().mode;
@@ -39,7 +77,8 @@ export function controls(canvas,api,editor){
     if(e.altKey)return;
     const ctrl=e.ctrlKey||e.metaKey;
     if(ctrl&&!["KeyZ","KeyY","KeyS"].includes(e.code))return;
-    if(e.code==="Tab")return;
+    if(e.code==="Tab"){tabbing=true;return;}
+    if(tabbing&&e.target.matches("button")&&["Enter","Space"].includes(e.code))return;
     e.preventDefault();
     if(e.repeat)return;
     if(!ctrl && !(mode===2 && e.code==="KeyD"&&e.shiftKey))keys.add(e.code);
@@ -125,11 +164,18 @@ export function controls(canvas,api,editor){
       return;
     }
     yaw+=(key("KeyE")-key("KeyQ"))*dt*2.30;
-    const forward=key("KeyW")-key("KeyS")+key("ArrowUp")-key("ArrowDown")+dz;
-    const side=key("KeyD")-key("KeyA")+key("ArrowRight")-key("ArrowLeft")+dx;
-    const jump=pressedJump||keys.has("Space")||jumping!==null;
+    const down=i=>Number(!!pad?.down(i));
+    const forward=key("KeyW")-key("KeyS")+key("ArrowUp")-key("ArrowDown")+dz-(pad?.y||0)+down(12)-down(13);
+    const side=key("KeyD")-key("KeyA")+key("ArrowRight")-key("ArrowLeft")+dx+(pad?.x||0)+down(15)-down(14);
+    const held=pressedJump||keys.has("Space")||jumping!==null||!!down(0)||!!down(7);
+    // A wing latch is local to one jump. Tapping again folds the wings.
+    const ground=api.state().ground>=0;
+    if(ground)latched=false;
+    if(options.tapGlide&&held&&!previousJump)latched=!latched;
+    previousJump=held;
+    const jump=options.tapGlide?(latched||held&&ground):held;
     pressedJump=false;
     return [dt,forward,side,Number(jump),yaw];
   }
-  return {read,stop,reset,face,camera:()=>({yaw,pitch,radius})};
+  return {poll,read,stop,reset,face,camera:()=>({yaw,pitch,radius})};
 }

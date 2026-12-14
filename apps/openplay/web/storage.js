@@ -16,6 +16,8 @@ export function preferences(){
     quality:[0,1,2,3].includes(obj.quality)?obj.quality:3,
     audio:obj.audio!==false,
     ghost:obj.ghost!==false,
+    contrast:obj.contrast===true,
+    tapGlide:obj.tapGlide===true,
     touch:typeof obj.touch==="boolean"?obj.touch:matchMedia("(pointer: coarse)").matches
   };
 }

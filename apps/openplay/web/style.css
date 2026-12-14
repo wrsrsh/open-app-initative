@@ -551,4 +551,24 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #collections button{font-size:.8rem;padding:9px 7px}
   #collections .icon{display:none}
 }
+/* Keep a selected control visible even when the browser considers
+   controller focus to be script-driven. */
+body[data-pad] :is(button,input,select):focus{
+  outline:3px solid #034da7;
+  outline-offset:3px;
+  box-shadow:0 0 0 3px white,0 0 0 7px #fff;
+}
+.contrast{
+  --ink:#0c1e3b;
+  --soft:#304467;
+  --line:#7487a3;
+  --coral:#bd302b;
+}
+.contrast :is(.sheet,button,select,input){border:2px solid var(--ink)}
+.contrast .primary:not(.yellow){color:#fff;background:#ad2427}
+.contrast .bare{background:var(--paper)}
+.contrast button:disabled{opacity:.8;color:#42546b;background:#e6ebf2}
+.contrast #route{color:white;background:#101c39;border-color:white}
+.contrast #joystick{background:#101c39ac;border:3px solid white}
+.contrast #jump{border-color:white}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

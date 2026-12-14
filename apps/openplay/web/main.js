@@ -35,6 +35,7 @@ function save(){
 
 function applyOptions(){
   document.body.classList.toggle("touch",options.touch);
+  document.body.classList.toggle("contrast",options.contrast);
   engine.appearance(options.outfit,Number(options.ghost));
   state=engine.state();
   repaint=true;
@@ -42,6 +43,7 @@ function applyOptions(){
 
 function setScreen(name){
   document.body.dataset.screen=name;
+  if(name==="race"||name==="builder")canvas.focus({preventScroll:true});
   $("toast").classList.remove("visible");
   input.stop();
   repaint=true;
@@ -54,7 +56,12 @@ function present(page,replace=false){
   modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log});
 }
 function dismiss(){
-  if(dialog.open)dialog.close();
+  if(dialog.open){
+    dialog.close();
+    // The dialog sits last in the document. Move the next Tab stop
+    // back into this course, including when a pointer opened the menu.
+    if(state.mode!==0)canvas.focus({preventScroll:true});
+  }
   pages=[];
   input.stop();
   lastFrame=performance.now();
@@ -209,7 +216,7 @@ function action(id,v){
 function bind(){
   const api={active,action,save,sync,toast,state:()=>state,pads:()=>plan};
   editor=createEditor(engine,canvas,api);
-  input=controls(canvas,api,editor);
+  input=controls(canvas,api,editor,options);
   document.addEventListener("click",e=>{
     const node=e.target.closest("[data-act]");
     if(node&&!node.disabled)action(node.dataset.act,node.dataset.v);
@@ -328,6 +335,7 @@ function frame(now){
   try{
     const dt=Math.min(.2,Math.max(0,(now-lastFrame)/1000));
     lastFrame=now;
+    input.poll(dt);
     const choice=state.mode===0?Math.min(options.quality,2):options.quality;
     const graphics=budget(now,choice,active()&&!document.hidden);
     resize(graphics);

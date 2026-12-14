@@ -39,6 +39,24 @@ Use the helmet button to pick **Pilot colors**. Finish Flight school for the win
 
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
 
+### Controller and access options
+
+Use a controller that the browser maps to the standard layout. Press a button to bring up controller hints. A, B, X and Y mean the bottom, right, left and top buttons on the right cluster. Use the direction pad to browse visible controls, A to choose and B to return. Left and right adjust a selector. In the gallery, Y opens Flight school on Sunfish Pier and X remixes the current course. Menu starts the selected race.
+
+| In flight | Controller |
+| --- | --- |
+| Walk | Left stick or direction pad |
+| Turn and tilt | Right stick |
+| Jump and glide | A or right trigger |
+| Face the next flag or finish | X |
+| Return to checkpoint | Y |
+| Zoom out or in | Left or right shoulder |
+| Pause or resume | Menu |
+
+Move both sticks to center and release buttons after changing screens, returning to the window or reconnecting. If you disconnect the active controller, the race pauses. The keyboard and touch controls remain available.
+
+In Settings, enable **Glide after a tap** to unfold your wings automatically after jumping. Tap jump again in the air to fold your wings. Landing, pausing or leaving the window clears the latch. **High contrast controls** adds dark outlines and stronger text colors. Both choices are saved in this browser. Press Tab to reach on-screen controls, then use Enter or Space.
+
 ## Build
 
 **Build a world** offers a blank yard, a seeded trail or a copy of the selected course. **Remix** opens an editable copy. Pick a platform in the tray and tap the grid to add it. A single deck in the middle of a blank yard is a good first crossing. Choose Select to drag an existing platform. The inspector changes width, depth, height, paint, rotation and ribbon placement. On small screens use the sliders button to open it. On a phone, the camera frames your selection beside or above the controls. Close the panel to return to your original view.
@@ -82,6 +100,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/hoops.py --record
 .venv/bin/python tests/inspector.py --record
 .venv/bin/python tests/school.py --record
+.venv/bin/python tests/controller.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
@@ -90,6 +109,8 @@ make playtest PYTHON=.venv/bin/python
 Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
+
+`tests/controller.py` simulates a standard gamepad in the second browser slot. It finishes Flight school at desktop and phone sizes, changes the camera, checks release after a pause, disconnects and returns to the checkpoint. After reloading it tests one-tap glide, folding, high contrast and keyboard navigation. This test does not cover physical controllers or device drivers.
 
 `tests/routes.py` plays the four Sky trails in the phone layout. A controller reads the pad positions from the frame event, aims the visible joystick with one touch and uses a second contact for takeoff and glide. It checks all twelve ribbons, eight flags and four finishes without a fall. The browser clock advances in 135 ms steps.
 
