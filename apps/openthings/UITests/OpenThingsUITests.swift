@@ -274,6 +274,13 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "project.start")
         tap(app, "project.clear")
         XCTAssertTrue(app.buttons["project.start"].waitForNonExistence(timeout: 5))
+        // Return through both levels and verify that clearing the date
+        // removed the project from Upcoming before returning to the root.
+        visible(app.navigationBars.buttons.firstMatch).tap()
+        let upcoming = app.staticTexts.matching(NSPredicate(format: "identifier == %@ AND label == %@",
+                                                            "things.listTitle", "Upcoming")).firstMatch
+        visible(upcoming)
+        XCTAssertFalse(app.buttons["list.Project 101"].exists)
         home(app)
         visible(app.buttons["list.Project 101"])
         capture("043-reactivated-project")
