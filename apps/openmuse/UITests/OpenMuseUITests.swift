@@ -115,6 +115,22 @@ final class OpenMuseUITests: XCTestCase {
         shot("015-relaunch")
     }
 
+    private func enabled(_ identifier: String, shouldChange: Bool,
+                         file: StaticString = #filePath, line: UInt = #line) {
+        let control = app.switches[identifier].firstMatch
+        XCTAssertTrue(control.waitForExistence(timeout: 6), file: file, line: line)
+        if shouldChange {
+            XCTAssertEqual(control.value as? String, "0", file: file, line: line)
+            // A SwiftUI form can expose a switch as its whole row. Aim at
+            // the trailing thumb even if its label occupies most of the row.
+            let x = control.frame.width > 90 ? 1 - 27 / control.frame.width : 0.5
+            control.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
+        }
+        let state = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == '1'"), object: control)
+        XCTAssertEqual(XCTWaiter.wait(for: [state], timeout: 4), .completed,
+                       "\(identifier) should be enabled", file: file, line: line)
+    }
+
     func testReadAndPrivacyControls() {
         launch()
         tap("outbox-Finches of the coast")
@@ -127,12 +143,17 @@ final class OpenMuseUITests: XCTestCase {
         shot("017-before-permission")
         tap("memo-cancel")
         tap("muse-settings")
-        tap("muse-dark")
-        tap("muse-grid")
+        enabled("muse-dark", shouldChange:true)
+        enabled("muse-grid", shouldChange:true)
         shot("018-appearance")
         tap("settings-done")
         tap("muse-boards")
         XCTAssertTrue(element("board-Text").waitForExistence(timeout:6))
         shot("019-night-board")
+        app.terminate()
+        launch(fresh: false)
+        tap("muse-settings")
+        enabled("muse-dark", shouldChange:false)
+        enabled("muse-grid", shouldChange:false)
     }
 }

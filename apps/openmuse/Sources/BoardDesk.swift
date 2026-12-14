@@ -167,31 +167,55 @@ struct BoardDesk: View {
         }
     }
 
+    private var trail: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 6) {
+                ForEach(Array(library.path.enumerated()), id: \.element) { index, id in
+                    if index > 0 {
+                        Image(systemName: "chevron.forward").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    crumb(id, index: index)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            HStack(spacing: 4) {
+                if library.path.count > 1 {
+                    Menu {
+                        ForEach(Array(library.path.dropLast().enumerated().reversed()), id: \.element) { index, id in
+                            Button(library.workspace.cards[id]?.title ?? "Board") { library.crumb(index) }
+                        }
+                    } label: {
+                        Image(systemName: "square.stack").frame(width: 30, height: 42)
+                    }
+                    .accessibilityLabel("Parent boards").accessibilityIdentifier("board-parents")
+                }
+                crumb(library.boardID, index: library.path.count - 1)
+            }
+        }
+        .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
+    }
+
+    private func crumb(_ id: UUID, index: Int) -> some View {
+        let title = library.workspace.cards[id]?.title ?? "Board"
+        let active = id == library.boardID
+        return Button {
+            if active { library.sheet = .title(id) }
+            else { library.crumb(index) }
+        } label: {
+            Text(title).font(.subheadline.weight(.medium))
+                .foregroundStyle(active ? Color.primary : Color.museAccent(dark))
+                .lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.84)
+                .frame(minHeight: 42).contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("crumb-" + title)
+    }
+
     private var header: some View {
         HStack(spacing:1) {
             control("sidebar.left","Workspace") { library.sheet = .shelf }
             control("magnifyingglass","Search") { library.sheet = .search }
             control("chevron.backward","Back") { library.back() }
-            ScrollViewReader { proxy in
-                ScrollView(.horizontal) {
-                    HStack(spacing:6) {
-                        ForEach(Array(library.path.enumerated()),id:\.element) { index,id in
-                            if index > 0 { Image(systemName:"chevron.forward").font(.caption2).foregroundStyle(.secondary) }
-                            Button {
-                                if id == library.boardID { library.sheet = .title(id) }
-                                else { library.crumb(index) }
-                            } label: {
-                                Text(library.workspace.cards[id]?.title ?? "")
-                                    .font(.subheadline.weight(.medium))
-                                    .foregroundStyle(id == library.boardID ? Color.primary : Color.museAccent(dark))
-                                    .lineLimit(1)
-                            }.accessibilityIdentifier("crumb-"+(library.workspace.cards[id]?.title ?? "")).id(id)
-                        }
-                    }.frame(height:42)
-                }
-                .scrollIndicators(.hidden)
-                .onChange(of:library.boardID,initial:true) { _,id in proxy.scrollTo(id,anchor:.trailing) }
-            }
+            trail
             control("arrow.uturn.backward","Undo") { library.undo() }.disabled(!library.history.canUndo)
             control("arrow.uturn.forward","Redo") { library.redo() }.disabled(!library.history.canRedo)
             Menu {
