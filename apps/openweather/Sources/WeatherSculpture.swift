@@ -139,7 +139,9 @@ private struct NumberPath {
 }
 
 enum WeatherSculpture {
-    static func numeral(_ symbol: Character, skin: WeatherSkin, density: Int = 2) -> SkyBitmap {
+    static func numeral(_ symbol: Character, skin: WeatherSkin, density: Int = 2,
+                        alternate: Bool = false) -> SkyBitmap {
+        if skin == .chroma && symbol == "1" { return foldedOne(alternate:alternate,density:density) }
         let w = 129*density, h = 341*density
         let count = w*h
         let scale = Double(density), radius = skin == .play ? 16.8 : 13.4
@@ -305,6 +307,65 @@ enum WeatherSculpture {
                 }
                 image.put(i,rgb)
             }
+        }
+        return image
+    }
+}
+
+/// A folded sheet has a different silhouette from the rounded glyphs. Small
+/// triangles carry the color at each vertex, like light on a prismatic edge.
+private extension WeatherSculpture {
+    static func foldedOne(alternate: Bool, density: Int) -> SkyBitmap {
+        typealias Vertex = (x: Double, y: Double, color: Int)
+        let width = 129 * density, height = 341 * density
+        let scale = Double(density)
+        var image = SkyBitmap(width, height)
+
+        func triangle(_ a: Vertex, _ b: Vertex, _ c: Vertex) {
+            let d = (b.y-c.y)*(a.x-c.x) + (c.x-b.x)*(a.y-c.y)
+            guard abs(d) > 0.001 else { return }
+            let left = max(0, Int(min(a.x,b.x,c.x)*scale))
+            let right = min(width, Int(max(a.x,b.x,c.x)*scale)+1)
+            let top = max(0, Int(min(a.y,b.y,c.y)*scale))
+            let bottom = min(height, Int(max(a.y,b.y,c.y)*scale)+1)
+            let p = tint(a.color), q = tint(b.color), r = tint(c.color)
+            for y in top..<bottom {
+                let py = (Double(y)+0.5)/scale-c.y
+                for x in left..<right {
+                    let px = (Double(x)+0.5)/scale-c.x
+                    let u = ((b.y-c.y)*px + (c.x-b.x)*py)/d
+                    let v = ((c.y-a.y)*px + (a.x-c.x)*py)/d
+                    let w = 1-u-v
+                    if min(u,v,w) >= -0.0001 { image.put(y*width+x,p*u+q*v+r*w) }
+                }
+            }
+        }
+        func panel(_ a: Vertex, _ b: Vertex, _ c: Vertex, _ d: Vertex) {
+            triangle(a,b,c)
+            triangle(c,d,a)
+        }
+
+        // Rear fold and the thin edge behind the stem.
+        panel((15,57,0x73BDE0),(37,22,0xCCEF80),(68,19,0x130C33),(34,60,0x061435))
+        triangle((15,57,0xFF6B21),(34,60,0x1649B0),(31,64,0x04091C))
+        panel((45,32,0xFF8B3D),(54,22,0x405689),(54,333,0xFFAB40),(46,324,0x113477))
+        triangle((46,324,0x070414),(52,150,0x121124),(54,333,0xFFBE43))
+        // Light rolls across three broad faces. The distant face carries a
+        // second reflection when two ones sit next to one another.
+        let cool = alternate ? 0x71CEFD : 0x7DD4A7
+        let hot = alternate ? 0xFFA51C : 0xF17F2E
+        panel((53,22,0xA3D785),(88,4,cool),(88,144,0x071024),(53,181,0x03081C))
+        triangle((53,22,0x37B7DD),(88,4,cool),(56,103,0x083C9B))
+        panel((53,181,0x03081C),(88,144,0x071024),(88,310,0x3A1329),(53,334,hot))
+        triangle((53,177,0x02071D),(78,305,0xC83F17),(53,334,0xFFB52F))
+        triangle((53,334,0xFFEA49),(88,310,0x1176C9),(78,305,0xFF6D28))
+        // A sharp highlight on the front edge.
+        panel((86,6,0xFFAE3E),(88,4,0xFAFEB4),(88,310,0xFF694C),(86,311,0x2728AD))
+        if alternate {
+            triangle((33,21,0xFF731F),(68,20,0xC0EE78),(44,87,0x167EE2))
+            triangle((44,87,0x0F5CAB),(68,20,0x99EBD2),(54,175,0x110823))
+            panel((72,271,0x352B93),(109,242,0x1C101F),(116,249,0xFEB74B),(83,285,0x234CCC))
+            triangle((53,334,0x20AECE),(83,285,0xFA6926),(88,310,0xF7CB39))
         }
         return image
     }

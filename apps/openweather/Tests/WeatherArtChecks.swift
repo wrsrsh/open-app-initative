@@ -4,8 +4,14 @@ extension WeatherSculpture {
     static func verifyMaterials(directory: String?) throws {
         for skin in WeatherSkin.allCases {
             let cloud = self.cloud(skin == .play ? .mostly : .cloudy,day:true,skin:skin,density:1)
-            let digits: [Character] = skin == .play ? ["2","1"] : ["9"]
-            let glyphs = digits.map { numeral($0,skin:skin,density:1) }
+            let digits: [Character] = skin == .play ? ["2","1"] : skin == .chroma ? ["1","1"] : ["9"]
+            let glyphs = digits.enumerated().map { index, value in
+                numeral(value,skin:skin,density:1,alternate:index == 1)
+            }
+            if skin == .chroma {
+                let changed = zip(glyphs[0].rgba,glyphs[1].rgba).filter { $0.0 != $0.1 }.count
+                precondition(changed > 1_000)
+            }
             for object in [cloud]+glyphs {
                 let coverage = stride(from:3,to:object.rgba.count,by:4).filter { object.rgba[$0] == 255 }.count
                 precondition(coverage > 3000 && coverage < object.width*object.height)

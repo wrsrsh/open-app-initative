@@ -53,18 +53,18 @@ extension WeatherSkin {
 
 enum SkyRenderKey: Hashable, Sendable {
     case cloud(Sky,Bool,WeatherSkin)
-    case type(Character,WeatherSkin)
+    case type(Character,WeatherSkin,Bool)
 
     var label: String {
         switch self {
         case .cloud(let condition,let day,let skin): "cloud-\(condition.rawValue)-\(day)-\(skin.rawValue)"
-        case .type(let char,let skin): "number-\(char)-\(skin.rawValue)"
+        case .type(let char,let skin,let alternate): "number-\(char)-\(skin.rawValue)-\(alternate)"
         }
     }
     func render() -> SkyBitmap {
         switch self {
         case .cloud(let condition,let day,let skin): WeatherSculpture.cloud(condition,day:day,skin:skin)
-        case .type(let symbol,let skin): WeatherSculpture.numeral(symbol,skin:skin)
+        case .type(let symbol,let skin,let alternate): WeatherSculpture.numeral(symbol,skin:skin,alternate:alternate)
         }
     }
 }
@@ -106,10 +106,10 @@ struct BigReading: View {
     let text: String
     let skin: WeatherSkin
     var body: some View {
-        HStack(spacing:-8) {
-            ForEach(Array(text.enumerated()),id:\.offset) { _, character in
+        HStack(spacing:skin == .chroma ? -20 : -8) {
+            ForEach(Array(text.enumerated()),id:\.offset) { index, character in
                 if character == "—" { Text("—").font(.display(90)) }
-                else { SculptedImage(key:.type(character,skin)).aspectRatio(129/341,contentMode:.fit) }
+                else { SculptedImage(key:.type(character,skin,skin == .chroma && !index.isMultiple(of:2))).aspectRatio(129/341,contentMode:.fit) }
             }
         }
         .accessibilityElement(children:.ignore)
