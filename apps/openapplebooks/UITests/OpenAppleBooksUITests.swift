@@ -13,7 +13,8 @@ final class OpenAppleBooksUITests: XCTestCase {
     enum GoalState: String { case near = "-NearGoal", completed = "-CompletedGoal" }
 
     func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil,
-               slowNetwork: Bool = false, series: Bool = false, emptyLists: Bool = false) {
+               slowNetwork: Bool = false, series: Bool = false, emptyLists: Bool = false,
+               localRecording: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if slowNetwork { app.launchArguments.append("-SlowBookNetwork") }
@@ -21,6 +22,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         if emptyLists { app.launchArguments.append("-UnfiledSeries") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         if empty { app.launchArguments.append("-EmptyLibrary") }
+        if localRecording { app.launchArguments.append("-LocalRecording") }
         if let goal { app.launchArguments.append(goal.rawValue) }
         app.launch()
     }
@@ -85,6 +87,13 @@ final class OpenAppleBooksUITests: XCTestCase {
         if button.exists || button.waitForExistence(timeout: 2), button.isHittable { button.tap(); return true }
         XCTFail("Missing tab \(name)")
         return false
+    }
+
+    func checkReaderTarget(_ id: String, file: StaticString = #filePath, line: UInt = #line) {
+        let button = expect(id, file: file, line: line)
+        XCTAssertTrue(button.wait(for: \.isHittable, toEqual: true, timeout: 4), id, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(button.frame.width, 44, id, file: file, line: line)
+        XCTAssertGreaterThanOrEqual(button.frame.height, 44, id, file: file, line: line)
     }
 
     func capture(_ name: String, settle: TimeInterval = 0.55) {
@@ -329,6 +338,7 @@ final class OpenAppleBooksUITests: XCTestCase {
             snap(35, "before-information", "books.editionInfo")
             guard tap("books.editionInfo") else { return }
             capture("books-053-information")
+            XCTAssertEqual(expect("books.informationCover").label, "Jane Austen’s portrait on a peach background")
             guard tap("books.editionAccessibility") else { return }
             capture("books-054-accessibility")
         }

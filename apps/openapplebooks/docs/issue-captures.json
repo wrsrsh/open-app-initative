@@ -81,7 +81,10 @@
     "books-136-jump-ahead",
     "audio-mini-paused",
     "audio-mini-playing",
-    "audio-return-to-player"
+    "audio-return-to-player",
+    "audio-imported-paused",
+    "audio-imported-mini",
+    "audio-imported-restored"
   ],
   "Adjust narration speed, sleep timer and track selection": [
     "books-134-before-speed",
@@ -110,5 +113,18 @@
     "books-155-date-restored",
     "books-158-precision",
     "books-159-year"
+  ],
+  "Present the correct edition and its available actions": [
+    "edition-alpine-jacket",
+    "edition-alpine-information",
+    "edition-alpine-publisher",
+    "edition-austen-jacket",
+    "edition-austen-information",
+    "edition-austen-publisher"
+  ],
+  "Import documents, recover failures and organize the Library": [
+    "audio-imported-library",
+    "audio-imported-paused",
+    "audio-imported-restored"
   ]
 }

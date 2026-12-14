@@ -274,5 +274,23 @@ enum PublicationImporter {
         return book
     }
 
+    #if DEBUG
+    /// Exercise the real importer without granting the test access to a personal file provider.
+    /// Delete the renamed source before the first library view or playback can use it.
+    static func localRecordingFixture() throws -> Book {
+        guard Bookshelf.isStudying,
+              let bundled = Bundle.main.url(forResource: "dover", withExtension: "m4a") else { throw BookError.missing }
+        let files = FileManager.default
+        let folder = files.temporaryDirectory.appending(path: UUID().uuidString)
+        try files.createDirectory(at: folder, withIntermediateDirectories: false)
+        defer { try? files.removeItem(at: folder) }
+        let original = folder.appending(path: "Dover Beach — An Evening Reading.m4a")
+        try files.copyItem(at: bundled, to: original)
+        let recording = try copy(original)
+        try files.removeItem(at: original)
+        return recording
+    }
+    #endif
+
     static func cover(_ url: URL) -> Data? { EPUBContainer.cover(at: url) }
 }

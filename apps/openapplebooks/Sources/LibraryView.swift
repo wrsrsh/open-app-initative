@@ -156,8 +156,7 @@ struct LibraryView: View {
                 defer { working = false }
                 do {
                     let book = try await Task.detached(priority: .userInitiated) { try PublicationImporter.copy(url) }.value
-                    shelf.data.imports.insert(book, at: 0)
-                    shelf.acquire(book)
+                    shelf.addImport(book)
                 } catch { shelf.alert = error.localizedDescription }
             }
         }

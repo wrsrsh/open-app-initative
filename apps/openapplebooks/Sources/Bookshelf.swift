@@ -28,8 +28,15 @@ struct Book: Identifiable, Codable, Hashable, Sendable {
         self.imported = imported
     }
 
+    #if DEBUG
+    static let testImports = URL.applicationSupportDirectory.appending(path: "UITestBookImports")
+    #endif
+
     var url: URL? {
         if let imported {
+            #if DEBUG
+            if Bookshelf.isStudying { return Self.testImports.appending(path: "\(id).\(imported)") }
+            #endif
             return URL.applicationSupportDirectory.appending(path: "Books/\(id).\(imported)")
         }
         return Bundle.main.url(forResource: id == "prideAudio" ? "prideAudio01" : id, withExtension: kind == .audio ? "m4a" : "epub")
@@ -241,6 +248,9 @@ final class Bookshelf {
         preferences = store
         if testing && arguments.contains("-FreshLibrary") {
             for id in [Self.readerKey, Self.guestKey, Self.selectionKey] { store.removeObject(forKey: id) }
+            #if DEBUG
+            try? FileManager.default.removeItem(at: Book.testImports)
+            #endif
         }
         let restoredGuest = store.bool(forKey: Self.selectionKey)
         guest = restoredGuest
@@ -273,6 +283,10 @@ final class Bookshelf {
         }
         if testing && arguments.contains("-SkipWelcome") { data.welcomed = true }
         #if DEBUG
+        if testing, arguments.contains("-FreshLibrary"), arguments.contains("-LocalRecording") {
+            do { addImport(try PublicationImporter.localRecordingFixture()) }
+            catch { alert = error.localizedDescription }
+        }
         if testing, arguments.contains("-FreshLibrary"),
            arguments.contains("-NearGoal") || arguments.contains("-CompletedGoal") {
             let now = Date()
@@ -374,6 +388,11 @@ final class Bookshelf {
         case .local: library.filter { state($0).copyRemoved != true }
         case .notes: all.filter { !state($0).annotations.isEmpty && state($0).hidden != true }
         }
+    }
+
+    func addImport(_ book: Book) {
+        data.imports.insert(book, at: 0)
+        acquire(book)
     }
 
     func acquire(_ book: Book) {
