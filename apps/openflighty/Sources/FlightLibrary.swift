@@ -169,8 +169,7 @@ final class FlightLibrary: ObservableObject {
         preferences.sampleMode=true
     }
     func remember(_ term:String) {
-        let clean=term.trimmingCharacters(in:.whitespacesAndNewlines)
-        if !clean.isEmpty { preferences.recent=Array(([clean]+preferences.recent.filter{$0 != clean}).prefix(8)) }
+        preferences.recent = FlightLookup.recent(term, after: preferences.recent)
     }
     func nextLeg(_ t:Trip) -> Trip? {
         sorted.first { FlightStop.interval(t, $0) != nil }
