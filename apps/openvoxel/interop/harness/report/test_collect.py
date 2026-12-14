@@ -102,6 +102,56 @@ class Replays(unittest.TestCase):
         self.assertEqual([s["pairs"] for s in data["stream"]], [28, 24])
         self.assertTrue(all(s["pairs"] == s["stream"]["session_us"][2] for s in data["stream"]))
 
+    def test_first_reply_never_counts_as_login(self):
+        p = self.dirs.live.parent
+        dirs = SimpleNamespace(live=p / "interop-live-09", early=p / "interop-early-03",
+                               timing=p / "interop-performance-series-04",
+                               secondary=p / "interop-secondary-03",
+                               greeting=p / "interop-greeting-makers/verified",
+                               stream=p / "interop-stream-09")
+        data = collect.build(dirs)
+        self.assertEqual(data["checks"], 1255)
+        self.assertEqual(len(data["sources"]), 14)
+        self.assertEqual(data["greeting"]["exchanges"], 88)
+        self.assertEqual(data["greeting"]["beforeConnect"], 22)
+        selected = [r for r in data["rows"] if r.get("greeting")]
+        self.assertEqual(sum(len(r["releases"]) for r in selected), 13)
+        self.assertTrue(all(r["stage"] == "status" and r["peer"] == "legacy" for r in selected))
+        self.assertEqual([r["id"] for r in selected], [39, 47, 49, 51, 60, 61, 73, 74, 78])
+        for private in ('"port"', '"/home/', '"/Users/', "127.0.0.1", "Visitor", "::1"):
+            self.assertNotIn(private, json.dumps(data))
+
+    def test_greeting_requires_reproducible_receipts_and_all_selectors(self):
+        import tempfile
+        p = self.dirs.live.parent / "interop-greeting-makers/verified"
+        report = json.loads((p / "report.json").read_bytes())
+        audit = json.loads((p / "audit.json").read_bytes())
+        legacy = self.read("versions.json")["legacy"]
+        rows = [{"id": r["protocol"], "releases": r["releases"], "stage": "status"}
+                for r in legacy if not r["offline_login"]]
+
+        def check(folder=p, cases=report, receipts=audit, records=rows):
+            with self.assertRaises(collect.Mismatch):
+                collect.greetings(folder, cases, receipts, audit["reportSHA256"],
+                                  audit["clientSHA256"], records)
+
+        check(receipts={**audit, "clientSHA256": "0" * 64})
+        check(receipts={**audit, "reportSHA256": "1" * 64})
+        check(receipts={**audit, "noConnectCases": 0})
+        check(records=[{**rows[0], "id": 32}, *rows[1:]])
+        check(records=rows[1:])
+        for change in ({"selector": "1.8"}, {"exit": 1}, {"ok": False}):
+            bad = [{**report["tests"][0], **change}, *report["tests"][1:]]
+            check(cases={**report, "tests": bad})
+        first = report["tests"][0]
+        wire = {**first["wire"], "extraClientByteObserved": True}
+        check(cases={**report, "tests": [{**first, "wire": wire}, *report["tests"][1:]]})
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder)
+            (dest / "report.json").write_bytes((p / "report.json").read_bytes())
+            (dest / "network.log").write_bytes((p / "network.log").read_bytes()[:-60])
+            check(folder=dest)
+
     def test_inconsistent_second_peer(self):
         p = self.dirs.live.parent / "interop-secondary-02"
         report = json.loads((p / "report.json").read_bytes())

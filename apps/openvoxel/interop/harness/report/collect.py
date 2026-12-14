@@ -286,6 +286,54 @@ def stream_study(data, rounds, pairs, client):
     return result
 
 
+def greetings(directory, report, audit, digest, client, rows):
+    """Recheck the saved trace and match selectors to the client's independent catalog."""
+    import subprocess
+    import sys
+
+    reviewer = Path(__file__).resolve().parents[1] / "greeting" / "audit.py"
+    require(audit["reportSHA256"] == digest and
+            report["clientSHA256"] == audit["clientSHA256"] == client,
+            "unrelated greeting report")
+    # Run the bundled verifier separately so its peer module cannot shadow the
+    # reducer or load code from the directory containing the private inputs.
+    check = subprocess.run(
+        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client,
+         str(directory / "report.json"), str(directory / "network.log")],
+        capture_output=True, timeout=15, check=False,
+    )
+    require(check.returncode == 0 and json.loads(check.stdout) == audit,
+            "greeting trace differs from audit")
+    hosts = ("127.0.0.1", "::1")
+    require(report["total"] == report["passed"] == len(report["tests"]) ==
+            audit["verifiedCases"] == 284 and audit["noConnectCases"] == 22 and
+            audit["connectionsByHost"] == dict.fromkeys(hosts, 131),
+            "missing greeting cases")
+    selected = [row for row in rows if row["stage"] == "status"]
+    names = {name: r["id"] for r in selected for name in r["releases"]}
+    require(len(names) == 13 and len(selected) == 9, "wrong greeting families")
+    selectors = {**names, **{str(row["id"]): row["id"] for row in selected}}
+    expected = {(host, label, n, kind) for label, n in selectors.items()
+                for host in hosts for kind in ("challenge", "disconnect")}
+    actual = []
+    for case in report["tests"]:
+        wire = case["wire"]
+        require(case["ok"] is True, "failed greeting")
+        if wire is not None:
+            require(wire["requestMatched"] is True and wire["clientEOF"] is True and
+                    wire["extraClientByteObserved"] is False, "unverified first reply")
+        if case["scenario"] in ("challenge", "disconnect"):
+            require(case["scenario"] == case["expected"] and case["exit"] == 0 and
+                    wire is not None, "invalid successful envelope")
+            actual.append((case["host"], case["selector"], case["protocol"], case["scenario"]))
+    require(len(actual) == len(expected) == 88 and set(actual) == expected,
+            "incomplete greeting selector set")
+    for row in selected:
+        row["greeting"] = True
+    return {"cases": 284, "connected": 262, "beforeConnect": 22,
+            "selectors": len(selectors), "exchanges": len(expected)}
+
+
 def build(dirs):
     hashes = {}
 
@@ -319,6 +367,12 @@ def build(dirs):
     require(len([row for row in rows if row["id"] == 47]) == 2, "lost a protocol 47 family")
     data = {"schema": 1, "client": client, "checks": 953, "sources": hashes,
             "rows": rows, "timing": timing(perf)}
+    if getattr(dirs, "greeting", None):
+        observed = read(dirs.greeting, "report", "greeting")
+        receipt = read(dirs.greeting, "audit", "greetingAudit")
+        data["greeting"] = greetings(dirs.greeting, observed, receipt,
+                                     hashes["greeting"], client, before)
+        data["checks"] += data["greeting"]["cases"]
     if getattr(dirs, "secondary", None):
         result, receipt = read(dirs.secondary, "report"), read(dirs.secondary, "audit", "goAudit")
         hashes["go"] = hashes.pop("report")
@@ -336,6 +390,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for directory in ("live", "early", "timing"):
         parser.add_argument("--" + directory, type=Path, required=True)
+    parser.add_argument("--greeting", type=Path, help="Early greeting reports and trace directory")
     parser.add_argument("--secondary", type=Path, help="Go peer and audit directory")
     parser.add_argument("--stream", type=Path, help="Paired CLI timing directory")
     parser.add_argument("--out", type=Path, required=True, help="New JSON file")

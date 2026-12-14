@@ -41,3 +41,22 @@ python3 -B apps/openvoxel/interop/harness/report/collect.py \
 ```
 
 For all private replay tests set `VOXEL_REPORT_DIR` to a directory containing both the baseline and the additional named run directories. The independent summary can be circulated without the private trace logs or raw socket records.
+
+## Verifying the first legacy reply
+
+The [greeting harness](../greeting/README.md) adds 284 cases on the 13 legacy names without offline login. Use `--greeting` with its private directory containing `report.json`, `audit.json` and `network.log`. The reducer replays the Linux socket trace through the verifier, checks both digests and reconciles each selector with the release index. It requires both initial response types on both loopback addresses for all 13 labels and all nine numbers. It publishes no peer data.
+
+The aggregate keeps `stage` at `status` for these rows. An additional `greeting` flag means the separate check observed a challenge and a disconnect without sending any response. A first reply cannot be counted as a successful login.
+
+The complete example has 1,255 checks, of which 22 new cases intentionally end before a socket connects. An absent or inconsistent receipt stops publication. The prior 953 and 971 case configurations remain available without this option.
+
+```sh
+python3 -B apps/openvoxel/interop/harness/report/collect.py \
+  --live checkpoints/interop-live-09 \
+  --early checkpoints/interop-early-03 \
+  --timing checkpoints/interop-performance-series-04 \
+  --secondary checkpoints/interop-secondary-03 \
+  --greeting checkpoints/interop-greeting-makers/verified \
+  --stream checkpoints/interop-stream-09 \
+  --out with-greetings.json
+```
