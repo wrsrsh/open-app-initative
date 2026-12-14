@@ -2,6 +2,7 @@ import { ink, paints, kinds, themes, errors } from "./engine.js";
 import { icon, stamp, kitColors, button, esc, plural } from "./art.js";
 import { camera, add, mul } from "./view.js";
 import { brief } from "./repairs.js";
+import { bell, bridge, paired, channelFor, describe, warning } from "./bells.js";
 
 const $ = id => document.getElementById(id);
 const modes = ["select","place","pan","orbit","erase"];
@@ -154,7 +155,7 @@ export function createEditor(engine, canvas, api) {
     $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("")+
       (job?"":button("lab","Flight Lab","icon-only bare","arc"));
     const scroll=$("palette").scrollLeft;
-    const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12,13];
+    const pieces=job?kit.filter(allowed):scenery?[9,10,11]:[0,1,2,3,4,5,6,12,13,bell,bridge];
     $("switch-kit").hidden=!!job;
     $("repair-kit").hidden=!job;
     if(job){
@@ -185,24 +186,26 @@ export function createEditor(engine, canvas, api) {
         ' · '+plural(props,"prop")+airborne+'<br>'+
         plural(state.flags,"flag")+' · '+plural(state.ribbons,"ribbon")+'</p><label>Sky theme<select id="theme">'+
         themes.map((v,i)=>'<option value="'+i+'" '+(state.theme===i?"selected":"")+'>'+v+'</option>').join("")+
-        '</select></label><p>'+(state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
-          "Select a piece to move it or change its size and paint.")+'</p>'+
+        '</select></label><p>'+(warning(state) || (state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
+          "Select a piece to move it or change its size and paint."))+'</p>'+
         button("lab","Flight Lab","navy","arc")+
         button("help","Editor guide","outline","help");
     } else {
-      const index=(p.kind===3 && p.order)?" "+p.order:"";
+      const linked=paired(p);
+      const index=linked?" "+(p.ink+1):(p.kind===3 && p.order)?" "+p.order:"";
       const paint=ink.map((color,i)=>'<button style="background:'+color+'" data-act="paint" data-v="'+i+
-        '" class="'+(p.ink===i?"selected":"")+'" title="'+paints[i]+'" aria-label="Paint '+paints[i]+'">'+
-        (p.ink===i?icon("check"):"")+'</button>').join("");
+        '" class="'+(p.ink===i?"selected":"")+'" title="'+paints[i]+'" aria-pressed="'+(p.ink===i)+
+        '" aria-label="'+(linked?"Channel "+(i+1)+" · ":"Paint ")+paints[i]+'">'+
+        (linked?'<b class="paint-number">'+(i+1)+'</b>':p.ink===i?icon("check"):"")+'</button>').join("");
       const order=tool!=="place"&&p.kind===3?
         '<div class="actions">'+
         '<button data-act="earlier" '+(p.order===1?"disabled":"")+'>Earlier</button>'+
         '<button data-act="later" '+(p.order===state.flags?"disabled":"")+'>Later</button></div>':"";
       const extra=tool==="place"||p.kind===7||p.kind===8?"":
         (job?"":button("duplicate","Duplicate","icon-only bare"))+button("delete","Delete","icon-only bare danger");
-      inspector.innerHTML='<div class="piece-intro"><div class="row-title">'+stamp(p.kind)+'<div><small>'+
+      inspector.innerHTML='<div class="piece-intro"><div class="row-title">'+stamp(p.kind,linked?p.ink:undefined)+'<div><small>'+
         (tool==="place"?"Placing":"Selected")+'</small><h3>'+kinds[p.kind]+index+'</h3></div></div><p>'+
-        (p.kind===13?"Starts "+tidePhase(p.turn)+". Rotate to change timing. Height sets the middle of the ride.":about[p.kind])+
+        (linked?describe(p,api.pads()):p.kind===13?"Starts "+tidePhase(p.turn)+". Rotate to change timing. Height sets the middle of the ride.":about[p.kind])+
         '</p></div>'+order+'<div class="piece-size">'+
         part("w","Width",p.w,2,14)+part("d","Depth",p.d,2,14)+part("h","Height",p.h,-12,48)+
         '</div><div class="swatches">'+paint+'</div><div class="piece-actions">'+
@@ -216,6 +219,8 @@ export function createEditor(engine, canvas, api) {
       select:selected?(document.body.classList.contains("touch")?"Drag to move · sliders to edit":"Drag to move · arrows to nudge"):scenery?"Place scenery beside the course":"Choose a piece or select one in the yard",
       orbit:"Drag to orbit the camera",pan:"Drag to move the view",erase:"Tap a piece to remove it"
     })[tool];
+    if(paired(p)&&tool==="place")$("hint").textContent="Place "+kinds[p.kind]+" "+(p.ink+1)+" · Match the number";
+    if(!p&&!job&&tool==="select"&&warning(state))$("hint").textContent=warning(state);
     if(job&&tool==="select"){
       $("hint").textContent=fixed(state.selected)?"Original course · fixed":
         job.remaining?"Choose a part or try Hint":"Test your repair. Use every part.";
@@ -291,11 +296,11 @@ export function createEditor(engine, canvas, api) {
     }else if(id==="kit"){
       const kind=Number(value);
       if(!allowed(kind))return api.toast(errors[api.job().remaining?12:11]);
-      const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2],13:[6,6]};
+      const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2],13:[6,6],[bell]:[5,4],[bridge]:[5,4]};
       const [w,d]=sizes[kind]??(brush.kind>=9?[4,4]:[brush.w,brush.d]);
       const h=kind===12?6:brush.kind===12?0:brush.h;
       scenery=prop(kind);
-      brush={...brush,kind,w,d,h,ink:kitColors[kind],turn:0,ribbon:kind===12};
+      brush={...brush,kind,w,d,h,ink:channelFor(kind,p,api.state(),kitColors[kind]),turn:0,ribbon:kind===12};
       setTool("place");
       properties(false);
       const list=$("palette"), selected=list.querySelector(".selected");
@@ -426,7 +431,7 @@ export function createEditor(engine, canvas, api) {
   // A precise placement follows the same preview, validation and history
   // path as a drag. Nothing is appended until Enter or A confirms the spot.
   let cursor=null, drawn=false;
-  const kit=[0,1,2,3,4,5,6,12,13,9,10,11];
+  const kit=[0,1,2,3,4,5,6,12,13,bell,bridge,9,10,11];
   function gridStatus(){
     const hint=$("hint");
     const place=tool==="place";
@@ -444,10 +449,10 @@ export function createEditor(engine, canvas, api) {
       return;
     }
     const code=place?engine.pad(p,{preview:true}):0;
-    const title=kinds[p.kind]+(p.kind===13?" "+tidePhase(p.turn):"")+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
+    const title=kinds[p.kind]+(paired(p)?" "+(p.ink+1):p.kind===13?" "+tidePhase(p.turn):"")+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
     const confirm=document.body.hasAttribute("data-pad")?"A":"Enter";
     const note=code?errors[code]:place?job&&document.body.classList.contains("touch")?
-      "Preview":confirm+" to place":"Selected";
+      "Preview":confirm+" to place":paired(p)?(confirm==="A"?"A":"C")+" changes number":"Selected";
     hint.dataset.grid=code?"blocked":place?"ready":"piece";
     hint.textContent=title+" · "+note;
     drawn=true;
@@ -542,7 +547,11 @@ export function createEditor(engine, canvas, api) {
       const current=list.indexOf(brush.kind);
       return startGrid(list[current<0?0:(current+step+list.length)%list.length]);
     }
-    if(p.pressed(0))return placeGrid();
+    if(p.pressed(0)){
+      const piece=selection();
+      if(tool==="select"&&paired(piece))return action("paint",(piece.ink+1)%ink.length);
+      return placeGrid();
+    }
     if(p.pressed(2))return action("rotate");
     if(p.pressed(6)||p.pressed(7))return action("dimension",p.pressed(6)?"h-":"h+");
     if(p.direction)moveGrid(p.direction);
@@ -565,6 +574,11 @@ export function createEditor(engine, canvas, api) {
     else if(code==="KeyG")api.job()?suggest():startGrid(brush.kind);
     else if(code==="KeyJ")startGrid(12);
     else if(code==="KeyT")startGrid(13);
+    else if(code==="KeyB")startGrid(shift?bridge:bell);
+    else if(code==="KeyC"){
+      const p=tool==="place"?brush:selection();
+      if(paired(p))action("paint",(p.ink+(shift?-1:1)+ink.length)%ink.length);
+    }
     else if(code==="KeyD"&&shift)action("duplicate");
     else if(code==="Escape"&&$("builder").classList.contains("properties"))properties(false);
     else if(code==="Escape")setTool("select");

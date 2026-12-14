@@ -450,7 +450,7 @@ function simulate(dt){
   engine.advance(...controls);
   state=engine.state();
   if(job)job=engine.repairStatus();
-  if(state.event)sound.cue(state.event);
+  if(state.event)sound.cue(state.event,state.lastBell);
   if(state.event===11)input.reset(lab?.report.yaw??plan[state.safe].turn*Math.PI/2);
   raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job,lab);
   if(meet && state.passed>previousFlag){
@@ -495,6 +495,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
+          bells:state.bells,bridges:state.bridges,active:state.active,lastBell:state.lastBell,
           lift:state.lift,lab:lab?{...lab.pair,...lab.report}:null,
           meet:meet?{pilot:meet.pilot,leader:meet.leader,round:meet.round}:null,
           repair:job?{id:job.id,used:job.used,installed:job.installed,certified:job.certified}:null,

@@ -89,6 +89,8 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 | Choose a platform | 1 through 7 |
 | Choose a wind hoop | J |
 | Choose a Tide lift | T |
+| Choose a Bell or a Bridge | B or Shift + B |
+| Change the selected link number | C or Shift + C |
 | Choose a balloon, koi or windmill | 8, 9 or 0 |
 | Pan | WASD, Shift and drag, or the pan tool |
 | Orbit | Right drag or the orbit tool |
@@ -107,6 +109,12 @@ Each job keeps a separate draft in this browser. Open the folder to start over, 
 
 Try one in the middle of a blank yard. Rotate twice so it starts high and raise the finish to height 3. Jump and glide toward the lift. Release movement over its life ring, wait for the tide meter to turn gold, then jump and glide to the arch. Jumping on the way up adds the lift’s upward speed. Leave room above and below when building around a lift. An older version of Kiteyard can’t open a course containing the new piece.
 
+**Bells and Bridges** share eight numbers. Land on a Bell to open every Bridge with that number. Flying over the bell leaves the bridge closed. The open numbers receive check marks beside the clock. A fall or a checkpoint return keeps bridges open. A restart or a new pilot closes them. Closed bridges have no floor and their ribbons stay out of play.
+
+Try a linked crossing in a blank yard. Press B, press Down twice, then Enter to place Bell 4. Press Shift + B, Shift + Up, then Enter to place Bridge 4. Choose **Test**. Move forward and tap jump once to land on the bell. Keep walking over the new deck, then jump to the finish. Holding jump too long on the first crossing can send you past the bell.
+
+On touch, browse to the last two pieces in the platform tray. Pick a Bell and tap the grid, then add a Bridge. Select either piece and open Properties. The numbers on the paint buttons set the link, and dotted lines show every match. A bridge with a missing bell can stay in a draft and be shared. Its warning shows which bell to add.
+
 **Scenery** switches the tray to animated decorations. Paint and turn a striped balloon, a koi windsock or a windmill island. Select **Platforms** to return. Decorations are picked in three dimensions and can be resized, duplicated, moved and restored like other pieces. The courier flies through them. Keep them beside the path to leave clear sight lines. Each yard can hold up to 180 pieces in total.
 
 Every yard has a start and a finish. The editor preserves both endpoints. It checks collisions, including shuttle travel, and can flag gaps that look too wide. Test the full route to check timing. Flag order can be changed in the inspector. Test flights leave personal bests unchanged.
@@ -117,19 +125,21 @@ Choose the arc button in the editor, open **Flight Lab** from World options or p
 
 Choose **Find a line** to compare six straight approaches. You can also choose one yourself. Watch the flight from the side, from above or from behind. Blue shows a landing or hoop crossing. Orange ends at the first missed landing or fall. The number beside a miss is the closest distance to the target in grid units. A miss leaves room for a different angle, approach or takeoff time.
 
+When a yard has a linked pair, choose **Practice with all bells rung** to preview open bridges. Clear it to test a closed crossing. Taking off from a bell or a linked bridge always starts with its number open. A bridge without a matching bell cannot serve as a takeoff.
+
 Choose **Try it** to fly that gap. Move forward and jump at the gold ring between the yellow arrows. Practice starts at half speed. Use the speed button in the lab or pause menu to switch to full speed. The clock shows time in the course. R, checkpoint or Y returns to takeoff and rewinds the moving pieces. Springs and updrafts lift you as soon as you move.
 
 Use **Edit target** to adjust a landing in Properties, then reopen the lab to check your change. Try the full route with **Test** before sharing it. Gap practice leaves race records, repair badges and saved courses untouched. For a repair, use **Copy to My worlds** to experiment on a separate copy.
 
 ### Place and edit without a pointer
 
-On the keyboard, choose a piece with 1 through 0, J for a hoop or T for a Tide lift. A green preview can be placed. A red preview includes a reason. Move it with the arrows, or hold Shift to move four grid cells. Press Enter to place. Page Up and Page Down cycle the existing pieces. The bracket keys adjust width. Hold Shift with them to adjust depth. Q and E change height, R rotates, and Escape cancels a preview.
+On the keyboard, choose a piece with 1 through 0, J for a hoop, T for a Tide lift, B for a Bell or Shift + B for a Bridge. A green preview can be placed. A red preview includes a reason. Move it with the arrows, or hold Shift to move four grid cells. Press Enter to place. Page Up and Page Down cycle the existing pieces. The bracket keys adjust width. Hold Shift with them to adjust depth. Q and E change height, R rotates, and Escape cancels a preview.
 
-On a standard controller, press A to open the current brush and A again to place. Choose a brush with the shoulders, move a cell with the direction pad or left stick and turn the camera with the right stick. X rotates and the triggers adjust height. Press either stick to cycle existing pieces. Use B to leave the selection or cancel placement, View to undo and Menu to open world options. Y starts a test flight.
+On a standard controller, press A to open the current brush and A again to place. Choose a brush with the shoulders, move a cell with the direction pad or left stick and turn the camera with the right stick. X rotates and the triggers adjust height. Press either stick to cycle existing pieces. With a Bell or Bridge selected, press A to change its number. Use B to leave the selection or cancel placement, View to undo and Menu to open world options. Y starts a test flight.
 
 ## Save and share
 
-Edits save to **My worlds** in this browser’s storage. The folder in the editor downloads a `.kite` file with the whole editable course. Import it into another browser from **My worlds**. There is no online service or multiplayer synchronization. Scores, settings and replay traces remain local. A replay stores up to five minutes of positions. Large collections can exceed the browser quota, so keep file backups of important courses. The checksum, structural validation and size bounds protect the active document against damaged imports.
+Edits save to **My worlds** in this browser’s storage. The folder in the editor downloads a `.kite` file with the whole editable course. Import it into another browser from **My worlds**. A file with a Bell or Bridge needs a version of Kiteyard with those pieces. Earlier yards keep their original file format and records. There is no online service or multiplayer synchronization. Scores, settings and replay traces remain local. A replay stores up to five minutes of positions. Large collections can exceed the browser quota, so keep file backups of important courses. The checksum, structural validation and size bounds protect the active document against damaged imports.
 
 ## Test
 
@@ -148,6 +158,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/grid.py --record
 .venv/bin/python tests/lab.py --record
 .venv/bin/python tests/tide.py --record
+.venv/bin/python tests/bells.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
@@ -163,6 +174,8 @@ Native tests run the actual 120 Hz simulation. A directional controller finishes
 `tests/lab.py` compares a missed jump with an edge glide. Both desktop and touch players test the recommended path, move the landing higher, undo the edit and fly through a hoop. A simulated controller checks spring launches. The three camera views are tested at seven sizes. Rust tests independently replay the predicted contacts at 120 Hz.
 
 `tests/tide.py` builds a Tide lift below a high finish in the desktop and touch editors, checks both crossings in Flight Lab and flies a scored race. It pauses on the moving deck, uses the rising floor to jump to the finish and verifies that the exported course reimports byte for byte with its record. A simulated controller builds the same lift and rides it through six viewport changes.
+
+`tests/bells.py` builds the same linked crossing on desktop and touch. It checks a missing bell, the power switch in Flight Lab, a real bridge landing, ribbon, finish, damaged file, saved record and the next pilot’s reset. A simulated controller completes the course on a narrow screen. All eight links are checked at seven screen sizes. Add `--previous PATH/TO/Kiteyard.html` to exchange nine courses with the earlier Tide lift release. Add `--standalone PATH/TO/Kiteyard.html` to exercise a current offline build.
 
 `tests/grid.py` places and revises pieces via the keyboard and a synthetic gamepad, verifies a rejected overlap leaves the revision unchanged, then checks camera movement, history and switching to test flight.
 

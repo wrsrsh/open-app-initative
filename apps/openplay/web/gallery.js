@@ -1,6 +1,7 @@
 import { button, card, clock, esc, icon, plural, postcard } from "./art.js";
 import { partySetup, results, confirmPartyAction } from "./meet.js";
 import { themes, trails, tours } from "./engine.js";
+import { channels, warning } from "./bells.js";
 import { board, confirmReset, jobMenu, finishJob, advice } from "./repairs.js";
 
 const $=id=>document.getElementById(id);
@@ -57,7 +58,13 @@ const messages=["","","","Paper is tearing!","Speed boost","Ride the updraft","S
   "Ribbon collected","Find the earlier flag","Reach all the flags first","Checkpoint reached","Back at checkpoint","","Wind hoop · wings refilled!"];
 let timer=0;
 export function toast(text){
-  if($("dialog").open){$("warning").textContent=text;return;}
+  const dialog=$("dialog");
+  if(dialog.open){
+    $("warning").textContent=text;
+    // A full library can push the import result below the fold.
+    dialog.scrollTop=dialog.scrollHeight;
+    return;
+  }
   clearTimeout(timer);
   $("toast").textContent=text;
   $("toast").classList.add("visible");
@@ -114,6 +121,7 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
     restart.title=reset+" (R)";
   }
   $("back-edit").hidden=!test;
+  channels(state);
   $("time").textContent=lab?(lab.slow?"½ speed":"Practice"):job?job.used+"/"+job.budget+" used":learning?"Lesson":clock(state.seconds);
   $("flags").lastElementChild.textContent=state.passed+"/"+state.flags;
   $("ribbons").lastElementChild.textContent=state.collected+"/"+state.ribbons;
@@ -131,6 +139,8 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
     const cue=(options.tapGlide?"Tap ":"Hold ")+key+" at each edge.";
     prompt.textContent=(job.remaining?"Parts missing. You can still practice.":
       advice(job.id))+" "+cue;
+  }else if(!prompt.hidden&&state.bridges){
+    prompt.textContent=warning(state)||"Land on a bell to open bridges with its number.";
   }else if(!prompt.hidden&&options.tapGlide){
     prompt.textContent=(wind?"Jump at the edge. ":"")+"Tap "+(pad?"A":options.touch?"↑":"Space")+" to jump and glide. Tap again to fold.";
   }else if(!prompt.hidden&&pad){
@@ -158,7 +168,10 @@ export function raceHud(state,test,options,angle,learning,wind,job,lab){
   $("air").hidden=learning||state.ground>=0||state.complete;
   $("air").querySelector("progress").value=state.wind;
   $("flash").style.opacity=state.flash*1.1;
-  if(messages[state.event])toast(lab&&state.event===11?"Back at takeoff":messages[state.event]);
+  if(state.event===14){
+    const label="Bell "+(state.lastBell+1);
+    toast(label+(state.bridges&(1<<state.lastBell)?" · Bridge open":" · Ring!"));
+  }else if(messages[state.event])toast(lab&&state.event===11?"Back at takeoff":messages[state.event]);
 }
 
 function wardrobe(log,current,tour){
@@ -287,7 +300,9 @@ export function modal(page,context){
     body='<p>This removes <b>'+esc(removed?.name)+'</b> from this browser. Files you exported stay on your device.</p>'+
       button("delete-world","Delete this world","primary","delete")+button("library","Keep world","outline",null);
   }else if(page==="file"){
+    const links=state.bridges||state.bells;
     body='<h3>'+esc(name)+'</h3><p>Changes save in this browser. Download a file to keep a backup or pass a course to a friend.</p>'+
+      (links?'<small>Open this file in a version of Kiteyard with Bells and Bridges.</small>':"")+
       button("download","Download .kite","primary","download")+button("save","Save now","outline","save")+
       button("lab","Flight Lab","navy","arc")+
       '<div class="columns">'+button("rename","Rename","outline","brush")+button("help","Editor guide","outline","help")+'</div>'+
@@ -303,6 +318,7 @@ export function modal(page,context){
       '<p>Pick a platform from the bottom tray, then tap the grid to place copies. Use the pointer tool to choose or drag a piece.</p>'+
       '<p>Open Properties for size, height, paint, rotation and optional ribbons. Shuttle paths need room on both sides.</p>'+
       '<p>Choose Tide lift or press T. The floor moves two units above and below the chosen height. Rotate to change when it rises.</p>'+
+      (job?"":'<p>Choose Bell with B or Bridge with Shift + B. Match their paint numbers in Properties. C changes number. Dotted lines show the links.</p>')+
       '<p>Choose Hoop or press J. Set its center three units above takeoff and four or five units beyond the edge. Rotate it to face the gap.</p>'+
       '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
@@ -316,6 +332,7 @@ export function modal(page,context){
       '<p>Tap the arrow at the top or press F to face the next flag or finish. Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
       '<p>Jump through a striped hoop to catch another gust. Release movement after the ring to land nearby, or keep gliding across a longer gap.</p>'+
       '<p>Ride a Tide lift up and jump as its meter turns gold to reach a high ledge.</p>'+
+      '<p>Land on a numbered bell to open its bridges. Check marks show the open numbers. Falling keeps them open. Restarting closes them.</p>'+
       '<p>Springs and updrafts lift you. Arrows add speed. Leave the paper pads before they tear.</p>';
     if(state.mode!==2)body+='<h3>Standard controller</h3>'+
       '<p>Left stick moves, right stick looks. A jumps and glides. X faces the next flag. Y returns to a checkpoint. The shoulders zoom. Menu pauses.</p>'+

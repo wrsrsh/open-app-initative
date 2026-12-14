@@ -1,6 +1,7 @@
 import { ink, trails } from "./engine.js";
 
 const paths = {
+  bell:"M3 18h18l-2-3-1-6a6 6 0 0 0-12 0l-1 6ZM10 21q2 2 4 0M12 3V1",
   wave:"M3 11V5m-2 2 2-2 2 2m5 1 3-4 3 4m-3-4v6m6-1V3M2 14q3-3 5 0t5 0 5 0 5 0M2 20q3-3 5 0t5 0 5 0 5 0",
   arc:"M2 19h5m10 0h5M4 16Q11 -7 20 15m-5-2 5 2 1-5",
   group:"M12 8A4 4 0 1 1 4 8a4 4 0 1 1 8 0ZM1 20v-2q.5-4 7-4t7 4v2Zm14-16a4 4 0 0 1 0 8m2 2q5 0 5 5v1h-4",
@@ -98,7 +99,7 @@ export function card(i) {
     '<span><small>Course 0'+(i%4+1)+'</small>'+trails[i]+'</span></button>';
 }
 
-export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1,6];
+export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1,6,3,3];
 
 function sceneryStamp(i, paint){
   const drawings=[
@@ -118,8 +119,24 @@ function sceneryStamp(i, paint){
   ];
   return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+drawings[i-9]+'</svg>';
 }
-export function stamp(i) {
-  const paint=ink[kitColors[i]??0];
+export function stamp(i,slot=kitColors[i]??0) {
+  const paint=ink[slot];
+  if(i===14) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
+    '<path fill="#243459" d="M6 26 32 18 58 26v8L32 42 6 34Z"/>'+
+    '<path fill="'+paint+'" d="M6 25 32 17 58 25v6L32 39 6 31Z"/>'+
+    '<ellipse fill="#fff8e0" cx="32" cy="27" rx="15" ry="6"/>'+
+    '<path d="M16 26V6h25M16 14l14-8" stroke-linejoin="round" stroke-linecap="round" fill="none" stroke="#243459" stroke-width="4"/>'+
+    '<circle cx="34" cy="25" r="4" fill="#ff5456"/>'+
+    '<path d="M25 19Q25 8 34 8t9 11l3 4H22Z" fill="#ffa821" stroke="#bd7123" stroke-width="1.5"/>'+
+    '<path d="M26 19h16M29 16l1-3" stroke="#fff189" stroke-width="3" stroke-linecap="round"/></svg>';
+  if(i===15) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
+    '<path fill="#243459" d="m3 21 38-15 20 9v7L23 39 3 29Z"/>'+
+    '<path fill="'+paint+'" d="m3 21 38-15 20 9v5L23 36 3 27Z"/>'+
+    '<path fill="#ffffff73" d="m3 21 38-15 20 9-38 16Z"/>'+
+    '<path d="m11 18 20 10m-13-13 20 10m-13-13 20 10m-13-13 20 10" stroke="#243459" stroke-width="2"/>'+
+    '<path d="m4 21 37-14m-18 24 37-16" stroke="white" stroke-width="2.5"/>'+
+    '<path d="M6 16v9m17 1v11M41 3v8m17 0v10" stroke="#243459" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M6 16v1m17 9v1M41 3v1m17 7v1" stroke="#ffce42" stroke-width="5" stroke-linecap="round"/></svg>';
   if (i===13) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
     '<path stroke="#16284d" stroke-width="4" stroke-linecap="round" d="M7 6v33m50-33v33"/>'+
     '<path stroke="#fff9ed" stroke-width="4" stroke-dasharray="3 6" d="M7 9v29m50-29v29"/>'+

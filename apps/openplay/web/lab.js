@@ -1,14 +1,16 @@
 import { kinds } from "./engine.js";
+import { bell, bridge, paired } from "./bells.js";
 import { camera, add, mul } from "./view.js";
 import { button, icon } from "./art.js";
 
 const $=id=>document.getElementById(id);
-const start=p=>p&&(p.kind<8||p.kind===13);
-const aim=p=>start(p)||p?.kind===8||p?.kind===12;
+const surface=p=>p&&(p.kind<8||p.kind===13||paired(p));
+const aim=p=>surface(p)||p?.kind===8||p?.kind===12;
 const lift=p=>p.kind===1||p.kind===5;
 const methods=["Find a line","Jump now","Glide now","Run + jump","Run + glide","Edge jump","Edge glide"];
 const views=["Side","Above","Behind"];
-const label=(p,id)=>kinds[p.kind]+(p.order?" "+p.order:"")+" · "+(id+1);
+const label=(p,id)=>paired(p)?kinds[p.kind]+" "+(p.ink+1)+" · "+(id+1):
+  kinds[p.kind]+(p.order?" "+p.order:"")+" · "+(id+1);
 const choose=(id,title)=>
   '<label>'+title+'<select id="lab-'+id+'"></select></label>';
 const choices=(list,selected)=>list.map((name,i)=>name?
@@ -33,6 +35,10 @@ function nearest(pads,origin,targets,reverse=false){
 }
 
 export function flightLab(engine,pads,selected,last,reduced){
+  const hasBell=p=>pads.some(q=>q.kind===bell&&q.ink===p.ink);
+  const linked=pads.some(p=>p.kind===bridge&&hasBell(p));
+  const start=p=>surface(p)&&(p.kind!==bridge||hasBell(p));
+  let rung=linked&&!!last?.rung;
   let from=selected,to=-1,method=0,view=0,report;
   let slow=last?.slow??true;
   if(last&&selected===last.to&&start(pads[last.from])&&aim(pads[last.to])){
@@ -57,6 +63,8 @@ export function flightLab(engine,pads,selected,last,reduced){
   function panel(){
     return speed()+'<div id="lab-fields">'+choose("from","Takeoff")+choose("to","Target")+
       choose("method","Try a move")+choose("view","View")+'</div>'+
+      (linked?'<label class="test-bells"><input id="lab-bells" type="checkbox" '+
+        (rung?"checked":"")+'>Practice with all bells rung</label>':"")+
       '<div id="finding" role="status" aria-atomic="true"></div>'+
       '<div class="lab-actions">'+button("lab-move","Edit target","outline","sliders")+
       button("lab-fly","Try it","primary","play")+'</div>';
@@ -81,16 +89,21 @@ export function flightLab(engine,pads,selected,last,reduced){
       $("lab-method").innerHTML=choices(lines,method);
     }
     if(id==="lab-view")return;
-    report=engine.chart(from,to,method,!reduced.matches);
+    if(id==="lab-bells")rung=$("lab-bells").checked;
+    report=engine.chart(from,to,method,!reduced.matches,rung);
     if(!report)throw Error("Cannot preview this pair of pieces.");
     const {arrived,closest,touched,seconds}=report;
     const item=$("finding"),ring=pads[to].kind===12;
     item.dataset.hit=String(arrived);
-    const result=arrived?(ring?"Ring crossed":"Landed")+" · "+seconds.toFixed(2)+" s":
+    const off=pads[to].kind===bridge&&!(report.active&(1<<pads[to].ink));
+    const number=pads[to].ink+1;
+    const result=off?"Bridge "+number+" is closed":arrived?(ring?"Ring crossed":"Landed")+" · "+seconds.toFixed(2)+" s":
       touched>=0?"Lands on "+label(pads[touched],touched):
       closest<.1?"Narrow miss":"Missed by "+closest.toFixed(1)+" units";
     const dynamic=pads[to].kind===13||pads[from].kind===13;
-    const advice=arrived?guide(false):dynamic?"Try a different timing or rotate the lift.":
+    const assumed=pads[from].kind===bridge&&!rung?"Bell "+(pads[from].ink+1)+" starts on. ":"";
+    const advice=off?(hasBell(pads[to])?"Try with all bells rung.":"Add Bell "+number+" in the editor."):
+      arrived?assumed+guide(false):dynamic?"Try a different timing or rotate the lift.":
       method?"Try Find a line or adjust the target.":"Try a turn yourself or move the target closer.";
     item.innerHTML=icon(arrived?"check":"arc")+'<div><b>'+result+'</b><p>'+advice+'</p></div>';
   }
@@ -154,5 +167,5 @@ export function flightLab(engine,pads,selected,last,reduced){
     return {target:add(target,add(horizontal,vertical)),yaw,pitch,radius,fov};
   }
   return {panel,change,rig,guide,atRing,speed,toggleSpeed,get slow(){return slow;},get report(){return report;},
-    get target(){return label(pads[to],to);},get pair(){return {from,to,method,view,slow};}};
+    get target(){return label(pads[to],to);},get pair(){return {from,to,method,view,slow,rung};}};
 }

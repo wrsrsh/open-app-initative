@@ -804,4 +804,49 @@ body:has(#dialog.flight-lab[open]) #builder{visibility:hidden}
 @media(max-height:550px) and (orientation:portrait){
   #tools button{height:32px}
 }
+/* Link numbers repeat on the paint chips, enamel plates and racing HUD. */
+.paint-number{
+  display:grid;place-items:center;min-width:19px;height:19px;border-radius:10px;
+  color:white;background:#192c4e;font-size:.84rem;font-weight:900;
+}
+#channels{
+  position:absolute;top:calc(100% + 9px);left:0;gap:4px;
+  display:flex;flex-wrap:wrap;max-width:156px;width:max-content;pointer-events:none;
+}
+#channels .icon{
+  width:28px;height:28px;padding:5px;border-radius:50%;
+  color:var(--gold);background:var(--ink);
+}
+#channels b{
+  width:28px;height:28px;display:grid;place-items:center;position:relative;border-radius:9px;
+  font-size:.91rem;color:white;background:#182846;border:3px solid var(--paint);
+  box-shadow:0 2px 8px #112e5030;
+}
+#channels [data-lit=true]{background:var(--paint);color:#132443;border-color:#162b4b}
+#channels [data-lit=true]::after{
+  position:absolute;content:"";right:-5px;bottom:-4px;border-radius:50%;width:13px;height:13px;
+  background:#12243e;
+}
+#channels [data-lit=true]::before{
+  position:absolute;content:"";z-index:1;right:-2px;bottom:1px;transform:rotate(-45deg);
+  width:6px;height:3px;border-left:2px solid white;border-bottom:2px solid white;
+}
+#pilot-tag:not([hidden])~#channels{top:calc(100% + 47px)}
+#content label.test-bells{
+  display:flex;align-items:center;gap:8px;color:var(--ink);font-weight:800;
+  font-size:.91rem;min-height:26px;
+}
+.test-bells input{width:20px;height:20px;accent-color:#176fee;cursor:pointer}
+@media(max-width:590px){#channels{max-width:60px}}
+@media(max-width:370px), (orientation:landscape) and (max-width:990px){
+  #lab-fields #lab-from,#lab-fields #lab-to{
+    font-size:.84rem;letter-spacing:-.02em;padding-inline:4px 1px;
+  }
+}
+@media(max-height:430px){
+  #channels{max-width:136px}
+  #channels .icon{width:24px;height:24px}
+  #channels b{width:24px;height:24px;font-size:.84rem}
+  #pilot-tag:not([hidden])~#channels{top:calc(100% + 37px)}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

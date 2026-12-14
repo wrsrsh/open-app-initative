@@ -23,7 +23,7 @@ export function createAudio(){
     osc.connect(gain).connect(audio.destination);
     osc.start(t);osc.stop(t+duration+.01);
   }
-  function cue(id){
+  function cue(id,index=-1){
     if(id===1)tone(165,68,.14,0,"triangle",.087);
     else if(id===2)tone(286,780,.24);
     else if(id===3)tone(182,97,.21,0,"triangle");
@@ -35,6 +35,11 @@ export function createAudio(){
     }else if(id===13){
       tone(247,1245,.44,0,"triangle",.085);
       tone(988,1568,.39,.075,"sine",.050);
+    }else if(id===14){
+      const key=[392,440,494,523,587,659,740,784][index]??523;
+      tone(key,key,1.12,0,"sine",.10);
+      tone(key*2.72,key*2.72,.43,0,"sine",.042);
+      tone(key*2,key*2,.74,.08,"sine",.046);
     }else if(id>0)tone(392,165,.38);
   }
   return {enable,cue};
