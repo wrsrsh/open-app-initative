@@ -29,7 +29,11 @@
   "Review and cancel a local transfer": [
     "mercury-014-invalid",
     "mercury-015-review",
-    "mercury-016-cancelled"
+    "mercury-016-cancelled",
+    "mercury-040-same-account",
+    "mercury-041-hold-blocked",
+    "mercury-042-reverse-preview",
+    "mercury-043-unchanged-accounts"
   ],
   "Post a balanced demonstration transaction once": [
     "mercury-017-reopened",
@@ -41,7 +45,13 @@
     "mercury-004-card",
     "mercury-021-frozen",
     "mercury-022-limit",
-    "mercury-023-reopened-card"
+    "mercury-023-reopened-card",
+    "mercury-044-suffix-only",
+    "mercury-045-invalid-limit",
+    "mercury-046-limit-preview",
+    "mercury-047-starred-and-frozen",
+    "mercury-048-personal-limit",
+    "mercury-049-linked-checking"
   ],
   "Triage a payment request and configure notifications": [
     "mercury-024-approval",
@@ -52,6 +62,9 @@
     "mercury-005-appearance",
     "mercury-027-dark",
     "mercury-028-dark-restored",
-    "mercury-009-allocation"
+    "mercury-009-allocation",
+    "mercury-050-light-and-mark",
+    "mercury-051-concealed",
+    "mercury-052-personal-revealed"
   ]
 }
