@@ -1,7 +1,7 @@
 //! A reusable, bounded packet codec. Read exactly one frame without seeking.
 //! The returned body borrows the connection's buffers until the next read.
 use flate2::{Compress, Compression, Decompress, FlushCompress, FlushDecompress, Status};
-use std::io::{self, Read};
+use std::io::{self, BufRead, BufReader, Read};
 
 pub const MAX_FRAME: usize = (1 << 21) - 1;
 pub const MAX_BODY: usize = 8 << 20;
@@ -113,6 +113,14 @@ fn prefix(input: &mut impl Read) -> io::Result<usize> {
     Err(bad("frame length exceeds three bytes"))
 }
 
+fn copy_frame<'a>(input: &mut impl Read, n: usize, wire: &'a mut Vec<u8>) -> io::Result<&'a [u8]> {
+    if wire.len() < n {
+        wire.resize(n, 0);
+    }
+    input.read_exact(&mut wire[..n])?;
+    Ok(&wire[..n])
+}
+
 /// Reuse allocations across a connection. Plain sessions never initialize zlib.
 #[derive(Default)]
 pub struct Decoder {
@@ -129,11 +137,36 @@ impl Decoder {
         compression: Option<usize>,
     ) -> io::Result<Packet<'_>> {
         let n = prefix(input)?;
-        if self.wire.len() < n {
-            self.wire.resize(n, 0);
-        }
-        let frame = &mut self.wire[..n];
-        input.read_exact(frame)?;
+        self.decode(compression, |wire| copy_frame(input, n, wire))
+    }
+
+    /// The previous view has expired at this point, so it is safe to consume
+    /// its bytes. Keep partial and oversize reads on the exact-read path.
+    pub(crate) fn read_buffered<'a>(
+        &'a mut self,
+        input: &'a mut BufReader<impl Read>,
+        compression: Option<usize>,
+        pending: &mut usize,
+    ) -> io::Result<Packet<'a>> {
+        input.consume(std::mem::take(pending));
+        let n = prefix(input)?;
+        self.decode(compression, |wire| {
+            if input.buffer().len() >= n {
+                *pending = n;
+                Ok(&input.buffer()[..n])
+            } else {
+                copy_frame(input, n, wire)
+            }
+        })
+    }
+
+    // Borrowed and copied frames must pass exactly the same wire checks.
+    fn decode<'a>(
+        &'a mut self,
+        compression: Option<usize>,
+        source: impl FnOnce(&'a mut Vec<u8>) -> io::Result<&'a [u8]>,
+    ) -> io::Result<Packet<'a>> {
+        let frame = source(&mut self.wire)?;
         let bytes = if let Some(threshold) = compression {
             let mut src = Fields(frame);
             let expected = src.length(MAX_BODY)?;
@@ -166,7 +199,7 @@ impl Decoder {
                 &self.expanded[..expected]
             }
         } else {
-            frame as &[u8]
+            frame
         };
         let mut fields = Fields(bytes);
         let id = fields.var()?;
@@ -185,6 +218,14 @@ pub struct Encoder {
     deflater: Option<Compress>,
     out: Vec<u8>,
 }
+// The Rust zlib backend constructs a large temporary. Isolate that stack
+// space (including page probes) to the first compressed packet on a stream.
+#[cold]
+#[inline(never)]
+fn init_deflater(slot: &mut Option<Compress>) -> &mut Compress {
+    slot.insert(Compress::new(Compression::fast(), true))
+}
+
 impl Encoder {
     pub fn encode(
         &mut self,
@@ -195,35 +236,53 @@ impl Encoder {
         if id < 0 || payload.len() >= MAX_BODY {
             return Err(bad("invalid outbound frame"));
         }
-        self.plain.clear();
-        put_var(&mut self.plain, id);
-        let n = self.plain.len() + payload.len();
+        let id_bytes = if id < 128 {
+            1
+        } else {
+            (32 - id.leading_zeros()).div_ceil(7) as usize
+        };
+        let n = id_bytes + payload.len();
         if n > MAX_BODY {
             return Err(bad("outbound body too large"));
         }
-        // Leave room for the length so an encoded frame never needs to move.
         self.out.clear();
-        self.out.extend_from_slice(&[0, 0, 0]);
-        if compression.is_some_and(|threshold| n >= threshold) {
-            self.plain.extend_from_slice(payload);
-            put_var(&mut self.out, n as i32);
-            self.out.reserve(n + (n / 8) + 128);
-            let compressor = self
-                .deflater
-                .get_or_insert_with(|| Compress::new(Compression::fast(), true));
-            compressor.reset();
-            let status = compressor
-                .compress_vec(&self.plain, &mut self.out, FlushCompress::Finish)
-                .map_err(|_| bad("zlib encoding failed"))?;
-            if status != Status::StreamEnd || compressor.total_in() != n as u64 {
-                return Err(bad("incomplete zlib encoding"));
+        // Plain lengths are known before encoding. Write directly to the final
+        // buffer, including the zero marker below the compression threshold.
+        if compression.is_none_or(|threshold| n < threshold) {
+            let len = n + usize::from(compression.is_some());
+            if len > MAX_FRAME {
+                return Err(bad("outbound frame exceeds 21 bits"));
             }
-        } else {
+            self.out.reserve(len + 3);
+            put_var(&mut self.out, len as i32);
             if compression.is_some() {
                 self.out.push(0);
             }
-            self.out.extend_from_slice(&self.plain);
+            put_var(&mut self.out, id);
             self.out.extend_from_slice(payload);
+            return Ok(&self.out);
+        }
+
+        // A compressed frame's length is unknown until the deflater finishes.
+        self.out.extend_from_slice(&[0, 0, 0]);
+        self.plain.clear();
+        self.plain.reserve(n);
+        put_var(&mut self.plain, id);
+        self.plain.extend_from_slice(payload);
+        put_var(&mut self.out, n as i32);
+        self.out.reserve(n + (n / 8) + 128);
+        let compressor = match &mut self.deflater {
+            Some(z) => {
+                z.reset();
+                z
+            }
+            empty => init_deflater(empty),
+        };
+        let status = compressor
+            .compress_vec(&self.plain, &mut self.out, FlushCompress::Finish)
+            .map_err(|_| bad("zlib encoding failed"))?;
+        if status != Status::StreamEnd || compressor.total_in() != n as u64 {
+            return Err(bad("incomplete zlib encoding"));
         }
         let len = self.out.len() - 3;
         if len > MAX_FRAME {
@@ -242,5 +301,82 @@ impl Encoder {
             bits >>= 7;
         }
         Ok(&self.out[start..])
+    }
+}
+
+#[cfg(test)]
+mod buffered_tests {
+    use super::*;
+
+    #[test]
+    fn contiguous_control_frames_borrow_the_reader_without_scratch() {
+        let mut tx = Encoder::default();
+        let mut burst = Vec::new();
+        let threshold = |i| (i >= 2048).then_some(256);
+        for i in 0_i32..4096 {
+            burst.extend_from_slice(tx.encode(0, &i.to_be_bytes(), threshold(i)).unwrap());
+        }
+        assert_eq!(tx.plain.capacity(), 0);
+        assert!(tx.deflater.is_none());
+        let mut reader = BufReader::with_capacity(32768, burst.as_slice());
+        let mut decoder = Decoder::default();
+        let mut pending = 0;
+        for i in 0_i32..4096 {
+            let packet = decoder
+                .read_buffered(&mut reader, threshold(i), &mut pending)
+                .unwrap();
+            assert_eq!(packet.id, 0);
+            assert_eq!(packet.data, i.to_be_bytes());
+            let ptr = packet.data.as_ptr();
+            assert!(reader.buffer().as_ptr_range().contains(&ptr));
+        }
+        assert_eq!(decoder.wire.capacity(), 0);
+        assert_eq!(decoder.expanded.capacity(), 0);
+        assert!(decoder.inflater.is_none());
+        let end = decoder
+            .read_buffered(&mut reader, Some(256), &mut pending)
+            .unwrap_err();
+        assert_eq!(end.kind(), io::ErrorKind::UnexpectedEof);
+        assert_eq!((decoder.frames, decoder.body_bytes), (4096, 4096 * 5));
+    }
+
+    #[test]
+    fn fragmented_frames_and_failed_inflation_preserve_the_next_boundary() {
+        let mut tx = Encoder::default();
+        let small = tx.encode(1, &[9, 4], None).unwrap().to_vec();
+        let large = tx.encode(128, &[7; 35000], None).unwrap().to_vec();
+        let compressed = tx.encode(2, &[24; 1024], Some(256)).unwrap().to_vec();
+        let mut damaged = compressed.clone();
+        *damaged.last_mut().unwrap() ^= 1;
+        let mut stream = [small, large, damaged, compressed.clone(), compressed].concat();
+        stream.pop();
+        for capacity in [1, 7, 32768, stream.len()] {
+            let mut reader = BufReader::with_capacity(capacity, stream.as_slice());
+            let mut decoder = Decoder::default();
+            let mut pending = 0;
+            for expected in [1, 128] {
+                let p = decoder
+                    .read_buffered(&mut reader, None, &mut pending)
+                    .unwrap();
+                assert_eq!(p.id, expected);
+                if p.id == 128 {
+                    assert_eq!(p.data, [7; 35000]);
+                }
+            }
+            let error = decoder
+                .read_buffered(&mut reader, Some(256), &mut pending)
+                .unwrap_err();
+            assert_eq!(error.kind(), io::ErrorKind::InvalidData);
+            let packet = decoder
+                .read_buffered(&mut reader, Some(256), &mut pending)
+                .unwrap();
+            assert_eq!(packet.id, 2);
+            assert_eq!(packet.data, [24; 1024]);
+            let end = decoder
+                .read_buffered(&mut reader, Some(256), &mut pending)
+                .unwrap_err();
+            assert_eq!(end.kind(), io::ErrorKind::UnexpectedEof);
+            assert_eq!((decoder.frames, decoder.body_bytes), (3, 3 + 35002 + 1025));
+        }
     }
 }

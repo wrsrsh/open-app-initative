@@ -50,6 +50,7 @@ impl Endpoint {
                 },
             ),
             decoder: Decoder::default(),
+            pending: 0,
             compression: None,
         };
         let mut handshake = Vec::with_capacity(48);
@@ -67,23 +68,22 @@ struct Timed {
     deadline: Instant,
 }
 
+fn deadline_reached() -> io::Error {
+    io::Error::new(io::ErrorKind::TimedOut, "session deadline reached")
+}
+
 impl Timed {
     fn remaining(&self) -> io::Result<Duration> {
         let d = self.deadline.saturating_duration_since(Instant::now());
         if d.is_zero() {
-            return Err(io::Error::new(
-                io::ErrorKind::TimedOut,
-                "session deadline reached",
-            ));
+            return Err(deadline_reached());
         }
         Ok(d)
     }
 }
 fn normalize(r: io::Result<usize>) -> io::Result<usize> {
     r.map_err(|e| match e.kind() {
-        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => {
-            io::Error::new(io::ErrorKind::TimedOut, "session deadline reached")
-        }
+        io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock => deadline_reached(),
         _ => e,
     })
 }
@@ -105,13 +105,19 @@ impl Write for Timed {
 
 pub(crate) struct Incoming {
     stream: BufReader<Timed>,
+    pending: usize,
     pub decoder: Decoder,
     pub compression: Option<usize>,
 }
 impl Incoming {
     pub fn next(&mut self) -> io::Result<Packet<'_>> {
-        self.stream.get_ref().remaining()?;
-        self.decoder.read(&mut self.stream, self.compression)
+        // Check the deadline for buffered packets too. Only blocking I/O
+        // needs the duration remaining until that deadline.
+        if Instant::now() >= self.stream.get_ref().deadline {
+            return Err(deadline_reached());
+        }
+        self.decoder
+            .read_buffered(&mut self.stream, self.compression, &mut self.pending)
     }
 }
 
