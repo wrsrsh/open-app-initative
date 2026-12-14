@@ -191,6 +191,7 @@ struct LibraryState: Codable, Sendable {
     var hasSeenWelcome = false
     // Optional so an existing catalog can be opened before the first sticker is saved.
     var cutouts: [PhotoCutout]?
+    var savedSignatures: [SavedSignature]?
     var copyJob: PhotoCopyJob?
 
     static func seeded(audible: Bool = false) throws -> Self {
