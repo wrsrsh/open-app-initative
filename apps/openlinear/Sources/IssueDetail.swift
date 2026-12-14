@@ -14,7 +14,13 @@ struct IssueDetail: View {
     @State private var remindAt = Date().addingTimeInterval(3600)
     @State private var editingLink = false
     @State private var url = ""
-    @State private var notice = ""
+    private struct Notice: Identifiable {
+        let id = UUID()
+        let symbol: String
+        let text: String
+    }
+
+    @State private var notice: Notice?
     @FocusState private var focused: Bool
     private var book: LinearWorkspace { desk.workspace }
     private var draft: CommentDraft { CommentDraft(text: comment, reply: reply) }
@@ -50,9 +56,6 @@ struct IssueDetail: View {
                             }
                         }
                         children(item)
-                        if !notice.isEmpty {
-                            Text(notice).font(.footnote).foregroundStyle(LinearColor.violet)
-                        }
                         Divider().padding(.vertical, 7)
                         Text("Activity").font(.system(size: 16, weight: .semibold))
                         ForEach(item.activity) { event in
@@ -77,7 +80,10 @@ struct IssueDetail: View {
                         Button { desk.edit(item) { $0.favorite.toggle() } } label: {
                             Image(systemName: item.favorite ? "star.fill" : "star")
                                 .foregroundStyle(item.favorite ? Color.orange : Color.primary)
-                        }.accessibilityLabel("Favorite").accessibilityIdentifier("issue.favorite")
+                        }
+                        .accessibilityLabel(item.favorite ? "Remove from Favorites" : "Add to Favorites")
+                        .accessibilityAddTraits(item.favorite ? .isSelected : [])
+                        .accessibilityIdentifier("issue.favorite")
                         Menu { options(item) } label: { Image(systemName: "ellipsis") }
                             .accessibilityLabel("Issue Options").accessibilityIdentifier("issue.options")
                     }
@@ -109,12 +115,13 @@ struct IssueDetail: View {
                     }.navigationTitle("Remind me").navigationBarTitleDisplayMode(.inline)
                         .toolbar {
                             Button("Save") {
-                                desk.change { book in
+                                if desk.change({ book in
                                     book.inbox.insert(InboxEntry(issue: id, actor: book.me, summary: "Reminder",
                                                                  priority: true, snoozed: remindAt, created: remindAt), at: 0)
+                                }) {
+                                    notice = Notice(symbol: "bell", text: "Reminder saved")
+                                    reminder = false
                                 }
-                                notice = "Reminder saved"
-                                reminder = false
                             }
                         }
                 }.presentationDetents([.medium])
@@ -123,7 +130,10 @@ struct IssueDetail: View {
                 TextField("https://", text: $url).textInputAutocapitalization(.never)
                 Button("Add") {
                     guard let value = URL(string: url), let scheme = value.scheme, ["http", "https"].contains(scheme),
-                          let host = value.host else { notice = "Enter a web address starting with https://"; return }
+                          let host = value.host, !host.isEmpty else {
+                        notice = Notice(symbol: "link", text: "Enter a web address starting with https://")
+                        return
+                    }
                     desk.edit(item) { $0.details += "\n\n[\(host)](\(value.absoluteString))" }
                 }
                 Button("Cancel", role: .cancel) {}
@@ -163,7 +173,27 @@ struct IssueDetail: View {
     }
 
     private func input(_ item: LinearIssue) -> some View {
-        VStack(alignment: .leading, spacing: 5) {
+        VStack(alignment: .leading, spacing: 7) {
+            if let notice {
+                HStack(spacing: 9) {
+                    Image(systemName: notice.symbol).foregroundStyle(LinearColor.violet)
+                        .accessibilityHidden(true)
+                    Text(notice.text).font(.subheadline.weight(.medium))
+                        .accessibilityIdentifier("issue.notice")
+                    Spacer(minLength: 0)
+                    Button { self.notice = nil } label: {
+                        Image(systemName: "xmark").font(.subheadline)
+                            .frame(width: 44, height: 44).contentShape(Rectangle())
+                    }.accessibilityLabel("Dismiss message").accessibilityIdentifier("issue.noticeDone")
+                }
+                .padding(.leading, 15).padding(.trailing, 2)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 15))
+                .overlay { RoundedRectangle(cornerRadius: 15).stroke(LinearColor.separator) }
+                .task(id: notice.id) {
+                    try? await Task.sleep(for: .seconds(5))
+                    if !Task.isCancelled && self.notice?.id == notice.id { self.notice = nil }
+                }
+            }
             if let reply, let event = item.activity.first(where: { $0.id == reply }) {
                 HStack {
                     Text("Replying to \(book.member(event.author)?.name ?? event.author)").font(.footnote)
@@ -212,11 +242,12 @@ struct IssueDetail: View {
         }
         Divider()
         ShareLink(item: desk.link(id)) { Label("Share", systemImage: "square.and.arrow.up") }
-        Button("Copy link", systemImage: "link") { copy(desk.link(id)) }
-        Button("Copy issue ID", systemImage: "doc.on.doc") { copy(item.code) }
+        Button("Copy link", systemImage: "link") { copy(desk.link(id), confirmation: "Issue link copied") }
+        Button("Copy issue ID", systemImage: "doc.on.doc") { copy(item.code, confirmation: item.code + " copied") }
         Button("Copy branch name", systemImage: "arrow.triangle.branch") {
             let parts = item.title.lowercased().split { !$0.isLetter && !$0.isNumber }
-            copy(item.code.lowercased() + "-" + parts.joined(separator: "-"))
+            let branch = ([item.code.lowercased()] + parts.map(String.init)).joined(separator: "-")
+            copy(branch, confirmation: "Branch name copied")
         }
         Divider()
         Button(item.subscribed ? "Unsubscribe" : "Subscribe", systemImage: "bell") {
@@ -225,8 +256,6 @@ struct IssueDetail: View {
         Button("Remind me", systemImage: "clock") { reminder = true }
         Button("Edit issue", systemImage: "pencil") { desk.modal = .create(item) }
         Divider()
-        Button("Add relation", systemImage: "link") { creatingRelation = true }
-            .accessibilityIdentifier("issue.relate")
         Button("Add link…", systemImage: "link.badge.plus") { url = ""; editingLink = true }
         Menu("Move to team…", systemImage: "person.2") {
             ForEach(book.teams) { team in Button(team.name) { desk.edit(item) { $0.team = team.id } } }
@@ -234,10 +263,15 @@ struct IssueDetail: View {
         if let project = book.project(item.project) {
             Button("Open project", systemImage: "cube") { desk.show(.project(project.id)) }
         }
+        Button("Add relation", systemImage: "link") { creatingRelation = true }
+            .accessibilityIdentifier("issue.relate")
         Button("Delete issue", systemImage: "trash", role: .destructive) { deleting = true }
     }
 
-    private func copy(_ text: String) { UIPasteboard.general.string = text; notice = "Copied to Clipboard" }
+    private func copy(_ text: String, confirmation: String) {
+        UIPasteboard.general.string = text
+        notice = Notice(symbol: "doc.on.doc", text: confirmation)
+    }
 }
 
 private struct IssueActivity: View {

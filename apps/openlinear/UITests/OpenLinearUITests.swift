@@ -465,10 +465,21 @@ final class OpenLinearUITests: XCTestCase {
         tap(app, "customize.done")
         tap(app, "tab.Favorites")
         tap(app, "issue.HBT-1")
+        let favorite = visible(app.buttons["issue.favorite"])
+        XCTAssertEqual(favorite.label, "Remove from Favorites")
+        favorite.tap()
+        XCTAssertTrue(favorite.wait(for: \.label, toEqual: "Add to Favorites", timeout: 5))
         tap(app, "issue.options")
+        visible(app.buttons["Favorite issue"])
         visible(app.buttons["Copy issue ID"])
         capture("025-issue-menu")
         tap(app, "Copy issue ID")
+        let notice = visible(app.staticTexts["issue.notice"])
+        XCTAssertEqual(notice.label, "HBT-1 copied")
+        tap(app, "issue.noticeDone")
+        XCTAssertTrue(notice.waitForNonExistence(timeout: 4))
+        favorite.tap()
+        XCTAssertTrue(favorite.wait(for: \.label, toEqual: "Remove from Favorites", timeout: 5))
     }
 
     func testIssueDraftAndRelaunch() {
