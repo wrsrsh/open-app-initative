@@ -43,12 +43,13 @@ fn animated(kind: Kind) -> bool {
 
 pub fn background(m: &mut Mesh, course: &Course) {
     m.vertices.clear();
-    scenery::draw(m, course);
+    // Draw the near platforms before the surrounding islands and clouds.
     for &p in &course.pads {
         if !animated(p.kind) {
             pads::platform(m, p, p.anchor(), 0.);
         }
     }
+    scenery::draw(m, course);
 }
 
 fn winds(m: &mut Mesh, p: V, t: f32, kind: Kind) {
@@ -85,7 +86,7 @@ fn burst(m: &mut Mesh, center: V, t: f32) {
     }
 }
 
-pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: f32) {
+pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: f32) -> usize {
     m.vertices.clear();
     let course = studio.course();
     let edit = view.mode == Mode::Build;
@@ -146,6 +147,21 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             landing = Some(p);
         }
     }
+    if !edit {
+        courier::draw(
+            m,
+            &run.flyer,
+            clock,
+            view.outfit,
+            !flight || run.complete,
+            run.complete,
+        );
+    }
+    if flight && run.complete {
+        burst(m, run.flyer.feet, run.celebration);
+    }
+    // One vertex upload. Only the final range needs blending or discarded pixels.
+    let overlay = m.vertices.len();
     if let Some((pad, valid)) = view.preview.filter(|_| edit) {
         m.style = 4;
         let color = if valid { 0x53e5a7 } else { RED };
@@ -159,23 +175,13 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         pads::outline(m, pad, color);
         m.style = 0;
     }
-    if !edit {
-        if let Some(p) = landing {
-            let distance = (run.flyer.feet.1 - p.1).max(0.);
-            let radius = 0.32 + (distance * 0.048).min(0.32);
-            let shadow = run.flyer.feet.flat() + Y * (p.1 + 0.04);
-            m.style = 5;
-            m.taper(shadow, shadow + Y * 0.003, radius, radius, INK, 20);
-            m.style = 0;
-        }
-        courier::draw(
-            m,
-            &run.flyer,
-            clock,
-            view.outfit,
-            !flight || run.complete,
-            run.complete,
-        );
+    if !edit && let Some(p) = landing {
+        let distance = (run.flyer.feet.1 - p.1).max(0.);
+        let radius = 0.32 + (distance * 0.048).min(0.32);
+        let shadow = run.flyer.feet.flat() + Y * (p.1 + 0.04);
+        m.style = 5;
+        m.taper(shadow, shadow + Y * 0.003, radius, radius, INK, 20);
+        m.style = 0;
     }
     if flight
         && view.show_ghost
@@ -190,7 +196,5 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         courier::draw(m, &ghost, clock, view.outfit, false, false);
         m.style = 0;
     }
-    if flight && run.complete {
-        burst(m, run.flyer.feet, run.celebration);
-    }
+    overlay
 }

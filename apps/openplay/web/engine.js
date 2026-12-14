@@ -59,7 +59,7 @@ export async function createEngine(){
       const base = w.background();
       if (base) submit(0,bytes(base,w.vertices(0)*20));
       const live = w.foreground(time);
-      submit(1,bytes(live,w.vertices(1)*20));
+      submit(1,bytes(live,w.vertices(1)*20),w.overlay());
     },
     counters:()=>({ wasmBytes:w.memory.buffer.byteLength, staticTriangles:w.vertices(0)/3, movingTriangles:w.vertices(1)/3 })
   };

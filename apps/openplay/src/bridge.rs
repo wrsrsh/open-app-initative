@@ -20,6 +20,7 @@ struct Session {
     view: View,
     still: Mesh,
     live: Mesh,
+    overlay: usize,
     dirty: bool,
     transfer: Vec<u8>,
     header: [f32; 36],
@@ -37,6 +38,7 @@ impl Session {
             view: View::default(),
             still: Mesh::default(),
             live: Mesh::default(),
+            overlay: 0,
             dirty: true,
             transfer: vec![],
             header: [0.; 36],
@@ -403,9 +405,13 @@ pub extern "C" fn background() -> *const u8 {
 #[unsafe(no_mangle)]
 pub extern "C" fn foreground(clock: f32) -> *const u8 {
     with(|s| {
-        scene::foreground(&mut s.live, &s.studio, &s.run, &s.view, clock);
+        s.overlay = scene::foreground(&mut s.live, &s.studio, &s.run, &s.view, clock);
         s.live.vertices.as_ptr().cast()
     })
+}
+#[unsafe(no_mangle)]
+pub extern "C" fn overlay() -> usize {
+    with(|s| s.overlay)
 }
 #[unsafe(no_mangle)]
 pub extern "C" fn vertices(layer: u32) -> usize {

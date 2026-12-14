@@ -133,8 +133,16 @@ float visibility(vec3 n){
 }
 void main(){
   vec3 N=normalize(normal);
-  vec3 V=normalize(eye-world);
-  float d=distance(world,eye);
+  vec3 toEye=eye-world;
+  float d=length(toEye);
+  float fog=1.-exp(-pow(max(d-5.,0.)*.012,1.54));
+  if(style==2){
+    vec3 cloud=mix(horizon*.82,mix(vec3(1.),horizon,.14),clamp(.65+N.y*.6,0.,1.)*(1.-moon*.67));
+    pixel=vec4(mix(cloud,horizon,fog*.975),1.);
+    return;
+  }
+  if(editing)fog*=.20;
+  vec3 V=normalize(toEye);
   float diffuse=max(0.,dot(sun,N));
   float lit=diffuse>.01?visibility(N):0.;
   vec3 soft=shade*(.76+.126*N.y);
@@ -150,15 +158,14 @@ void main(){
   c+=light*(pow(gloss,26.)*.18*lit+.082*rim);
   c+=max(.0,-N.y)*vec3(.019,.039,.066);
   if(style==1)c=mix(c,paint*1.18,.81);
-  if(style==2)c=mix(horizon*.82,mix(vec3(1.),horizon,.14),clamp(.65+N.y*.6,0.,1.)*(1.-moon*.67));
   float opacity=1.;
+#ifndef OPAQUE
   if(style==4){
     if(mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)>.5)discard;
     c=mix(c,paint,.63);
   }
   if(style==5){c=vec3(.055,.074,.225);opacity=.34;}
-  float fog=1.-exp(-pow(max(d-5.,0.)*.012,1.54));
-  if(editing && style!=2) fog*=.20;
+#endif
   c=mix(c,horizon,fog*.975);
   pixel=vec4(c,opacity);
 }

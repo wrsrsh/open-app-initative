@@ -92,7 +92,9 @@ fn scenery_can_be_picked_above_the_grid_and_animates_in_both_modes() {
             mode,
             ..scene::View::default()
         };
-        scene::foreground(&mut mesh, &studio, &run, &view, 0.6);
-        assert!(!mesh.vertices.is_empty());
+        let overlay = scene::foreground(&mut mesh, &studio, &run, &view, 0.6);
+        assert!(overlay > 0 && overlay <= mesh.vertices.len());
+        assert_eq!(overlay % 3, 0);
+        assert_eq!(overlay < mesh.vertices.len(), mode == scene::Mode::Flight);
     }
 }

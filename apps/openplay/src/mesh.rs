@@ -260,3 +260,35 @@ impl Mesh {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        pads,
+        yard::{Kind, Pad},
+    };
+
+    #[test]
+    fn starting_line_and_direction_marks_face_up_after_rotation() {
+        let point = |v: &Vertex| {
+            let [x, y, z] = v.position;
+            V(x, y, z)
+        };
+        for turn in 0..4 {
+            let p = Pad::new(Kind::Start, 0, 0, 0, 8, 8, 0).turn(turn);
+            let mut m = Mesh::default();
+            pads::platform(&mut m, p, ZERO, 0.);
+            let mut count = 0;
+            for tri in m.vertices.as_chunks::<3>().0 {
+                let (a, b, c) = (point(&tri[0]), point(&tri[1]), point(&tri[2]));
+                // The start checks and chevrons are thin sheets on the deck.
+                if (a.1 == 0.014 || a.1 == 0.024) && a.1 == b.1 && b.1 == c.1 {
+                    assert!((b - a).cross(c - a).1 > 0.);
+                    count += 1;
+                }
+            }
+            assert_eq!(count, 88);
+        }
+    }
+}

@@ -71,16 +71,19 @@ function model(gl,staticMesh) {
   gl.vertexAttribPointer(1,4,gl.BYTE,false,20,12);
   gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,20,16);
   for(let i=0;i<3;i++)gl.enableVertexAttribArray(i);
-  let count=0;
+  let count=0, overlay=0;
   return {
-    upload(data) {
+    upload(data,firstOverlay) {
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       gl.bufferData(gl.ARRAY_BUFFER,data,staticMesh?gl.STATIC_DRAW:gl.STREAM_DRAW);
       count=data.length/20;
+      overlay=firstOverlay??count;
     },
-    draw() {
+    draw(translucent=false) {
+      const limit=translucent?count-overlay:overlay;
+      if (!limit) return;
       gl.bindVertexArray(vao);
-      gl.drawArrays(gl.TRIANGLES,0,count);
+      gl.drawArrays(gl.TRIANGLES,translucent?overlay:0,limit);
     }
   };
 }
@@ -114,6 +117,9 @@ export function renderView(canvas,engine) {
   const gl=canvas.getContext("webgl2",{alpha:false,antialias:true,powerPreference:"high-performance"});
   if(!gl) throw Error("Kiteyard needs WebGL 2. Check browser hardware acceleration.");
   const sky=program(gl,fullscreen,atmosphere), mesh=program(gl,vertex,fragment);
+  // Separate the opaque shader from the dithered preview and replay.
+  // This lets the driver reject obscured pixels before shading the yard.
+  const opaque=program(gl,vertex,fragment.replace("#version 300 es","#version 300 es\n#define OPAQUE"));
   const shadow=program(gl,vertex,depth), floor=program(gl,fullscreen,grid);
   const models=[model(gl,true),model(gl,false)];
   const map=shadeMap(gl);
@@ -131,7 +137,7 @@ export function renderView(canvas,engine) {
       ...frame,...lighting,sun,lightX,lightY,scale,origin:view.target,time,moon:state.theme===3?1:0,
       occlusion:0,editing:state.mode===2,gridY:gridHeight,shadowPass:false,shadows:quality>0
     };
-    engine.meshes(time,(i,data)=>models[i].upload(data));
+    engine.meshes(time,(i,data,overlay)=>models[i].upload(data,overlay));
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
@@ -145,15 +151,20 @@ export function renderView(canvas,engine) {
     gl.viewport(0,0,width,height);
     gl.clearColor(...lighting.horizon,1);
     gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-    gl.disable(gl.DEPTH_TEST);
+    opaque(uniforms);
+    models[1].draw();
+    gl.enable(gl.CULL_FACE);
+    models[0].draw();
+    gl.disable(gl.CULL_FACE);
+    gl.depthFunc(gl.LEQUAL);
     gl.bindVertexArray(null);
     sky(uniforms);
     gl.drawArrays(gl.TRIANGLES,0,3);
-    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LESS);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     mesh(uniforms);
-    for (const m of models)m.draw();
+    models[1].draw(true);
     gl.bindVertexArray(null);
     if (state.mode===2) {
       floor(uniforms);

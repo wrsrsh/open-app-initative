@@ -30,8 +30,14 @@ fn chevron(m: &mut Mesh, p: V, size: f32, color: Color) {
         let b = p + V(s * 0.7, 0., 0.08) * size;
         let c = b + Z * size * 0.34;
         let d = a + Z * size * 0.34;
-        m.tri_n(a, b, c, Y, color);
-        m.tri_n(a, c, d, Y, color);
+        // Both halves of the chevron face up, even after mirroring.
+        if s < 0. {
+            m.tri_n(a, b, c, Y, color);
+            m.tri_n(a, c, d, Y, color);
+        } else {
+            m.tri_n(a, c, b, Y, color);
+            m.tri_n(a, d, c, Y, color);
+        }
     }
 }
 
@@ -40,7 +46,8 @@ fn checks(m: &mut Mesh, anchor: V, axis: V, up: V, step: f32, n: usize, rows: us
         for j in 0..rows {
             let c = if (i + j) % 2 == 0 { WHITE } else { INK };
             let p = anchor + (axis * i as f32 + up * j as f32) * step;
-            m.quad(p, p + axis * step, p + (axis + up) * step, p + up * step, c);
+            let (a, b) = if up.2 > 0. { (up, axis) } else { (axis, up) };
+            m.quad(p, p + a * step, p + (a + b) * step, p + b * step, c);
         }
     }
 }
@@ -80,12 +87,12 @@ pub fn diamond(m: &mut Mesh, p: V, r: f32, color: Color) {
     let k = [Y * r, X * r * 0.77, -Y * r, -X * r * 0.77];
     for i in 0..4 {
         m.tri(
-            p + k[i],
             p + k[(i + 1) % 4],
+            p + k[i],
             p + Z * r * 0.28,
             tint(color, [1., 0.72, 0.86, 1.12][i]),
         );
-        m.tri(p + k[(i + 1) % 4], p + k[i], p - Z * r * 0.28, color);
+        m.tri(p + k[i], p + k[(i + 1) % 4], p - Z * r * 0.28, color);
     }
 }
 
