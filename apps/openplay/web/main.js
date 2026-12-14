@@ -313,6 +313,8 @@ function frame(now){
         const detail={...engine.counters(),timestamp:now,seconds:state.seconds,mode:state.mode,
           position:[...state.feet],speed:[...state.velocity],count:state.length,
           flags:state.passed,ribbons:state.collected,revision:state.revision,
+          falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
+          selection:state.mode===2 && state.selected>=0 ? {...plan[state.selected]} : null,
           view:{eye:view.eye,ahead:view.ahead,across:view.across,above:view.above,lens:view.lens}};
         canvas.dispatchEvent(new CustomEvent("kiteyard-frame",{detail}));
       }
