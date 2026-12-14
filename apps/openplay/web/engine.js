@@ -34,6 +34,23 @@ export async function createEngine(){
   return {
     open: w.open_course, mode: w.mode, advance:w.advance, recover:w.recover,
     appearance:w.appearance, refresh:w.refresh, select:w.select,
+    meet:(op,count=0,rule=0)=>!!w.meet(op,count,rule),
+    meetBoard(){
+      const pointer=w.meet_board();
+      if(!pointer)return null;
+      const rows=new Uint32Array(w.memory.buffer,pointer,32);
+      const pilots=Array.from({length:rows[0]},(_,id)=>{
+        const i=8+id*6;
+        return {id,state:rows[i],ticks:rows[i+1],misses:rows[i+2],
+          falls:rows[i+3],total:rows[i+4],wins:rows[i+5]};
+      });
+      return {pilots,rule:rows[1],round:rows[2],pilot:rows[3]-1,leader:rows[4]-1,
+        ribbons:rows[5],flying:!!rows[6],penalty:rows[7]};
+    },
+    split(){
+      const ticks=w.meet_split();
+      return ticks===-2147483648 ? null : ticks;
+    },
     repair:(id,data)=>data?send(data,()=>w.repair(id,1)):w.repair(id,0),
     repairStatus(brush=-1){
       const pointer=w.repair_status(brush);

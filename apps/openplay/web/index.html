@@ -43,6 +43,7 @@
       </div>
       <div class="play-row">
         <button data-act="play" class="primary"><i data-icon="play"></i>Play</button>
+        <button data-act="party" id="party" class="navy" title="Pass and play" aria-label="Pass and play for 2 to 4 pilots"><i data-icon="group"></i>2–4</button>
         <button data-act="remix" class="outline"><i data-icon="brush"></i><span id="remix-label">Remix</span></button>
       </div>
     </section>
@@ -55,6 +56,7 @@
   <section id="race" class="layer" aria-label="Play">
     <header class="top">
       <div id="lap" class="sheet">
+        <span id="pilot-tag" hidden></span>
         <span id="time">00:00.00</span>
         <span id="flags"></span><span id="ribbons"></span>
       </div>

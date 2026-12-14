@@ -134,7 +134,7 @@ export function renderView(canvas,engine) {
     const lightX=unit(cross([0,1,0],sun)),lightY=cross(sun,lightX);
     const scale=Math.max(12,view.radius*1.36);
     const uniforms={
-      ...frame,...lighting,sun,lightX,lightY,scale,origin:view.target,time,moon:state.theme===3?1:0,
+      ...frame,...lighting,sun,lightX,lightY,scale,origin:view.target,pilot:state.feet,time,moon:state.theme===3?1:0,
       occlusion:0,editing:state.mode===2,gridY:gridHeight,shadowPass:false,shadows:quality>0
     };
     engine.meshes(time,(i,data,overlay)=>models[i].upload(data,overlay));

@@ -115,6 +115,7 @@ ${shared}
 precision highp sampler2DShadow;
 uniform sampler2DShadow occlusion;
 uniform bool shadows, editing;
+uniform vec3 pilot;
 in vec3 world,normal,paint;
 flat in int style;
 out vec4 pixel;
@@ -161,8 +162,23 @@ void main(){
   float opacity=1.;
 #ifndef OPAQUE
   if(style==4){
-    if(mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)>.5)discard;
-    c=mix(c,paint,.63);
+    if(editing){
+      if(mod(floor(gl_FragCoord.x*.5)+floor(gl_FragCoord.y*.5),2.)>.5)discard;
+      c=mix(c,paint,.63);
+    } else {
+      // Fade out a trailing ghost where it would cover the live pilot.
+      vec3 aim=pilot+vec3(0.,.94,0.)-eye;
+      float reach=max(.01,length(aim));
+      vec3 axis=aim/reach;
+      float depth=dot(-toEye,axis);
+      float clearance=length(toEye+axis*depth)*reach/max(.01,depth);
+      // A large silhouette close to the camera could also hide the next deck.
+      float visible=depth>=reach?1.:
+          smoothstep(.25,.85,depth/reach)*smoothstep(.84,1.56,clearance);
+      if(visible<.01)discard;
+      c=mix(mix(c,paint,.48),vec3(.64,.93,1.),.15+.47*rim);
+      opacity=visible*(.46+.26*rim);
+    }
   }
   if(style==5){c=vec3(.055,.074,.225);opacity=.34;}
 #endif

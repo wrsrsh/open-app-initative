@@ -71,11 +71,12 @@ class Routes(Session):
     def after_flag(self, index, state):
         return state
 
-    def course(self, index, expected=(3, 2)):
-        if index:
+    def course(self, index, expected=(3, 2), *, running=False):
+        if index and not running:
             self.act("next")
-        name = self.page.inner_text("#course-name")
-        self.act("play")
+        name = self.page.locator("#course-name").text_content()
+        if not running:
+            self.act("play")
         self.pressed = self.held = False
         stick = self.page.locator("#joystick").bounding_box()
         button = self.page.locator("#jump").bounding_box()

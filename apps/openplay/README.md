@@ -57,6 +57,14 @@ Move both sticks to center and release buttons after changing screens, returning
 
 In Settings, enable **Glide after a tap** to unfold your wings automatically after jumping. Tap jump again in the air to fold your wings. Landing, pausing or leaving the window clears the latch. **High contrast controls** adds dark outlines and stronger text colors. Both choices are saved in this browser. Press Tab to reach on-screen controls, then use Enter or Space.
 
+## Pass and play
+
+Choose **2–4** beside Play on a course poster. Pick two, three or four pilots, then pass the device after each flight. Coral goes first. Each pilot wears a different helmet. The board tracks round wins with stars. It works on both tours and in a saved yard. The course, personal bests and Flight log stay separate from the match.
+
+**Sprint** rewards the fastest finish. **Ribbon Rally** adds two seconds for each missed ribbon and is available on any course with ribbons. You still need to pass every flag in order. At a flag, your split compares flight time with the round leader at the same flag. Ribbon penalties are added only at the finish. The leading replay keeps the pilot’s helmet, gait, wing position, turns and landings for up to five minutes. It fades where a trailing pilot would cover the active player. Toggle the replay in Settings.
+
+Restart to try a turn again or retire from the pause menu to pass without a time. Tied pilots each earn a star. The first turn rotates on a rematch. Returning to the gallery or reloading clears the match. Players share one screen and do not need a network connection.
+
 ## Repair Club
 
 Choose **Repairs** in the gallery for four short building challenges. Connect the missing span at Pier Post, reach a high flag at Orchard Lift, glide across Citrus Strait and repair two crossings on Night Shift.
@@ -122,6 +130,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
 .venv/bin/python tests/repairs.py --record
+.venv/bin/python tests/meet.py --record
 ```
 
 Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
@@ -139,6 +148,8 @@ Use `--out DIRECTORY` to choose a destination for screenshots and per-device `jo
 `tests/awards.py` starts with a blank phone profile and wins three reward outfits through the lesson and four Sky trails. It checks that colors and seals survive a reload. A separate disposable profile checks earlier records and confirms that a clean flight can earn a seal without replacing a faster replay.
 
 `tests/wind_tour.py` checks the F shortcut and tour selector on desktop. It checks the gallery at eight screen sizes, then flies all four Wind Tour courses using the touch controls. It checks 19 hoops, nine flags, sharp turns using the direction button, two new outfits, seals after a reload and a Pinwheel Bay remix.
+
+`tests/meet.py` runs a three-pilot match on a custom course and two back-to-back touch races on Pinwheel Bay. It checks the leading ghost, timed splits, retirement, cancellation, rematches, unchanged local records and compact screen controls. A simulated standard controller starts a four-player setup. Rust tests drive both lines through one course to show when a ribbon detour can change the winner.
 
 `tests/repairs.py` checks alternate parts, hint selection, immutable scenery, undo, a branched edit, an independent copy, cancellation and recovery of a damaged draft, export and reimport. It checks high contrast at six sizes and uses a simulated standard controller in the editor. Four touch flights use every new part, earn Clockwork, and verify the reward after a reload.
 

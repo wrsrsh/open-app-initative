@@ -2,6 +2,7 @@ import { createEngine, errors, courseId, trails } from "./engine.js";
 import { renderView } from "./view.js";
 import { frameBudget } from "./quality.js";
 import { pilotLog } from "./pilot.js";
+import { splitNotice } from "./meet.js";
 import { createEditor } from "./editor.js";
 import { controls } from "./input.js";
 import { createAudio } from "./sound.js";
@@ -16,7 +17,7 @@ const budget=frameBudget();
 const reduced=matchMedia("(prefers-reduced-motion: reduce)");
 const measure=new URL(location.href).searchParams.has("metrics");
 let engine,render,input,editor,state,plan,best,result,removed,log,job;
-let pendingJob=0;
+let pendingJob=0,meet=null;
 const lastCard=[0,4];
 let index=0,worldID=null,saved=true,testing=false,learning=false,pages=[];
 let running=false,repaint=true,elapsed=0,lastFrame=0,lastPaint=0,followY=0;
@@ -55,7 +56,7 @@ function present(page,replace=false){
   input.stop();
   if(replace)pages=[];
   pages.push(page);
-  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob});
+  modal(page,{state,name:engine.name(),index,test:testing,learning,options,worlds,result,removed,log,job,pendingJob,meet});
 }
 function dismiss(){
   if(dialog.open){
@@ -70,6 +71,7 @@ function dismiss(){
   repaint=true;
 }
 function close(){
+  if(pages.at(-1)==="podium")return meet.pilot<0?gallery():present("leave-meet");
   if(pages.at(-1)==="finish")return testing?build(false):gallery();
   pages.pop();
   if(pages.length)present(pages.pop());
@@ -84,6 +86,7 @@ function lesson(enabled){
 }
 function gallery(){
   dismiss();
+  meet=null;
   if(learning)lesson(false);
   testing=false;
   engine.mode(0);
@@ -147,14 +150,29 @@ function build(initial){
   else editor.refresh();
   save();
 }
+function settle(retire=false){
+  if(!meet || !engine.meet(retire?4:3))return;
+  meet=engine.meetBoard();
+  present("podium",true);
+}
 function play(practice){
   dismiss();
   testing=practice;
   result=null;
   sound.enable(options.audio);
-  engine.mode(learning?3:1);
-  best=practice||learning?null:store.record(store.signature(engine));
-  engine.ghost(best?store.unpack(best.path):new Uint8Array());
+  const tag=$("pilot-tag");
+  tag.hidden=!meet;
+  if(meet){
+    if(!engine.meet(2))return gallery();
+    meet=engine.meetBoard();
+    const {name,paint}=log.outfits[meet.pilot];
+    tag.textContent=name;
+    tag.style.setProperty("--coat",paint[0]);
+  }else{
+    engine.mode(learning?3:1);
+    best=practice||learning?null:store.record(store.signature(engine));
+    engine.ghost(best?store.unpack(best.path):new Uint8Array());
+  }
   sync();
   setScreen("race");
   input.reset(plan[state.safe].turn*Math.PI/2);
@@ -165,7 +183,34 @@ function action(id,v){
   repaint=true;
   const n=Number(v);
   if(state.mode===2&&editor.action(id,v))return;
+  // Keep handoff screens stable through delayed input from the previous pilot.
+  if(meet && state.complete && ["pause","reset","restart","help"].includes(id))return;
   switch(id){
+    case "party":
+      if(state.mode===0 && !meet)return present(id);
+      break;
+    case "party-start":
+      if(pages.at(-1)!=="party")return;
+      if(engine.meet(1,Number($("party-count").value),Number($("party-rule").value))){
+        meet=engine.meetBoard();
+        return play(false);
+      }
+      return toast("Could not start a match on this course.");
+    case "next-pilot":
+      if(meet?.pilot>=0 && pages.at(-1)==="podium")return play(false);
+      break;
+    case "another-round":
+      if(pages.at(-1)==="podium" && engine.meet(5)){
+        meet=engine.meetBoard();
+        return play(false);
+      }
+      break;
+    case "retire":case "leave-meet":
+      if(meet)return present(id);
+      break;
+    case "retire-pilot":
+      if(pages.at(-1)==="retire")return settle(true);
+      break;
     case "school":
       if(index!==0||state.mode!==0)return;
       lesson(true);
@@ -256,6 +301,13 @@ function bind(){
   dialog.addEventListener("click",e=>{if(e.target===dialog)close();});
   dialog.addEventListener("change",e=>{
     const node=e.target;
+    if(node.id==="party-rule"){
+      $("party-hint").hidden=node.value==="0";
+      $("sprint-hint").hidden=node.value==="1";
+    }
+    if(node.id==="party-count"){
+      [...$("team").children].forEach((pilot,id)=>{pilot.hidden=id>=Number(node.value);});
+    }
     if(node.id==="template")$("seed-field").hidden=node.value!=="1";
     if(Object.hasOwn(options,node.id)){
       options[node.id]=node.type==="checkbox"?node.checked:Number(node.value);
@@ -349,17 +401,25 @@ function rig(dt){
 function simulate(dt){
   if(state.mode===2){input.read(dt);return;}
   if(state.mode!==1)return;
+  const previousFlag=state.passed;
   engine.advance(...input.read(dt));
   state=engine.state();
   if(job)job=engine.repairStatus();
   if(state.event)sound.cue(state.event);
   if(state.event===11)input.reset(plan[state.safe].turn*Math.PI/2);
   raceHud(state,testing,options,input.camera().yaw,learning,index>=4,job);
+  if(meet && state.passed>previousFlag){
+    const split=engine.split();
+    if(split!==null)toast(splitNotice(split,state.passed));
+  }
   if(state.complete && !result){
-    result=testing&&!job?{}:log.finish(state,learning,job);
+    result=meet || (testing&&!job) ? {} : log.finish(state,learning,job);
     input.stop();
   }
-  if(state.complete&&state.celebration>=.95)present("finish",true);
+  if(state.complete&&state.celebration>=.95){
+    if(meet)settle();
+    else present("finish",true);
+  }
 }
 
 function frame(now){
@@ -388,6 +448,7 @@ function frame(now){
           flags:state.passed,ribbons:state.collected,revision:state.revision,
           falls:state.falls,safe:state.safe,ground:state.ground,complete:state.complete,
           gliding:state.gliding,learning,event:state.event,outfit:state.outfit,
+          meet:meet?{pilot:meet.pilot,leader:meet.leader,round:meet.round}:null,
           repair:job?{id:job.id,used:job.used,installed:job.installed,certified:job.certified}:null,
           pads:state.mode===1?plan.map(p=>({...p})):null,
           selection:state.mode===2 && state.selected>=0 ? {...plan[state.selected]} : null,

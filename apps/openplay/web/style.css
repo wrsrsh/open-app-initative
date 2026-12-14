@@ -637,4 +637,73 @@ body[data-pad] :is(button,input,select):focus{
 .contrast #route{color:white;background:#101c39;border-color:white}
 .contrast #joystick{background:#101c39ac;border:3px solid white}
 .contrast #jump{border-color:white}
+/* A local match uses the same four helmet colors in the poster, HUD
+   and handoff screen. Pair each color with its name. */
+#poster .play-row{gap:9px;display:grid;grid-template-columns:1.14fr .83fr 1.06fr}
+#poster .play-row button{width:auto;min-width:0;padding-inline:6px;gap:6px}
+#party{background:#5942a6;box-shadow:0 4px 0 #342669;white-space:nowrap}
+#party .icon{width:23px}
+.meet-options{display:grid;grid-template-columns:minmax(68px,.42fr) minmax(0,1fr);gap:10px}
+#content:has(#team) h3{overflow-wrap:anywhere}
+#content:has(#team) small{flex:none}
+#content :is(#sprint-hint,#party-hint){font-weight:800;color:#21548e}
+#team,.handoff{
+  display:flex;justify-content:center;align-items:center;gap:16px;
+  padding:13px;background:linear-gradient(135deg,#e0f1ff,#e0f9f0);
+  border-radius:19px;
+}
+#team > div{font-size:.86rem;text-align:center;min-width:0}
+.party-cap{width:62px;max-width:100%;display:block;margin:auto;flex:none}
+.handoff{flex-wrap:wrap;gap:4px 14px;text-align:center}
+.handoff strong,.handoff small{width:100%}
+.handoff strong{font-weight:900;font-size:1.5rem;letter-spacing:-.04em}
+.handoff small{color:#2f5875;overflow-wrap:anywhere}
+.handoff .party-cap{width:52px;margin:0}
+.result-list{display:grid;gap:6px}
+.result-row{
+  display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;
+  align-items:center;padding:8px 12px;border-radius:14px;background:var(--mist);
+}
+.result-row .party-cap{width:43px}
+.result-row small{display:block}
+.result-row time{font-variant-numeric:tabular-nums;font-weight:800}
+.result-row strong{color:#824810;font-size:.87rem}
+.result-row.medal{background:#fff0bc}
+#lap{position:relative}
+#pilot-tag{
+  position:absolute;top:calc(100% + 7px);left:0;background:white;
+  padding:6px 13px 6px 9px;border-radius:16px;font-size:.91rem;box-shadow:var(--shade);
+  display:flex;align-items:center;gap:5px;
+}
+#pilot-tag::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--coat)}
+.contrast #pilot-tag{border:2px solid var(--ink)}
+@media(max-width:420px),(max-height:540px){
+  #poster .play-row{gap:7px;grid-template-columns:1fr .8fr 1.04fr}
+  #poster .play-row button{padding-inline:2px;gap:4px;font-size:.94rem}
+  #poster .play-row .icon{width:17px}
+  #team{gap:8px;padding:10px}
+  #content:has(#team),#content:has(.handoff){gap:9px}
+  .meet-options select{padding:9px 6px}
+  #content:has(#team) p{font-size:.88rem;line-height:1.4}
+  #content:has(#team) h3{font-size:1.04rem}
+  #team > div{font-size:.79rem}
+  .result-row{gap:7px;padding:8px}
+  .result-row .party-cap{width:31px}
+  .result-row small{font-size:.74rem}
+  .result-row time{font-size:.91rem}
+  .result-row strong{font-size:.76rem}
+  #pilot-tag{padding:5px 7px;font-size:.8rem}
+  #pilot-tag::before{width:9px;height:9px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  .handoff{padding:9px}
+  .handoff .party-cap{width:38px}
+  .handoff strong{width:auto;font-size:1.1rem}
+  .handoff small{font-size:.83rem}
+}
+@media(max-width:355px){
+  #pilot-tag{padding:5px 5px;gap:3px;font-size:.76rem;letter-spacing:-.025em}
+  #pilot-tag::before{width:7px;height:7px}
+  #route{padding-inline:10px}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

@@ -1,4 +1,5 @@
 import { button, card, clock, esc, icon, postcard } from "./art.js";
+import { partySetup, results, confirmPartyAction } from "./meet.js";
 import { themes, trails, tours } from "./engine.js";
 import { board, confirmReset, jobMenu, finishJob } from "./repairs.js";
 
@@ -163,7 +164,7 @@ function passport(log,tour){
 }
 
 export function modal(page,context){
-  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob}=context;
+  const {state,name,index,test,learning,options,worlds,result,removed,log,job,pendingJob,meet}=context;
   const prize=result?.earned?.length?
     button("outfit","New colors · "+result.earned.join(" and "),"prize","helmet"):"";
   const dismiss=button("close","Resume","primary","play");
@@ -173,13 +174,20 @@ export function modal(page,context){
   const check=(id,label)=>'<label class="line">'+label+'<input type="checkbox" id="'+id+'" '+(options[id]?"checked":"")+'></label>';
   const text=value=>'<label>World name<input type="text" maxlength="28" required name="name" value="'+esc(value)+'"></label>';
   const title={
+    party:"Pass and play",podium:"Flight board","leave-meet":"End this match?",retire:"Retire this pilot?",
     club:"Repair Club","broken-draft":"Damaged draft","reset-job":"Restart this repair?",
     settings:"Settings",outfit:"Pilot colors",logbook:"Flight log",pause:"Taking a breather",finish:job?"Repair report":learning?"Ready to race!":"Course complete!",
     help:state.mode===2?"Build your course":"How to fly",create:"Build a world",library:"My worlds",
     file:job?"Repair options":"World options",rename:"Name this world",remove:"Delete this world?",unsaved:"Save a copy first"
   }[page];
   let body;
-  if(page==="club"){
+  if(page==="party"){
+    body=partySetup(name,state,log);
+  }else if(page==="podium"){
+    body=results(name,meet,log);
+  }else if(page==="leave-meet"||page==="retire"){
+    body=confirmPartyAction(page==="retire",meet,log);
+  }else if(page==="club"){
     body=board(log);
   }else if(page==="file"&&job){
     body=jobMenu(job);
@@ -191,7 +199,8 @@ export function modal(page,context){
     body='<div class="line"><h3>'+esc(name)+'</h3><span>'+clock(state.seconds)+'</span></div>'+dismiss+
       '<div class="columns">'+button("reset","Checkpoint","outline","restart")+button("restart","Restart","outline","play")+
       button("help","How to fly","outline","help")+button("settings","Settings","outline","settings")+'</div>'+
-      (test?button("back-edit","Return to editor","navy","brush"):button("home","Course gallery","bare","home"));
+      (meet?button("retire","Retire this turn","outline","group")+button("leave-meet","End match","bare","home"):
+        test?button("back-edit","Return to editor","navy","brush"):button("home","Course gallery","bare","home"));
   }else if(page==="finish"&&learning){
     body='<div class="score"><small>Flight school</small><b>Wings earned!</b></div>'+
       '<p>You reached the flag and glided to the arch. In a race, jump before the edge. The flags will save your place.</p>'+
@@ -210,7 +219,7 @@ export function modal(page,context){
       (result?.saved===false?"<small>Your record could not be saved in this browser.</small>":"");
   }else if(page==="settings"){
     body=select("quality","Graphics",["Fast · no shadows","Balanced","Full","Auto · adapt to speed"],options.quality)+
-      check("audio","Sound effects")+check("ghost","Race your fastest replay")+
+      check("audio","Sound effects")+check("ghost",meet?"Show the leading replay":"Race your fastest replay")+
       check("touch","Touch controls")+check("tapGlide","Glide after a tap")+
       check("contrast","High contrast controls")+button("help","Controls","outline","help")+button("close","Done","primary","check");
   }else if(page==="outfit"){
