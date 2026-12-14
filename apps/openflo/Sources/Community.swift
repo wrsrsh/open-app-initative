@@ -129,6 +129,47 @@ struct CommunityHome:View {
     @State private var path=[String]()
     @State private var prompt:LocalPost?
     @State private var hidden:String?
+    @State private var showOptions = false
+
+    private struct Entry: Identifiable {
+        let post: LocalPost
+        let showUndo: Bool
+        var id: String { post.id }
+    }
+
+    // Compute visibility in the feed, before SwiftUI reuses a lazy row.
+    // A previous hidden discussion is gone once a new one has been hidden.
+    private var entries: [Entry] {
+        let reasons = journal.book.localHideReasons
+        let pending = hidden
+        return shown.compactMap { post in
+            let removed = reasons[post.id] != nil
+            guard !removed || pending == post.id else { return nil }
+            return Entry(post: post, showUndo: removed)
+        }
+    }
+
+    private func hiddenCard(_ post: LocalPost) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("You’ve hidden this discussion.").font(.subheadline)
+            Text(post.title).floHeading(23).foregroundStyle(.secondary)
+            Text("It won’t appear in the feed or search.").font(.footnote).foregroundStyle(.secondary)
+            Button {
+                journal.book.localHideReasons.removeValue(forKey: post.id)
+                hidden = nil
+            } label: {
+                Text("Undo").font(.headline).frame(maxWidth: .infinity, minHeight: 46)
+                    .background(Color.quiet, in: .capsule)
+                    .contentShape(Capsule())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("undo-hide")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding()
+        .background(Color.paper)
+    }
+
     private var shown:[LocalPost] {
         journal.localFeed.filter{post in
             switch selection {
@@ -162,31 +203,28 @@ struct CommunityHome:View {
                                 Button("Rules"){path.append("@rules")}.font(.caption.bold()).accessibilityIdentifier("community-rules")
                                 Button("Interests"){path.append("@interests")}.font(.caption.bold()).accessibilityIdentifier("community-interests")
                             }.padding(.horizontal,14).padding(.vertical,8).background(Color.paper)
-                            if shown.isEmpty {ContentUnavailableView("No discussions here",systemImage:"bubble.left.and.bubble.right",description:Text("Try another filter or start a local post.")).padding(.vertical,52)}
-                            ForEach(shown) { post in
-                                if journal.book.localHideReasons[post.id] != nil {
-                                    if hidden==post.id {
-                                        VStack(alignment:.leading,spacing:14) {
-                                            Text("You’ve hidden this discussion.").font(.subheadline)
-                                            Text(post.title).floHeading(23).foregroundStyle(.secondary)
-                                            Button("Undo"){journal.book.localHideReasons.removeValue(forKey:post.id);hidden=nil}
-                                                .font(.headline).frame(maxWidth:.infinity,minHeight:42).background(Color.quiet,in:.capsule)
-                                                .accessibilityIdentifier("undo-hide")
-                                        }.padding().background(Color.paper).id(post.id)
+                            if entries.isEmpty {ContentUnavailableView("No discussions here",systemImage:"bubble.left.and.bubble.right",description:Text("Try another filter or start a local post.")).padding(.vertical,52)}
+                            ForEach(entries) { entry in
+                                VStack(spacing: 6) {
+                                    if entry.showUndo {
+                                        hiddenCard(entry.post)
+                                    } else {
+                                        FeedCard(post: entry.post, open: { path.append(entry.id) }, menu: {
+                                            reader.scrollTo(entry.id, anchor: .top)
+                                            prompt = entry.post
+                                            showOptions = true
+                                        })
+                                        if entry.id == "archive" && selection == "Popular" { suggestions }
                                     }
-                                } else {
-                                    FeedCard(post: post, open: { path.append(post.id) }, menu: {
-                                        // Leave the chosen discussion visible above the action sheet.
-                                        reader.scrollTo(post.id, anchor: .top)
-                                        prompt = post
-                                    })
-                                    .id(post.id)
-                                    if post.id=="archive" && selection=="Popular" {suggestions}
                                 }
+                                .id(entry.id)
                             }
                             Color.clear.frame(height:65)
                         }
                     }.background(Color.cloud)
+                    .onChange(of: hidden) { _, current in
+                        if let current { reader.scrollTo(current, anchor: .top) }
+                    }
                 }
             }
             .background(Color.paper)
@@ -208,9 +246,12 @@ struct CommunityHome:View {
                 }
             }
             .confirmationDialog("Discussion options",
-                                isPresented: Binding(get: { prompt != nil }, set: { if !$0 { prompt = nil } }),
+                                isPresented: $showOptions,
                                 titleVisibility: .hidden, presenting: prompt) { post in
-                Button("Hide this topic",role:.destructive){hidden=post.id;journal.book.localHideReasons[post.id]="Hidden"}
+                Button("Hide this topic", role: .destructive) {
+                    hidden = post.id
+                    journal.book.localHideReasons[post.id] = "Hidden"
+                }
                 Button("Manage your interests"){path.append("@interests")}
                 Button("Cancel",role:.cancel){}
             }

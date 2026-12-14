@@ -81,7 +81,10 @@ extension OpenFloUITests {
         back()
         tap("more-cycle");shot(203,"hide-prompt","Hide this topic")
         tap("Hide this topic");shot(204,"topic-hidden","undo-hide")
+        XCTAssertTrue(need("undo-hide").isHittable)
+        XCTAssertFalse(find("discussion-cycle").exists)
         tap("undo-hide");need("discussion-cycle")
+        XCTAssertTrue(find("undo-hide").waitForNonExistence(timeout: 3))
     }
 
     func testReadOnlyAndReport(){
