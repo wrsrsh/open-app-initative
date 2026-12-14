@@ -56,8 +56,9 @@ struct PassportReports: View {
     @Binding var period: String
     let archive: PassportArchive
     @State private var destination: Report?
+    @State private var showingAircraft = false
     private enum Report: String, Identifiable {
-        case flights, delays, aircraft
+        case flights, delays
         var id: Self { self }
     }
 
@@ -98,8 +99,10 @@ struct PassportReports: View {
             switch page {
             case .flights: TravelGraphs(stats: stats)
             case .delays: ArrivalReport(report: report, period: period)
-            case .aircraft: AircraftReport(report: report, period: period)
             }
+        }
+        .fullScreenCover(isPresented: $showingAircraft) {
+            AircraftReport(archive: archive, period: $period)
         }
     }
 
@@ -125,8 +128,8 @@ struct PassportReports: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func link(_ title: String, _ page: Report) -> some View {
-        Button { destination = page } label: {
+    private func link(_ title: String, id: String, open: @escaping () -> Void) -> some View {
+        Button(action: open) {
             HStack {
                 Text(title).font(.body.weight(.medium))
                 Spacer()
@@ -134,7 +137,7 @@ struct PassportReports: View {
             }
             .padding(.horizontal, 12).frame(minHeight: 42)
             .background(.white.opacity(0.16), in: .rect(cornerRadius: 11))
-        }.accessibilityIdentifier("reports." + page.rawValue)
+        }.accessibilityIdentifier("reports." + id)
     }
 
     private func flightsCard(_ stats: TripSummary, report: PassportMetrics) -> some View {
@@ -168,7 +171,7 @@ struct PassportReports: View {
                 field("AIRPORTS", "\(stats.airports.count)", small: true)
                 field("AIRLINES", "\(stats.carriers)", small: true)
             }
-            link("All Flight Stats", .flights)
+            link("All Flight Stats", id: "flights") { destination = .flights }
         }
         .padding(15).foregroundStyle(.white)
         .background(LinearGradient(colors: [Color(red: 0.10, green: 0.01, blue: 0.28),
@@ -191,7 +194,7 @@ struct PassportReports: View {
                 let average = Int((Double(report.lateMinutes) / Double(report.late.count)).rounded())
                 Text("Delayed flights averaged \(duration(average)) late").font(.subheadline).opacity(0.78)
             }
-            link("All Delay Stats", .delays)
+            link("All Delay Stats", id: "delays") { destination = .delays }
         }
         .padding(15).foregroundStyle(.white)
         .background(LinearGradient(colors: [Color(red: 0.33, green: 0.01, blue: 0.04),
@@ -208,12 +211,12 @@ struct PassportReports: View {
                 Text(first.id).font(.largeTitle).lineLimit(1).minimumScaleFactor(0.62)
                 Text("\(first.flights) flights · \(duration(first.minutes))")
                     .font(.subheadline).opacity(0.78)
-                AirframeIllustration().shadow(color: .black.opacity(0.14), radius: 5, y: 5)
+                AirframeIllustration(type: first.id).shadow(color: .black.opacity(0.14), radius: 5, y: 5)
             } else {
                 Text("Aircraft").font(.title2.bold())
                 Text("No aircraft types recorded").font(.subheadline).padding(.bottom, 10)
             }
-            link("All Aircraft Stats", .aircraft)
+            link("All Aircraft Stats", id: "aircraft") { showingAircraft = true }
         }
         .padding(15).foregroundStyle(Color(red: 0.03, green: 0.10, blue: 0.24))
         .background(LinearGradient(colors: [Color(red: 0.77, green: 0.89, blue: 1),
