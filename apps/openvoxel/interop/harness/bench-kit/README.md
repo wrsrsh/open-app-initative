@@ -1,0 +1,74 @@
+# Measure the sealed Linux kit
+
+Run one Python file against an already extracted [offline kit](../../kit/README.md). The runner launches the bundled Rust peer and Rust client on `127.0.0.1`. It needs no build, game content, account, JVM, external service, packet schema package or Python dependency outside the standard library.
+
+From this directory, substitute the path to the folder that contains `bin/`.
+
+```sh
+python3 -IB bench.py "/path/to/voxel-link-linux-x86_64" --report benchmark.json
+```
+
+A successful run prints a table and creates a new owner-only JSON report. Use a fresh filename outside the extracted kit or omit `--report` for the table alone. The supplied report's parent directory must exist. The runner refuses existing files and symlinks. A validation failure stops the run before report creation.
+
+Use Linux x86_64 with IPv4 loopback, Python 3.9+ with [pidfd and memfd support](https://docs.python.org/3/library/os.html#os.pidfd_open) and GNU `/usr/bin/time` for memory measurements. For systems without GNU time, add `--timing-only`. To shorten a trial use `--samples 10 --warmup 2`. The maximum is 300 samples and 20 warmup cycles per pass. A run uses up to two logical CPUs from the current affinity mask. To choose them yourself, prefix the command with `taskset -c` and two allowed CPU indices.
+
+The runner targets one reviewed release. The archive SHA-256 is `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456`. Verify the archive against an independently trusted source and extract it to a private folder before use. The runner checks the two executable hashes before and after each study. Keep that directory unchanged. It never accepts an address, a server name, a caller-provided command or an alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
+
+## Workload and validation
+
+The network cases use `join` with an explicit release and `--until disconnect`. Each trial starts its own local listener with an OS-assigned port. Peer startup occurs before the timed client launch. For each release the study compares the single final `--json` record with a separate complete `--stream` session. Both run to the expected end so the peer can verify every response. The first streamed event captures initial entry time. The summary path provides the full session time only.
+
+| Release | Protocol | Stream records | Position replies | Keepalives | Configuration replies |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 1.8.8 | 47 | 6 | 2 | 2 | 0 |
+| 1.20.4 | 765 | 10 | 3 | 3 | 2 |
+| 26.4 | 778 | 10 | 3 | 3 | 2 |
+
+Every sample requires a valid numeric loopback readiness record, successful process exits, the peer's exact response counts and the final client disconnect. The client record count, sequence, final flags, progression of the session clock, decoded bytes and inbound and outbound frame counts are checked. Fixed SHA-256 fixtures cover the complete JSON object sequence after removing only `session_us` and canonicalizing the JSON. This also checks movement, configuration resets and compression state. These are regression expectations for this specific Rust pair. The [peer and client share some protocol code](../../docs/local-demo.md). For independently encoded packet fixtures across a wider protocol set, see the [schema-based benchmark](../performance/README.md).
+
+The client has a 2.8-second session deadline. The harness budgets six seconds per process group and 240 seconds overall. Child output goes to memory, with the listener's short handshake and confirmation read over a pipe. Each child has its own process group. A deadline or orderly interruption stops outstanding work and reaps direct children. A failed or truncated exchange invalidates the study.
+
+## Reading the table
+
+Every observation launches a fresh process. The executable hash checks read the files before timing, and system caches remain intact. The first process in each group is reported separately as a single observation. The process control runs `voxel-link --help`, which also formats and writes help text. No control time is subtracted.
+
+| Field | Boundary |
+| --- | --- |
+| `process_us` | Parent's monotonic wall clock immediately before launch through successful exit and reap. Includes process creation, CLI setup, session work, output to a memory file, exit and scheduling. Excludes peer startup, parent JSON validation and peer receipt checks. |
+| `cpu_us` | User and system CPU time from the delta of [reaped child usage](https://docs.python.org/3/library/resource.html#resource.RUSAGE_CHILDREN). The peer is reaped later. |
+| `first_join_us` | Client's first [stream checkpoint](../../docs/session-events.md), measured from login connection preparation through parsing the initial entry. |
+| `session_us` | Final client checkpoint through the scripted disconnect, including connection setup, peer waits and any prior progress writes. |
+| `rss_kib` | Per-command peak resident set from [GNU time's %M](https://man7.org/linux/man-pages/man1/time.1.html), in [Linux KiB](https://man7.org/linux/man-pages/man2/getrusage.2.html). Each sample comes from a separate validated invocation. |
+
+The memory pass keeps GNU time out of direct timings. On Linux, a direct child's high-water mark can reflect memory inherited from the Python launcher. GNU time uses a much smaller intermediary process. This metric describes resident process pages and is unsuitable as a heap allocation count. Memory samples and timing samples are separate observations.
+
+There are seven groups, comprising six network cases and one process control. The order rotates every cycle. At the defaults, each group has one first observation, four direct warmups, 100 direct measurements, four memory warmups and 100 memory measurements. That yields 1,463 client processes and 1,254 complete synthetic sessions. The optional timing-only pass omits both memory phases. The JSON preserves all observations, including the excluded first and warmup rows. Only the measured phases contribute to the distributions.
+
+Quantiles use the one-based nearest rank `ceil(p × N)`, with no interpolation or trimming. At N = 100 the ranks are 50, 95 and 99. With fewer than 100 samples, P99 equals the maximum. The [supplied listener](../../examples/local_peer.rs) requests a two-millisecond sleep when a nonblocking accept would block. Reported session times include this scheduling effect and wait time on the local peer. They measure these short synthetic sessions on the current machine. Background load, frequency scaling and the operating system can change the results.
+
+## Optional separate trace
+
+Use a fresh output directory. These commands trace a seven-job rehearsal and then verify the trace independently. No traced samples enter the timing table.
+
+```sh
+set -eu
+umask 077
+kit="/path/to/voxel-link-linux-x86_64"
+out=$(mktemp -d)
+printf 'Rehearsal files in %s\n' "$out"
+strace -f -qq -e signal=none -e trace=socket,bind,listen,connect \
+  -o "$out/network.log" python3 -IB bench.py "$kit" \
+  --rehearse --report "$out/plan.json"
+python3 -IB audit.py "$out/plan.json" "$out/network.log" > "$out/audit.json"
+cat "$out/audit.json"
+```
+
+The independent checker expects exactly six listener socket, bind and listen sequences, six client sockets and six connects to the recorded loopback ports. It checks process and descriptor consistency, rejects added calls and records both file hashes. It expects Linux strace's single-line numeric descriptor format. No packet payloads are traced. This check applies to the rehearsal only.
+
+## Runner tests
+
+```sh
+python3 -B -m unittest discover -s . -v
+```
+
+The suite covers malformed receipts, invalid timing and ordering, changed response fields, untrusted executable paths, exclusive reports, interrupted child cleanup, percentile ranks, sample separation and altered traces. It runs independently of any extracted kit.
