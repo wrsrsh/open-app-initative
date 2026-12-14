@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 final class OpenProcreateUITests: XCTestCase {
     private var app: XCUIApplication!
@@ -872,5 +873,310 @@ final class OpenProcreateUITests: XCTestCase {
         tap("desk-layers")
         XCTAssertTrue(element("layer-From selection").waitForExistence(timeout:5))
         shot("021-copied-selection")
+    }
+}
+
+// The tablet journey stays in its own case so phone and iPad recordings can
+// be selected independently without treating a phone rotation as an iPad.
+extension OpenProcreateUITests {
+    @MainActor
+    func testIPadLandscapePaintingStudioAndReopen() throws {
+        guard UIDevice.current.userInterfaceIdiom == .pad else {
+            throw XCTSkip("This landscape painting walkthrough needs an iPad.")
+        }
+        let previous = XCUIDevice.shared.orientation
+        defer { XCUIDevice.shared.orientation = previous == .unknown ? .portrait : previous }
+
+        func openStudio(fresh: Bool) {
+            launch(fresh: fresh)
+            XCUIDevice.shared.orientation = .landscapeLeft
+            let deadline = Date().addingTimeInterval(8)
+            while app.frame.width <= app.frame.height && Date() < deadline {
+                Thread.sleep(forTimeInterval: 0.12)
+            }
+            XCTAssertGreaterThan(app.frame.width, app.frame.height)
+            XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout: 8))
+        }
+
+        func present(_ name: String, line: UInt = #line) -> XCUIElement {
+            let item = element(name)
+            XCTAssertTrue(item.waitForExistence(timeout: 7), "Missing \(name)", line: line)
+            return item
+        }
+
+        // Use canvas coordinates to follow the foreground boat at 69%, 79%.
+        // Artwork is 1600 x 1200 and may be letterboxed on a wider iPad.
+        func point(_ x: CGFloat, _ y: CGFloat) -> XCUICoordinate {
+            let canvas = element("paint-canvas")
+            let bounds = canvas.frame.size
+            let width = min(bounds.width, bounds.height * 4 / 3)
+            let height = width * 3 / 4
+            return canvas.coordinate(withNormalizedOffset: CGVector(
+                dx: 0.5 + (x - 0.5) * width / bounds.width,
+                dy: 0.5 + (y - 0.5) * height / bounds.height
+            ))
+        }
+
+        func mark(_ x: CGFloat, _ y: CGFloat, _ xx: CGFloat, _ yy: CGFloat) {
+            point(x, y).press(forDuration: 0.09, thenDragTo: point(xx, yy),
+                              withVelocity: .slow, thenHoldForDuration: 0.04)
+        }
+
+        func sampleSky() -> String {
+            tap("rail-sample")
+            verifyCanvas("3 strokes, sample")
+            point(0.50, 0.08).tap()
+            verifyCanvas("3 strokes, brush")
+            let value = element("paint-canvas").value as? String ?? ""
+            let hex = String(value.split(separator: " ").last ?? "")
+            XCTAssertEqual(hex.count, 6)
+            return hex
+        }
+
+        func practiceCount(_ count: Int, line: UInt = #line) {
+            let pad = present("brush-practice", line: line)
+            let value = NSPredicate(format: "value CONTAINS %@", "\(count) strokes")
+            let waiting = XCTNSPredicateExpectation(predicate: value, object: pad)
+            XCTAssertEqual(XCTWaiter.wait(for: [waiting], timeout: 6), .completed,
+                           "Drawing pad reported \(pad.value ?? "missing")", line: line)
+        }
+
+        func adjust(_ id: String, _ amount: CGFloat, line: UInt = #line) -> String {
+            let slider = present(id, line: line)
+            let readout = present(id + "-readout", line: line)
+            let original = readout.label
+            slider.adjust(toNormalizedSliderPosition: amount)
+            XCTAssertNotEqual(readout.label, original, line: line)
+            return readout.label
+        }
+
+        openStudio(fresh: true)
+        XCTAssertEqual(element("art-Golden hour").value as? String, "1600 × 1200 pixels")
+        shot("073-pad-gallery")
+        tap("art-Golden hour")
+        verifyCanvas("3 layers, 0 strokes, brush")
+        shot("074-pad-cove")
+
+        // Tear off the color panel, choose a second color, and verify that
+        // its compact position is remembered while the artist switches tools.
+        tap("desk-colors")
+        tap("swatch-FF4B3E")
+        let handle = present("palette-grip")
+        let dock = handle.frame
+        XCTAssertEqual(handle.value as? String, "Docked")
+        let start = handle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let target = handle.coordinate(withNormalizedOffset: CGVector(dx: -0.80, dy: 2.90))
+        start.press(forDuration: 0.10, thenDragTo: target)
+        XCTAssertTrue(element("palette-dock").waitForExistence(timeout: 5))
+        XCTAssertEqual(handle.value as? String, "Floating")
+        let floating = handle.frame
+        XCTAssertLessThan(floating.midX, dock.midX - 60)
+        XCTAssertGreaterThan(floating.midY, dock.midY + 20)
+        shot("075-pad-floating-disc")
+        tap("color-Palettes")
+        tap("swatch-FFFAE6")
+        tap("save-swatch")
+        shot("076-pad-saved-cream")
+        tap("color-done")
+        verifyCanvas("FFFAE6")
+
+        tap("desk-brush")
+        tap("brush-group-All tips")
+        tap("brush-Dry gouache")
+        tap("desk-brush")
+        XCTAssertTrue(present("brush-Dry gouache").isSelected)
+        shot("077-pad-gouache-library")
+        tap("brush-open-studio")
+        practiceCount(0)
+        let pad = present("brush-practice")
+        XCTAssertGreaterThan(pad.frame.width, 270)
+        XCTAssertEqual(present("brush-name").label, "Dry gouache")
+        let pressure = adjust("brush-firmness", 0.18)
+        let taper = adjust("brush-taper", 0.89)
+        let nib = "Harbor foam"
+        func scratch(_ y: CGFloat, _ velocity: XCUIGestureVelocity) {
+            let a = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.16, dy: y))
+            let b = pad.coordinate(withNormalizedOffset: CGVector(dx: 0.84, dy: y - 0.13))
+            a.press(forDuration: 0.1, thenDragTo: b, withVelocity: velocity, thenHoldForDuration: 0.04)
+        }
+        scratch(0.34, .slow)
+        practiceCount(1)
+        scratch(0.52, .fast)
+        practiceCount(2)
+        shot("078-pad-response")
+        tap("brush-mode-Stroke")
+        let width = adjust("brush-size", 0.10)
+        let flow = adjust("brush-flow", 0.65)
+        let smoothing = adjust("brush-smoothing", 0.79)
+        scratch(0.71, .slow)
+        practiceCount(3)
+        tap("pad-undo")
+        practiceCount(2)
+        tap("pad-redo")
+        practiceCount(3)
+        shot("079-pad-practice")
+        tap("brush-save-copy")
+        XCTAssertFalse(present("saved-brush-commit").isEnabled)
+        tap("saved-brush-name").typeText(nib)
+        tap("saved-brush-commit")
+        XCTAssertEqual(present("brush-saved-name").label, nib)
+        shot("080-pad-named-tip")
+        tap("brush-save")
+        XCTAssertTrue(element("brush-open-studio").waitForNonExistence(timeout: 6))
+        verifyCanvas("3 layers, 0 strokes, brush")
+
+        tap("desk-layers")
+        tap("layer-add")
+        XCTAssertEqual(layerValue("Layer 4"), "4 of 4, Normal, 100%")
+        tap("desk-layers")
+        tap("desk-colors")
+        XCTAssertTrue(handle.waitForExistence(timeout: 6))
+        XCTAssertEqual(handle.frame.midX, floating.midX, accuracy: 2)
+        XCTAssertEqual(handle.frame.midY, floating.midY, accuracy: 2)
+        // Three short highlights on the water, while the wheel is floating.
+        mark(0.625, 0.806, 0.465, 0.830)
+        verifyCanvas("4 layers, 1 strokes, brush")
+        mark(0.641, 0.819, 0.539, 0.845)
+        verifyCanvas("4 layers, 2 strokes, brush")
+        mark(0.517, 0.848, 0.446, 0.858)
+        verifyCanvas("4 layers, 3 strokes, brush")
+        XCTAssertTrue(handle.exists)
+        shot("081-pad-wake")
+        tap("palette-dock")
+        XCTAssertEqual(handle.value as? String, "Docked")
+        XCTAssertEqual(handle.frame.midX, dock.midX, accuracy: 2)
+        tap("color-done")
+
+        tap("desk-smudge")
+        mark(0.536, 0.812, 0.596, 0.860)
+        verifyCanvas("4 layers, 0 strokes, smudge")
+        shot("082-pad-blended-wake")
+        tap("rail-undo")
+        verifyCanvas("4 layers, 3 strokes")
+        tap("desk-eraser")
+        mark(0.495, 0.806, 0.525, 0.881)
+        verifyCanvas("4 layers, 4 strokes, eraser")
+        shot("083-pad-erased-wake")
+        tap("rail-undo")
+        verifyCanvas("4 layers, 3 strokes")
+        tap("desk-brush")
+        verifyCanvas("4 layers, 3 strokes, brush")
+
+        tap("desk-layers")
+        tap("options-Layer 4")
+        present("layer-opacity").adjust(toNormalizedSliderPosition: 0.56)
+        XCTAssertNotEqual(layerValue("Layer 4"), "4 of 4, Normal, 100%")
+        tap("layer-blend")
+        tap("Screen")
+        let wake = layerValue("Layer 4")
+        XCTAssertTrue(wake.hasPrefix("4 of 4, Screen"), wake)
+        shot("084-pad-layer-options")
+        tap("options-Layer 4")
+        tap("visibility-Layer 4")
+        XCTAssertTrue(layerValue("Layer 4").contains("Hidden"))
+        tap("visibility-Layer 4")
+        XCTAssertEqual(layerValue("Layer 4"), wake)
+        tap("layer-Ground")
+        XCTAssertTrue(present("layer-Ground").isSelected)
+        shot("085-pad-planes")
+        tap("desk-layers")
+        let originalSky = sampleSky()
+
+        tap("desk-adjustments")
+        tap("adjust-Hue, Saturation, Brightness")
+        XCTAssertEqual(present("tone-scope").label, "Layer")
+        present("studio-slider-Hue").adjust(toNormalizedSliderPosition: 0.83)
+        XCTAssertTrue(element("tone-compare").isEnabled)
+        shot("086-pad-evening-preview")
+        tap("tone-compare")
+        XCTAssertEqual(element("tone-compare").label, "Show preview")
+        shot("087-pad-compare-sky")
+        tap("tone-compare")
+        tap("tone-apply")
+        verifyCanvas("4 layers, 3 strokes, brush")
+        let eveningSky = sampleSky()
+        XCTAssertNotEqual(eveningSky, originalSky)
+        tap("rail-undo")
+        XCTAssertEqual(sampleSky(), originalSky)
+        tap("rail-redo")
+        XCTAssertEqual(sampleSky(), eveningSky)
+        shot("088-pad-reapplied-sky")
+
+        // Copy the sailboat from its own plane to a new editable layer.
+        tap("desk-layers")
+        tap("layer-Golden hour")
+        XCTAssertTrue(present("layer-Golden hour").isSelected)
+        tap("desk-layers")
+        tap("desk-selection")
+        mark(0.597, 0.546, 0.798, 0.824)
+        XCTAssertTrue(present("Copy").isEnabled)
+        shot("089-pad-sailboat-region")
+        tap("Copy")
+        verifyCanvas("5 layers, 3 strokes, brush")
+        tap("desk-transform")
+        mark(0.697, 0.684, 0.437, 0.748)
+        tap("Flip H")
+        present("studio-slider-Size").adjust(toNormalizedSliderPosition: 0.14)
+        shot("090-pad-transformed-boat")
+        tap("Apply")
+        verifyCanvas("5 layers, 3 strokes, brush")
+        tap("desk-layers")
+        XCTAssertTrue(layerValue("From selection").hasPrefix("3 of 5"))
+        XCTAssertTrue(layerValue("Layer 4").hasPrefix("5 of 5, Screen"))
+        shot("091-pad-transformed-layer")
+        tap("desk-layers")
+        tap("rail-undo")
+        tap("rail-undo")
+        verifyCanvas("4 layers, 3 strokes")
+        tap("rail-redo")
+        tap("rail-redo")
+        verifyCanvas("5 layers, 3 strokes")
+
+        tap("desk-brush")
+        tap("brush-group-Sketching")
+        tap("brush-Graphite")
+        tap("desk-gallery")
+        XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout: 8))
+        app.terminate()
+        openStudio(fresh: false)
+        tap("art-Golden hour")
+        verifyCanvas("5 layers, 3 strokes, brush")
+        XCTAssertEqual(sampleSky(), eveningSky)
+        tap("desk-layers")
+        XCTAssertTrue(layerValue("From selection").hasPrefix("3 of 5"))
+        XCTAssertEqual(layerValue("Layer 4"), wake.replacingOccurrences(of: "4 of 4", with: "5 of 5"))
+        tap("desk-layers")
+        shot("092-pad-reopened-cove")
+        tap("desk-brush")
+        tap("brush-group-My brushes")
+        let stored = present("saved-brush-" + nib)
+        XCTAssertFalse(stored.isSelected)
+        XCTAssertEqual(stored.value as? String, "Dry gouache")
+        shot("093-pad-my-brushes")
+        stored.tap()
+        tap("desk-brush")
+        tap("brush-open-studio")
+        practiceCount(0)
+        XCTAssertEqual(present("brush-name").label, "Dry gouache")
+        XCTAssertEqual(present("brush-firmness-readout").label, pressure)
+        XCTAssertEqual(present("brush-taper-readout").label, taper)
+        tap("brush-mode-Stroke")
+        XCTAssertEqual(present("brush-size-readout").label, width)
+        XCTAssertEqual(present("brush-flow-readout").label, flow)
+        XCTAssertEqual(present("brush-smoothing-readout").label, smoothing)
+        shot("094-pad-recovered-settings")
+        tap("brush-save")
+        verifyCanvas("5 layers, 3 strokes")
+        tap("desk-actions")
+        tap("actions-Share")
+        tap("action-Share artwork")
+        tap("JPEG")
+        verifyExport("JPEG · 1600 × 1200 px · RGB")
+        shot("095-pad-jpeg-preview")
+        tap("PDF")
+        verifyExport("PDF · 1 page · 300 DPI")
+        shot("096-pad-print-preview")
+        tap("export-done")
+        verifyCanvas("5 layers, 3 strokes")
     }
 }

@@ -17,7 +17,9 @@
     "procreate-024-twist",
     "procreate-025-fit-join",
     "procreate-026-redo",
-    "procreate-028-finger-navigation"
+    "procreate-028-finger-navigation",
+    "procreate-074-pad-cove",
+    "procreate-081-pad-wake"
   ],
   "Compare brush tips, pressure and stabilization": [
     "procreate-005-library",
@@ -28,7 +30,13 @@
     "procreate-065-response-controls",
     "procreate-066-practice-strokes",
     "procreate-067-script-and-graphite",
-    "procreate-068-reopened-brush"
+    "procreate-068-reopened-brush",
+    "procreate-077-pad-gouache-library",
+    "procreate-078-pad-response",
+    "procreate-079-pad-practice",
+    "procreate-080-pad-named-tip",
+    "procreate-093-pad-my-brushes",
+    "procreate-094-pad-recovered-settings"
   ],
   "Sample a color, fill an enclosure and adjust its edge": [
     "procreate-003-disc",
@@ -44,14 +52,18 @@
     "procreate-069-invalid-color",
     "procreate-070-near-replacement",
     "procreate-071-sampled-replacement",
-    "procreate-072-original-pixels"
+    "procreate-072-original-pixels",
+    "procreate-075-pad-floating-disc",
+    "procreate-076-pad-saved-cream"
   ],
   "Smudge and erase with the selected tip": [
     "procreate-013-erase",
     "procreate-034-neighboring-marks",
     "procreate-035-smudged-layer",
     "procreate-036-light-eraser",
-    "procreate-037-recalled-eraser"
+    "procreate-037-recalled-eraser",
+    "procreate-082-pad-blended-wake",
+    "procreate-083-pad-erased-wake"
   ],
   "Reorder layers and test compositing": [
     "procreate-006-layer",
@@ -60,7 +72,10 @@
     "procreate-045-locked-layer",
     "procreate-046-reordered-stack",
     "procreate-047-restored-stack",
-    "procreate-048-transparent-canvas"
+    "procreate-048-transparent-canvas",
+    "procreate-084-pad-layer-options",
+    "procreate-085-pad-planes",
+    "procreate-091-pad-transformed-layer"
   ],
   "Transform an object and apply a reversible adjustment": [
     "procreate-009-adjustment",
@@ -76,7 +91,13 @@
     "procreate-061-light-preview",
     "procreate-062-applied-inside",
     "procreate-063-repeated-correction",
-    "procreate-064-new-branch"
+    "procreate-064-new-branch",
+    "procreate-086-pad-evening-preview",
+    "procreate-087-pad-compare-sky",
+    "procreate-088-pad-reapplied-sky",
+    "procreate-089-pad-sailboat-region",
+    "procreate-090-pad-transformed-boat",
+    "procreate-091-pad-transformed-layer"
   ],
   "Reopen layered work and share a flattened copy": [
     "procreate-010-relaunch",
@@ -87,6 +108,9 @@
     "procreate-049-png-alpha",
     "procreate-050-jpeg-matte",
     "procreate-051-print-preview",
-    "procreate-052-reopened-alpha"
+    "procreate-052-reopened-alpha",
+    "procreate-092-pad-reopened-cove",
+    "procreate-095-pad-jpeg-preview",
+    "procreate-096-pad-print-preview"
   ]
 }
