@@ -76,7 +76,7 @@ export function card(i) {
     '<span><small>Course 0'+(i+1)+'</small>'+trails[i]+'</span></button>';
 }
 
-export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3];
+export const kitColors=[1,4,3,0,6,5,2,0,2,4,1,3,1];
 
 function sceneryStamp(i, paint){
   const drawings=[
@@ -98,6 +98,12 @@ function sceneryStamp(i, paint){
 }
 export function stamp(i) {
   const paint=ink[kitColors[i]??0];
+  if (i===12) return '<svg class="stamp" aria-hidden="true" viewBox="0 0 64 45">'+
+    '<path d="m16 21-11 8 2-7-4-4 13 1m32 2 11 8-2-7 4-4-13 1" fill="'+paint+'"/>'+
+    '<circle cx="32" cy="22" r="17" fill="none" stroke="#27385a" stroke-width="8"/>'+
+    '<circle cx="32" cy="22" r="17" fill="none" stroke="'+paint+'" stroke-width="5"/>'+
+    '<circle cx="32" cy="22" r="17" fill="none" stroke="white" stroke-width="5" stroke-dasharray="3 10.35"/>'+
+    '<path d="m32 13 6 9-6 9-6-9Z" fill="#ffc521"/><path fill="#fff6c4" d="m32 17 3 5-3 3Z"/></svg>';
   if (i>=9) return sceneryStamp(i,paint);
   const detail=[
     '<path fill="#fff6dd" d="M12 19 32 12l20 7-20 7Z"/>',

@@ -26,6 +26,8 @@ In a regular race, jump just before the edge. Move with WASD or the arrow keys a
 | Pause or resume | Escape |
 | Show the controls | H |
 
+A striped **wind hoop** gives you lift, a short forward push and a fresh supply of gliding time. Approach from either side and fly through the opening. Let go of movement just after the hoop to land nearby, or keep holding forward and jump for a longer glide. A hoop ribbon only counts when you pass through the ring.
+
 Springs launch the courier and updrafts provide a longer lift. Boost arrows add speed in their facing direction. Paper tears away after a short delay. A shuttle carries its rider. Ribbons are optional. The clock starts with the first movement or jump. Picking a different course or changing its design starts a separate record.
 
 Open **Flight log** from the gallery to check times, ribbons and gold seals. Select a course in the log to jump to its poster. A seal takes one run with every ribbon and no falls or returns to a flag. A slower clean flight still earns a seal and leaves your fastest replay intact. Earlier race records retain their times and ribbon counts. They earn a seal once you complete a clean flight in this version.
@@ -36,12 +38,13 @@ New players start on **Auto**. Play begins at full detail. If at least seven of 
 
 ## Build
 
-**Build a world** offers a blank yard, a seeded trail or a copy of the selected course. **Remix** opens an editable copy. Pick a platform in the tray and tap the grid to add it. A single deck in the middle of a blank yard is a good first crossing. Choose Select to drag an existing platform. The inspector changes width, depth, height, paint, rotation and ribbon placement. On small screens use the sliders button to open it.
+**Build a world** offers a blank yard, a seeded trail or a copy of the selected course. **Remix** opens an editable copy. Pick a platform in the tray and tap the grid to add it. A single deck in the middle of a blank yard is a good first crossing. Choose Select to drag an existing platform. The inspector changes width, depth, height, paint, rotation and ribbon placement. On small screens use the sliders button to open it. On a phone, the camera frames your selection beside or above the controls. Close the panel to return to your original view.
 
 | Construction | Control |
 | --- | --- |
 | Select or place | V or G |
 | Choose a platform | 1 through 7 |
+| Choose a wind hoop | J |
 | Choose a balloon, koi or windmill | 8, 9 or 0 |
 | Pan | WASD, Shift and drag, or the pan tool |
 | Orbit | Right drag or the orbit tool |
@@ -52,6 +55,8 @@ New players start on **Auto**. Play begins at full detail. If at least seven of 
 | Undo or redo | Ctrl or ⌘ with Z or Shift + Z |
 | Remove a selection | Delete or Backspace |
 | Try the course | Space or Test |
+
+**Hoop** sits in the platform tray. Try a six-unit hoop midway between the start and finish of a blank yard. Its default center is three units above the floor. The center height is measured from the grid. Rotate it a quarter turn for an east–west jump. The dimension across the opening sets its diameter. The other dimension sets the length of its streamers. A hoop has no landing surface.
 
 **Scenery** switches the tray to animated decorations. Paint and turn a striped balloon, a koi windsock or a windmill island. Select **Platforms** to return. Decorations are picked in three dimensions and can be resized, duplicated, moved and restored like other pieces. The courier flies through them. Keep them beside the path to leave clear sight lines. Each yard can hold up to 180 pieces in total.
 
@@ -71,6 +76,8 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/play.py --record
 .venv/bin/python tests/scenarios.py --record
 .venv/bin/python tests/scenery.py --record
+.venv/bin/python tests/hoops.py --record
+.venv/bin/python tests/inspector.py --record
 .venv/bin/python tests/school.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record

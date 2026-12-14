@@ -11,8 +11,10 @@ const about = [
   "Catch the updraft for a high jump.", "A quick push along the arrows.",
   "The run starts here.", "Visit all flags before landing here.",
   "A striped balloon. Racers can fly through it.", "A festival windsock. Rotate to face the wind.",
-  "An island in the sky. Its blades spin as you race."
+  "An island in the sky. Its blades spin as you race.",
+  "Fly through the center to lift off and refill your wings. Rotate to turn the opening."
 ];
+const prop=kind=>kind>=9&&kind<=11;
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 const part = (key,title,val,min,max) => '<div class="line"><label>'+title+'</label><div class="adjust">'+
   '<button data-act="dimension" data-v="'+key+'-" aria-label="Decrease '+title+'" '+(val<=min?"disabled":"")+'>'+icon("minus")+'</button>'+
@@ -24,10 +26,58 @@ const part = (key,title,val,min,max) => '<div class="line"><label>'+title+'</lab
 export function createEditor(engine, canvas, api) {
   let tool="select", drag=null, plane=0, scenery=false;
   let brush={kind:0,x:0,h:0,z:0,w:4,d:4,ink:1,turn:0,ribbon:false};
-  let rig;
-  const frame=()=>camera(rig,canvas.clientWidth/canvas.clientHeight);
+  let rig,overview=null,inspected=-1,focus,panelHeight=0;
+  const phone=matchMedia("(max-width:600px) and (orientation:portrait)");
+  const horizontal=matchMedia("(max-height:540px) and (orientation:landscape)");
+  const aspect=()=>canvas.clientWidth/canvas.clientHeight;
+  const frame=()=>camera(currentRig(),aspect());
   const enabled=()=>api.active() && api.state().mode===2;
   const selection=()=>api.pads()[api.state().selected];
+  // The phone inspector sits below the scene. A temporary close-up keeps
+  // the selected piece in view while changing its height, paint or heading.
+  function properties(open){
+    $("builder").classList.toggle("properties",open);
+    const toggle=$("show-props");
+    toggle.setAttribute("aria-expanded",String(open));
+    toggle.setAttribute("aria-label",open?"Close properties":"Piece properties");
+    toggle.innerHTML=icon(open?"close":"sliders");
+    measurePanel();
+  }
+  function measurePanel(){
+    if(!(phone.matches||horizontal.matches)||!$("builder").classList.contains("properties")||!selection()||tool==="place"){
+      if(overview)rig=overview;
+      overview=null;
+      inspected=-1;
+      return;
+    }
+    panelHeight=$("inspector").offsetHeight;
+    const p=selection(), id=api.state().selected;
+    const width=canvas.clientWidth,height=canvas.clientHeight;
+    const size=Math.max(p.w,p.d);
+    const wide=(size+1.45)*1.75*height/Math.max(150,width-(horizontal.matches?295:0));
+    const space=Math.max(140,height-(horizontal.matches?156:panelHeight+100));
+    const tall=(size*(prop(p.kind)?1.65:1)+1.7)*height*1.4/space;
+    const target=[p.x,p.h/2,p.z];
+    const radius=Math.max(13,wide,tall);
+    if(overview && id===inspected){
+      rig.target=add(rig.target,add(target,mul(focus,-1)));
+      rig.radius=Math.max(rig.radius,radius);
+    }else{
+      if(!overview)overview=rig;
+      rig={target,yaw:.54,pitch:p.kind>=9?.56:.78,radius,fov:51};
+    }
+    inspected=id;
+    focus=target;
+  }
+  function currentRig(){
+    if(!overview)return rig;
+    const {across,above,lens}=camera(rig,aspect());
+    const offsetY=(horizontal.matches?17:panelHeight+18-76)/canvas.clientHeight;
+    const offsetX=(horizontal.matches?-242:40)/canvas.clientWidth;
+    const up=mul(above,-offsetY*rig.radius/lens[1]);
+    const right=mul(across,-offsetX*rig.radius/lens[0]);
+    return {...rig,target:add(rig.target,add(up,right))};
+  }
   function fit(){
     const pads=api.pads();
     const xs=pads.flatMap(p=>[p.x-p.w/2,p.x+p.w/2]);
@@ -53,8 +103,8 @@ export function createEditor(engine, canvas, api) {
     brush={kind:0,x:0,h:0,z:0,w:4,d:4,ink:1,turn:0,ribbon:false};
     engine.select(-1);
     api.sync();
+    properties(false);
     fit();
-    $("builder").classList.remove("properties");
     refresh();
   }
   function trayDirection(){
@@ -70,7 +120,12 @@ export function createEditor(engine, canvas, api) {
     trayDirection();
   }
   $("palette").addEventListener("scroll",trayDirection);
-  addEventListener("resize",()=>{if(enabled())fitTray();});
+  addEventListener("resize",()=>{
+    if(api.state()?.mode!==2)return;
+    fitTray();
+    inspected=-1;
+    measurePanel();
+  });
   function refresh(){
     const state=api.state();
     const selected=selection();
@@ -81,7 +136,7 @@ export function createEditor(engine, canvas, api) {
     document.querySelector('[data-act="redo"]').disabled=!state.redo;
     $("tools").innerHTML=modes.map((v,i)=>button("tool",titles[i],"icon-only bare"+(tool===v?" selected":""),v,v)).join("");
     const scroll=$("palette").scrollLeft;
-    const pieces=scenery?[9,10,11]:[0,1,2,3,4,5,6];
+    const pieces=scenery?[9,10,11]:[0,1,2,3,4,5,6,12];
     $("switch-kit").innerHTML=scenery?stamp(0)+"Platforms":stamp(9)+"Scenery";
     $("palette").innerHTML=pieces.map(i=>
       '<button data-act="kit" data-v="'+i+'" class="'+(tool==="place"&&brush.kind===i?"selected":"")+'">'+
@@ -92,8 +147,10 @@ export function createEditor(engine, canvas, api) {
     const inspector=$("inspector");
     const previousScroll=inspector.scrollTop;
     if (!p) {
-      const props=api.pads().filter(p=>p.kind>=9).length;
-      inspector.innerHTML='<h3>Course</h3><p>'+(state.length-props)+' platforms · '+props+' props<br>'+
+      const props=api.pads().filter(p=>prop(p.kind)).length;
+      const hoops=api.pads().filter(p=>p.kind===12).length;
+      const airborne=hoops?' · '+hoops+(hoops===1?' hoop':' hoops'):'';
+      inspector.innerHTML='<h3>Course</h3><p>'+(state.length-props-hoops)+' platforms · '+props+' props'+airborne+'<br>'+
         state.flags+' flags · '+state.ribbons+' ribbons</p><label>Sky theme<select id="theme">'+
         themes.map((v,i)=>'<option value="'+i+'" '+(state.theme===i?"selected":"")+'>'+v+'</option>').join("")+
         '</select></label><p>'+(state.isolated>=0 ? "A flag or finish looks out of reach. Add a landing pad." :
@@ -110,14 +167,16 @@ export function createEditor(engine, canvas, api) {
         '<button data-act="later" '+(p.order===state.flags?"disabled":"")+'>Later</button></div>':"";
       const extra=tool==="place"||p.kind===7||p.kind===8?"":
         button("duplicate","Duplicate","icon-only bare")+button("delete","Delete","icon-only bare danger");
-      inspector.innerHTML='<div class="row-title">'+stamp(p.kind)+'<div><small>'+
+      inspector.innerHTML='<div class="piece-intro"><div class="row-title">'+stamp(p.kind)+'<div><small>'+
         (tool==="place"?"Placing":"Selected")+'</small><h3>'+kinds[p.kind]+index+'</h3></div></div><p>'+
-        about[p.kind]+'</p>'+order+part("w","Width",p.w,2,14)+part("d","Depth",p.d,2,14)+part("h","Height",p.h,-12,48)+
-        '<div class="swatches">'+paint+'</div>'+
-        (p.kind>=9?'':'<label class="line">Ribbon<input id="ribbon" type="checkbox" '+
-        (p.ribbon?"checked":"")+'></label>')+'<div class="actions">'+button("rotate","Rotate","icon-only bare")+extra+'</div>';
+        about[p.kind]+'</p></div>'+order+'<div class="piece-size">'+
+        part("w","Width",p.w,2,14)+part("d","Depth",p.d,2,14)+part("h","Height",p.h,-12,48)+
+        '</div><div class="swatches">'+paint+'</div><div class="piece-actions">'+
+        (prop(p.kind)?'':'<label class="line">Ribbon<input id="ribbon" type="checkbox" '+
+        (p.ribbon?"checked":"")+'></label>')+'<div class="actions">'+button("rotate","Rotate","icon-only bare")+extra+'</div></div>';
     }
     inspector.scrollTop=previousScroll;
+    measurePanel();
     $("hint").textContent=({
       place:"Tap the grid to add a "+kinds[brush.kind].toLowerCase(),
       select:selected?(document.body.classList.contains("touch")?"Drag to move · sliders to edit":"Drag to move · arrows to nudge"):scenery?"Place scenery beside the course":"Choose a piece or select one in the yard",
@@ -153,26 +212,38 @@ export function createEditor(engine, canvas, api) {
     if(id==="tool")setTool(value);
     else if(id==="browse"){
       const list=$("palette");
-      list.scrollLeft=$("browse-kit").classList.contains("back")?0:list.scrollLeft+list.clientWidth*.84;
+      const end=list.scrollWidth-list.clientWidth;
+      const more=list.scrollLeft+list.clientWidth;
+      const next=end-more<=18?end:more-list.clientWidth*.16;
+      list.scrollLeft=$("browse-kit").classList.contains("back")?0:next;
       trayDirection();
     }else if(id==="shelf"){
       scenery=!scenery;
-      if(scenery!==(brush.kind>=9)){
+      if(scenery!==prop(brush.kind)){
         const kind=scenery?9:0;
-        brush={...brush,kind,ink:kitColors[kind],turn:0,w:4,d:4,ribbon:false};
+        brush={...brush,kind,h:brush.kind===12?0:brush.h,ink:kitColors[kind],turn:0,w:4,d:4,ribbon:false};
       }
       setTool("select");
       $("palette").scrollLeft=0;
-      $("builder").classList.remove("properties");
+      properties(false);
     }else if(id==="kit"){
       const kind=Number(value);
-      const sizes={9:[4,4],10:[6,3],11:[6,5]};
+      const sizes={9:[4,4],10:[6,3],11:[6,5],12:[6,2]};
       const [w,d]=sizes[kind]??(brush.kind>=9?[4,4]:[brush.w,brush.d]);
-      scenery=kind>=9;
-      brush={...brush,kind,w,d,ink:kitColors[kind],turn:0,ribbon:false};
+      const h=kind===12?6:brush.kind===12?0:brush.h;
+      scenery=prop(kind);
+      brush={...brush,kind,w,d,h,ink:kitColors[kind],turn:0,ribbon:kind===12};
       setTool("place");
-      $("builder").classList.remove("properties");
-    }else if(id==="props")$("builder").classList.toggle("properties");
+      properties(false);
+      const list=$("palette"), selected=list.querySelector(".selected");
+      if(selected){
+        const box=selected.getBoundingClientRect(), area=list.getBoundingClientRect();
+        if(box.left<area.left || box.right>area.right){
+          list.scrollLeft+=box.left-area.left+(box.width-area.width)/2;
+          trayDirection();
+        }
+      }
+    }else if(id==="props")properties(!$("builder").classList.contains("properties"));
     else if(id==="fit")fit();
     else if(id==="zoom-in"||id==="zoom-out")rig.radius=clamp(rig.radius*(id==="zoom-in"?.79:1.26),8,205);
     else if(id==="dimension"&&p) {
@@ -297,7 +368,9 @@ export function createEditor(engine, canvas, api) {
     else if(code==="KeyF")fit();
     else if(code==="KeyV")setTool("select");
     else if(code==="KeyG")setTool("place");
+    else if(code==="KeyJ")action("kit",12);
     else if(code==="KeyD"&&shift)action("duplicate");
+    else if(code==="Escape"&&$("builder").classList.contains("properties"))properties(false);
     else if(code==="Escape")setTool("select");
     else if(/^Digit[1-7]$/.test(code))action("kit",String(Number(code.slice(-1))-1));
     else if(/^Digit[890]$/.test(code))action("kit",({Digit8:9,Digit9:10,Digit0:11})[code]);
@@ -309,5 +382,5 @@ export function createEditor(engine, canvas, api) {
   }
   function pan(x,z,dt){moveCamera(x*dt*rig.radius*.56,z*dt*rig.radius*.56);}
   function cancel(){drag=null;engine.clearPreview();}
-  return {reset,refresh,action,pan,key,cancel,commit,view:()=>({rig,gridHeight:plane})};
+  return {reset,refresh,action,pan,key,cancel,commit,view:()=>({rig:currentRig(),gridHeight:plane})};
 }

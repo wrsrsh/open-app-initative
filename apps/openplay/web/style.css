@@ -467,4 +467,43 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #lobby nav .square{width:35px;height:36px}
   #lobby nav .pill{font-size:.8rem;padding:0 8px;height:36px}
 }
+.piece-intro,.piece-size,.piece-actions{display:contents}
+@media(max-width:600px) and (orientation:portrait){
+  #builder.properties #inspector{
+    top:auto;left:12px;right:12px;width:auto;bottom:max(12px,env(safe-area-inset-bottom));
+    max-height:47dvh;border-radius:20px;padding:14px;gap:12px;
+  }
+  #builder.properties #show-props{right:12px}
+  #builder.properties #tray,#builder.properties #hint,#builder.properties #zooms{visibility:hidden}
+  #inspector .piece-intro{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:center}
+  #inspector .piece-intro p{font-size:.81rem;line-height:1.34}
+  #inspector .row-title{gap:4px}
+  #inspector .row-title .stamp{width:44px}
+  #inspector .piece-size{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  #inspector .piece-size .line{flex-direction:column;gap:4px}
+  #inspector .adjust{gap:1px;width:100%;justify-content:space-between}
+  #inspector .adjust b{width:auto;min-width:21px}
+  #inspector .adjust button{width:35px;height:35px}
+  #inspector .swatches{grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+  #inspector .swatches button{height:36px;padding:0}
+  #inspector .piece-actions{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  #inspector .piece-actions .actions{flex:1;justify-content:flex-end}
+  #inspector .piece-actions button{max-width:66px}
+  #inspector .piece-actions label{gap:12px;padding-inline:5px}
+  #inspector input[type="checkbox"]{height:25px;width:25px}
+}
+@media(max-width:355px) and (orientation:portrait){
+  #builder.properties #inspector{left:8px;right:8px;padding:10px;gap:8px}
+  #inspector .piece-intro{gap:9px}
+  #inspector .piece-intro p{font-size:.78rem}
+  #inspector .row-title .stamp{width:38px}
+  #inspector .piece-size{gap:5px}
+  #inspector .adjust button{width:31px}
+  #inspector .swatches{gap:4px}
+  #inspector .swatches button{height:33px}
+  #inspector .piece-actions label{gap:5px}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #builder.properties #zooms{visibility:hidden}
+}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}

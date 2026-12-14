@@ -32,6 +32,9 @@ export function createAudio(){
     else if(id===10||id===12){
       const notes=id===12?[392,494,587,784,988,1175]:[523,659,784];
       notes.forEach((f,i)=>tone(f,f,1.05,i*.106,"triangle",.072));
+    }else if(id===13){
+      tone(247,1245,.44,0,"triangle",.085);
+      tone(988,1568,.39,.075,"sine",.050);
     }else if(id>0)tone(392,165,.38);
   }
   return {enable,cue};

@@ -40,7 +40,7 @@ export function cover(name,state,index,best,log){
 }
 
 const messages=["","","","Paper is tearing!","Speed boost","Ride the updraft","Spring jump",
-  "Ribbon collected","Find the earlier flag","Reach all the flags first","Checkpoint reached","Back at checkpoint",""];
+  "Ribbon collected","Find the earlier flag","Reach all the flags first","Checkpoint reached","Back at checkpoint","","Wind hoop · wings refilled!"];
 let timer=0;
 export function toast(text){
   if($("dialog").open){$("warning").textContent=text;return;}
@@ -209,12 +209,14 @@ export function modal(page,context){
     body=state.mode===2?
       '<p>Pick a platform from the bottom tray, then tap the grid to place copies. Use the pointer tool to choose or drag a piece.</p>'+
       '<p>Open Properties for size, height, paint, rotation and optional ribbons. Shuttle paths need room on both sides.</p>'+
+      '<p>Choose Hoop or press J. Set its center three units above takeoff and four or five units beyond the edge. Rotate it to face the gap.</p>'+
       '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
       '<p>Pan with Shift and drag or WASD. Orbit with right drag. Scroll to zoom. F frames the course. Q and E adjust height. Ctrl or ⌘ with Z undoes an edit.</p>':
       '<p>Reach the flags in order, then land under the checkerboard finish. Golden kite ribbons are optional.</p>'+
       '<p>Move with WASD, the arrow keys or the stick. Tap Space or ↑ to jump. Keep holding through the descent to glide. Land to refill your wings.</p>'+
       '<p>Drag the view or press Q and E to turn. Press R to return to your last flag, Shift and R to restart, and Escape to pause.</p>'+
+      '<p>Jump through a striped hoop to catch another gust. Release movement after the ring to land nearby, or keep gliding across a longer gap.</p>'+
       '<p>Springs and updrafts lift you. Arrows add speed. Leave the paper pads before they tear.</p>';
     body+=button("close","Got it","primary","check");
   }

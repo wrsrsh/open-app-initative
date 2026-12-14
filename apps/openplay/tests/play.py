@@ -95,11 +95,11 @@ class Session:
         self.frames[label] = sha256(data).hexdigest()
         print(f"Captured {label}", flush=True)
 
-    def point(self, x, z):
+    def point(self, x, z, height=0):
         # Project a real grid position using the public diagnostic view.
         # All editing actions continue to go through mouse or touch events.
         view = self.mark()["view"]
-        delta = [v - p for v, p in zip([x, 0, z], view["eye"])]
+        delta = [v - p for v, p in zip([x, height, z], view["eye"])]
         def dot(axis):
             return sum(v * d for v, d in zip(view[axis], delta))
         depth = dot("ahead")

@@ -1,4 +1,4 @@
-export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost","Start","Finish","Balloon","Koi","Windmill"];
+export const kinds = ["Deck","Spring","Shuttle","Flag","Paper","Updraft","Boost","Start","Finish","Balloon","Koi","Windmill","Hoop"];
 export const ink = ["#10c9c6","#ff794d","#ffce42","#7d72f0","#ff577f","#48dc93","#82b8fb","#f8f5eb"];
 export const paints = ["Seafoam", "Papaya", "Mango", "Iris", "Berry", "Clover", "Sky", "Linen"];
 export const themes = ["Lagoon","Peach peaks","Citrus","Moonrise"];
