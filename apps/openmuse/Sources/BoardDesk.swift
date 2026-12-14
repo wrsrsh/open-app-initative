@@ -42,8 +42,9 @@ struct BoardDesk: View {
                 .onAppear { restore(size) }
                 .onChange(of:size) { _,next in restore(next) }
                 .onChange(of:library.fitRequest) { _,_ in restore(size) }
-                .onChange(of:library.focus) { _,id in
+                .onChange(of: library.focus, initial: true) { _, id in
                     guard let spot = library.board.placements.first(where:{ $0.id == id }) else { return }
+                    library.focus = nil
                     let frame = spot.frame
                     let scale = min(1.2, (size.width - 64) / max(1, frame.width),
                                     (size.height - 148) / max(1, frame.height))
@@ -350,7 +351,7 @@ private struct BoardSpot: View {
         .frame(width:visualW,height:visualH,alignment:.topLeading)
         .position(x:origin.x+visualW/2,y:origin.y+visualH/2)
         .confirmationDialog("Remove this card?",isPresented:$confirmDelete) {
-            Button("Remove",role:.destructive) { library.remove(spot.id) }
+            Button("Remove from board",role:.destructive) { library.remove(spot.id) }
             Button("Cancel",role:.cancel) {}
         } message: { Text("Other linked copies will stay on their boards.") }
     }

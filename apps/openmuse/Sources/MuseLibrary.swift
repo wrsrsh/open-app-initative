@@ -156,6 +156,22 @@ final class MuseLibrary {
         openBoard(copy)
     }
 
+    /// Reveal a placement first so dismissing an editor returns to the card
+    /// that matched, even when the search began several boards away.
+    func reveal(_ location: CardLocation, card: UUID, open: Bool) {
+        guard workspace.boards[location.board]?.placements.contains(where: {
+            $0.id == location.id && $0.card == card
+        }) == true else {
+            notice = "This location no longer exists."
+            sheet = nil
+            return
+        }
+        openBoard(location.board)
+        selected = location.id
+        focus = location.id
+        if open { openCard(card, spot: location.id) }
+    }
+
     func openCard(_ id: UUID, spot: UUID? = nil) {
         guard let card = workspace.cards[id] else { return }
         if tool == .connection, let spot {

@@ -158,6 +158,7 @@ struct MuseCatalog: View {
     }
 
     var body: some View {
+        let locations = mode == .search ? CardLocations(library.workspace, preferred: library.boardID) : nil
         NavigationStack {
             List {
                 if mode == .shelf {
@@ -181,30 +182,7 @@ struct MuseCatalog: View {
                 }
                 Section {
                     ForEach(entries) { card in
-                        Button { choose(card) } label: {
-                            HStack(spacing:12) {
-                                preview(card)
-                                VStack(alignment:.leading,spacing:4) {
-                                    Text(card.title).font(.body.weight(.medium)).lineLimit(2).foregroundStyle(.primary)
-                                    Text(subtitle(card)).font(.caption).lineLimit(2).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                if mode == .inbox || mode == .links { Image(systemName:"plus.circle") }
-                            }
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("result-"+card.title)
-                        .swipeActions {
-                            if mode == .inbox {
-                                Button("Remove",role:.destructive) {
-                                    library.edit { data in
-                                        data.inbox.removeAll { $0 == card.id }
-                                        data.discardUnreferenced()
-                                    }
-                                }
-                            }
-                        }
+                        row(card, locations: card.kind == .board ? [] : (locations?[card.id] ?? []))
                     }
                 } header: { if mode == .shelf { Text("Boards") } }
                 if entries.isEmpty {
@@ -218,6 +196,67 @@ struct MuseCatalog: View {
             .toolbar {
                 ToolbarItem(placement:.cancellationAction) {
                     Button("Done") { library.sheet = nil }.accessibilityIdentifier("catalog-done")
+                }
+            }
+        }
+    }
+
+    private func row(_ card: MuseCard, locations: [CardLocation]) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                if let location = locations.first {
+                    library.reveal(location, card: card.id, open: true)
+                } else { choose(card) }
+            } label: {
+                HStack(spacing: 12) {
+                    preview(card)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(card.title).font(.body.weight(.medium)).lineLimit(2).foregroundStyle(.primary)
+                        if let place = locations.first {
+                            Text(place.path).font(.caption).lineLimit(2)
+                                .foregroundStyle(Color.museAccent(library.workspace.dark))
+                        }
+                        Text(subtitle(card)).font(.caption)
+                            .lineLimit(locations.isEmpty ? 2 : 1).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 2)
+                    if mode == .inbox || mode == .links { Image(systemName: "plus.circle") }
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("result-" + card.title)
+            if !locations.isEmpty {
+                Menu {
+                    Section("Show on board") {
+                        ForEach(locations) { place in
+                            Button(place.path) {
+                                library.reveal(place, card: card.id, open: false)
+                            }
+                        }
+                    }
+                } label: {
+                    VStack(spacing: 2) {
+                        Image(systemName: "scope").font(.title3)
+                        if locations.count > 1 {
+                            Text(verbatim: "\(locations.count)").font(.caption2.monospacedDigit())
+                        }
+                    }
+                    .frame(width: 38, height: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Show on board")
+                .accessibilityValue(locations.count == 1 ? "1 location" : "\(locations.count) locations")
+                .accessibilityIdentifier("locations-" + card.title)
+            }
+        }
+        .swipeActions {
+            if mode == .inbox {
+                Button("Remove", role: .destructive) {
+                    library.edit { data in
+                        data.inbox.removeAll { $0 == card.id }
+                        data.discardUnreferenced()
+                    }
                 }
             }
         }
