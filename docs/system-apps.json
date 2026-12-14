@@ -1,0 +1,22 @@
+{
+  "openphotos": {
+    "observed": "2026-12-14",
+    "platform": "iOS 27.2 Simulator",
+    "product": "Photos",
+    "version": "1.0",
+    "build": "916.57.154",
+    "bundle": "com.apple.mobileslideshow",
+    "bytes": 540080,
+    "sha256": "35ea85c27f18e16f21f18ae01503b1b019f2f98df661182925fe74d96d9b2376"
+  },
+  "openapplebooks": {
+    "observed": "2026-12-14",
+    "platform": "macOS 26.7.3",
+    "product": "Books",
+    "version": "8.5",
+    "build": "6570",
+    "bundle": "com.apple.iBooksX",
+    "bytes": 24240208,
+    "sha256": "f730a18187bfb1c45d07e793f3945bcc9bfec3256b8de573ee33076d3963a2de"
+  }
+}

@@ -25,6 +25,8 @@ The workspace contains 18 native iOS studies and two original Rust games. Open a
 | [Duskvale](apps/openvoxel/docs/atlas.md) | Original voxel game with three signal towers | [Project](https://linear.app/taicu/project/duskvale-076e1dcb52fd) | [HUG-340](https://linear.app/taicu/issue/HUG-340) |
 | [Kiteyard](apps/openplay/docs/atlas.md) | Original course editor and four playable trails | [Project](https://linear.app/taicu/project/kiteyard-ae0a7950db7b) | [HUG-349](https://linear.app/taicu/issue/HUG-349) |
 
+The [source inventory](docs/acquisition.md) links each mobile listing to its recorded version and distinguishes desktop downloads, system apps and public web files. It also lists the checks that can be repeated with the private cache.
+
 The four indexed Mobbin collections contain 999 screens and 263 flows. Eight additional studies use 171 public preview frames in total. These previews cover only the linked states. The projects without matching screen sequences use publisher material or original playtests. The [project catalog](docs/projects.json) identifies the original publishers, design intent, scope and public research sources. Flighty has no verified complete Mobbin collection in this study. Its [checkpoint map](apps/openflighty/references/checkpoints.json) distinguishes comparable views from contextual material.
 
 ## Workspace

@@ -1,0 +1,260 @@
+{
+  "openflighty": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/flighty-live-flight-tracker/id1358823008",
+    "publisher": "Flighty LLC",
+    "iOSVersion": "4.12.4",
+    "storeImages": 10
+  },
+  "openphotos": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/photos/id1584215428",
+    "publisher": "Apple Inc.",
+    "iOSVersion": "3.6",
+    "storeImages": 5,
+    "screens": 128,
+    "flows": 52,
+    "artifact": {
+      "kind": "system",
+      "observed": "2026-12-14",
+      "platform": "iOS 27.2 Simulator",
+      "product": "Photos",
+      "version": "1.0",
+      "build": "916.57.154",
+      "bundle": "com.apple.mobileslideshow",
+      "bytes": 540080,
+      "sha256": "35ea85c27f18e16f21f18ae01503b1b019f2f98df661182925fe74d96d9b2376"
+    }
+  },
+  "openapplebooks": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/apple-books/id364709193",
+    "publisher": "Apple Inc.",
+    "iOSVersion": "8.17",
+    "storeImages": 5,
+    "screens": 273,
+    "flows": 82,
+    "artifact": {
+      "kind": "system",
+      "observed": "2026-12-14",
+      "platform": "macOS 26.7.3",
+      "product": "Books",
+      "version": "8.5",
+      "build": "6570",
+      "bundle": "com.apple.iBooksX",
+      "bytes": 24240208,
+      "sha256": "f730a18187bfb1c45d07e793f3945bcc9bfec3256b8de573ee33076d3963a2de"
+    }
+  },
+  "openheadspace": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/headspace-sleep-meditation/id493145008",
+    "publisher": "Headspace Inc.",
+    "iOSVersion": "8.44.1",
+    "storeImages": 8,
+    "screens": 240,
+    "flows": 59,
+    "artifact": {
+      "kind": "web",
+      "source": "https://www.headspace.com/",
+      "files": 60,
+      "sha256": "09c7c0f9cbd25cfabe506f46175895d8d1d7a003dc08418d568dc9d32390d246",
+      "bytes": 2508120
+    }
+  },
+  "openflo": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/flo-cycle-period-tracker/id1038369065",
+    "publisher": "FLO HEALTH UK LIMITED",
+    "iOSVersion": "10.12.0",
+    "storeImages": 8,
+    "screens": 358,
+    "flows": 70,
+    "artifact": {
+      "kind": "web",
+      "source": "https://app.flo.health/",
+      "files": 11,
+      "sha256": "00cb3bdf2803aee225506a4e8c44f8d1a760dfb74bd1970da90b4581bc09f4ed",
+      "bytes": 2388173
+    }
+  },
+  "openthings": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/things-3/id904237743",
+    "publisher": "Cultured Code GmbH & Co. KG",
+    "iOSVersion": "3.25.3",
+    "storeImages": 8,
+    "previews": 11,
+    "artifact": {
+      "kind": "desktop",
+      "format": "zip",
+      "source": "https://culturedcode.com/things/download/",
+      "sha256": "d3e96b1f02b27bf00edf328cc46da2172c1e13776f030a4d86e7e5eeee1749d1",
+      "bytes": 38483681,
+      "platform": "macOS",
+      "version": "3.25",
+      "build": "32500008",
+      "bundle": "com.culturedcode.ThingsMac"
+    }
+  },
+  "openiawriter": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/ia-writer-focused-writing/id775737172",
+    "publisher": "Information Architects AG",
+    "iOSVersion": "8.2.5",
+    "storeImages": 10,
+    "artifact": {
+      "kind": "desktop",
+      "format": "zip",
+      "source": "https://ia.net/writer/download",
+      "sha256": "5ed9d08f784925c412a9efa5e9a22ca9d4934aed8da5abb2fb461ce89056dfc0",
+      "bytes": 76059654,
+      "platform": "macOS",
+      "version": "8.3",
+      "build": "83003",
+      "bundle": "pro.writer.mac"
+    }
+  },
+  "openroam": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/roam-mobile/id1609277273",
+    "publisher": "Roam Research Inc.",
+    "iOSVersion": "1.1.22",
+    "storeImages": 3,
+    "artifact": {
+      "kind": "desktop",
+      "format": "deb",
+      "source": "https://roamresearch.com/",
+      "sha256": "35f7d1b8f9f2541b1d19df4048c115e6f3bd22f76737e6d5584e20d7b2450c95",
+      "bytes": 103651436,
+      "package": "roam-research",
+      "version": "0.0.43",
+      "architecture": "amd64",
+      "platform": "Linux"
+    }
+  },
+  "opentolan": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/tolan-your-friendly-guide/id6477549878",
+    "publisher": "AQP, Inc.",
+    "iOSVersion": "26.49.0",
+    "storeImages": 7,
+    "previews": 18
+  },
+  "openduolingo": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/duolingo-learn-languages/id570060128",
+    "publisher": "Duolingo, Inc",
+    "iOSVersion": "7.151.1",
+    "storeImages": 8,
+    "previews": 64,
+    "artifact": {
+      "kind": "web",
+      "source": "https://www.duolingo.com/",
+      "files": 8,
+      "sha256": "56f8e3add61fcdda4be28b42a85cf170629f29aa36a86641fd1765c9088ab6d2",
+      "bytes": 2262418
+    }
+  },
+  "openclaude": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/claude-by-anthropic/id6473753684",
+    "publisher": "Anthropic PBC",
+    "iOSVersion": "1.261209.19",
+    "storeImages": 9,
+    "previews": 5,
+    "artifact": {
+      "kind": "desktop",
+      "format": "deb",
+      "source": "https://downloads.claude.ai/claude-desktop/apt/stable/pool/main/c/claude-desktop/claude-desktop_19.9903.1_amd64.deb",
+      "sha256": "8b615bee7356063648abccaf8e8213bfd0bea095f57fb25415d0ab207a333ae3",
+      "bytes": 204769172,
+      "package": "claude-desktop",
+      "version": "19.9903.1",
+      "architecture": "amd64",
+      "platform": "Linux",
+      "indexSHA256": "a66aa5fbde5e5503bc93aa509b0997a27075d8f320aa9e9ab60eb68c0b65bfb2"
+    }
+  },
+  "openchantlings": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/chantlings/id1560632579",
+    "publisher": "IORAMA AB",
+    "iOSVersion": "1.3",
+    "storeImages": 3
+  },
+  "openweather": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/not-boring-weather/id1531063436",
+    "publisher": "Not Boring Software LLC",
+    "iOSVersion": "3.55(0)",
+    "storeImages": 8,
+    "previews": 20
+  },
+  "openprocreate": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/procreate/id425073498",
+    "publisher": "Savage Interactive Pty Ltd",
+    "iOSVersion": "5.4.15",
+    "storeImages": 10
+  },
+  "openpinterest": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/pinterest/id429047995",
+    "publisher": "Pinterest, Inc.",
+    "iOSVersion": "14.47",
+    "storeImages": 6,
+    "previews": 23,
+    "artifact": {
+      "kind": "web",
+      "source": "https://www.pinterest.com/",
+      "files": 73,
+      "sha256": "5b8fd66391b26bdb199362f977b8b6f27735cc12d9fbd4c9d5edff081973f5dd",
+      "bytes": 12619275
+    }
+  },
+  "openmuse": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/allume-for-focused-thinking/id1501563902",
+    "publisher": "Milestone Made, LLC",
+    "iOSVersion": "4.0.2",
+    "storeImages": 3
+  },
+  "openmercury": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/mercury-bank-differently/id1491984028",
+    "publisher": "Mercury Technologies, Inc.",
+    "iOSVersion": "6.19.5",
+    "storeImages": 10,
+    "previews": 5,
+    "artifact": {
+      "kind": "web",
+      "source": "https://app.mercury.com/login",
+      "files": 3,
+      "sha256": "bb6d82da7484d4fdc51ba2552573b1c3c6076a383a96ed4c6e980932f77ff6ae",
+      "bytes": 140166
+    }
+  },
+  "openlinear": {
+    "kind": "app study",
+    "listing": "https://apps.apple.com/us/app/linear-mobile/id1645587184",
+    "publisher": "Linear Orbit, Inc.",
+    "iOSVersion": "1.112.2",
+    "storeImages": 7,
+    "previews": 25,
+    "artifact": {
+      "kind": "desktop",
+      "format": "dmg",
+      "source": "https://releases.linear.app/mac",
+      "sha256": "e68d7a425f298d69112a10f6ad64bea79b917befc0a365799065bd26aea20351",
+      "bytes": 235054347,
+      "platform": "macOS"
+    }
+  },
+  "openvoxel": {
+    "kind": "original game"
+  },
+  "openplay": {
+    "kind": "original game"
+  }
+}
