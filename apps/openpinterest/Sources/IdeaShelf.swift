@@ -18,6 +18,18 @@ struct PhotoIdea: Identifiable, Codable, Hashable, Sendable {
     let original: String
 
     var aspect: Double { Double(width)/Double(max(1,height)) }
+    /// Navigation may propose zero width before the destination is on screen.
+    /// Keep the six-point insets without proposing a negative image size.
+    static func detailWidth(_ available: CGFloat) -> CGFloat {
+        available.isFinite ? min(670, max(0, available)) : 0
+    }
+
+    func detailSize(in available: CGFloat) -> CGSize {
+        let content = max(0, Self.detailWidth(available) - 12)
+        guard aspect.isFinite && aspect > 0 else { return .zero }
+        return CGSize(width: content, height: content / CGFloat(aspect))
+    }
+
     var domain: String { URL(string:source)?.host ?? "" }
     var sourceURL: URL? { URL(string:source).flatMap { $0.scheme == "https" ? $0 : nil } }
     var tokens: String {

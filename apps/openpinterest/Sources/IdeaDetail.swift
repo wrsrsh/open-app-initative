@@ -13,7 +13,7 @@ struct IdeaDetail: View {
 
     var body: some View {
         GeometryReader { geo in
-            let w = min(geo.size.width,670)
+            let w = PhotoIdea.detailWidth(geo.size.width)
             ZStack(alignment:.topLeading) {
                 ScrollView {
                     VStack(spacing:13) {
@@ -81,10 +81,11 @@ struct IdeaDetail: View {
     }
 
     private func hero(width:CGFloat) -> some View {
-        ZStack(alignment:.bottomTrailing) {
+        let size = pin.detailSize(in: width)
+        return ZStack(alignment:.bottomTrailing) {
             Button { desk.cover = .viewer(pin.id) } label: {
                 PinPicture(desk:desk,pin:pin,full:true)
-                    .frame(width:width-12,height:(width-12)/pin.aspect)
+                    .frame(width: size.width, height: size.height)
                     .clipShape(.rect(cornerRadius:27))
             }
             .accessibilityIdentifier("open-image")

@@ -37,6 +37,16 @@ import Foundation
         precondition(sample.results(IdeaQuery(nearby:0xFF1411,origin:"1")).first?.id == "3")
         precondition(sample.related(to:sample.ideas[0]).first?.id == "3")
         precondition((try? IdeaShelf([sample.ideas[0],sample.ideas[0]])) == nil)
+        let card = sample.ideas[0]
+        for proposal: CGFloat in [-10, 0, 5.5, 11.999, 12, .infinity, -.infinity, .nan] {
+            precondition(card.detailSize(in: proposal) == .zero)
+        }
+        for proposal: CGFloat in [12.01, 320, 393, 670, 900, .greatestFiniteMagnitude] {
+            let size = card.detailSize(in: proposal)
+            precondition(size.width == min(proposal, 670) - 12)
+            precondition(size.height.isFinite && size.height > 0)
+            precondition(abs(size.width / size.height - CGFloat(card.aspect)) < 1e-9)
+        }
         PaletteChecks.run()
         try BoardChecks.run()
         try ArchiveChecks.run(sample)
