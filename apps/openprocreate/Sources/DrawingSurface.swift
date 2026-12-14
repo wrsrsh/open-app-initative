@@ -5,7 +5,17 @@ struct PaintCanvas: UIViewRepresentable {
     let session: CanvasSession
     let dropTarget: ColorDropTarget
 
-    func makeUIView(context: Context) -> DrawingSurface { DrawingSurface(frame:.zero) }
+    var practice = false
+
+    func makeUIView(context: Context) -> DrawingSurface {
+        let surface = DrawingSurface(frame:.zero)
+        if practice {
+            surface.practiceMode = true
+            surface.accessibilityIdentifier = "brush-practice"
+            surface.accessibilityLabel = "Drawing Pad"
+        }
+        return surface
+    }
     func updateUIView(_ view: DrawingSurface, context: Context) {
         dropTarget.surface = view
         view.update(session,art:session.previewArt,tool:session.tool,prefs:session.tools,
@@ -14,6 +24,7 @@ struct PaintCanvas: UIViewRepresentable {
 }
 
 final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInteractionDelegate {
+    var practiceMode = false
     private weak var session: CanvasSession?
     private var art: Artwork?
     private var tool = PaintTool.brush
@@ -131,7 +142,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
     }
 
     private func pencilShortcut(_ action: UIPencilPreferredAction) {
-        guard action != .ignore, action != .runSystemShortcut else { return }
+        guard !practiceMode, action != .ignore, action != .runSystemShortcut else { return }
         guard finger == nil, navigation == nil else { return }
         session?.pencilAction(action)
     }
@@ -230,7 +241,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         switch recognizer.numberOfTouchesRequired {
         case 2: session?.undo()
         case 3: session?.redo()
-        case 4: session?.fullScreen.toggle()
+        case 4: if !practiceMode { session?.fullScreen.toggle() }
         default: break
         }
     }
@@ -369,13 +380,14 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         let location = viewport.documentPoint(at:local,page:art?.size ?? .zero,in:bounds)
         let stylus = touch.type == .pencil
         let pressure = stylus ? PencilTip.pressure(force:touch.force,maximum:touch.maximumPossibleForce) : 1
-        let response = motion.force(x:local.x,y:local.y,time:touch.timestamp,pressure:pressure,tip:prefs.nib)
+        let response = motion.force(x:local.x,y:local.y,time:touch.timestamp,pressure:pressure,
+                                    tip:prefs.nib,dynamics:prefs.dynamics)
         let width = stylus ? PencilTip.width(response,altitude:touch.altitudeAngle,tip:prefs.nib) : response
         return InkPoint(x:location.x,y:location.y,force:width)
     }
 
     private func watchForHold(_ touch: UITouch) {
-        guard tool == .brush, assisted == nil, !sampling else { return }
+        guard !practiceMode, tool == .brush, assisted == nil, !sampling else { return }
         let position = touch.preciseLocation(in:self)
         if let restingAt, hypot(position.x-restingAt.x,position.y-restingAt.y) < 3 { return }
         if restingAt != nil { hasDrawn = true }

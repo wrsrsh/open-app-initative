@@ -220,11 +220,22 @@ struct StudioLayers: View {
 struct StudioBrushes: View {
     @Bindable var session: CanvasSession
     @State private var family = ""
+    @State private var tuning = false
+    @State private var applied = false
     let families = ["Sketching","Inking","Painting","Spraypaints"]
 
     var body: some View {
         VStack(spacing:0) {
-            PanelHead(title:"Brush Library")
+            HStack(spacing: 6) {
+                PanelHead(title:"Brush Library")
+                Button { tuning = true } label: {
+                    Label("Studio", systemImage: "slider.horizontal.3")
+                        .font(.subheadline.weight(.semibold))
+                        .frame(minHeight: 44).padding(.horizontal, 13)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Open Brush Studio").accessibilityIdentifier("brush-open-studio")
+            }
             Divider()
             HStack(alignment:.top,spacing:0) {
                 VStack(alignment:.leading,spacing:4) {
@@ -274,6 +285,12 @@ struct StudioBrushes: View {
             }
         }
         .onAppear { family = session.tools.nib.family }
+        .sheet(isPresented: $tuning, onDismiss: {
+            if applied { session.panel = nil }
+            applied = false
+        }) {
+            BrushStudio(source: session) { applied = true }
+        }
     }
 
     private func groupIcon(_ group: String) -> String {
