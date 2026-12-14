@@ -103,7 +103,7 @@ struct ListButton: View {
 enum PlannerSheet: Identifiable {
     case editor(Todo, UUID?)
     case quickFind, settings, newList, newProject(UUID?), newArea
-    case edit(TaskList), heading(UUID, Heading?)
+    case edit(TaskList), heading(UUID, Heading?), projectSchedule(Project)
     case schedule(Set<UUID>, Bool), tags(Set<UUID>), move(Set<UUID>)
     var id: String {
         switch self {
@@ -115,6 +115,7 @@ enum PlannerSheet: Identifiable {
         case .newArea: "area"
         case .edit: "edit"
         case .heading: "heading"
+        case .projectSchedule: "start-project"
         case .schedule(_, let deadline): deadline ? "deadline" : "schedule"
         case .tags: "tags"
         case .move: "move"
@@ -145,6 +146,8 @@ struct PlannerModal: View {
                 Button { sheet = .newArea } label: { Label("Area", systemImage: "shippingbox") }
                     .accessibilityIdentifier("create.area")
             }.font(.title3).padding().presentationDetents([.height(240)])
+        case .projectSchedule(let project):
+            ProjectSchedule(project: project)
         case .newArea, .newProject, .heading, .edit:
             ListEditor(action: content, book: planner.book)
         case .schedule(let ids, let deadline):
@@ -217,11 +220,11 @@ private struct ThingsHome: View {
                 Button { sheet = .quickFind } label: {
                     Label("Quick Find", systemImage: "magnifyingglass")
                         .font(.system(size: 16)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 39)
+                        .frame(maxWidth: .infinity, minHeight: 36)
                         .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 8))
                 }
                 .accessibilityIdentifier("things.quickFind")
-                .padding(.horizontal, -6).padding(.top, 7).padding(.bottom, 21)
+                .padding(.horizontal, -6).padding(.top, 4).padding(.bottom, 21)
                 ForEach(Bucket.primary) { bucket in
                     ListButton(list: .smart(bucket))
                         .padding(.bottom, bucket == .inbox || bucket == .someday ? 10 : 0)
@@ -242,7 +245,7 @@ private struct ThingsHome: View {
                             } label: {
                                 Image(systemName: "chevron.down")
                                     .font(.caption.weight(.medium))
-                                    .rotationEffect(.degrees(area.collapsed ? -90 : 0))
+                                    .rotationEffect(.degrees(area.collapsed ? 0 : 180))
                                     .foregroundStyle(.tertiary)
                                     .frame(width: 38, height: 44)
                             }.accessibilityLabel(area.collapsed ? "Expand \(area.title)" : "Collapse \(area.title)")
@@ -261,6 +264,7 @@ private struct ThingsHome: View {
             }
             .padding(.horizontal, 25).padding(.bottom, 106)
         }
+        .background(ThingsColor.page.ignoresSafeArea())
         .refreshable { sheet = .quickFind }
         .overlay(alignment: .bottom) {
             Button { sheet = .settings } label: { Label("Settings", systemImage: "gearshape") }
@@ -283,9 +287,10 @@ private struct ThingsHome: View {
     @ViewBuilder private func group(_ area: UUID?) -> some View {
         let items = planner.book.projects.filter { $0.area == area }
         if !items.isEmpty && area == nil { Divider().padding(.vertical, 15) }
-        ForEach(items) { project in
+        ProjectGroup(area: area) { project in
             ListButton(list: .project(project.id))
                 .contextMenu {
+                    Button("When", systemImage: "calendar") { sheet = .projectSchedule(project) }
                     Button("Edit Project", systemImage: "pencil") { sheet = .edit(.project(project.id)) }
                     Button("New To-Do", systemImage: "plus") {
                         sheet = .editor(planner.newTask(in: .project(project.id)), nil)

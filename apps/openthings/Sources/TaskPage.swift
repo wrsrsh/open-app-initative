@@ -58,6 +58,7 @@ struct TaskPage: View {
         .onDisappear { if sheet == nil { closeExpanded() } }
         .environment(\.defaultMinListRowHeight, 0)
         .scrollContentBackground(.hidden)
+        .background(ThingsColor.page.ignoresSafeArea())
         .refreshable { sheet = .quickFind }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -109,6 +110,8 @@ struct TaskPage: View {
         }
         if let project {
             Button("New Heading", systemImage: "textformat.size") { sheet = .heading(project.id, nil) }
+            Button("When", systemImage: "calendar") { sheet = .projectSchedule(project) }
+                .accessibilityIdentifier("project.when")
             Button("Edit Project", systemImage: "pencil") { sheet = .edit(list) }
         }
         if let area {
@@ -141,6 +144,16 @@ struct TaskPage: View {
                     Button { sheet = .edit(list) } label: { Image(systemName: "ellipsis").foregroundStyle(.secondary) }
                         .accessibilityLabel("Edit Project").buttonStyle(.plain)
                 }
+            }
+            if let project, project.start != nil {
+                Button { sheet = .projectSchedule(project) } label: {
+                    let bucket = project.placement(at: planner.today)
+                    Label(project.startLabel, systemImage: bucket.glyph)
+                        .foregroundStyle(bucket.tint)
+                        .font(.subheadline.weight(.medium))
+                        .padding(.horizontal, 10).padding(.vertical, 6)
+                        .background(bucket.tint.opacity(0.11), in: Capsule())
+                }.buttonStyle(.plain).accessibilityIdentifier("project.start")
             }
             if project != nil, tasks.count == 1, let recurring = tasks.first, recurring.rule != .never {
                 Divider()
@@ -186,15 +199,39 @@ struct TaskPage: View {
         .padding(.top, 28).padding(.bottom, 14)
     }
 
+    private var scheduledProjects: [Project] {
+        guard filter == nil, case .smart(let bucket) = list else { return [] }
+        switch bucket {
+        case .someday, .today:
+            return planner.book.projects.filter { $0.placement(at: planner.today) == bucket }
+        case .tomorrow:
+            return planner.book.projectDates(now: planner.today)[planner.tomorrow()] ?? []
+        default: return []
+        }
+    }
+
+    @ViewBuilder private func scheduledRows(_ projects: [Project]) -> some View {
+        ForEach(projects) { project in
+            ListButton(list: .project(project.id))
+                .swipeActions(edge: .leading) {
+                    Button("When", systemImage: "calendar") { sheet = .projectSchedule(project) }.tint(.orange)
+                }
+                .taskRowInsets()
+        }
+    }
+
     @ViewBuilder private var contents: some View {
+        scheduledRows(scheduledProjects)
         if let area {
             ForEach(planner.book.projects.filter { $0.area == area }) { item in
                 ListButton(list: .project(item.id)).taskRowInsets()
             }
         }
         if list == .smart(.upcoming) {
+            let scheduled = planner.book.projectDates(now: planner.today)
             ForEach(planner.book.timeline(now: planner.today), id: \.day) { day, entries in
                 timelineHeader(day)
+                if filter == nil { scheduledRows(scheduled[day] ?? []) }
                 let results = entries.filter { todo in filter.map { todo.tags.contains($0) } ?? true }
                 taskRows(results, day: day)
             }
@@ -236,7 +273,7 @@ struct TaskPage: View {
         } else {
             taskRows(tasks)
         }
-        if tasks.isEmpty && list != .smart(.upcoming) && project?.headings.isEmpty != false && area == nil {
+        if tasks.isEmpty && scheduledProjects.isEmpty && list != .smart(.upcoming) && project?.headings.isEmpty != false && area == nil {
             VStack(spacing: 13) {
                 ListIcon(list: list, size: 54).opacity(0.45)
                 Text(filter == nil ? "No To-Dos" : "No Matching To-Dos")

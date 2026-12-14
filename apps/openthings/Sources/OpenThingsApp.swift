@@ -40,6 +40,10 @@ enum ThingsColor {
     static let line = Color(uiColor: .separator).opacity(0.52)
     static let muted = Color(uiColor: .secondaryLabel)
     static let surface = Color(uiColor: .secondarySystemBackground)
+    static let page = Color(uiColor: UIColor { traits in
+        traits.userInterfaceStyle == .dark
+            ? UIColor(red: 0.118, green: 0.133, blue: 0.169, alpha: 1) : .white
+    })
     static let tag = Color(red: 0.10, green: 0.54, blue: 0.40)
 }
 
