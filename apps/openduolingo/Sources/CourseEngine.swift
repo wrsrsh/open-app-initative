@@ -319,8 +319,11 @@ struct Learner: Codable, Equatable {
     }
 
     mutating func completeActivity(_ name: String, correct: Int, date: Date = Date(), calendar: Calendar = .current) {
-        guard (1...5).contains(correct) else { return }
+        guard (0...5).contains(correct) else { return }
+        // A finished practice session can score zero. Only a positive score
+        // contributes XP or extends the learner’s streak.
         activityScores[name] = max(correct, activityScores[name, default: 0])
+        guard correct > 0 else { return }
         bonusPoints += correct
         activeDays.insert(calendar.startOfDay(for: date))
     }
