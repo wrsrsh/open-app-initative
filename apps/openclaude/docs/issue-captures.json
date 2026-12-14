@@ -18,7 +18,14 @@
     "claude-014-file-too-large",
     "claude-015-two-files",
     "claude-016-selected-file",
-    "claude-017-study-cards"
+    "claude-017-study-cards",
+    "claude-063-question-with-two-files",
+    "claude-064-specific-source",
+    "claude-065-one-matching-file",
+    "claude-066-original-in-context",
+    "claude-067-passage-copied",
+    "claude-068-follow-up",
+    "claude-069-reference-after-relaunch"
   ],
   "Stream, stop and retry a response": [
     "claude-018-streaming",
