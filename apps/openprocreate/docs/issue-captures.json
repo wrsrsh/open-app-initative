@@ -2,7 +2,13 @@
   "Start artwork with a chosen canvas size": [
     "procreate-011-templates",
     "procreate-012-blank",
-    "procreate-016-duplicate"
+    "procreate-016-duplicate",
+    "procreate-053-invalid-dimensions",
+    "procreate-054-custom-landscape",
+    "procreate-055-renamed-artwork",
+    "procreate-056-reordered-copy",
+    "procreate-057-independent-copy",
+    "procreate-058-saved-preset"
   ],
   "Draw and navigate the same surface": [
     "procreate-007-paint",
