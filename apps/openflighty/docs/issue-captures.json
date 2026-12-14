@@ -122,7 +122,18 @@
     "flighty-019-desk",
     "flighty-020-friends",
     "flighty-021-filter",
-    "flighty-022-history"
+    "flighty-022-history",
+    "flighty-175-maya-search",
+    "flighty-176-friend-list",
+    "flighty-177-friend-alerts",
+    "flighty-178-long-press",
+    "flighty-179-choose-traveler",
+    "flighty-180-sam-itinerary",
+    "flighty-181-friend-detail",
+    "flighty-182-back-to-me",
+    "flighty-183-personal-again",
+    "flighty-184-friend-landed",
+    "flighty-185-active-after-arrival"
   ],
   "Limit every Share action to the visible itinerary": [
     "flighty-051-share-personal",
@@ -142,7 +153,8 @@
     "flighty-098-off-preview",
     "flighty-099-all-preview",
     "flighty-100-replaced-preview",
-    "flighty-101-cleared-preview"
+    "flighty-101-cleared-preview",
+    "flighty-177-friend-alerts"
   ],
   "Verify glanceable flight progress on system surfaces": [
     "flighty-065-widget-preview",
