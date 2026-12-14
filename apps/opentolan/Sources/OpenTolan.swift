@@ -19,13 +19,14 @@ final class Companion: ObservableObject {
     }
     let study: Bool
     @Published var showingChat = false
+    @Published var showingQuestions = false
     @Published var thread = "chat"
     @Published var voiceMode = false
     @Published var page: Visit?
     @Published var manageNote: UUID?
 
     enum Visit: String, Identifiable {
-        case prompts, memories, journal, settings
+        case memories, journal, settings
         var id: String { rawValue }
     }
     init() {
@@ -64,6 +65,7 @@ final class Companion: ObservableObject {
     }
     func open(_ thread: String, voice: Bool = false) {
         page = nil
+        showingQuestions = false
         self.thread = thread
         voiceMode = voice
         showingChat = true
@@ -180,9 +182,11 @@ struct CompanionHome: View {
         }
         .environment(\.font, .system(.body, design: .rounded))
         .preferredColorScheme(orbit.known ? .light : nil)
+        .fullScreenCover(isPresented: $orbit.showingQuestions) {
+            DailyQuestions(orbit: orbit)
+        }
         .sheet(item: $orbit.page) { page in
             switch page {
-            case .prompts: DailyQuestions(orbit: orbit)
             case .memories: MemoryShelf(orbit: orbit)
             case .journal: DaysJournal(orbit: orbit)
             case .settings: OrbitSettings(orbit: orbit)
@@ -232,7 +236,7 @@ struct CompanionHome: View {
                     SkyClock { t in Mica(time: t, speaking: wave) }.frame(maxWidth: 390, maxHeight: 360)
                 }.accessibilityLabel("Wave to Mica")
                 Spacer(minLength: 0)
-                Button { orbit.page = .prompts } label: {
+                Button { orbit.showingQuestions = true } label: {
                     HStack {
                         Image(systemName: "sun.max.fill").font(.title).foregroundStyle(Color.orbit(0xd98a1a))
                         VStack(alignment: .leading, spacing: 4) {

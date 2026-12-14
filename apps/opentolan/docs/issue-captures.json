@@ -48,7 +48,11 @@
     "tolan-032-answer",
     "tolan-033-revisit",
     "tolan-034-skipped",
-    "tolan-035-intention"
+    "tolan-035-intention",
+    "tolan-051-first-question-skipped",
+    "tolan-052-day-overview",
+    "tolan-053-restored-question",
+    "tolan-054-todays-pair"
   ],
   "Review remembered details before saving them": [
     "tolan-037-review",
