@@ -68,7 +68,7 @@ struct FlightEditor: View {
                 }
                 Section {
                     Picker("Reminders",selection:$trip.alertLevel) {
-                        ForEach(["All","Basics","Off"],id:\.self){Text($0)}
+                        ForEach(trip.isFriend ? ["All", "Basics", "Arrival only", "Off"] : ["All", "Basics", "Off"], id:\.self){Text($0)}
                     }
                 } footer:{
                     Text("Enable device reminders in Profile. Notes and booking codes stay out of the share sheet.")
@@ -137,7 +137,8 @@ struct FlightEditor: View {
     func save() {
         trip.flight=trip.flight.trimmingCharacters(in:.whitespacesAndNewlines).uppercased()
         trip.airline=trip.airline.trimmingCharacters(in:.whitespacesAndNewlines)
-        trip.friend=trip.friend.trimmingCharacters(in:.whitespacesAndNewlines)
+        if trip.isFriend && FlightRoster.canonical(trip.friend).isEmpty { error = "Enter a friend’s name or choose Me."; return }
+        trip.friend = FlightRoster.canonical(trip.friend)
         if trip.airline.isEmpty { trip.airline="Flight" }
         if trip.source != .provider {trip.reportedPhase=FlightPhase(rawValue:editableStatus)}
         if trip.source == .provider, let old=library.trip(trip.id),

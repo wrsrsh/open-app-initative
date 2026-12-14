@@ -383,6 +383,13 @@ struct FlightSettings:View {
                     } label: {
                         Label("Preview reminders", systemImage: "bell.badge")
                     }.accessibilityIdentifier("alerts.preview")
+                    Picker("Friends’ flights", selection: Binding(get: {
+                        library.preferences.friendDefault
+                    }, set: { level in
+                        library.setFriendReminders(level)
+                    })) {
+                        ForEach(["Off", "Arrival only", "Basics", "All"], id: \.self) { Text($0) }
+                    }.accessibilityIdentifier("profile.friend-reminders")
                     Toggle("Flight reminders",isOn:$library.archive.settings.notifications)
                         .onChange(of:library.preferences.notifications){ _,_ in
                             Task{ await library.updateNotifications(); if let message=library.error {alertInfo=message;library.error=nil} }
@@ -394,7 +401,7 @@ struct FlightSettings:View {
                     }
                     if !alertInfo.isEmpty {Text(alertInfo).font(.footnote).foregroundStyle(.orange)}
                 } header:{Text("Alerts")} footer:{
-                    Text("Basics schedules a reminder before departure and at arrival. All adds departure time. Sample flights are excluded. Reminders are based on the last saved schedule.")
+                    Text("Basics schedules reminders before departure and at arrival. All adds departure time. Changing Friends’ flights applies to all active friends and sets their default. Sample flights are excluded. Times follow the last saved schedule.")
                 }
                 Section {
                     SecureField("Aviationstack key",text:$library.providerKey).textInputAutocapitalization(.never).autocorrectionDisabled()

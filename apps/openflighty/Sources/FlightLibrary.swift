@@ -19,6 +19,8 @@ struct TravelSettings: Codable {
     var recent = [String]()
     var notifications = false
     var minutesBefore = 90
+    var friendReminders: String?
+    var friendDefault: String { friendReminders ?? "Basics" }
     var sampleMode = false
     var glanceID: UUID?
     var shortName: String { name.split(separator:" ").prefix(2).map{String($0.prefix(1))}.joined().uppercased() }
@@ -104,10 +106,22 @@ final class FlightLibrary: ObservableObject {
         set { archive.settings=newValue }
     }
     var sorted: [Trip] { archive.trips.sorted { $0.takeoff<$1.takeoff } }
-    var own: [Trip] { sorted.filter { !$0.isFriend } }
-    var friends: [Trip] { sorted.filter { $0.isFriend && $0.phase(at:now) != .landed } }
-    var history: [Trip] { own.filter { $0.phase(at:now) == .landed }.reversed() }
-    var future: [Trip] { own.filter { $0.phase(at:now) != .landed && $0.touchdown>now.addingTimeInterval(-3600) } }
+    var roster: FlightRoster { FlightRoster(ordered: sorted, now: now) }
+    var own: [Trip] { roster.own }
+    var friends: [Trip] { roster.friends }
+    var history: [Trip] { roster.history }
+    var future: [Trip] { roster.upcoming }
+    func setFriendReminders(_ tier: String) {
+        guard ["Off", "Arrival only", "Basics", "All"].contains(tier) else { return }
+        var copy = archive
+        copy.settings.friendReminders = tier
+        let active = Set(friends.map(\.id))
+        for index in copy.trips.indices where active.contains(copy.trips[index].id) {
+            copy.trips[index].alertLevel = tier
+        }
+        archive = copy
+        if preferences.notifications { Task { await updateNotifications() } }
+    }
     func trip(_ id: UUID) -> Trip? { archive.trips.first(where: { $0.id==id }) }
     func persist() {
         guard writingEnabled else { return }
@@ -117,13 +131,26 @@ final class FlightLibrary: ObservableObject {
             syncSurfaces()
         } catch { self.error="Save failed. Keep OpenFlighty open and check available space." }
     }
-    @discardableResult func save(_ t:Trip) -> Bool {
+    @discardableResult func save(_ submitted: Trip) -> Bool {
+        var t = submitted
+        t.friend = FlightRoster.canonical(t.friend)
+        if submitted.isFriend && t.friend.isEmpty {
+            error = "Choose a traveler or enter a name."
+            return false
+        }
         guard t.isValid, !t.flight.isEmpty else { error="Choose a valid flight, route and time range."; return false }
         guard !archive.trips.contains(where:{ $0.id != t.id && $0.flightKey==t.flightKey }) else {
             error="That flight is already on this itinerary.";return false
         }
-        if let i=archive.trips.firstIndex(where:{$0.id==t.id}) { archive.trips[i]=t }
-        else { archive.trips.append(t) }
+        var copy = archive
+        if let i = copy.trips.firstIndex(where: { $0.id == t.id }) {
+            if copy.trips[i].flightKey != t.flightKey { copy.calendarCopies?.remove(copy.trips[i].flightKey) }
+            if t.isFriend { copy.plans?[t.id] = nil }
+            copy.trips[i] = t
+        } else {
+            copy.trips.append(t)
+        }
+        archive = copy
         if preferences.notifications { Task { await updateNotifications() } }
         return true
     }

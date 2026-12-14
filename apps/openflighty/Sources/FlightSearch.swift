@@ -176,8 +176,7 @@ struct FlightSearch: View {
                 }
                 ForEach(matches, id: \.flightKey) { t in
                     Button {
-                        var choice=t; choice.friend=friend
-                        selection=choice
+                        selection = t.reassigned(to: friend, defaultReminders: library.preferences.friendDefault)
                     } label:{ SearchResultRow(trip:t) }
                         .buttonStyle(.plain).accessibilityIdentifier("result-"+t.flight.replacingOccurrences(of:" ",with:""))
                         .accessibilityValue(SearchResultRow.summary(t))
@@ -227,9 +226,8 @@ struct FlightSearch: View {
         let dest=selectedDestination ?? Airport.byCode[origin.code=="JFK" ? "LAX" : "JFK"]!
         let start=origin.instant(day:day,hour:12,minute:0)
         let number=text.first?.isNumber==true || text.contains(where:\.isNumber) ? text.uppercased() : ""
-        var t=Trip(flight:number,airline:"",origin:origin.code,destination:dest.code,departure:start,arrival:start.addingTimeInterval(5*3600),source:.manual)
-        t.friend=friend
-        selection=t
+        let t=Trip(flight:number,airline:"",origin:origin.code,destination:dest.code,departure:start,arrival:start.addingTimeInterval(5*3600),source:.manual)
+        selection = t.reassigned(to: friend, defaultReminders: library.preferences.friendDefault)
     }
     func lookup() {
         guard !pending else {return}
@@ -305,15 +303,20 @@ struct AddReview: View {
 }
 
 struct TravelerFields:View {
+    @EnvironmentObject private var library: FlightLibrary
     @Binding var trip:Trip
     var body:some View {
-        Picker("Traveler",selection:Binding(get:{trip.isFriend},set:{ trip.friend=$0 ? "Friend" : "" })) {
+        Picker("Traveler", selection: Binding(get: { trip.isFriend }, set: { isFriend in
+            guard trip.isFriend != isFriend else { return }
+            trip = trip.reassigned(to: isFriend ? "Friend" : "", defaultReminders: library.preferences.friendDefault)
+        })) {
             Text("Me").tag(false)
             Text("A friend").tag(true)
         }.pickerStyle(.segmented)
         if trip.isFriend {
             TextField("Friend’s name",text:Binding(get:{trip.friend=="Friend" ? "" : trip.friend},set:{trip.friend=$0.isEmpty ? "Friend" : $0}))
-                .textInputAutocapitalization(.words).accessibilityIdentifier("friend-name")
+                .textInputAutocapitalization(.words).autocorrectionDisabled()
+                .submitLabel(.done).accessibilityIdentifier("friend-name")
         }
     }
 }
@@ -322,13 +325,45 @@ struct TravelerPicker:View {
     @EnvironmentObject var library:FlightLibrary
     @State var trip:Trip
     var onSave:(Trip)->Void
+    @State private var failure = ""
     var body:some View {
         NavigationStack {
             Form {
-                Section(trip.compact) {TravelerFields(trip:$trip)}
-                Button("Save"){if library.save(trip) { onSave(trip) }}
+                Section(trip.flight + "  ·  " + trip.compact) { TravelerFields(trip: $trip) }
+                if trip.isFriend && !library.roster.names.isEmpty {
+                    Section("Friends in this library") {
+                        ForEach(library.roster.names, id: \.self) { name in
+                            Button {
+                                trip.friend = name
+                                failure = ""
+                            } label: {
+                                HStack {
+                                    Text(name)
+                                    Spacer()
+                                    if FlightRoster.same(trip.friend, name) { Image(systemName: "checkmark") }
+                                }
+                            }.accessibilityIdentifier("traveler.choose." + name)
+                        }
+                    }
+                }
+                if !failure.isEmpty { Text(failure).foregroundStyle(.red) }
+                Section {
+                    LabeledContent("Reminders", value: trip.alertLevel)
+                } footer: {
+                    if trip.isFriend {
+                        Text("Friends’ flights stay out of your Passport. Moving a trip removes its personal departure plan.")
+                    }
+                }
             }.navigationTitle("Who’s flying?").navigationBarTitleDisplayMode(.inline)
-                .toolbar{ToolbarItem(placement:.cancellationAction){Button("Cancel"){dismiss()}}}
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button("Save") {
+                            if library.save(trip) { onSave(library.trip(trip.id) ?? trip) }
+                            else { failure = library.error ?? "Unable to move this flight."; library.error = nil }
+                        }.accessibilityIdentifier("traveler.save")
+                    }
+                }
         }.presentationDetents([.medium,.large])
     }
 }

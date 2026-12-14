@@ -114,9 +114,9 @@ struct FlightDetails:View {
                     .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
                     .background(Color.flightBlue,in:Capsule())
                 Button { open(.move(t)) } label: {
-                    Label(t.isFriend ? t.friend : "My Flights",systemImage:"person.fill")
+                    Label(t.travelerLabel,systemImage:"person.fill")
                         .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
-                }
+                }.accessibilityIdentifier("flight.traveler").accessibilityLabel(t.travelerLabel)
                 Button { open(.alternatives(t)) } label: {
                     Label("Alternatives",systemImage:"arrow.triangle.branch")
                         .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
@@ -208,7 +208,7 @@ struct FlightDetails:View {
             } label:{Image(systemName:"ellipsis").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
                 .accessibilityIdentifier("detail-actions").accessibilityLabel("Flight actions")
             Menu {
-                ForEach(["All","Basics","Off"],id:\.self) { level in
+                ForEach(t.isFriend ? ["All", "Basics", "Arrival only", "Off"] : ["All", "Basics", "Off"],id:\.self) { level in
                     Button(level,systemImage:t.alertLevel == level ? "checkmark" : "bell"){
                         var updated=t;updated.alertLevel=level;library.save(updated)
                     }
@@ -217,7 +217,7 @@ struct FlightDetails:View {
                     Button("Enable device reminders"){open(.settings)}
                 }
             } label:{Image(systemName:t.alertLevel=="Off" ? "bell.slash" : "bell").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
-                .accessibilityLabel("Reminders").accessibilityIdentifier("alert-options")
+                .accessibilityLabel("Reminders").accessibilityValue(t.alertLevel).accessibilityIdentifier("alert-options")
             Spacer()
             Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
                 .accessibilityIdentifier("flight.share")
