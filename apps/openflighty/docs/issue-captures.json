@@ -157,5 +157,13 @@
     "flighty-078-calendar-saved",
     "flighty-079-calendar-cancel",
     "flighty-080-calendar-rescan"
+  ],
+  "Plan historical imports and validate CSV privacy": [
+    "flighty-081-csv-scope",
+    "flighty-082-csv-private",
+    "flighty-083-csv-personal",
+    "flighty-084-csv-readback",
+    "flighty-085-csv-duplicates",
+    "flighty-086-import-options"
   ]
 }
