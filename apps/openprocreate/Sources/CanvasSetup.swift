@@ -116,6 +116,7 @@ struct CustomCanvas: View {
                         .accessibilityIdentifier("canvas-rotate")
                     }
                     .padding(.vertical,6)
+                    .accessibilityElement(children: .contain)
                 }
                 Section {
                     Picker("Units",selection:Binding(get:{draft.unit},set:{ next in
@@ -182,25 +183,29 @@ struct CustomCanvas: View {
     private func dimension(_ label: String, _ target: Field, _ value: Binding<String>) -> some View {
         let code = "canvas-" + label.lowercased()
         let decimal = target != .dpi && draft.unit != .pixels
-        return HStack {
+        return HStack(spacing: 6) {
             Text(label)
-            Spacer()
-            TextField("0",text:value).keyboardType(decimal ? .decimalPad : .numberPad)
-                .focused($field,equals:target)
+            Spacer(minLength: 4)
+            TextField("0", text: value)
+                .keyboardType(decimal ? .decimalPad : .numberPad)
+                .focused($field, equals: target)
                 .multilineTextAlignment(.trailing)
-                .monospacedDigit().frame(maxWidth:148)
+                .monospacedDigit().frame(maxWidth: 148, minHeight: 40)
                 .accessibilityLabel(label).accessibilityIdentifier(code)
-            if field == target {
-                Button { value.wrappedValue = "" } label: {
-                    Image(systemName:"xmark.circle.fill").foregroundStyle(.secondary).frame(width:30,height:32)
-                }
-                .buttonStyle(.borderless).accessibilityLabel("Clear "+label)
-                .accessibilityIdentifier(code+"-clear")
-            } else {
-                Text(target == .dpi ? "dpi" : draft.unit.rawValue)
-                    .font(.footnote).foregroundStyle(.secondary).frame(width:30,height:32)
+            Text(target == .dpi ? "dpi" : draft.unit.rawValue)
+                .font(.footnote).foregroundStyle(.secondary).frame(width: 28)
+            Button {
+                value.wrappedValue = ""
+                field = target
+            } label: {
+                Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary)
+                    .frame(width: 38, height: 40).contentShape(Rectangle())
             }
+            .buttonStyle(.borderless).disabled(value.wrappedValue.isEmpty)
+            .accessibilityLabel("Clear " + label)
+            .accessibilityIdentifier(code + "-clear")
         }
+        .accessibilityElement(children: .contain)
     }
 
     private var canvasShape: some View {
