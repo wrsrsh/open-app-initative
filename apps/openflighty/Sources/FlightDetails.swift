@@ -28,6 +28,7 @@ struct FlightDetails:View {
     let remove:(Trip)->Void
     @State private var calendar=false
     @State private var planning=false
+    @State private var surfaces = false
     @State private var sharing: FlightBrief?
     @State private var revealBooking=false
     @State private var report=false
@@ -99,6 +100,7 @@ struct FlightDetails:View {
         }
         .sheet(item:$sharing){FlightShare(brief:$0)}
         .sheet(isPresented:$calendar){SaveEvent(trip:t)}
+        .sheet(isPresented:$surfaces){FlightSurfacePanel(surfaces: library.surfaces, id: t.id)}
         .sheet(isPresented:$planning) {
             DeparturePlanner(trip: t, plan: library.archive.plans?[t.id] ?? DeparturePlan())
         }
@@ -306,6 +308,7 @@ struct FlightDetails:View {
             Menu {
                 Button("Edit flight",systemImage:"pencil"){open(.edit(t))}
                 Button("Flight updates",systemImage:"arrow.clockwise"){report=true}
+                Button("Flight widgets",systemImage:"rectangle.3.group"){surfaces=true}
                 if canPlan { Button("Time to Leave", systemImage:"figure.walk"){planning = true} }
                 Button("Change traveler",systemImage:"person.crop.circle"){open(.move(t))}
                 Button("Add to Calendar",systemImage:"calendar.badge.plus"){calendar=true}

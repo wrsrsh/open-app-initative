@@ -3,12 +3,22 @@ import SwiftUI
 @main
 struct OpenFlightyApp: App {
     @StateObject private var library = FlightLibrary()
+    @Environment(\.scenePhase) private var scenePhase
     var body: some Scene {
         WindowGroup {
             FlightHome()
                 .environmentObject(library)
                 .preferredColorScheme(library.preferences.colorScheme)
                 .tint(.flightBlue)
+                .onChange(of: scenePhase) { _, phase in
+                    if phase == .active { library.syncSurfaces(force: true) }
+                }
+                .task {
+                    while !Task.isCancelled {
+                        do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                        if library.preferences.glanceID != nil { library.syncSurfaces(force: true) }
+                    }
+                }
                 .alert("OpenFlighty",isPresented:Binding(get:{library.error != nil},set:{if !$0 {library.error=nil}})){
                     Button("OK") {library.error=nil}
                 } message:{Text(library.error ?? "")}
@@ -153,6 +163,15 @@ struct FlightHome: View {
         .ignoresSafeArea()
         .sheet(item:$sheet) { modal in modalContent(modal) }
         .sheet(item:$sharing) { FlightShare(brief: $0) }
+        .onOpenURL { url in
+            guard let id = FlightGlance.tripID(url), let trip = library.trip(id) else { return }
+            sheet = nil
+            sharing = nil
+            desk = trip.isFriend ? .friends : trip.phase(at: library.now) == .landed ? .past : .personal
+            friend = nil
+            filter = ""
+            present(trip)
+        }
         .confirmationDialog("Remove this flight?",isPresented:Binding(get:{deleting != nil}, set:{if !$0 {deleting=nil}}),presenting:deleting) { t in
             Button("Delete \(t.flight)",role:.destructive) { if selectedID==t.id {back()}; library.remove(t) }
             Button("Cancel",role:.cancel) {}

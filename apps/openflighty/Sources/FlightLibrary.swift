@@ -19,6 +19,7 @@ struct TravelSettings: Codable {
     var notifications = false
     var minutesBefore = 90
     var sampleMode = false
+    var glanceID: UUID?
     var shortName: String { name.split(separator:" ").prefix(2).map{String($0.prefix(1))}.joined().uppercased() }
     var colorScheme: ColorScheme? { theme == "System" ? nil : (theme == "Light" ? .light : .dark) }
     func clock(_ time:Date, at airport:Airport) -> String { airport.time(time,pattern:hour24 ? "HH:mm" : "h:mma") }
@@ -56,6 +57,7 @@ final class FlightLibrary: ObservableObject {
     private let store: URL
     private var writingEnabled = true
     let testing: Bool
+    let surfaces = FlightSurfaceCoordinator()
     var now: Date { testing ? Date(timeIntervalSince1970: 1797159600) : .now }
 
     init() {
@@ -85,6 +87,7 @@ final class FlightLibrary: ObservableObject {
             writingEnabled=false
             self.error="The saved library could not be opened. The original file has been kept."
         }
+        if writingEnabled { syncSurfaces() }
     }
     var preferences: TravelSettings {
         get { archive.settings }
@@ -101,6 +104,7 @@ final class FlightLibrary: ObservableObject {
         do {
             let data=try JSONEncoder().encode(archive)
             try data.write(to:store,options:[.atomic,.completeFileProtection])
+            syncSurfaces()
         } catch { self.error="Save failed. Keep OpenFlighty open and check available space." }
     }
     @discardableResult func save(_ t:Trip) -> Bool {
@@ -121,6 +125,7 @@ final class FlightLibrary: ObservableObject {
         if preferences.notifications { Task { await updateNotifications() } }
     }
     func remove(_ t:Trip) {
+        if archive.settings.glanceID == t.id { archive.settings.glanceID = nil }
         archive.plans?[t.id] = nil
         archive.trips.removeAll{$0.id==t.id}
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:FlightAlerts.identifiers(t))
@@ -130,6 +135,7 @@ final class FlightLibrary: ObservableObject {
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:removed.flatMap(FlightAlerts.identifiers))
         if examplesOnly {
             let removedIDs = Set(removed.map(\.id))
+            if let id = archive.settings.glanceID, removedIDs.contains(id) { archive.settings.glanceID = nil }
             archive.plans = archive.plans?.filter { !removedIDs.contains($0.key) }
             archive.trips.removeAll{$0.source == .example}
             preferences.sampleMode=false

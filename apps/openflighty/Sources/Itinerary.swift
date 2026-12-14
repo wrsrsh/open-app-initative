@@ -148,7 +148,8 @@ struct Trip: Identifiable, Codable, Hashable {
         min(1, max(0,now.timeIntervalSince(takeoff)/max(1, touchdown.timeIntervalSince(takeoff))))
     }
     func phase(at now: Date) -> FlightPhase {
-        if let status = reportedPhase, [.cancelled,.landed,.diverted,.aloft].contains(status) { return status }
+        if let status = reportedPhase, [.cancelled,.landed,.diverted].contains(status) { return status }
+        if reportedPhase == .aloft && refreshed.map({ now.timeIntervalSince($0) < 1200 }) != false { return .aloft }
         if now >= touchdown { return .landed }
         if now >= takeoff { return .aloft }
         if takeoff.timeIntervalSince(now) < 35*60 { return .boarding }
