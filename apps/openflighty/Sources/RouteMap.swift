@@ -2,34 +2,12 @@ import SwiftUI
 import MapKit
 
 extension Trip {
-    private func vector(_ c:CLLocationCoordinate2D)->SIMD3<Double> {
-        let x=c.longitude * .pi/180
-        let y=c.latitude * .pi/180
-        return .init(cos(y)*cos(x),cos(y)*sin(x),sin(y))
+    func waypoint(_ fraction: Double) -> CLLocationCoordinate2D {
+        let p = arc.point(fraction)
+        return .init(latitude: p.lat, longitude: p.lon)
     }
-    /// Spherical interpolation keeps trans-Pacific routes on the short side of the globe.
-    func waypoint(_ fraction:Double) -> CLLocationCoordinate2D {
-        let a=vector(from.coordinate), b=vector(to.coordinate)
-        let dot=(a*b).sum()
-        let angle=acos(min(1,max(-1,dot)))
-        let v:SIMD3<Double>
-        if abs(sin(angle))<0.00001 {
-            if dot<0 {
-                let tangent=abs(a.x)<0.9 ? SIMD3(1.0,0,0) : SIMD3(0.0,1,0)
-                let normal=tangent - a * (tangent*a).sum()
-                v=a*cos(.pi*fraction)+normal*sin(.pi*fraction)/sqrt((normal*normal).sum())
-            } else {v=a}
-        } else {
-            v=(a*sin((1-fraction)*angle)+b*sin(fraction*angle))/sin(angle)
-        }
-        return .init(latitude:atan2(v.z,hypot(v.x,v.y))*180 / .pi,longitude:atan2(v.y,v.x)*180 / .pi)
-    }
-    func heading(at fraction:Double) -> Double {
-        let c1=waypoint(max(0,fraction-0.001)), c2=waypoint(min(1,fraction+0.001))
-        let a=c1.latitude * .pi/180, b=c2.latitude * .pi/180
-        let d=(c2.longitude-c1.longitude) * .pi/180
-        return atan2(sin(d)*cos(b),cos(a)*sin(b)-sin(a)*cos(b)*cos(d))
-    }
+
+    func heading(at fraction: Double) -> Double { arc.heading(fraction) }
 }
 
 final class RoutePin: NSObject, MKAnnotation {

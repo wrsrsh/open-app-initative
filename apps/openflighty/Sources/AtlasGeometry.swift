@@ -1,0 +1,144 @@
+import Foundation
+
+struct WorldPoint: Hashable, Sendable {
+    var lat, lon: Double
+
+    init(_ lat: Double, _ lon: Double) {
+        self.lat = min(90, max(-90, lat))
+        let angle = lon.truncatingRemainder(dividingBy: 360)
+        self.lon = angle > 180 ? angle - 360 : angle < -180 ? angle + 360 : angle
+    }
+
+    init(_ airport: Airport) {
+        self.init(airport.lat, airport.lon)
+    }
+
+    init(vector: SIMD3<Double>) {
+        self.init(atan2(vector.z, hypot(vector.x, vector.y)) * 180 / .pi,
+                  atan2(vector.y, vector.x) * 180 / .pi)
+    }
+
+    var vector: SIMD3<Double> {
+        let phi = lat * .pi / 180, lambda = lon * .pi / 180
+        return .init(cos(phi) * cos(lambda), cos(phi) * sin(lambda), sin(phi))
+    }
+}
+
+/// A great circle, shared by MapKit, the offline globe and the flat Passport.
+struct FlightArc: Sendable {
+    let from, to: WorldPoint
+    private let origin, tangent: SIMD3<Double>
+    let angle: Double
+
+    init(_ from: WorldPoint, _ to: WorldPoint) {
+        self.from = from
+        self.to = to
+        let a = from.vector, b = to.vector
+        origin = a
+        let dot = min(1, max(-1, (a * b).sum()))
+        angle = acos(dot)
+        var normal = b - a * dot
+        if (normal * normal).sum() < 1e-22 {
+            // Coincident and antipodal endpoints have no unique heading.
+            let reference = abs(a.x) < 0.9 ? SIMD3(1.0, 0, 0) : SIMD3(0.0, 1, 0)
+            normal = reference - a * (reference * a).sum()
+        }
+        tangent = normal / sqrt((normal * normal).sum())
+    }
+
+    func point(_ fraction: Double) -> WorldPoint {
+        if fraction <= 0 || angle == 0 { return from }
+        if fraction >= 1 { return to }
+        let turn = fraction * angle
+        return WorldPoint(vector: origin * cos(turn) + tangent * sin(turn))
+    }
+
+    func heading(_ fraction: Double) -> Double {
+        let left = point(fraction - 0.001), right = point(fraction + 0.001)
+        let a = left.lat * .pi / 180, b = right.lat * .pi / 180
+        let d = (right.lon - left.lon) * .pi / 180
+        return atan2(sin(d) * cos(b), cos(a) * sin(b) - sin(a) * cos(b) * cos(d))
+    }
+
+    /// Split the line at ±180° and keep both edge points so a trans-Pacific
+    /// route reaches each edge of the Passport without drawing across Asia.
+    func flatSegments(steps: Int = 60) -> [[WorldPoint]] {
+        var previous = from, segment = [from], result = [[WorldPoint]]()
+        let count = max(1, steps)
+        for i in 1...count {
+            let next = point(Double(i) / Double(count))
+            let delta = next.lon - previous.lon
+            if abs(delta) > 180 {
+                let edge = delta < 0 ? 180.0 : -180.0
+                let distance = delta + 2 * edge
+                let fraction = distance == 0 ? 0 : (edge - previous.lon) / distance
+                let lat = previous.lat + (next.lat - previous.lat) * fraction
+                segment.append(WorldPoint(lat, edge))
+                result.append(segment)
+                segment = [WorldPoint(lat, -edge)]
+            }
+            segment.append(next)
+            previous = next
+        }
+        result.append(segment)
+        return result
+    }
+}
+
+extension Trip {
+    var arc: FlightArc { FlightArc(WorldPoint(from), WorldPoint(to)) }
+}
+
+/// Orthographic view coordinates in units of Earth radius. Positive z faces
+/// the viewer and positive y points down, matching the SwiftUI canvas.
+struct GlobeProjection: Sendable {
+    private let right, down, facing: SIMD3<Double>
+
+    init(center: WorldPoint) {
+        let phi = center.lat * .pi / 180, lambda = center.lon * .pi / 180
+        right = SIMD3(-sin(lambda), cos(lambda), 0)
+        down = SIMD3(sin(phi) * cos(lambda), sin(phi) * sin(lambda), -cos(phi))
+        facing = center.vector
+    }
+
+    func project(_ v: SIMD3<Double>) -> SIMD3<Double> {
+        SIMD3((v * right).sum(), (v * down).sum(), (v * facing).sum())
+    }
+
+    /// The intersection lies in the plane z=0. Normalize the chord to
+    /// prevent coastlines and partially hidden flight arcs falling short.
+    static func horizon(_ a: SIMD3<Double>, _ b: SIMD3<Double>) -> SIMD3<Double> {
+        let p = a + (b - a) * (a.z / (a.z - b.z))
+        let norm = hypot(p.x, p.y)
+        return norm < 1e-10 ? SIMD3(1, 0, 0) : SIMD3(p.x / norm, p.y / norm, 0)
+    }
+
+    /// Clip each coastal ring to the hemisphere. Close hidden stretches
+    /// along the visible rim instead of cutting a chord across the ocean.
+    func coastline(_ ring: [SIMD3<Double>]) -> [SIMD3<Double>] {
+        let projected = ring.map(project)
+        guard let start = projected.firstIndex(where: { $0.z >= 0 }) else { return [] }
+        var previous = projected[start]
+        var output = [previous]
+        for index in 1...projected.count {
+            let next = projected[(index + start) % projected.count]
+            if previous.z >= 0 && next.z < 0 {
+                output.append(Self.horizon(previous, next))
+            }
+            if previous.z < 0 && next.z >= 0, let exit = output.last {
+                let entry = Self.horizon(previous, next)
+                let first = atan2(exit.y, exit.x)
+                let difference = atan2(entry.y, entry.x) - first
+                let sweep = atan2(sin(difference), cos(difference))
+                let steps = max(1, Int(ceil(abs(sweep) / 0.04)))
+                for step in 1...steps {
+                    let angle = first + sweep * Double(step) / Double(steps)
+                    output.append(SIMD3(cos(angle), sin(angle), 0))
+                }
+            }
+            if next.z >= 0 { output.append(next) }
+            previous = next
+        }
+        return output
+    }
+}
