@@ -705,7 +705,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         }
     }
 
-    func testTextCustomization() {
+    func testTextCustomization() throws {
         start()
         guard openSampleTheme() else { return }
         snap(84, "before-font-changes", "theme.customize")
@@ -728,7 +728,12 @@ final class OpenAppleBooksUITests: XCTestCase {
         capture("books-107-spacing")
         adjustLayout("line", to: 0.29)
         snap(108, "increased-leading", "theme.line.value")
-        adjustLayout("line", to: 0.50)
+        // The first drag can land near 40% on an iOS 26 compact track.
+        // Start beyond the thumb and verify the preview increased its leading.
+        let firstLineHeight = try XCTUnwrap(Double(expect("theme.line.value").label))
+        adjustLayout("line", to: 0.72)
+        let savedLineHeight = expect("theme.line.value").label
+        XCTAssertGreaterThan(try XCTUnwrap(Double(savedLineHeight)), firstLineHeight)
         adjustLayout("character", to: 0.36)
         adjustLayout("word", to: 0.27)
         snap(109, "open-spacing", "theme.word.value")
@@ -772,6 +777,7 @@ final class OpenAppleBooksUITests: XCTestCase {
         XCTAssertEqual(expect("theme.font").value as? String, "Georgia")
         XCTAssertEqual(expect("theme.bold").value as? String, "1")
         scrollTheme()
+        XCTAssertEqual(expect("theme.line.value").label, savedLineHeight)
         scrollTheme()
         XCTAssertEqual(expect("theme.justify").value as? String, "1")
         XCTAssertEqual(expect("theme.margins.value").label, savedInset)
@@ -804,6 +810,10 @@ final class OpenAppleBooksUITests: XCTestCase {
         let readout = expect("theme." + id + ".value", file: file, line: line)
         let previous = readout.label
         slider.adjust(toNormalizedSliderPosition: value)
+        let changed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", previous),
+                                                object: readout)
+        XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 4), .completed,
+                       "The \(id) readout stayed at \(previous)", file: file, line: line)
         XCTAssertNotEqual(readout.label, previous, file: file, line: line)
     }
 
