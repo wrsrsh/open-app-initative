@@ -4,7 +4,7 @@ These journals follow the iOS test runs on the AWS Mac. Each recording uses an i
 
 ## OpenFlighty · Builds and verification
 
-All 36 tests passed together. The recording has 220 verified states. Only 17 have public comparison images, with an average similarity of 65.40.
+The full suite passed 39 of 40 tests with 234 captures. A two-test retry passed after a map fix. Comparisons use individual public images. No ordered reference archive is available.
 
 [Watch the recordings and download rankings on HUG-300](https://linear.app/taicu/issue/HUG-300) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflighty)
 
@@ -20,9 +20,13 @@ All 36 tests passed together. The recording has 220 verified states. Only 17 hav
 | flighty-06 · retest | 1/2 | 0/11 | — | — | — |
 | flighty-07 · retest | 3/3 | 4/23 | 63.67 | Public images | Unmeasured |
 | flighty-08 | 36/36 | 17/220 | 65.40 | Public images | Unmeasured |
+| flighty-09 | 39/40 | 17/234 | 65.64 | Public images | Unmeasured |
+| flighty-10 · retest | 2/2 | 1/7 | 55.32 | Public images | Unmeasured |
 
 ### What changed
 
+- **flighty-10** Both focused checks passed. Seven states show scheduled times, globe selection, the airport weather observation and clearing the selection. One image is paired and scored at 55.32.
+- **flighty-09** The weather handoff failed while selecting HND on the globe. The full recording contains 17 public-image pairs averaging 65.64.
 - **flighty-08** The run covers the map, saving a flight, different travelers, transfers, weather, calendar imports, reminders and flight history. The globe changes with daylight. All 28 feature excerpts are available. The other 203 captures have no reference score.
 - **flighty-07** The three selected cases passed and all 23 screenshots aligned with the recording. Checkpoints 104 to 106 show the example code, hide it again, then open a preview without passenger details. The other paths cover the Pacific map, display choices, delays and aircraft. The four public comparisons averaged 63.67.
 - **flighty-06** The correction case reached Seattle, reopened the saved change and confirmed cancellation. The booking case saved the seat and verified it survived cancel, then stopped at the initial VoiceOver state for the concealed confirmation. The eleven frames have no equivalent reference image.
@@ -34,6 +38,7 @@ All 36 tests passed together. The recording has 220 verified states. Only 17 hav
 
 ### Source milestones
 
+- [fb5ab8a](https://github.com/wrsrsh/open-app-initative/commit/fb5ab8a) Keep the selected airport and the weather control in view across camera changes.
 - [777e0ce](https://github.com/wrsrsh/open-app-initative/commit/777e0ce) Fade the day and night lighting and keep the flight pins accessible as the globe moves.
 - [fb092d8](https://github.com/wrsrsh/open-app-initative/commit/fb092d8) Position route labels clear of the map controls during a tilt.
 - [4666ccf](https://github.com/wrsrsh/open-app-initative/commit/4666ccf) Show a compact countdown and add spoken labels to the live itinerary.
@@ -84,7 +89,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The two focused library tests passed with the first row visible through selection and removal. The ten comparisons cover a subset of the 128 archive screens. Earlier runs cover more screens and separate native comparisons.
+The full run passed 46 of 47 tests. A focused retry passed both affected checks and recorded the missing ink and zoom sequences. The focused run covered ten reference images.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -112,9 +117,13 @@ The two focused library tests passed with the first row visible through selectio
 | photos-18 · retest | 7/7 | 45/53 | 71.66 | 43/128 | 20/52 |
 | photos-19 · retest | 11/11 | 74/90 | 68.40 | 61/128 | 21/52 |
 | photos-20 · retest | 2/2 | 10/10 | 57.27 | 10/128 | 4/52 |
+| photos-21 | 46/47 | 196/262 | 73.94 | 125/128 | 50/52 |
+| photos-22 · retest | 2/2 | 10/10 | 68.41 | 10/128 | 5/52 |
 
 ### What changed
 
+- **photos-22** The color panel accepted a channel change. The updated ink and the full sort and zoom sequence were recorded. Both tests passed with ten paired images across five flows.
+- **photos-21** The recording aligned with all 262 screenshots. There were 196 reference comparisons, including native screens, with a mean of 73.94. The pencil color test failed. The sort menu was recorded outside the zoom test. The next build changes both interactions. Apple Photos runtime 72.38 over 34 · Mobbin 74.27 over 162.
 - **photos-20** The grid and removal tests passed. Tapping Library reveals the first row beneath the title. After a selection and confirmation the remaining items survive a restart. Ten comparisons average 57.27. The workshop portrait, graphics and prints are independent examples.
 - **photos-19** Of 90 named states, 68 compared with Mobbin averaged 68.89 and six compared with the Apple runtime averaged 62.77. The remaining 16 are included for review. One comparison uses a frame from the recording. Apple Photos runtime 62.77 over 6 · Mobbin 68.89 over 68.
 - **photos-18** All seven selected tests passed. Copying edits, switching appearance, checking red eye, adding markup and working with signatures recovered the 14 missing references and eight ordered flows. The recording contains 53 screenshots, including 45 comparable frames.
@@ -138,6 +147,10 @@ The two focused library tests passed with the first row visible through selectio
 
 ### Source milestones
 
+- [b0ac9c6](https://github.com/wrsrsh/open-app-initative/commit/b0ac9c6) Restore access to a library whose remaining items are all hidden screenshots.
+- [0c35b19](https://github.com/wrsrsh/open-app-initative/commit/0c35b19) Record the sort menu in the same sequence as the zoom controls.
+- [f075faf](https://github.com/wrsrsh/open-app-initative/commit/f075faf) Change a channel and read the new ink before making a stroke.
+- [96f94de](https://github.com/wrsrsh/open-app-initative/commit/96f94de) Open the native color panel from the full ink swatch.
 - [9c10272](https://github.com/wrsrsh/open-app-initative/commit/9c10272) Associate the zoom and removal sequences with their own grid and selection issues.
 - [9e07feb](https://github.com/wrsrsh/open-app-initative/commit/9e07feb) Exercise linked edits and exported proofs after removal. Studio examples use original graphics and a licensed portrait, with no archival screenshots inside the app.
 - [4bff387](https://github.com/wrsrsh/open-app-initative/commit/4bff387) Tap the Library heading to expose the first row. Keep it in view while selecting or deleting items and announce the selection count.
@@ -207,7 +220,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenAppleBooks · Builds and verification
 
-The four latest store and audiobook checks passed. Previous runs cover all 57 tests, 273 archive screens and 82 ordered flows. Most of the books, illustrations and audio are independent public-domain or original editions.
+All 59 phone tests passed. The recording covers all 273 archive images and all 82 ordered flows. The 372 comparisons averaged 69.89. Reference coverage measures which states are present, separately from visual similarity.
 
 [Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
@@ -229,9 +242,11 @@ The four latest store and audiobook checks passed. Previous runs cover all 57 te
 | books-12 · retest | 0/1 | 0/0 | — | — | — |
 | books-13 · retest | 1/1 | 19/19 | 77.17 | 18/273 | 3/82 |
 | books-14 · retest | 4/4 | 24/26 | 58.63 | 23/273 | 5/82 |
+| books-15 | 59/59 | 372/389 | 69.89 | 273/273 | 82/82 |
 
 ### What changed
 
+- **books-15** All 389 screenshots were aligned with the recording. The suite includes edition-specific jackets, the audio import after removing its original file, local reader switching and reading controls. All 28 feature issues have recorded excerpts.
 - **books-14** All four store, category and chart tests passed. The recording includes 26 states. The 24 comparisons cover 23 distinct images and five complete ordered flows, averaging 58.63. This is a focused store check.
 - **books-13** The focused theme test passed with 19 captures and 18 comparisons averaging 77.17. It changed line and word spacing, adjusted margins and justification, then verified the resulting chapter.
 - **books-12** This retest and the one before it ran without the example EPUB files. Restoring all bundled files fixed the empty shelves. No reference comparison was possible.
@@ -249,6 +264,10 @@ The four latest store and audiobook checks passed. Previous runs cover all 57 te
 
 ### Source milestones
 
+- [c2beaa2](https://github.com/wrsrsh/open-app-initative/commit/c2beaa2) Check edition jackets and reopen an imported track after removing the source file.
+- [29246c9](https://github.com/wrsrsh/open-app-initative/commit/29246c9) Enlarge reader touch targets while preserving the size of their icons.
+- [b52f210](https://github.com/wrsrsh/open-app-initative/commit/b52f210) Keep the book’s own jacket when switching formats and distinguish imported audiobooks.
+- [5274558](https://github.com/wrsrsh/open-app-initative/commit/5274558) Explain the import and reader navigation checks.
 - [33323fe](https://github.com/wrsrsh/open-app-initative/commit/33323fe) Illustrate the first four spoken poems with original scenes for the listening grid.
 - [97adf54](https://github.com/wrsrsh/open-app-initative/commit/97adf54) Show the unread fiction shelf and keep the selected chart section readable under navigation.
 - [2d81dac](https://github.com/wrsrsh/open-app-initative/commit/2d81dac) Build the remote project from a manifest of committed files and check each file digest. The manifest includes all 15 bundled EPUBs.
@@ -305,7 +324,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenHeadspace · Builds and verification
 
-All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 comparisons against all 240 distinct reference screens and 11 extras. Mean visual similarity was 76.30 out of 100. All 59 journeys appeared in order in individual tests. The lowest scoring path, watching a program video, scored 56.91. The film and sound are independent productions. Care, profile and plan previews use local sample data. Live clinical, payment and hosted sign-in services remain outside this build.
+The latest phone run passed all 18 tests. It matched all 240 reference screens and all 59 flows in order. The 285 pairs averaged 76.54. Audio, illustrations and sample care sessions are independent examples.
 
 [Watch the recordings and download rankings on HUG-231](https://linear.app/taicu/issue/HUG-231) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openheadspace)
 
@@ -318,9 +337,13 @@ All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 c
 | headspace-03 | 17/17 | 272/280 | 75.85 | 239/240 | 54/59 |
 | headspace-04 | 16/17 | 263/273 | 75.62 | 223/240 | 58/59 |
 | headspace-05 | 18/18 | 285/296 | 76.30 | 240/240 | 59/59 |
+| headspace-06 | 18/18 | 285/296 | 76.71 | 240/240 | 59/59 |
+| headspace-07 | 18/18 | 285/296 | 76.54 | 240/240 | 59/59 |
 
 ### What changed
 
+- **headspace-07** This run recorded 296 screens across care, practice, sleep, support and account settings. Two brief states remain available as stills because the recording missed a banner or control.
+- **headspace-06** The full run recorded 296 screens. Eleven captures without a reliable timestamp remain available as stills. Each of the 25 feature issues has a separate walkthrough. The exit menu lets a listener keep their place or leave a program.
 - **headspace-05** Tested e3f1642. Automatic startup passed separately from the two paused debug captures. The onboarding trace contains the 19 expected steps. No frame needed manual timing correction. All 13 motion references have a comparison. One repeated farewell at the end of a test had no successor, so its motion comparison uses the other farewell. HUG-231 holds the walkthrough, three rankings and full review bundle. All 25 feature issues have a reviewed video and paired stills from this run.
 - **headspace-04** The sleep introduction played, paused, showed captions and a transcript and returned to the program. The Care preview and course replay passed. HUG-231 holds the walkthrough, three rankings and a full review bundle. Eight feature issues have updated clips. A brief message above the empty calendar differs between the screenshot for 151 and its recorded frame, so the clip generator skipped that frame. The first screenshot request came after the splash had closed, leaving 001 through 016 and 018 uncaptured.
 - **headspace-03** All 17 tests passed. Screen 079 is still missing. At 25:58, XCTest captured the connecting state for 099, but the simulator recording skipped from 25:57.20 to 26:00.42. The still is in the ranking and review bundle. Issue clips exclude that interval. The voice example leaves the microphone off. The Care sample uses fictional data throughout.
@@ -355,7 +378,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenFlo · Builds and verification
 
-All 43 selected tests passed across two recordings. The combined set covers 358 of 358 reference screens and 70 of 70 ordered flows, including the repaired category editor.
+The full run passed 42 of 44 tests. All three focused checks passed after the search and hidden-discussion fixes. The main run covered 357 of 358 screens and 69 of 70 flows.
 
 [Watch the recordings and download rankings on HUG-301](https://linear.app/taicu/issue/HUG-301) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openflo)
 
@@ -373,9 +396,13 @@ All 43 selected tests passed across two recordings. The combined set covers 358 
 | flo-08 · retest | 1/1 | 15/15 | 68.53 | 15/358 | 2/70 |
 | flo-09 | 42/43 | 396/414 | 74.60 | 352/358 | 69/70 |
 | flo-10 · retest | 1/1 | 10/11 | 74.93 | 10/358 | 1/70 |
+| flo-11 | 42/44 | 401/417 | 74.71 | 357/358 | 69/70 |
+| flo-12 · retest | 3/3 | 22/22 | 69.13 | 22/358 | 4/70 |
 
 ### What changed
 
+- **flo-12** The focused retry included 22 paired states across four flows. Search, hiding a discussion and the surrounding navigation passed. This run averaged 69.13.
+- **flo-11** The 417 captures include 401 comparisons averaging 74.71. The question search test could not use the search field and hiding a topic did not produce the expected view. Six images remain available as stills without a reliable video position.
 - **flo-10** The retest moved a category by its handle, reopened the app and verified both order and hidden choices. The 11 captures include ten comparisons averaging 74.93. The six missing reference screens and the remaining ordered flow are covered here.
 - **flo-09** 42 of 43 tests passed. Of 414 captures, 396 compare with Mobbin and average 74.60. The category drag showed a gap and the earlier order in two frames. Both are excluded. The run covers 352 reference screens and 69 complete ordered flows.
 - **flo-08** Today and the cycle detail passed with all 15 captures aligned. The test logged a period, dismissed the guide and opened the trend and symptom summary.
@@ -389,6 +416,11 @@ All 43 selected tests passed across two recordings. The combined set covers 358 
 
 ### Source milestones
 
+- [822e1f9](https://github.com/wrsrsh/open-app-initative/commit/822e1f9) Rank matching insights and restore the last section after reading.
+- [04e4b89](https://github.com/wrsrsh/open-app-initative/commit/04e4b89) Keep per-lesson bookmarks and transcript navigation in sync with playback.
+- [bf8003d](https://github.com/wrsrsh/open-app-initative/commit/bf8003d) Find matching replies without exposing conversations hidden by their parent.
+- [f833d28](https://github.com/wrsrsh/open-app-initative/commit/f833d28) Keep the hidden discussion and Undo in the original feed row.
+- [c16046a](https://github.com/wrsrsh/open-app-initative/commit/c16046a) Make the article heading and question search field separate controls.
 - [440a229](https://github.com/wrsrsh/open-app-initative/commit/440a229) Use an editorial reading list for cycle questions and a question index for planning. Restore the article title as the reader scrolls.
 - [9d2dbcd](https://github.com/wrsrsh/open-app-initative/commit/9d2dbcd) Anchor a discussion when opening its menu and keep the undo action in the same position.
 - [5861754](https://github.com/wrsrsh/open-app-initative/commit/5861754) Test an expanded answer, a filtered list, an empty result and clearing the search.
@@ -425,7 +457,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenThings · Builds and verification
 
-All 17 tests in the recorded phone suite passed. All 11 available preview frames appear in order. A later change adds a preview of repeated tasks and a way to skip one occurrence.
+The latest focused test passed across seven recorded states. It exercises recurrence changes and relaunch using a local example. No current public preview matches those seven states.
 
 [Watch the recordings and download rankings on HUG-311](https://linear.app/taicu/issue/HUG-311) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openthings)
 
@@ -438,9 +470,11 @@ All 17 tests in the recorded phone suite passed. All 11 available preview frames
 | things-03 | 11/12 | 11/52 | 84.26 | 11/11 | 1/1 |
 | things-04 | 15/17 | 11/80 | 87.04 | 11/11 | 1/1 |
 | things-05 | 17/17 | 11/91 | 87.32 | 11/11 | 1/1 |
+| things-06 · retest | 1/1 | 0/7 | — | — | — |
 
 ### What changed
 
+- **things-06** Preview the next six occurrences, skip a single date, switch the remaining series to monthly and reopen it. The new date and edited repeat rule persisted.
 - **things-05** All 91 screenshots aligned with the recording. The 11 public preview comparisons average 87.32. Reopening, editing and completing tasks, reminders, tags and navigation have separate clips.
 - **things-04** The guided planning lists, schedule picker, recurring work, Logbook, shortcuts and dark settings are recorded. The heading drag did not reach its destination and two Inbox results prevented a unique selection. Eight feature tickets have excerpts. The remaining heading ticket has a still.
 - **things-03** The widget preview passed. Five screenshots were retained as stills without reliable timestamps, including the repeated tutorial and an expanded task. Seven feature issues have continuous excerpts.
@@ -449,8 +483,8 @@ All 17 tests in the recorded phone suite passed. All 11 available preview frames
 
 ### Source milestones
 
-- [59d58ff](https://github.com/wrsrsh/open-app-initative/commit/59d58ff) Check the preview, the skip decision and later rule changes.
-- [71f8e45](https://github.com/wrsrsh/open-app-initative/commit/71f8e45) Skip the next occurrence without checking it off. Preview its replacement date and keep the parent task.
+- [59d58ff](https://github.com/wrsrsh/open-app-initative/commit/59d58ff) Verify future dates and one skipped occurrence without adding a completion.
+- [71f8e45](https://github.com/wrsrsh/open-app-initative/commit/71f8e45) Preview a recurring task and skip its next occurrence without finishing the task.
 - [161d58f](https://github.com/wrsrsh/open-app-initative/commit/161d58f) Clear the toolbar for an expanded task, then bring back list navigation.
 - [b45de90](https://github.com/wrsrsh/open-app-initative/commit/b45de90) Keep the note and checklist when an inline title is temporarily empty.
 - [5ef6745](https://github.com/wrsrsh/open-app-initative/commit/5ef6745) Keep search targets distinct from list controls and check that the search closes.
@@ -543,7 +577,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenRoam · Builds and verification
 
-The ten selected tests passed across two runs on the tall display. They cover recovery, shared tasks, stable references and the import preview. All 15 tests now have a passing recording in the archive, including all 98 named states. Three publisher comparisons are available from the compact recording.
+The full run passed 16 of 17 tests. Four focused checks then passed for separate drafts and page destinations. This project has no directly comparable screen archive.
 
 [Watch the recordings and download rankings on HUG-331](https://linear.app/taicu/issue/HUG-331) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openroam)
 
@@ -555,9 +589,13 @@ The ten selected tests passed across two runs on the tall display. They cover re
 | roam-02 · retest | 2/5 | 3/16 | 91.09 | Public images | Unmeasured |
 | roam-03 · retest | 9/10 | 0/68 | — | — | — |
 | roam-04 · retest | 1/1 | 0/7 | — | — | — |
+| roam-05 | 16/17 | 0/105 | — | Unpaired | Unmeasured |
+| roam-06 · retest | 4/4 | 0/26 | — | — | — |
 
 ### What changed
 
+- **roam-06** The four focused checks recorded 26 states. Both draft recovery paths and their original destinations passed.
+- **roam-05** The separate-draft recovery check failed while selecting a page destination. The recording retains all 105 states.
 - **roam-04** Reopened the pending import and checked the seven remaining states in the preview. Rejecting the import kept the graph unchanged. There was no matching publisher image to score.
 - **roam-03** The 68 states include returning to a nested draft, crossing a month boundary, sharing task state between views and undoing an outline merge. The import test located the identical original text behind its preview and stopped there. None of these new states had comparable tall-screen publisher images.
 - **roam-02** The three comparable publisher screens averaged 91.09, from 89.34 for Quick Capture to 92.70 for the graph list. The 16 screenshots include progress before two failures reaching Settings and one ambiguous Edit Block button. These scores do not cover import or recovery.
@@ -565,6 +603,9 @@ The ten selected tests passed across two runs on the tall display. They cover re
 
 ### Source milestones
 
+- [7543a8e](https://github.com/wrsrsh/open-app-initative/commit/7543a8e) Verify both recovery choices and their original send destinations.
+- [bfa1e5d](https://github.com/wrsrsh/open-app-initative/commit/bfa1e5d) Give each page destination a separate accessible control.
+- [13f6f1a](https://github.com/wrsrsh/open-app-initative/commit/13f6f1a) Keep separate capture drafts while filtering page destinations.
 - [3764e97](https://github.com/wrsrsh/open-app-initative/commit/3764e97) Check graph history and the current draft across undo and redo.
 - [2d61fd8](https://github.com/wrsrsh/open-app-initative/commit/2d61fd8) Keep both versions when capture history conflicts with an active draft.
 - [f096cb4](https://github.com/wrsrsh/open-app-initative/commit/f096cb4) Preserve unsent words when undoing a previous capture.
@@ -590,7 +631,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenTolan · Builds and verification
 
-The full second run passed seven of seven cases. The tests cover local conversations, simulated phone verification, consent, voice denial, memory editing, appearance, journal entries and clearing the session. No live SMS or AI service was contacted.
+All ten tests passed with 58 recorded states. All 18 public previews were paired in order and averaged 82.76. The examples use a local character and conversation history.
 
 [Watch the recordings and download rankings on HUG-358](https://linear.app/taicu/issue/HUG-358) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/opentolan)
 
@@ -600,14 +641,18 @@ The full second run passed seven of seven cases. The tests cover local conversat
 | --- | --- | --- | --- | --- | --- |
 | tolan-01 | 6/7 | 17/43 | 73.21 | 17/18 | 1/1 |
 | tolan-02 | 7/7 | 18/46 | 80.04 | 18/18 | 1/1 |
+| tolan-03 | 10/10 | 18/58 | 82.76 | 18/18 | 1/1 |
 
 ### What changed
 
+- **tolan-03** The recording includes interrupted onboarding, replay, voice denial, the day overview, memory controls, a wave and a large-text check-in. Forty states have no corresponding public reference.
 - **tolan-02** All 18 indexed preview images appear in order within the 46 screenshots. The visual score averaged 80.04. The eight feature excerpts include returning after an interruption, correcting invalid input, cancelling a history reset and then confirming it.
 - **tolan-01** Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector.
 
 ### Source milestones
 
+- [985a022](https://github.com/wrsrsh/open-app-initative/commit/985a022) Let Mica wave on the home screen and keep actions in reach in a short window.
+- [3b3d12f](https://github.com/wrsrsh/open-app-initative/commit/3b3d12f) Check joint positions and arm lengths through the wave.
 - [89e3da6](https://github.com/wrsrsh/open-app-initative/commit/89e3da6) Follow suggested questions and reopen a daily conversation stored on the device.
 - [73ba444](https://github.com/wrsrsh/open-app-initative/commit/73ba444) Present unused questions before returning to one that was skipped.
 - [2f5a002](https://github.com/wrsrsh/open-app-initative/commit/2f5a002) Check the moth sequence after interruptions and exercise crystal gestures.
@@ -626,7 +671,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenClaude · Builds and verification
 
-All 15 tests in the latest run passed. Three of the five preview images have a direct counterpart. The other capture states describe local tools and conversation history.
+The full run passed 15 of 16 tests. A focused interruption retry passed after the timing change. Three of five previews have comparable screens, averaging 85.50. Responses come from local fixtures.
 
 [Watch the recordings and download rankings on HUG-376](https://linear.app/taicu/issue/HUG-376) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openclaude)
 
@@ -637,17 +682,22 @@ All 15 tests in the latest run passed. Three of the five preview images have a d
 | claude-01 | 8/10 | 3/50 | 81.09 | 3/5 | Unmeasured |
 | claude-02 | 13/15 | 3/80 | 82.56 | 3/5 | Unmeasured |
 | claude-03 | 15/15 | 3/84 | 85.43 | 3/5 | Unmeasured |
+| claude-04 | 15/16 | 3/81 | 85.50 | 3/5 | Unmeasured |
+| claude-05 · retest | 1/1 | 0/6 | — | — | — |
 
 ### What changed
 
+- **claude-05** Six states show the first streamed text, stop, retry, interruption, another chat and completion in the background. These local diagnostics remain unscored.
+- **claude-04** The stop, retry and interrupted relaunch test failed. The recording includes 81 states, three of which have matching previews.
 - **claude-03** All 84 captures were recorded on the phone. Three public comparisons average 85.43. The assistant relies on the examples and actions available on this device.
 - **claude-02** 80 captures include a CSV analysis, document excerpts, flashcards, private chats, search and a locally restored draft. Tapping near the top of the editor closed it before typing. The earlier interrupted reply was also visible beside the new retry.
 - **claude-01** Eight tests passed. Artifact editing stopped before the text was accepted and deletion stopped at confirmation. The latter issue has only one screenshot in this run.
 
 ### Source milestones
 
-- [18c2805](https://github.com/wrsrsh/open-app-initative/commit/18c2805) Verify that a summary stays a summary when the source text mentions other actions.
-- [838a130](https://github.com/wrsrsh/open-app-initative/commit/838a130) Choose the requested writing tool before interpreting tool names inside pasted content.
+- [c7f9ec3](https://github.com/wrsrsh/open-app-initative/commit/c7f9ec3) Pause after the first response chunk for the interruption test.
+- [18c2805](https://github.com/wrsrsh/open-app-initative/commit/18c2805) Check summary routing and restored Markdown when notes mention tool names.
+- [838a130](https://github.com/wrsrsh/open-app-initative/commit/838a130) Select a writing tool from the instruction before searching pasted notes.
 - [5e05923](https://github.com/wrsrsh/open-app-initative/commit/5e05923) Adjust the end of the transcript and the placement of the history filter.
 - [179b6a3](https://github.com/wrsrsh/open-app-initative/commit/179b6a3) Use explicit editing controls for appending text and inspect both saved versions.
 - [d697330](https://github.com/wrsrsh/open-app-initative/commit/d697330) Let the reader switch between alternative replies and return to the new one.
@@ -713,7 +763,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenWeather · Builds and verification
 
-All six cases passed on the second run, including saved places, night mode, cancel and demo restore. The recording contains all 20 indexed public previews and both complete ordered preview flows. The weather values and subscription states are local examples.
+All eight phone tests passed on the second run. The 20 preview comparisons covered both sequences and averaged 77.70.
 
 [Watch the recordings and download rankings on HUG-392](https://linear.app/taicu/issue/HUG-392) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openweather)
 
@@ -723,14 +773,20 @@ All six cases passed on the second run, including saved places, night mode, canc
 | --- | --- | --- | --- | --- | --- |
 | weather-01 | 4/6 | 18/39 | 71.81 | 18/20 | 1/2 |
 | weather-02 | 6/6 | 20/48 | 77.82 | 20/20 | 2/2 |
+| weather-03 | 6/8 | 13/43 | 77.04 | 13/20 | 1/2 |
+| weather-04 | 8/8 | 20/54 | 77.70 | 20/20 | 2/2 |
 
 ### What changed
 
+- **weather-04** Both selection and return from preview passed. The run recorded 54 states and covered all 20 reference previews. The selected forecast stayed consistent between styles.
+- **weather-03** The suite recorded 43 states. The paired images average 77.04. Two checks failed in the skin gallery when selecting a style and returning from preview.
 - **weather-02** The 48 screenshots include 20 scored comparisons averaging 77.82. The previous recording covered 18 states at 71.81, so the sets differ. The biggest remaining visual gap is the Chroma skin preview at 60.29. Saved city changes and demo restoration now finish in the recorded tests.
 - **weather-01** Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions.
 
 ### Source milestones
 
+- [32a631a](https://github.com/wrsrsh/open-app-initative/commit/32a631a) Check small-screen navigation in the gallery and preview.
+- [dea2a34](https://github.com/wrsrsh/open-app-initative/commit/dea2a34) Align the selected forecast with the skin carousel.
 - [6377d62](https://github.com/wrsrsh/open-app-initative/commit/6377d62) Check the style selector and cancel a comparison without changing the active forecast.
 - [6deff02](https://github.com/wrsrsh/open-app-initative/commit/6deff02) Compare sample plan costs in integer cents without altering the saved forecast.
 - [8afbd3a](https://github.com/wrsrsh/open-app-initative/commit/8afbd3a) Render the weather model with folded translucent surfaces.
@@ -820,7 +876,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPinterest · Builds and verification
 
-The phone run passed all 11 tests and recorded 80 states. The 18 of 23 preview images with a corresponding local screen average 65.99. A later change adds a disk write failure check.
+The corrected build passed all 12 tests, including actual landscape rotation. Eighteen of the 23 public previews have directly comparable states and average 66.10. The full onboarding sequence is still incomplete.
 
 [Watch the recordings and download rankings on HUG-410](https://linear.app/taicu/issue/HUG-410) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openpinterest)
 
@@ -831,15 +887,21 @@ The phone run passed all 11 tests and recorded 80 states. The 18 of 23 preview i
 | pinterest-01 | 6/8 | 14/55 | 63.83 | 14/23 | 0/1 |
 | pinterest-02 | 9/11 | 17/75 | 65.79 | 17/23 | 0/1 |
 | pinterest-03 | 11/11 | 18/80 | 65.99 | 18/23 | 0/1 |
+| pinterest-04 | 11/12 | 18/82 | 66.12 | 18/23 | 0/1 |
+| pinterest-05 | 12/12 | 18/82 | 66.10 | 18/23 | 0/1 |
 
 ### What changed
 
+- **pinterest-05** The grid and guest flow verified that the app frame was wider than it was tall in landscape. All 82 states aligned to the recording, and pin details no longer logged invalid dimensions. The missing reference frames are 005, 006, 007, 010 and 017.
+- **pinterest-04** The large-text guest test failed because the built app allowed only portrait. The grid screenshot was still in portrait. The other 11 tests passed and the 18 paired states averaged 66.12.
 - **pinterest-03** The setup, discovery, board and collage journeys passed. Five public preview screens have no direct equivalent. The draft at capture 061 is available as a still, with its unreliable video anchor excluded.
 - **pinterest-02** 75 stills include 17 paired screens averaging 65.79. The missing steps in onboarding are 004, 005, 006, 007, 010 and 017. Only the reliable video timestamps are linked. The template tap and the saved collage tap did not open their editors.
 - **pinterest-01** The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips.
 
 ### Source milestones
 
+- [f834878](https://github.com/wrsrsh/open-app-initative/commit/f834878) Allow both landscape directions and verify actual rotation before capturing the grid.
+- [d36210f](https://github.com/wrsrsh/open-app-initative/commit/d36210f) Keep detail widths and image dimensions finite during navigation.
 - [a789f5b](https://github.com/wrsrsh/open-app-initative/commit/a789f5b) Retain the open collage editor after an error and check recovery through a restart.
 - [f34f039](https://github.com/wrsrsh/open-app-initative/commit/f34f039) Save a collage as one change. Keep the previous document when a write fails or references an unknown photo.
 - [e93ce64](https://github.com/wrsrsh/open-app-initative/commit/e93ce64) Show progress during local saves. The recording uses a slow disk test setting so that this transient state can be inspected.
@@ -924,7 +986,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenMercury · Builds and verification
 
-All seven cases passed on the second run. Balances, approvals and transfers are isolated sample data. No real accounts, payments or identity checks are connected.
+All ten phone tests passed. The five public reference comparisons average 80.55. The review uses sample accounts and makes no external transfers.
 
 [Watch the recordings and download rankings on HUG-428](https://linear.app/taicu/issue/HUG-428) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openmercury)
 
@@ -934,9 +996,11 @@ All seven cases passed on the second run. Balances, approvals and transfers are 
 | --- | --- | --- | --- | --- | --- |
 | mercury-01 | 3/5 | 5/25 | 77.13 | 5/5 | Unmeasured |
 | mercury-02 | 7/7 | 5/39 | 77.90 | 5/5 | Unmeasured |
+| mercury-03 | 10/10 | 5/52 | 80.55 | 5/5 | Unmeasured |
 
 ### What changed
 
+- **mercury-03** The run recorded 52 states across the sample ledger, transfers, cards, statements and privacy controls. All five preview images have a corresponding local screen.
 - **mercury-02** All 39 stills aligned with the video and all eight feature tickets have clips. The five comparable public preview images averaged 77.90. Transfer validation, double-entry balance changes, reconciliation after relaunch and dark appearance are included in the walkthrough.
 - **mercury-01** The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts.
 
@@ -961,7 +1025,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenLinear · Builds and verification
 
-All 14 tests passed with 97 states captured. The 13 paired previews average 81.73. Twelve previews remain unmatched. Work stays in a local example workspace.
+All 15 tests passed in the latest complete run. Thirteen of 25 preview images have a matched view, averaging 82.27. The remaining local setup choices have no direct pairing.
 
 [Watch the recordings and download rankings on HUG-437](https://linear.app/taicu/issue/HUG-437) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openlinear)
 
@@ -972,15 +1036,22 @@ All 14 tests passed with 97 states captured. The 13 paired previews average 81.7
 | linear-01 | 3/5 | 10/34 | 79.33 | 10/25 | 0/1 |
 | linear-02 | 9/10 | 13/66 | 81.69 | 13/25 | 0/1 |
 | linear-03 | 14/14 | 13/97 | 81.73 | 13/25 | 0/1 |
+| linear-04 | 14/15 | 13/109 | 81.89 | 13/25 | 0/1 |
+| linear-05 | 15/15 | 13/118 | 82.27 | 13/25 | 0/1 |
 
 ### What changed
 
+- **linear-05** The return path and all Inbox choices passed in 118 recorded states. Each of the 13 paired previews was matched. The setup sequence is still incomplete against the 25-image preview.
+- **linear-04** The route back through setup failed while checking the retained workspace and region. The other 14 tests passed. The recording retains 109 states for comparison.
 - **linear-03** The pinned view now opens Display and shows the board. Restoring drafts, previewing project updates, managing dependencies and customizing tabs also passed. Nine feature tickets have recordings and stills.
 - **linear-02** All 66 screenshots aligned and all eight feature tickets have excerpts. The board check stopped after reopening the saved project view. The twelve missing reference states include account and onboarding screens.
 - **linear-01** Three tests passed. Project navigation and the combined issue, comment and filter case stopped early.
 
 ### Source milestones
 
+- [9a98b4f](https://github.com/wrsrsh/open-app-initative/commit/9a98b4f) Persist each accepted workspace and starter edit before the Inbox opens.
+- [352d559](https://github.com/wrsrsh/open-app-initative/commit/352d559) Check all notification choices including disabling both updates.
+- [2007bed](https://github.com/wrsrsh/open-app-initative/commit/2007bed) Keep the Inbox preview consistent with the notification choices.
 - [06a7e7f](https://github.com/wrsrsh/open-app-initative/commit/06a7e7f) Edit or remove a local reminder and check it again after reopening.
 - [eefa5b1](https://github.com/wrsrsh/open-app-initative/commit/eefa5b1) Merge repeated reminders without losing snoozed comments.
 - [d19fa20](https://github.com/wrsrsh/open-app-initative/commit/d19fa20) Restore assignment defaults at the end of the settings exercise.
@@ -1013,7 +1084,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenDuolingo · Builds and verification
 
-The first recording and selected follow-ups now cover all 64 indexed public preview screens and three complete ordered preview flows. These previews cover entry and onboarding. They do not establish a match for the full course catalog.
+All 15 tests passed with 62 of 64 previews and one of three sequences complete. Average similarity was 79.03. The two missing states require first-use permission prompts.
 
 [Watch the recordings and download rankings on HUG-367](https://linear.app/taicu/issue/HUG-367) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openduolingo)
 
@@ -1025,9 +1096,11 @@ The first recording and selected follow-ups now cover all 64 indexed public prev
 | duolingo-02 · retest | 0/2 | 0/10 | — | — | — |
 | duolingo-03 · retest | 2/2 | 0/21 | — | — | — |
 | duolingo-04 · retest | 1/1 | 18/18 | 78.04 | 18/64 | 1/3 |
+| duolingo-05 | 15/15 | 62/138 | 79.03 | 62/64 | 1/3 |
 
 ### What changed
 
+- **duolingo-05** The 138 captures cover the learning path, store, lesson choices and practice. Two notification prompts, preview numbers 022 and 040, were absent. They remain unscored until captured on fresh devices.
 - **duolingo-04** A clean device showed the real system alert during the quick start. The test declined notifications and continued to the course. All 18 frames were paired, including the missing permission prompt. The quick flow finished in order with 78.04 mean frame similarity.
 - **duolingo-03** Both tests passed. All 21 captures aligned, including finishing the lesson, reviewing the missed word and completing placement. Three clips show these exercises. They have no matching public reference images.
 - **duolingo-02** Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews.
@@ -1035,6 +1108,7 @@ The first recording and selected follow-ups now cover all 64 indexed public prev
 
 ### Source milestones
 
+- [00038b8](https://github.com/wrsrsh/open-app-initative/commit/00038b8) Look for the real system prompt and verify lesson choices before and after selection.
 - [dba63fd](https://github.com/wrsrsh/open-app-initative/commit/dba63fd) Keep the labels of outgoing word tiles with the correct question and ignore taps on retired exercises.
 - [95adc66](https://github.com/wrsrsh/open-app-initative/commit/95adc66) Check that an incomplete sentence keeps the Check button disabled and wait for feedback.
 - [96e5026](https://github.com/wrsrsh/open-app-initative/commit/96e5026) Keep selected words independently accessible in the sentence builder.
