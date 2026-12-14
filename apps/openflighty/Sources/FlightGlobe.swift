@@ -190,6 +190,8 @@ struct FlightGlobe: View {
             let globe = GlobeFrame(size: geometry.size, trips: trips, stations: stations, rotation: shifted(drag),
                                    zoom: clamped(zoom * magnification))
             let sunlight = FlightSunlight(at: date)
+            let visibleAirports = airports
+            let labels = labelFrames(in: globe, for: visibleAirports)
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in
                     globe.paintEarth(&context, sunlight: sunlight)
@@ -222,9 +224,9 @@ struct FlightGlobe: View {
                 .accessibilityAction(named: "Turn east") { rotation.width -= 20 }
                 .accessibilityAction(named: "Turn west") { rotation.width += 20 }
 
-                ForEach(airports) { station in
+                ForEach(visibleAirports) { station in
                     if let p = globe.visible(WorldPoint(station)) {
-                        airport(station, at: p, in: globe)
+                        airport(station, at: p, label: labels[station.code])
                     }
                 }
                 ForEach(trips) { t in
@@ -245,65 +247,72 @@ struct FlightGlobe: View {
         .clipped()
     }
 
-    @ViewBuilder private func airport(_ a: Airport, at p: CGPoint, in frame: GlobeFrame) -> some View {
+    private func labelFrames(in frame: GlobeFrame, for airports: [Airport]) -> [String: CGRect] {
+        let pins = airports.compactMap { airport -> FlightMapCaption? in
+            guard let point = frame.visible(WorldPoint(airport)) else { return nil }
+            let kind: FlightMapCaption.Kind
+            if weather[airport.code] != nil { kind = .observation }
+            else if !stations.isEmpty { kind = .favorite }
+            else if trips.count == 1 { kind = .city }
+            else { return nil }
+            return FlightMapCaption(code: airport.code, point: point, width: kind == .favorite ? 60 : 144, kind: kind)
+        }
+        let planes = trips.compactMap { t -> CGPoint? in
+            t.phase(at: date) == .aloft ? frame.visible(position(t)) : nil
+        }
+        return FlightMapCaption.frames(pins, in: frame.size, aircraft: planes)
+    }
+
+    @ViewBuilder private func airport(_ a: Airport, at p: CGPoint, label: CGRect?) -> some View {
         let count = density?.visits[a.code]
         let weight = FlightDensity.Weight(count ?? 1)
         let side = count == nil ? 11.0 : weight.dot
         let color = count == nil ? Color.blue : Color(uiColor: weight.color(dark: true))
         let visits = count.map { ", \($0) visits" } ?? ""
-        let summary = weather[a.code] ?? (stations.isEmpty ? "" : "★ " + a.code)
-        let tag = trips.count == 1 || !summary.isEmpty
-        let peer = trips.count == 1 ? trips.first.flatMap { trip in
-            frame.visible(WorldPoint(a.code == trip.origin ? trip.to : trip.from))
-        } : nil
-        let caption = GlobeRouteFit.caption(for: p, other: peer, in: frame.size)
-        let crowdedBelow = stations.contains { neighbor in
-            guard neighbor != a, let other = frame.visible(WorldPoint(neighbor)) else { return false }
-            return abs(other.x - p.x) < 60 && other.y > p.y && other.y < p.y + 45
-        }
-        let stationOffset: CGFloat = p.y < frame.size.height - 65 && !crowdedBelow ? 27 : -27
-        if !stations.isEmpty {
-            let pinX = min(frame.size.width - 87, max(38, p.x))
-            let pinY = min(frame.size.height - 30, max(22, p.y + stationOffset))
-            Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
-                .frame(width: side, height: side).onTapGesture { airportTapped(a) }.position(p)
-                .accessibilityHidden(true)
-            Button { airportTapped(a) } label: {
-                Text(summary).font(.caption.bold()).lineLimit(1)
-                    .foregroundStyle(.white).padding(.vertical, 5).padding(.horizontal, 8)
-                    .background(.blue, in: Capsule())
-                    .shadow(color: .black.opacity(0.34), radius: 4, y: 2)
-                    .frame(minHeight: 40).contentShape(Rectangle())
+        let saved = stations.isEmpty ? "" : ", saved airport"
+        let summary = weather[a.code]
+        let spoken = a.city + ", " + a.code + saved + visits
+        let dot = Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
+            .frame(width: side, height: side)
+            .shadow(color: .black.opacity(0.4), radius: 3)
+        if let label {
+            let center = CGPoint(x: label.midX, y: label.midY)
+            if hypot(center.x - p.x, center.y - p.y) > 46 {
+                Path { line in
+                    line.move(to: p)
+                    line.addLine(to: center)
+                }.stroke(.white.opacity(0.54), lineWidth: 0.9)
+                .allowsHitTesting(false).accessibilityHidden(true)
             }
-            .buttonStyle(.plain).position(x: pinX, y: pinY)
-            .accessibilityLabel("\(a.city), \(a.code), saved airport")
+            dot.onTapGesture { airportTapped(a) }.position(p).accessibilityHidden(true)
+            Button { airportTapped(a) } label: {
+                HStack(spacing: 4) {
+                    if let summary {
+                        Text(summary).fontWeight(.bold)
+                    } else if !stations.isEmpty {
+                        Text("★ " + a.code).fontWeight(.bold)
+                    } else {
+                        if label.width > 58 { Text(a.city).lineLimit(1) }
+                        Text(a.code).fontWeight(.bold).layoutPriority(1)
+                    }
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.vertical, 5).padding(.horizontal, 8)
+                .background(Color(red: 0.04, green: 0.39, blue: 0.88), in: Capsule())
+                .shadow(color: .black.opacity(0.30), radius: 4, y: 2)
+                .frame(width: label.width, height: label.height).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).position(center)
+            .accessibilityLabel(spoken).accessibilityValue(summary ?? "")
+            .accessibilityHint("Opens airport details")
             .accessibilityIdentifier("globe.airport." + a.code)
         } else {
             Button { airportTapped(a) } label: {
-                Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
-                    .frame(width: side, height: side)
-                    .shadow(color: .black.opacity(0.4), radius: 3)
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-                    .overlay {
-                        if tag {
-                            HStack(spacing: 4) {
-                                if summary.isEmpty {
-                                    Text(a.city).lineLimit(1)
-                                    Text(a.code).fontWeight(.bold)
-                                } else { Text(summary).fontWeight(.bold) }
-                            }
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                            .padding(.vertical, 5).padding(.horizontal, 8)
-                            .background(Color(red: 0.04, green: 0.39, blue: 0.88), in: Capsule())
-                            .shadow(color: .black.opacity(0.30), radius: 4, y: 2)
-                            .frame(width: 144).offset(x: caption.x - p.x, y: caption.y - p.y)
-                        }
-                    }
+                dot.frame(width: 44, height: 44).contentShape(Rectangle())
             }
             .buttonStyle(.plain).position(p)
-            .accessibilityLabel("\(a.city), \(a.code)\(visits) \(summary)")
+            .accessibilityLabel(spoken).accessibilityValue(summary ?? "")
             .accessibilityHint("Opens airport details")
             .accessibilityIdentifier("globe.airport." + a.code)
         }
