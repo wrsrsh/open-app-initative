@@ -145,16 +145,22 @@ struct PassportReports: View {
         return VStack(alignment: .leading, spacing: 11) {
             heading(title + " FLIGHTY PASSPORT",
                     text: "\(count) flights · \(distance) · \(duration(stats.minutes))", sample: sample)
-            HStack(alignment: .top, spacing: 12) {
+            let summaryColumns: [GridItem] = typeSize.isAccessibilitySize
+                ? [GridItem(.flexible(), alignment: .leading)]
+                : [GridItem(.flexible(minimum: 88, maximum: 120), spacing: 12, alignment: .leading),
+                   GridItem(.flexible(minimum: 110), alignment: .leading)]
+            LazyVGrid(columns: summaryColumns, alignment: .leading, spacing: 10) {
                 VStack(alignment: .leading, spacing: 2) {
-                    field("FLIGHTS", "\(count)")
-                    Text("\(report.international) international").font(.caption).opacity(0.68)
-                }.frame(maxWidth: .infinity, alignment: .leading).layoutPriority(0)
+                    field("FLIGHTS", "\(count)").accessibilityIdentifier("reports.flight-count")
+                    Text("\(report.international) international")
+                        .font(.caption).lineLimit(1).minimumScaleFactor(0.72).opacity(0.68)
+                }
                 VStack(alignment: .leading, spacing: 2) {
-                    field("DISTANCE", distance)
+                    field("DISTANCE", distance).accessibilityIdentifier("reports.flight-distance")
                     let turns = stats.equators.formatted(.number.precision(.fractionLength(1)))
-                    Text("\(turns)× around the world").font(.caption).opacity(0.68)
-                }.frame(maxWidth: .infinity, alignment: .leading).layoutPriority(0.2)
+                    Text("\(turns)× around the world")
+                        .font(.caption).lineLimit(1).minimumScaleFactor(0.68).opacity(0.68)
+                }
             }
             let columns = typeSize.isAccessibilitySize ? 1 : 3
             LazyVGrid(columns: Array(repeating: GridItem(.flexible(), alignment: .leading), count: columns), spacing: 8) {
