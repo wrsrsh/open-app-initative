@@ -51,13 +51,14 @@ struct RouteMap: UIViewRepresentable {
     var airportTapped:(Airport)->Void
     var planeTapped:(Trip)->Void
     var density: FlightDensity? = nil
+    var stations: [Airport] = []
     var visibleKey:String {
         let tripKey=trips.map{$0.id.uuidString+$0.origin+$0.destination}.joined()
         let weightKey = density.map { report in
             report.frequencies.keys.sorted().map { $0 + String(report.frequencies[$0] ?? 0) }.joined() +
             report.visits.keys.sorted().map { $0 + String(report.visits[$0] ?? 0) }.joined()
         } ?? ""
-        return "\(reset)-\(focus?.code ?? "")-\(tripKey)-\(weightKey)"
+        return "\(reset)-\(focus?.code ?? "")-\(tripKey)-\(weightKey)-\(stations.map(\.code))"
     }
     func makeCoordinator() -> Delegate { Delegate(self) }
     func makeUIView(context: Context) -> MKMapView {
@@ -95,7 +96,7 @@ struct RouteMap: UIViewRepresentable {
             delegate.frameKey=routeKey
             map.removeAnnotations(map.annotations)
             map.removeOverlays(map.overlays)
-            var airports=Set<Airport>()
+            var airports = Set(stations)
             if let focus {airports.insert(focus)}
             for t in trips {
                 airports.insert(t.from)
@@ -137,7 +138,7 @@ struct RouteMap: UIViewRepresentable {
             }
             // Fit the entire great-circle arc in the exposed area above the sheet.
             // Split at the widest empty longitude gap, so Pacific routes stay short.
-            let samples = parent.trips.flatMap { trip in
+            let samples = parent.stations.map { MKMapPoint($0.coordinate) } + parent.trips.flatMap { trip in
                 (0...24).map { MKMapPoint(trip.waypoint(Double($0)/24)) }
             }
             let points = samples.isEmpty ? [
@@ -227,6 +228,23 @@ struct RouteMap: UIViewRepresentable {
                 tag.frame=view.bounds
                 view.addSubview(tag)
                 view.displayPriority = .required
+            } else if let airport = pin.airport, parent.stations.contains(airport) {
+                view.frame = CGRect(x: 0, y: 0, width: 58, height: 44)
+                let tag = UILabel(frame: CGRect(x: 1, y: 9, width: 56, height: 26))
+                tag.font = .systemFont(ofSize: 12, weight: .bold)
+                tag.textColor = .white
+                tag.backgroundColor = .systemBlue
+                tag.textAlignment = .center
+                tag.layer.cornerRadius = 13
+                tag.clipsToBounds = true
+                tag.text = "★ " + airport.code
+                tag.isUserInteractionEnabled = false
+                view.addSubview(tag)
+                view.layer.shadowOpacity = 0.25
+                view.layer.shadowRadius = 3
+                view.layer.shadowOffset = CGSize(width: 0, height: 1)
+                view.displayPriority = .defaultHigh
+                view.accessibilityValue = "Saved airport"
             } else if let airport = pin.airport, parent.trips.count == 1,
                       let trip = parent.trips.first, parent.density == nil {
                 let other = trip.origin == airport.code ? trip.to : trip.from

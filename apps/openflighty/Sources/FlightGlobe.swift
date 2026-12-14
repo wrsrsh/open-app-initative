@@ -20,7 +20,7 @@ private struct GlobeFrame {
     let radius: CGFloat
     let camera: GlobeProjection
 
-    init(size: CGSize, trips: [Trip], rotation: CGSize, zoom: CGFloat) {
+    init(size: CGSize, trips: [Trip], stations: [Airport] = [], rotation: CGSize, zoom: CGFloat) {
         self.size = size
         let reference: WorldPoint
         if trips.count == 1, let arc = trips.first?.arc {
@@ -30,6 +30,9 @@ private struct GlobeFrame {
             reference = WorldPoint(halfway.lat - (halfway.lat < 0 ? -offset : offset), halfway.lon)
         } else if !trips.isEmpty {
             let sum = trips.reduce(SIMD3<Double>.zero) { $0 + $1.arc.point(0.5).vector }
+            reference = WorldPoint(vector: sum)
+        } else if !stations.isEmpty {
+            let sum = stations.reduce(SIMD3<Double>.zero) { $0 + WorldPoint($1).vector }
             reference = WorldPoint(vector: sum)
         } else { reference = WorldPoint(32, -104) }
         let rotated = WorldPoint(reference.lat + rotation.height, reference.lon - rotation.width)
@@ -141,6 +144,7 @@ private struct GlobeFrame {
 
 struct FlightGlobe: View {
     let trips: [Trip]
+    let stations: [Airport]
     let date: Date
     let weather: [String:String]
     let density: FlightDensity?
@@ -153,7 +157,7 @@ struct FlightGlobe: View {
     @GestureState private var magnification: CGFloat = 1
 
     private var airports: [Airport] {
-        Array(Set(trips.flatMap { [$0.from, $0.to] })).sorted { $0.code < $1.code }
+        Array(Set(stations + trips.flatMap { [$0.from, $0.to] })).sorted { $0.code < $1.code }
     }
 
     private func shifted(_ by: CGSize) -> CGSize {
@@ -178,7 +182,7 @@ struct FlightGlobe: View {
 
     var body: some View {
         GeometryReader { geometry in
-            let globe = GlobeFrame(size: geometry.size, trips: trips, rotation: shifted(drag),
+            let globe = GlobeFrame(size: geometry.size, trips: trips, stations: stations, rotation: shifted(drag),
                                    zoom: clamped(zoom * magnification))
             ZStack(alignment: .topLeading) {
                 Canvas { context, _ in
@@ -203,7 +207,7 @@ struct FlightGlobe: View {
                 .background(Color(red: 0.019, green: 0.032, blue: 0.061))
                 .accessibilityElement()
                 .accessibilityLabel("Offline globe")
-                .accessibilityValue("\(trips.count) routes")
+                .accessibilityValue(stations.isEmpty ? "\(trips.count) routes" : "\(stations.count) saved airports")
                 .accessibilityIdentifier("globe.surface")
                 .accessibilityAdjustableAction { direction in
                     zoom = clamped(zoom * (direction == .increment ? 1.25 : 0.8))
@@ -241,38 +245,60 @@ struct FlightGlobe: View {
         let side = count == nil ? 11.0 : weight.dot
         let color = count == nil ? Color.blue : Color(uiColor: weight.color(dark: true))
         let visits = count.map { ", \($0) visits" } ?? ""
-        let summary = weather[a.code] ?? ""
+        let summary = weather[a.code] ?? (stations.isEmpty ? "" : "★ " + a.code)
         let tag = trips.count == 1 || !summary.isEmpty
         let left = p.x < frame.size.width * 0.5 - 21
-        let shift = min(frame.size.width - 75, max(74, p.x + (left ? 30 : -30))) - p.x
-        let offset = CGPoint(x: shift, y: p.y < frame.size.height - 65 ? 27 : -27)
-        Button { airportTapped(a) } label: {
-            Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
-                .frame(width: side, height: side)
-                .shadow(color: .black.opacity(0.4), radius: 3)
-                .frame(width: 44, height: 44)
-                .contentShape(Rectangle())
-                .overlay {
-                    if tag {
-                        HStack(spacing: 4) {
-                            if summary.isEmpty {
-                                Text(a.city).lineLimit(1)
-                                Text(a.code).fontWeight(.bold)
-                            } else { Text(summary).fontWeight(.bold) }
-                        }
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
-                        .padding(.vertical, 5).padding(.horizontal, 8)
-                        .background(Color(red: 0.04, green: 0.39, blue: 0.88), in: Capsule())
-                        .shadow(color: .black.opacity(0.30), radius: 4, y: 2)
-                        .frame(width: 144).offset(x: offset.x, y: offset.y)
-                    }
-                }
+        let shift = stations.isEmpty ? min(frame.size.width - 75, max(74, p.x + (left ? 30 : -30))) - p.x : 0
+        let crowdedBelow = stations.contains { neighbor in
+            guard neighbor != a, let other = frame.visible(WorldPoint(neighbor)) else { return false }
+            return abs(other.x - p.x) < 60 && other.y > p.y && other.y < p.y + 45
         }
-        .buttonStyle(.plain).position(p)
-        .accessibilityLabel("\(a.city), \(a.code)\(visits) \(summary)")
-        .accessibilityHint("Opens airport details")
-        .accessibilityIdentifier("globe.airport." + a.code)
+        let offset = CGPoint(x: shift, y: p.y < frame.size.height - 65 && !crowdedBelow ? 27 : -27)
+        if !stations.isEmpty {
+            let pinX = min(frame.size.width - 87, max(38, p.x))
+            let pinY = min(frame.size.height - 30, max(22, p.y + offset.y))
+            Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
+                .frame(width: side, height: side).onTapGesture { airportTapped(a) }.position(p)
+                .accessibilityHidden(true)
+            Button { airportTapped(a) } label: {
+                Text(summary).font(.caption.bold()).lineLimit(1)
+                    .foregroundStyle(.white).padding(.vertical, 5).padding(.horizontal, 8)
+                    .background(.blue, in: Capsule())
+                    .shadow(color: .black.opacity(0.34), radius: 4, y: 2)
+                    .frame(minHeight: 40).contentShape(Rectangle())
+            }
+            .buttonStyle(.plain).position(x: pinX, y: pinY)
+            .accessibilityLabel("\(a.city), \(a.code), saved airport")
+            .accessibilityIdentifier("globe.airport." + a.code)
+        } else {
+            Button { airportTapped(a) } label: {
+                Circle().fill(color).overlay { Circle().stroke(.white, lineWidth: 1.8) }
+                    .frame(width: side, height: side)
+                    .shadow(color: .black.opacity(0.4), radius: 3)
+                    .frame(width: 44, height: 44)
+                    .contentShape(Rectangle())
+                    .overlay {
+                        if tag {
+                            HStack(spacing: 4) {
+                                if summary.isEmpty {
+                                    Text(a.city).lineLimit(1)
+                                    Text(a.code).fontWeight(.bold)
+                                } else { Text(summary).fontWeight(.bold) }
+                            }
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundStyle(.white).lineLimit(1).minimumScaleFactor(0.75)
+                            .padding(.vertical, 5).padding(.horizontal, 8)
+                            .background(Color(red: 0.04, green: 0.39, blue: 0.88), in: Capsule())
+                            .shadow(color: .black.opacity(0.30), radius: 4, y: 2)
+                            .frame(width: 144).offset(x: offset.x, y: offset.y)
+                        }
+                    }
+            }
+            .buttonStyle(.plain).position(p)
+            .accessibilityLabel("\(a.city), \(a.code)\(visits) \(summary)")
+            .accessibilityHint("Opens airport details")
+            .accessibilityIdentifier("globe.airport." + a.code)
+        }
     }
 
     private func position(_ t: Trip) -> WorldPoint {

@@ -83,6 +83,10 @@ struct FlightHome: View {
         case .airports: return []
         }
     }
+    private var airportPins: [Airport] {
+        guard desk == .airports && selected == nil else { return [] }
+        return library.preferences.favoriteAirports.compactMap { Airport.byCode[$0] }
+    }
     private var mapped:[Trip] {
         if let t=selected {return [t]}
         return Array(visible.filter{$0.reportedPhase != .cancelled}.prefix(10))
@@ -130,13 +134,14 @@ struct FlightHome: View {
                 TimelineView(.periodic(from:.now,by:60)) { _ in
                     let routes = density?.routes ?? mapped
                     if style == .globe {
-                        FlightGlobe(trips: routes, date: library.now, weather: weatherLabels,
+                        FlightGlobe(trips: routes, stations: airportPins, date: library.now, weather: weatherLabels,
                                     density: density, airportTapped: { sheet = .airport($0) }, planeTapped: present)
-                            .id("\(mapReset)-\(desk.rawValue)-\(routes.map(\.id))")
+                            .id("\(mapReset)-\(desk.rawValue)-\(routes.map(\.id))-\(airportPins.map(\.code))")
                     } else {
                         RouteMap(trips: routes, style: style, date: library.now, focus: nil,
                                  weather: weatherLabels, reset: mapReset, bottom: 0,
-                                 airportTapped: { sheet = .airport($0) }, planeTapped: present, density: density)
+                                 airportTapped: { sheet = .airport($0) }, planeTapped: present,
+                                 density: density, stations: airportPins)
                     }
                 }
                 // Make the actual viewport match the interactive part of the map.
