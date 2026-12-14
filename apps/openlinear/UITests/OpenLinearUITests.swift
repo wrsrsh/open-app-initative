@@ -77,6 +77,116 @@ final class OpenLinearUITests: XCTestCase {
         XCTAssertTrue(app.buttons["intro.previewUpdates"].wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
     }
 
+    /// The review page is the last cancellable step. Use the direct workspace
+    /// route so these recovery checks don't involve the sample code picker.
+    private func reviewNewWorkspace(_ app: XCUIApplication, addTeammate: Bool = false) {
+        tap(app, "intro.begin")
+        tap(app, "intro.workspace")
+        type("Orchid\n", in: "intro.name", app: app)
+        type("OAK\n", in: "intro.prefix", app: app)
+        XCTAssertEqual(visible(app.staticTexts["intro.exampleKey"]).label, "OAK-1")
+        tap(app, "intro.region")
+        tap(app, "European Union")
+        tap(app, "intro.create")
+        tap(app, "intro.tour")
+        tap(app, "intro.Dark")
+        tap(app, "intro.appearance")
+        tap(app, "intro.commands")
+        tap(app, "intro.tools")
+        if addTeammate {
+            tap(app, "intro.member")
+            tap(app, "member.sample-mira-patel")
+            tap(app, "members.apply")
+            tap(app, "intro.teammates")
+        } else {
+            tap(app, "intro.skip")
+        }
+        let assignments = visible(app.switches["intro.assignments"])
+        XCTAssertEqual(assignments.value as? String, "1")
+        assignments.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        XCTAssertEqual(assignments.value as? String, "0")
+        tap(app, "intro.preferences")
+        let open = visible(app.buttons["intro.open"])
+        if !open.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(open.wait(for: \.isHittable, toEqual: true, timeout: 5))
+    }
+
+    func testCancelFinalSetupBeforeOpening() {
+        let app = launch("--intro")
+        reviewNewWorkspace(app, addTeammate: true)
+        capture("setup-before-cancel")
+        tap(app, "intro.close")
+        visible(app.buttons["intro.begin"])
+        XCTAssertFalse(app.buttons["linear.search"].exists)
+        app.terminate()
+        app.launch()
+        visible(app.buttons["intro.begin"])
+        XCTAssertFalse(app.buttons["linear.search"].exists)
+        tap(app, "intro.begin")
+        tap(app, "intro.workspace")
+        XCTAssertFalse(visible(app.buttons["intro.create"]).isEnabled)
+        XCTAssertEqual(visible(app.staticTexts["intro.exampleKey"]).label, "APP-1")
+        capture("setup-cancel-fresh-library")
+    }
+
+    func testCloseAcceptedWorkspaceFromTip() {
+        let app = launch("--intro")
+        reviewNewWorkspace(app)
+        tap(app, "intro.open")
+        visible(app.buttons["intro.gotIt"])
+        tap(app, "intro.close")
+        visible(app.staticTexts["inbox.empty"])
+        XCTAssertFalse(app.buttons["intro.begin"].exists)
+        app.terminate()
+        app.launch()
+        visible(app.staticTexts["inbox.empty"])
+        XCTAssertFalse(app.buttons["intro.begin"].exists)
+        search("OAK-2", app: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "issue.OAK-2").count, 1)
+        tap(app, "issue.OAK-2")
+        XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, "Set up your teams")
+        capture("setup-close-restored-starter")
+    }
+
+    func testStarterEditsSurviveRelaunchBeforeInbox() {
+        let app = launch("--intro")
+        reviewNewWorkspace(app, addTeammate: true)
+        tap(app, "intro.open")
+        tap(app, "intro.gotIt")
+        visible(app.buttons["intro.inbox"])
+        tap(app, "starter.new")
+        let title = "Proof the field guide"
+        type(title, in: "starter.title", app: app)
+        tap(app, "starter.save")
+        XCTAssertEqual(visible(app.buttons["starter.issue.OAK-5"]).label, title)
+        tap(app, "starter.assignee.OAK-5")
+        tap(app, "Mira Patel")
+        XCTAssertTrue(app.buttons["starter.assignee.OAK-5"].wait(for: \.label, toEqual: "Mira Patel", timeout: 5))
+        tap(app, "starter.priority.OAK-5")
+        tap(app, "High")
+        XCTAssertTrue(app.buttons["starter.priority.OAK-5"].wait(for: \.label, toEqual: "Priority, High", timeout: 5))
+        tap(app, "starter.status.OAK-5")
+        tap(app, "starter.change.Backlog")
+        XCTAssertTrue(visible(app.buttons["starter.reveal"]).label.contains("OAK-5"))
+        capture("starter-saved-before-inbox")
+
+        // End the process with the sheet still presented. No dismissal,
+        // background callback or extra Go to Inbox tap should be required.
+        app.terminate()
+        app.launch()
+        visible(app.staticTexts["inbox.empty"])
+        XCTAssertFalse(app.buttons["intro.begin"].exists)
+        XCTAssertFalse(app.buttons["intro.inbox"].exists)
+        search("OAK-5", app: app)
+        XCTAssertEqual(app.buttons.matching(identifier: "issue.OAK-5").count, 1)
+        tap(app, "issue.OAK-5")
+        XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, title)
+        XCTAssertTrue(visible(app.buttons["property.status"]).label.contains("Backlog"))
+        XCTAssertTrue(visible(app.buttons["property.priority"]).label.contains("High"))
+        XCTAssertTrue(visible(app.buttons["property.assignee"]).label.contains("Mira Patel"))
+        capture("starter-saved-after-interruption")
+    }
+
     func testLocalSetup() {
         let app = launch("--intro")
         visible(app.buttons["intro.begin"])

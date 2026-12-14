@@ -1,5 +1,31 @@
 import Foundation
 
+/// The setup sheet previews choices in memory. Opening the workspace commits
+/// the seed once. The starter list and the normal shell then share that file.
+enum WorkspaceEntry {
+    case setup, starter, workspace
+
+    mutating func accept(_ candidate: LinearWorkspace, on disk: LinearDisk) throws -> LinearWorkspace? {
+        guard self == .setup else { return nil }
+        // A late setup action must never replace a workspace already accepted
+        // in this library, including one owned by another presentation.
+        if let existing = try disk.read() {
+            self = .starter
+            return existing
+        }
+        guard !candidate.teams.isEmpty, candidate.member(candidate.me) != nil else {
+            throw CocoaError(.fileWriteUnknown)
+        }
+        try disk.save(candidate)
+        self = .starter
+        return candidate
+    }
+
+    mutating func dismissSetup() {
+        if self == .starter { self = .workspace }
+    }
+}
+
 /// The walkthrough accepts only these two fictional identities and their
 /// preset examples. Neither the address nor the code enters persisted data.
 struct SetupPractice: Equatable {

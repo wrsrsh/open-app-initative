@@ -30,7 +30,9 @@ struct WorkspaceSetup: View {
                 .accessibilityIdentifier("intro.begin")
             }.padding(.horizontal, 20).padding(.bottom, 12)
         }
-        .sheet(isPresented: $sheet) { SetupFlow().environmentObject(desk) }
+        .sheet(isPresented: $sheet, onDismiss: { desk.finishSetup() }) {
+            SetupFlow().environmentObject(desk)
+        }
     }
 }
 
@@ -77,6 +79,7 @@ private struct SetupFlow: View {
     @State private var preferences = SetupInboxPreferences()
     @State private var openCommands = false
     @State private var setupInfo = false
+    @State private var writeFailed = false
     @State private var issuePrefix = ""
     @FocusState private var naming: Bool
     @FocusState private var editingPrefix: Bool
@@ -110,7 +113,7 @@ private struct SetupFlow: View {
                     case .updates:
                         IssuePreferencesStep(preferences: $preferences) { step = .finish }
                     case .finish: finish
-                    case .issues: StarterIssueList(workspace: tutorial) { desk.begin($0) }
+                    case .issues: StarterIssueList { dismiss() }
                     }
                 }
                 .frame(maxWidth: 460).padding(.horizontal, 23).padding(.bottom, 45)
@@ -133,6 +136,11 @@ private struct SetupFlow: View {
                     Button { setupInfo = true } label: { Image(systemName: "info.circle") }
                         .accessibilityLabel("About local setup").accessibilityIdentifier("intro.info")
                 }
+            }
+            .alert("Couldn’t open the workspace", isPresented: $writeFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your setup choices are still here. Check this device’s storage and try again.")
             }
             .alert("On this iPhone", isPresented: $setupInfo) {
                 Button("OK", role: .cancel) {}
@@ -164,6 +172,16 @@ private struct SetupFlow: View {
             }
         }
         .preferredColorScheme(theme == "Dark" ? .dark : .light)
+    }
+
+    private func accept(_ workspace: LinearWorkspace, showStarter: Bool) {
+        do {
+            try desk.acceptSetup(workspace)
+            if showStarter { step = .issues }
+            else { dismiss() }
+        } catch {
+            writeFailed = true
+        }
     }
 
     private func back() {
@@ -213,7 +231,7 @@ private struct SetupFlow: View {
             Text("OpenLinear practice").font(.title3.weight(.medium))
             Text("Use fictional examples or create a private workspace on this iPhone.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
-            primary("Try the demo", id: "intro.demo") { desk.begin(.example()) }
+            primary("Try the demo", id: "intro.demo") { accept(.example(), showStarter: false) }
             secondary("Continue with sample email", id: "intro.practice") {
                 practice.cancel()
                 step = .demo
@@ -470,7 +488,10 @@ private struct SetupFlow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
-            primary("Open workspace", id: "intro.open") { step = .issues }
+            primary("Open workspace", id: "intro.open") { accept(tutorial, showStarter: true) }
+            Text("Opening saves your workspace on this iPhone. Close to leave setup without saving.")
+                .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                .accessibilityIdentifier("intro.saveInfo")
         }
     }
 

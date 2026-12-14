@@ -56,7 +56,8 @@ final class LinearDesk: ObservableObject {
     @Published var path: [LinearRoute] = []
     @Published var tab = LinearTab.inbox
     @Published var modal: LinearModal?
-    @Published var onboarding = false
+    @Published private var entry = WorkspaceEntry.workspace
+    var onboarding: Bool { entry != .workspace }
     @Published var error: String?
     private var disk: LinearDisk?
     private let sample: Bool
@@ -81,7 +82,7 @@ final class LinearDesk: ObservableObject {
             else if sample && !args.contains("--intro") {
                 if args.contains("--dark") { workspace.theme = "Dark" }
                 try disk.save(workspace)
-            } else { onboarding = true }
+            } else { entry = .setup }
             self.disk = disk
         } catch { self.error = "Couldn’t open this workspace. Its original file was preserved. " + error.localizedDescription }
     }
@@ -98,8 +99,17 @@ final class LinearDesk: ObservableObject {
         } catch { self.error = error.localizedDescription; return false }
     }
 
-    func begin(_ value: LinearWorkspace) {
-        if change({ $0 = value }) { onboarding = false; tab = .inbox }
+    func acceptSetup(_ value: LinearWorkspace) throws {
+        guard let disk else { throw CocoaError(.fileWriteUnknown) }
+        if let saved = try entry.accept(value, on: disk) { workspace = saved }
+    }
+
+    // Close and an interactive sheet dismissal have the same meaning. Before
+    // acceptance the welcome screen remains. After acceptance show Inbox.
+    func finishSetup() {
+        guard entry == .starter else { return }
+        select(.inbox)
+        entry.dismissSetup()
     }
 
     func select(_ tab: LinearTab) {
@@ -130,12 +140,25 @@ final class LinearDesk: ObservableObject {
         modal = .create(issue)
     }
 
+    func storeIssue(_ item: LinearIssue) throws -> Bool {
+        guard let disk else { throw CocoaError(.fileWriteUnknown) }
+        guard let updated = try disk.recording(item, in: workspace) else { return false }
+        workspace = updated
+        return true
+    }
+
     @discardableResult
     func save(_ item: LinearIssue) -> Bool {
-        var accepted = false
-        guard change({ accepted = $0.save(item) }) else { return false }
-        if !accepted { error = "Check the issue title, team and parent." }
-        return accepted
+        do {
+            guard try storeIssue(item) else {
+                error = "Check the issue title, team and parent."
+                return false
+            }
+            return true
+        } catch {
+            self.error = error.localizedDescription
+            return false
+        }
     }
 
     @discardableResult

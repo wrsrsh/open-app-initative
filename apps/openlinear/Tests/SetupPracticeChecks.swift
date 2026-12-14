@@ -48,7 +48,105 @@ struct SetupPracticeChecks {
         print("All four Inbox preferences matched their preview, saved workspace and delivered entries")
     }
 
+    static func checkWorkspaceEntry() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let url = folder.appendingPathComponent("workspace.json")
+        let disk = LinearDisk(url: url)
+        var entry = WorkspaceEntry.setup
+        var sample = LinearWorkspace.local(name: "Orchid", team: "Orchid", prefix: "OAK",
+                                           user: "Alex", theme: "Dark")
+        sample.regionalDates = "European Union"
+        PracticeTeammate.add([.mira], to: &sample)
+        var preferences = SetupInboxPreferences()
+        preferences.projects = false
+        preferences.assignments = true
+        preferences.apply(to: &sample)
+        PullRequestLesson.opened.apply(to: &sample)
+
+        entry.dismissSetup()
+        let before = try disk.read()
+        precondition(entry == .setup && before == nil)
+        let missingParent = LinearDisk(url: folder.appendingPathComponent("block/file.json"))
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try Data([1]).write(to: folder.appendingPathComponent("block"))
+        do {
+            _ = try entry.accept(sample, on: missingParent)
+            preconditionFailure("A failed write advanced setup")
+        } catch {
+            precondition(entry == .setup && !FileManager.default.fileExists(atPath: url.path))
+        }
+
+        guard var current = try entry.accept(sample, on: disk) else {
+            preconditionFailure("Open workspace must install the new workspace")
+        }
+        precondition(entry == .starter && current == sample)
+        let reopened = try LinearDisk(url: url).read()
+        precondition(reopened == sample && reopened?.teams.count == 1)
+        precondition(reopened?.regionalDates == "European Union" && reopened?.theme == "Dark")
+        precondition(reopened?.members.count == 2 && reopened?.member(PracticeTeammate.mira.id) != nil)
+        precondition(reopened?.notifyAssigned == true && reopened?.notifyProjects == false)
+        precondition(reopened?.issues.first(where: { $0.code == "OAK-3" })?.status == .review)
+        let doubleOpen = try entry.accept(LinearWorkspace.example(), on: disk)
+        precondition(doubleOpen == nil && entry == .starter)
+
+        let starter = StarterIssueFilter()
+        var fresh = starter.draft(in: current)
+        fresh.title = "Keep the starter edits"
+        fresh.assignee = current.me
+        let skipped = try disk.recording(starter.draft(in: current), in: current)
+        precondition(skipped == nil)
+        do {
+            _ = try missingParent.recording(fresh, in: current)
+            preconditionFailure("A failed edit should not reserve an issue code")
+        } catch {
+            let unchanged = try disk.read()
+            precondition(unchanged == current && current.issue(fresh.id) == nil)
+        }
+
+        current = try disk.recording(fresh, in: current)!
+        let duplicate = try disk.recording(fresh, in: current)
+        precondition(duplicate == nil)
+        var updated = current.issue(fresh.id)!
+        precondition(updated.code == "OAK-5")
+        updated.status = .backlog
+        updated.priority = .high
+        updated.assignee = PracticeTeammate.mira.id
+        current = try disk.recording(updated, in: current)!
+
+        // Simulate losing the entire sheet before Go to Inbox or its close
+        // handler can run. The next launch must read the last accepted edit.
+        let restored = try LinearDisk(url: url).read()
+        precondition(restored == current && restored?.issue(fresh.id)?.status == .backlog)
+        precondition(restored?.issue(fresh.id)?.priority == .high)
+        precondition(restored?.issue(fresh.id)?.assignee == PracticeTeammate.mira.id)
+        precondition(restored?.issues.count == 5 && restored?.teams.first?.next == 6)
+        precondition(restored?.inbox.filter { $0.issue == fresh.id }.count == 1)
+        precondition(restored?.issue(fresh.id)?.activity.count == 4)
+        var lateEntry = WorkspaceEntry.setup
+        let protected = try lateEntry.accept(LinearWorkspace.example(), on: disk)
+        precondition(protected == current)
+        entry.dismissSetup()
+        entry.dismissSetup()
+        let after = try disk.read()
+        precondition(entry == .workspace && after == current)
+
+        let broken = LinearDisk(url: folder.appendingPathComponent("broken.json"))
+        let original = Data("synthetic unreadable workspace".utf8)
+        try original.write(to: broken.url)
+        var freshEntry = WorkspaceEntry.setup
+        do {
+            _ = try freshEntry.accept(sample, on: broken)
+            preconditionFailure("An unreadable workspace must be preserved")
+        } catch {
+            let retained = try Data(contentsOf: broken.url)
+            precondition(freshEntry == .setup && retained == original)
+        }
+        print("Workspace cancellation, initial acceptance, interruption, retry and duplicate protection passed")
+    }
+
     static func main() throws {
+        try checkWorkspaceEntry()
         for profile in SetupPractice.Identity.allCases {
             var practice = SetupPractice()
             practice.advance()

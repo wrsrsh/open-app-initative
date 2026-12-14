@@ -825,6 +825,15 @@ struct LinearDisk {
         return value
     }
 
+    /// Publish the validated copy only after its atomic write succeeded. This
+    /// keeps the issue number, activity and assignment notification together.
+    func recording(_ draft: LinearIssue, in workspace: LinearWorkspace) throws -> LinearWorkspace? {
+        var updated = workspace
+        guard updated.save(draft) else { return nil }
+        try save(updated)
+        return updated
+    }
+
     func save(_ value: LinearWorkspace) throws {
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
         try JSONEncoder().encode(value).write(to: url, options: .atomic)

@@ -1,10 +1,12 @@
 import SwiftUI
 
-/// Until onboarding finishes the starter workspace belongs to this view.
-/// Edits use the same issue numbers, validation and activity log as the inbox.
+/// Open workspace has already saved the workspace. Every accepted edit is
+/// durable before this view shows its new state or dismisses the editor.
 struct StarterIssueList: View {
-    @State var workspace: LinearWorkspace
-    let finish: (LinearWorkspace) -> Void
+    @EnvironmentObject private var desk: LinearDesk
+    private var workspace: LinearWorkspace { desk.workspace }
+    let finish: () -> Void
+    @State private var writeFailed = false
     @State private var filter = StarterIssueFilter()
     @State private var tip = true
     @State private var editing: LinearIssue?
@@ -76,7 +78,7 @@ struct StarterIssueList: View {
                     .padding(.horizontal, -10)
                 ForEach(visible.dropFirst(2)) { row($0) }
             } else {
-                Button { finish(workspace) } label: {
+                Button(action: finish) {
                     Text("Go to Inbox").font(.system(size: 16, weight: .medium))
                         .frame(maxWidth: .infinity, minHeight: 48)
                         .contentShape(Rectangle())
@@ -88,16 +90,22 @@ struct StarterIssueList: View {
                 .accessibilityIdentifier("intro.inbox")
             }
         }
+        .alert("Couldn’t save the change", isPresented: $writeFailed) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("The issue is unchanged. Check your device’s storage and try again.")
+        }
         .sheet(item: $editing) { issue in
             StarterIssueEditor(draft: issue, members: workspace.members) { value in
-                if save(value) { editing = nil }
+                guard save(value) else { return false }
+                editing = nil
+                return true
             }
         }
     }
 
-    @discardableResult
     private func save(_ draft: LinearIssue) -> Bool {
-        guard workspace.save(draft) else { return false }
+        guard (try? desk.storeIssue(draft)) == true else { return false }
         hiddenIssue = filter.items(in: workspace).contains { $0.id == draft.id } ? nil : draft.id
         return true
     }
@@ -153,7 +161,7 @@ struct StarterIssueList: View {
                     Button(priority.rawValue) {
                         var copy = item
                         copy.priority = priority
-                        save(copy)
+                        if !save(copy) { writeFailed = true }
                     }
                 }
             } label: { PriorityBars(value: item.priority).frame(width: 32, height: 42) }
@@ -164,7 +172,7 @@ struct StarterIssueList: View {
                     Button(state.rawValue) {
                         var copy = item
                         copy.status = state
-                        save(copy)
+                        if !save(copy) { writeFailed = true }
                     }
                     .accessibilityIdentifier("starter.change." + state.rawValue)
                 }
@@ -197,7 +205,7 @@ struct StarterIssueList: View {
     private func assign(_ issue: LinearIssue, to id: String?) {
         var copy = issue
         copy.assignee = id
-        save(copy)
+        if !save(copy) { writeFailed = true }
     }
 }
 
@@ -205,7 +213,8 @@ private struct StarterIssueEditor: View {
     @Environment(\.dismiss) private var dismiss
     @State var draft: LinearIssue
     let members: [Person]
-    let save: (LinearIssue) -> Void
+    let save: (LinearIssue) -> Bool
+    @State private var writeFailed = false
 
     var body: some View {
         NavigationStack {
@@ -229,6 +238,11 @@ private struct StarterIssueEditor: View {
                     }
                 }
             }
+            .alert("Couldn’t save the issue", isPresented: $writeFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your changes are still in the editor. Check the title and device storage, then try again.")
+            }
             .navigationTitle(draft.code.isEmpty ? "New issue" : draft.code)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -236,7 +250,7 @@ private struct StarterIssueEditor: View {
                     Button("Cancel") { dismiss() }.accessibilityIdentifier("starter.cancel")
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") { save(draft) }
+                    Button("Save") { if !save(draft) { writeFailed = true } }
                         .disabled(draft.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("starter.save")
                 }
