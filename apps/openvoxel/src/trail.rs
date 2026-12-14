@@ -220,15 +220,38 @@ fn search(
     None
 }
 
+/// A walk lasts for one requested route and is never part of a saved world.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum Walk {
+    Manual,
+    Following,
+    Blocked,
+}
+
 pub struct Trail {
     pub target: Vec3,
     pub goal: Objective,
     path: Vec<Cell>,
     cursor: usize,
     pin: bool,
+    walk: Walk,
+    since_step: f32,
 }
 
 impl Trail {
+    fn new(target: Vec3, goal: Objective, path: Vec<Cell>, pin: bool) -> Self {
+        Self {
+            target,
+            goal,
+            path,
+            cursor: 0,
+            pin,
+            walk: Walk::Manual,
+            since_step: 0.,
+        }
+    }
+
     /// Use the surface for a point picked on the map. Marking a spot by
     /// hand preserves its floor so places in caves and houses work too.
     pub fn surface(world: &World, x: i32, z: i32) -> Option<Cell> {
@@ -257,13 +280,12 @@ impl Trail {
         let path = search(world, origin, destination, 0, false, |cell| {
             cell == destination
         })?;
-        Some(Self {
-            target: feet(destination) + Vec3(0., EYE, 0.),
-            goal: game.objective(),
+        Some(Self::new(
+            feet(destination) + Vec3(0., EYE, 0.),
+            game.objective(),
             path,
-            cursor: 0,
-            pin: true,
-        })
+            true,
+        ))
     }
 
     /// Approach from outside a bed so the whole flower stays visible.
@@ -299,13 +321,7 @@ impl Trail {
             })
         };
         let path = seek(true).or_else(|| seek(false))?;
-        Some(Self {
-            target,
-            goal: game.objective(),
-            path,
-            cursor: 0,
-            pin: false,
-        })
+        Some(Self::new(target, game.objective(), path, false))
     }
 
     /// A lookout is a clear vantage point, never the animal's cell.
@@ -318,13 +334,7 @@ impl Trail {
         let path = search(&game.world, first, target.cell(), 154, false, |p| {
             animal.lookout(&game.world, feet(p) + Vec3(0., EYE, 0.))
         })?;
-        Some(Self {
-            target,
-            goal: game.objective(),
-            path,
-            cursor: 0,
-            pin: false,
-        })
+        Some(Self::new(target, game.objective(), path, false))
     }
 
     pub fn steps(&self) -> &[Cell] {
@@ -339,13 +349,7 @@ impl Trail {
         for _ in 0..12 {
             let target = game.waypoint_except(&skipped)?;
             if let Some(path) = route(game, target, goal == Objective::Tower) {
-                return Some(Self {
-                    target,
-                    goal,
-                    path,
-                    cursor: 0,
-                    pin: false,
-                });
+                return Some(Self::new(target, goal, path, false));
             }
             skipped.push(target.cell());
         }
@@ -354,6 +358,23 @@ impl Trail {
 
     pub fn current(&self) -> Option<Cell> {
         self.path.get(self.cursor).copied()
+    }
+
+    pub fn completed(&self) -> usize {
+        self.cursor
+    }
+
+    pub fn walk(&self) -> Walk {
+        self.walk
+    }
+
+    pub fn toggle_walk(&mut self) {
+        self.since_step = 0.;
+        self.walk = if self.at_end() || self.walk == Walk::Following {
+            Walk::Manual
+        } else {
+            Walk::Following
+        };
     }
 
     pub fn at_end(&self) -> bool {
@@ -365,6 +386,7 @@ impl Trail {
     pub fn steer(&mut self, game: &mut Game, dt: f32, input: &mut Input, reduced: bool) {
         let player = &mut game.player;
         let origin = player.feet;
+        let previous = self.cursor;
         while let Some(&node) = self.path.get(self.cursor) {
             let d = feet(node) - origin;
             let margin = if self.cursor + 1 == self.path.len() {
@@ -376,6 +398,29 @@ impl Trail {
                 break;
             }
             self.cursor += 1;
+        }
+        // A fresh movement, jump or tool input takes priority. Give up if a
+        // changed landscape prevents reaching even one new cell for 2 seconds.
+        if self.at_end()
+            || input.forward != 0.
+            || input.right != 0.
+            || input.jump
+            || input.descend
+            || input.mine
+        {
+            self.walk = Walk::Manual;
+        } else if self.walk == Walk::Following {
+            self.since_step = if self.cursor != previous {
+                0.
+            } else {
+                self.since_step + dt
+            };
+            if self.since_step >= 2. {
+                self.walk = Walk::Blocked;
+            } else {
+                input.forward = 1.;
+                input.sprint = false;
+            }
         }
         if self.pin && self.at_end() {
             input.forward = 0.;

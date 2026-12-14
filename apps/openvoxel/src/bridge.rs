@@ -10,7 +10,7 @@ use std::cell::RefCell;
 const LIGHTS: usize = 12;
 struct Session {
     game: Game,
-    snapshot: [f32; 128],
+    snapshot: [f32; 129],
     mesh: Mesh,
     transfer: Vec<u8>,
     survey: Vec<u8>,
@@ -35,7 +35,7 @@ pub extern "C" fn start(seed: u32, creative: u32) {
     SESSION.with_borrow_mut(|s| {
         *s = Some(Session {
             game,
-            snapshot: [0.; 128],
+            snapshot: [0.; 129],
             mesh: Mesh::default(),
             transfer: Vec::new(),
             survey: Vec::new(),
@@ -88,6 +88,13 @@ pub extern "C" fn command(op: u32, value: u32) {
             6 if g.creative => g.player.flying = !g.player.flying,
             7 if (value as usize) < g.belt.len() => g.selected = g.belt[value as usize],
             9 if value < ROOT as u32 => g.equip(value as u8),
+            10 => {
+                if let Some(trail) = &mut session.trail
+                    && trail.goal == g.objective()
+                {
+                    trail.toggle_walk();
+                }
+            }
             8 => g.world.dirty.fill(true),
             _ => {}
         }
@@ -137,6 +144,9 @@ pub extern "C" fn snapshot() -> *const f32 {
         a[116] = s.trail.as_ref().is_some_and(Trail::at_end) as u8 as f32;
         a[117..120].copy_from_slice(&p.speed.array());
         a[120] = g.observed() as f32;
+        a[121] = s.trail.as_ref().map_or(0., |t| t.completed() as f32);
+        a[122] = s.trail.as_ref().map_or(0., |t| t.steps().len() as f32);
+        a[128] = s.trail.as_ref().map_or(0., |t| t.walk() as u8 as f32);
         a[123] = g.world.get(g.changed) as f32;
         let sky = g.weather();
         a[124..128].copy_from_slice(&[
