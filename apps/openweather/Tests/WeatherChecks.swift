@@ -2,7 +2,35 @@ import Foundation
 
 @main
 struct WeatherChecks {
+    static func checkSkinStrip() {
+        let skins = WeatherSkin.allCases
+        let sizes = [(320, 500), (375, 627), (375, 724), (390, 751), (393, 755),
+                     (402, 779), (430, 837), (768, 966), (756, 320), (568, 250)]
+        for (w, h) in sizes {
+            let size = CGSize(width: w, height: h)
+            let rail = SkinStripLayout(size: size)
+            let step = rail.gap + rail.target
+            let viewport = 0...size.width
+            let end = 2 * rail.margin + CGFloat(skins.count - 1) * step + rail.target - size.width
+            precondition(rail.height >= rail.target && rail.target >= 44 && rail.target >= rail.badge)
+            precondition(rail.artworkDragLimit < size.height - rail.bottomPadding - rail.height)
+            for index in skins.indices {
+                // A selected badge can be centered even at either end. The
+                // adjacent badge must fit entirely before the next tap.
+                let origin = CGFloat(index) * step
+                precondition(origin >= 0 && origin <= end + 0.001)
+                for item in skins.indices where abs(item - index) <= 1 {
+                    let left = rail.margin + CGFloat(item) * step - origin
+                    precondition(viewport.contains(left) && viewport.contains(left + rail.target))
+                    if item == index { precondition(abs(left + rail.target/2 - size.width/2) < 0.001) }
+                }
+            }
+        }
+        print("Verified", skins.count, "skin positions and adjacent tap targets at", sizes.count, "sizes")
+    }
+
     static func main() throws {
+        checkSkinStrip()
         try WeatherFixtureChecks.run()
         precondition(DemoOffer.selected(bundle:false,yearly:false) == .app)
         precondition(DemoOffer.selected(bundle:true,yearly:true) == .annual)

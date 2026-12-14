@@ -292,6 +292,27 @@ enum WeatherSkin: String, Codable, CaseIterable, Identifiable, Sendable {
     var light: Bool { [.amber,.play,.opal,.dice,.brass,.porcelain,.cedar].contains(self) }
 }
 
+/// Gallery sizes in points. The visual badge shrinks with the artwork, while
+/// the scroll target keeps enough room for a tap, even on a short screen.
+struct SkinStripLayout: Sendable {
+    let scale: CGFloat
+    let badge, target, gap, height, margin: CGFloat
+    let bottomPadding: CGFloat
+    let artworkDragLimit: CGFloat
+
+    init(size: CGSize) {
+        let s = max(0, min(size.width / 393, size.height / 755))
+        scale = s
+        badge = 61 * s
+        target = max(44, 73 * s)
+        gap = 18 * s
+        height = max(target, 79 * s)
+        margin = max(0, (size.width - target) / 2)
+        bottomPadding = 27 * s
+        artworkDragLimit = size.height - max(135 * s, height + bottomPadding + 8)
+    }
+}
+
 /// Only the chosen sample's label is persisted. No purchase or entitlement
 /// lives here. Each displayed equivalent comes from the same example cents.
 enum DemoOffer: String, CaseIterable, Identifiable, Sendable {
