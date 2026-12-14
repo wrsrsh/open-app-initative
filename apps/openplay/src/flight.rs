@@ -1,6 +1,6 @@
 //! Fixed-step third-person platform physics. Pads have one-way upper surfaces.
 //! A player can jump up through an overhang and land on the way down.
-use crate::{lab::Leg, math::*, yard::*};
+use crate::{bells::Bells, lab::Leg, math::*, yard::*};
 
 pub(crate) const DT: f32 = 1. / 120.;
 const WALK: f32 = 8.25;
@@ -39,6 +39,7 @@ pub enum Event {
     Return,
     Finish,
     Gust,
+    Bell,
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -113,6 +114,7 @@ pub fn trace_at(path: &[TracePoint], time: f32) -> Option<TracePoint> {
 
 pub struct Run {
     pub flyer: Flyer,
+    pub bells: Bells,
     pub seconds: f32,
     pub ticks: u32,
     pub complete: bool,
@@ -156,6 +158,7 @@ impl Run {
             .fold(f32::MAX, f32::min);
         Self {
             flyer,
+            bells: Bells::new(course),
             seconds: 0.,
             ticks: 0,
             complete: false,
@@ -190,6 +193,7 @@ impl Run {
     pub(crate) fn practice(course: &Course, leg: Leg) -> Self {
         let mut run = Self::new(course);
         run.leg = Some(leg);
+        run.bells.practice(leg.active());
         let id = leg.from();
         run.safe = id;
         let pad = course.pads[id];
@@ -249,7 +253,13 @@ impl Run {
         self.paper_age(i) < BREAK_DELAY
     }
     fn emit(&mut self, e: Event) {
-        if e as u8 > self.event as u8 {
+        // Preserve the numeric wire values. A chime can accompany its
+        // ribbon but must never hide a flag, recovery or finish.
+        let rank = |event: Event| match event {
+            Event::Bell => Event::Ribbon as u8 * 2 + 1,
+            _ => event as u8 * 2,
+        };
+        if rank(e) > rank(self.event) {
             self.event = e;
         }
     }
@@ -414,6 +424,7 @@ impl Run {
                     && p.top() >= self.flyer.feet.1
                     && p.top() > top
                     && !self.missing(i)
+                    && p.available(self.bells.active())
                     && p.spans(self.flyer.feet, p.center(self.seconds), RADIUS)
                 {
                     best = Some(i);
@@ -444,7 +455,7 @@ impl Run {
                 }
                 continue;
             }
-            if !p.ribbon || self.collected[i] {
+            if !p.ribbon || self.collected[i] || !p.available(self.bells.active()) {
                 continue;
             }
             let d = self.flyer.feet - p.center(self.seconds);
@@ -496,6 +507,9 @@ impl Run {
         self.used[i] = true;
         self.flyer.squish = 1.;
         self.emit(Event::Land);
+        if self.bells.ring(course.pads[i], self.seconds) {
+            self.emit(Event::Bell);
+        }
         if self.reach_target(i) {
             return;
         }

@@ -27,9 +27,11 @@ pub enum Kind {
     Mill,
     Hoop,
     Tide,
+    Bell,
+    Bridge,
 }
 impl Kind {
-    pub const ALL: [Kind; 14] = [
+    pub const ALL: [Kind; 16] = [
         Kind::Deck,
         Kind::Spring,
         Kind::Shuttle,
@@ -44,6 +46,8 @@ impl Kind {
         Kind::Mill,
         Kind::Hoop,
         Kind::Tide,
+        Kind::Bell,
+        Kind::Bridge,
     ];
     pub fn scenic(self) -> bool {
         matches!(self, Kind::Balloon | Kind::Koi | Kind::Mill)
@@ -307,12 +311,26 @@ impl Course {
     /// jumps, not a guarantee that a moving course can be finished.
     pub fn isolated(&self) -> Option<usize> {
         let mut arrived = vec![false; self.pads.len()];
+        // A bridge may be close enough to jump to before a different path
+        // reaches its bell. Keep that edge until its channel becomes live.
+        let mut pending = vec![false; self.pads.len()];
+        let mut active = 0u8;
         let mut queue = vec![self.start()];
         arrived[queue[0]] = true;
         while let Some(i) = queue.pop() {
             let a = self.pads[i];
+            if a.kind == Kind::Bell && active & a.channel() == 0 {
+                active |= a.channel();
+                for (j, b) in self.pads.iter().enumerate() {
+                    if pending[j] && b.available(active) {
+                        arrived[j] = true;
+                        pending[j] = false;
+                        queue.push(j);
+                    }
+                }
+            }
             for (j, b) in self.pads.iter().enumerate() {
-                if arrived[j] || b.kind.scenic() {
+                if arrived[j] || pending[j] || b.kind.scenic() {
                     continue;
                 }
                 let mut rise = b.top() - a.top() - b.travel().1 - a.travel().1;
@@ -331,8 +349,12 @@ impl Course {
                 let d = a.anchor() - b.anchor();
                 let gap = (d.0.abs() - r.0).max(0.).hypot((d.2.abs() - r.2).max(0.));
                 if rise <= 2.4 + extra && gap < REACH + extra + (-rise).max(0.) * 1.7 {
-                    arrived[j] = true;
-                    queue.push(j);
+                    if b.available(active) {
+                        arrived[j] = true;
+                        queue.push(j);
+                    } else {
+                        pending[j] = true;
+                    }
                 }
             }
         }

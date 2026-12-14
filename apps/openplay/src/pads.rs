@@ -193,6 +193,12 @@ pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
     if pad.kind.scenic() {
         return crate::scenery::ornament(m, pad, paint, clock);
     }
+    if matches!(pad.kind, Kind::Bell | Kind::Bridge) {
+        crate::bells::art::hardware(m, pad);
+        if pad.kind == Kind::Bridge {
+            return;
+        }
+    }
     let h = pad.half();
     m.at(p, 0., |m| {
         deck(m, pad, paint);
@@ -269,7 +275,13 @@ pub fn platform(m: &mut Mesh, pad: Pad, p: V, clock: f32) {
             }
         }
         Kind::Tide => tide(m, span, r, paint, pad.top() - p.1),
-        Kind::Paper | Kind::Balloon | Kind::Mill | Kind::Koi | Kind::Hoop => {}
+        Kind::Paper
+        | Kind::Balloon
+        | Kind::Mill
+        | Kind::Koi
+        | Kind::Hoop
+        | Kind::Bell
+        | Kind::Bridge => {}
         Kind::Boost => {
             for i in -1..=1 {
                 chevron(m, V(0., 0.016, i as f32 * r * 0.48), r * 0.9, WHITE);

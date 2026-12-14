@@ -23,10 +23,10 @@ struct Session {
     still: Mesh,
     live: Mesh,
     overlay: usize,
-    line_info: [f32; 17],
+    line_info: [f32; 18],
     dirty: bool,
     transfer: Vec<u8>,
-    header: [f32; 38],
+    header: [f32; 42],
     meet: Option<(Meet, usize)>,
     meet_info: [u32; 32],
     plan: Vec<i16>,
@@ -44,10 +44,10 @@ impl Session {
             still: Mesh::default(),
             live: Mesh::default(),
             overlay: 0,
-            line_info: [0.; 17],
+            line_info: [0.; 18],
             dirty: true,
             transfer: vec![],
-            header: [0.; 38],
+            header: [0.; 42],
             meet: None,
             meet_info: [0; 32],
             plan: vec![],
@@ -299,12 +299,20 @@ pub extern "C" fn mode(value: u32) {
 /// Ask for one of the six launch examples or let the lab choose. Proposals
 /// stay separate from the editable piece list, its revision and its history.
 #[unsafe(no_mangle)]
-pub extern "C" fn chart(from: usize, to: usize, method: usize, animate: u32) -> *const f32 {
+pub extern "C" fn chart(
+    from: usize,
+    to: usize,
+    method: usize,
+    animate: u32,
+    bells: u32,
+) -> *const f32 {
     with(|s| {
         if s.view.mode != Mode::Build || s.studio.job().is_some() {
             return std::ptr::null();
         }
-        let Some(line) = crate::lab::Chart::preview(s.studio.course(), from, to, method) else {
+        let Some(line) =
+            crate::lab::Chart::with_bells(s.studio.course(), from, to, method, bells != 0)
+        else {
             return std::ptr::null();
         };
         let mut min = line.takeoff;
@@ -332,6 +340,7 @@ pub extern "C" fn chart(from: usize, to: usize, method: usize, animate: u32) -> 
             line.takeoff.0,
             line.takeoff.1,
             line.takeoff.2,
+            line.leg.active() as f32,
         ];
         s.view.chart = Some(line);
         s.view.animate_chart = animate != 0;
@@ -552,6 +561,10 @@ pub extern "C" fn snapshot() -> *const f32 {
             r.ticks as f32,
             lift,
             rising,
+            r.bells.switches as f32,
+            r.bells.bridges as f32,
+            r.bells.active() as f32,
+            r.bells.last().map_or(-1., |n| n as f32),
         ];
         s.header.as_ptr()
     })

@@ -18,6 +18,7 @@ pub struct Leg {
     yaw: f32,
     edge: f32,
     lift: bool,
+    active: u8,
 }
 
 impl Leg {
@@ -25,6 +26,16 @@ impl Leg {
         let a = *course.pads.get(from)?;
         let b = *course.pads.get(to)?;
         if a.kind.airborne() || a.kind == Kind::Gate || b.kind.scenic() || from == to {
+            return None;
+        }
+        // A bell is already down when it is the takeoff. Starting on a
+        // bridge models the prior landing on a matching bell.
+        let active = if matches!(a.kind, Kind::Bridge | Kind::Bell) {
+            a.channel() & course.channels(Kind::Bell)
+        } else {
+            0
+        };
+        if !a.available(active) {
             return None;
         }
         let delta = (b.anchor() - a.center(0.)).flat();
@@ -41,6 +52,7 @@ impl Leg {
             yaw: heading.0.atan2(-heading.2),
             edge,
             lift: matches!(a.kind, Kind::Spring | Kind::Draft),
+            active,
         })
     }
     pub fn from(self) -> usize {
@@ -55,10 +67,14 @@ impl Leg {
     pub fn lift(self) -> bool {
         self.lift
     }
+    pub fn active(self) -> u8 {
+        self.active
+    }
 
     /// Launch only on the same unchanged document used to select the leg.
     pub fn launch(self, course: &Course) -> Option<Run> {
-        let current = Self::new(course, self.from, self.to)?;
+        let mut current = Self::new(course, self.from, self.to)?;
+        current.active |= self.active & course.channels(Kind::Bell);
         Some(Run::practice(course, current))
     }
 }
@@ -135,7 +151,20 @@ impl Chart {
     /// 0 asks for the best straight crossing of the six examples. If several
     /// land, prefer an easy reach near the center over a narrow edge catch.
     pub fn preview(course: &Course, from: usize, to: usize, method: usize) -> Option<Self> {
-        let leg = Leg::new(course, from, to)?;
+        Self::with_bells(course, from, to, method, false)
+    }
+
+    pub fn with_bells(
+        course: &Course,
+        from: usize,
+        to: usize,
+        method: usize,
+        all: bool,
+    ) -> Option<Self> {
+        let mut leg = Leg::new(course, from, to)?;
+        if all {
+            leg.active = course.channels(Kind::Bell);
+        }
         let lines = if leg.lift {
             &Line::ALL[..2]
         } else {

@@ -111,6 +111,13 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         clock
     };
     scenery::drifting(m, course, clock, edit);
+    let channels = if flight {
+        run.bells.active()
+    } else {
+        view.chart
+            .as_ref()
+            .map_or(u8::MAX, |chart| chart.leg.active())
+    };
     let mut flag_order = 0;
     let mut landing = None;
     let mut floor = f32::NEG_INFINITY;
@@ -120,7 +127,10 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         } else {
             pad.center(phase)
         };
-        let on_screen = edit || !run.missing(i);
+        let on_screen = (edit || !run.missing(i)) && pad.available(channels);
+        if matches!(pad.kind, Kind::Bell | Kind::Bridge) {
+            crate::bells::art::moving(m, pad, channels, run.bells.age(pad, run.seconds));
+        }
         if animated(pad.kind) && on_screen {
             let wobble = if run.tearing(i) && flight {
                 (clock * 38.).sin() * 0.081
@@ -139,7 +149,7 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
         if pad.kind == Kind::Hoop {
             crate::hoops::wind(m, pad, clock, run.hoop_age(i));
         }
-        if pad.ribbon && (edit || !run.collected[i]) {
+        if pad.ribbon && pad.available(channels) && (edit || !run.collected[i]) {
             let base = if pad.kind == Kind::Hoop {
                 p - Y * 1.37
             } else {
@@ -166,6 +176,16 @@ pub fn foreground(m: &mut Mesh, studio: &Studio, run: &Run, view: &View, clock: 
             floor = p.1;
             landing = Some(p);
         }
+    }
+    if edit
+        && view.chart.is_none()
+        && let Some(source) = view
+            .preview
+            .map(|(p, _)| p)
+            .or_else(|| studio.selected_pad())
+        && source.valid()
+    {
+        crate::bells::art::links(m, course, source);
     }
     if let Some(chart) = &view.chart {
         chart.draw(m, course, phase, edit);
