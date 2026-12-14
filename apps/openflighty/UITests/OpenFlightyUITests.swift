@@ -735,6 +735,95 @@ final class OpenFlightyUITests: XCTestCase {
         tap("passport-close")
     }
 
+    func testAircraftRankingContributorsAndSavedTimes() {
+        launch("-fresh", "-sample")
+        tap("flight-desk")
+        if element("passport").waitForExistence(timeout: 1) { tap("passport") }
+        else { button("Flighty Passport") }
+        tap("passport.reports")
+        XCTAssertTrue(element("reports.flights").waitForExistence(timeout: 6))
+        reveal("reports.aircraft")
+        tap("reports.aircraft")
+
+        func check(_ title: String, _ field: String, _ total: String, period: String = "ALL TIME",
+                   file: StaticString = #filePath, line: UInt = #line) {
+            let name = element("aircraft.list.name")
+            XCTAssertTrue(name.wait(for: \.label, toEqual: title, timeout: 6), title, file: file, line: line)
+            XCTAssertEqual(element("aircraft.list.period").label, field + " · " + period, file: file, line: line)
+            let label = element("aircraft.list.totals").label
+            XCTAssertTrue(label.hasPrefix(total), label, file: file, line: line)
+        }
+        func close(_ id: String = "aircraft.list.close") {
+            let sheet = tap(id)
+            XCTAssertTrue(sheet.waitForNonExistence(timeout: 5))
+            XCTAssertTrue(element("aircraft.close").wait(for: \.isHittable, toEqual: true, timeout: 6))
+        }
+        func inspect(_ id: String) {
+            let row = element(id)
+            let height = app.frame.height
+            for _ in 0..<8 {
+                if row.exists && row.isHittable && row.frame.midY > 150 && row.frame.maxY < height - 15 { break }
+                let above = row.exists && row.frame.midY < 150
+                let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: above ? 0.42 : 0.79))
+                let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.56, dy: above ? 0.77 : 0.44))
+                a.press(forDuration: 0.05, thenDragTo: b, withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+            XCTAssertTrue(row.wait(for: \.isHittable, toEqual: true, timeout: 5), id)
+            row.tap()
+        }
+
+        tap("aircraft.leader")
+        check("Airbus A380", "Aircraft", "3 flights · 35h 45m")
+        for number in ["SQ322", "QF1", "EK203"] {
+            XCTAssertTrue(element("aircraft.list." + number).waitForExistence(timeout: 5))
+        }
+        XCTAssertFalse(element("aircraft.list.AS331").exists)
+        shot("flighty-225-airbus-contributors")
+        tap("aircraft.list.SQ322")
+        let route = element("aircraft.entry.route")
+        XCTAssertTrue(route.waitForExistence(timeout: 6))
+        XCTAssertTrue(route.label.contains("Singapore") && route.label.contains("London"))
+        XCTAssertTrue(element("timeline.SIN").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("timeline.LHR").exists)
+        XCTAssertTrue(element("timeline.total").label.contains("13h 25m"))
+        shot("flighty-226-contributor-timetable")
+        close("aircraft.entry.close")
+
+        tap("aircraft.period.DEC 26")
+        let leader = element("aircraft.leader")
+        XCTAssertTrue(leader.wait(for: \.label, toEqual: "Boeing 737", timeout: 6))
+        leader.tap()
+        check("Boeing 737", "Aircraft", "2 flights · 6h 53m", period: "DEC 26")
+        XCTAssertTrue(element("aircraft.list.AS331").exists && element("aircraft.list.UA209").exists)
+        XCTAssertFalse(element("aircraft.list.SQ322").exists)
+        shot("flighty-227-december-boeing-contributors")
+        close()
+        tap("aircraft.period.ALL TIME")
+        XCTAssertTrue(leader.wait(for: \.label, toEqual: "Airbus A380", timeout: 6))
+
+        inspect("aircraft.type.Boeing 737")
+        check("Boeing 737", "Aircraft", "2 flights · 6h 53m")
+        close()
+        inspect("aircraft.Cabin.Economy")
+        check("Economy", "Cabin", "6 flights")
+        shot("flighty-228-cabin-flights")
+        close()
+        inspect("aircraft.Seat.12A")
+        check("12A", "Seat", "3 flights")
+        XCTAssertTrue(element("aircraft.list.AS331").exists)
+        shot("flighty-229-seat-flights")
+        close()
+        inspect("aircraft.Registration.EX-380")
+        check("EX-380", "Registration", "1 flight · 13h 25m")
+        XCTAssertTrue(element("aircraft.list.SQ322").exists)
+        XCTAssertFalse(element("aircraft.list.QF1").exists || element("aircraft.list.EK203").exists)
+        shot("flighty-230-registration-flights")
+        close()
+        tap("aircraft.close")
+        XCTAssertTrue(element("reports.period.ALL TIME").waitForExistence(timeout: 6))
+        XCTAssertTrue(element("reports.period.ALL TIME").isSelected)
+    }
+
     func testPassportOverviewDelayAndAircraft() {
         launch("-fresh", "-sample")
         tap("flight-desk")

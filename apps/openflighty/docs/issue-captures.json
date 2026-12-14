@@ -244,7 +244,13 @@
     "flighty-139-aircraft-types",
     "flighty-140-aircraft-by-time",
     "flighty-141-aircraft-by-distance",
-    "flighty-142-class-seat-tail"
+    "flighty-142-class-seat-tail",
+    "flighty-225-airbus-contributors",
+    "flighty-226-contributor-timetable",
+    "flighty-227-december-boeing-contributors",
+    "flighty-228-cabin-flights",
+    "flighty-229-seat-flights",
+    "flighty-230-registration-flights"
   ],
   "Validate the published travel summary and empty Passport": [
     "flighty-058-passport-image",
