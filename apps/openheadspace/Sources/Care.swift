@@ -357,6 +357,32 @@ struct RegistrationWizard: View {
                 Spacer()
                 SymbolButton("xmark", "Close", filled: false) { store.back() }.accessibilityIdentifier("registration-close")
             }.overlay { Text("Care preview").font(.display(17)) }.padding(.horizontal, 12)
+            if page == 6 {
+                CareWelcome { preparing = true }
+            } else {
+                registration
+            }
+        }
+        .disabled(preparing)
+        .overlay {
+            if preparing {
+                CareTransition(blue: false) {
+                    var record = store.journal.care
+                    record.registrationComplete = true
+                    record.region = region ?? "California"
+                    record.plan = insurer ?? "Sample Health"
+                    store.journal.care = record
+                    store.path = [.careFlow(.overview)]
+                }
+            }
+        }
+        .alert("Confirm the sample birthdate", isPresented: $birthCheck) {
+            Button("It’s correct") { page = 2 }
+            Button("Edit", role: .cancel) { birthday = false }
+        } message: { Text("February 18, 1995") }
+    }
+
+    private var registration: some View {
             ScrollView {
                 VStack(spacing: 19) {
                     switch page {
@@ -416,32 +442,10 @@ struct RegistrationWizard: View {
                             Text("Nothing is sent to an insurer. The same walkthrough is available for every example plan and the self-pay choice.")
                         }.font(.display(16, weight: .regular)).lineSpacing(4).multilineTextAlignment(.leading)
                         next()
-                    default:
-                        Artwork(.sunrise).frame(width: 203, height: 203).clipShape(Circle()).padding(.top, 50)
-                        heading("Thanks, Alex", "Next, choose a visit and review the sample intake.")
-                        PrimaryButton("I’m ready") { preparing = true }
-                            .accessibilityIdentifier("registration-done")
+                    default: EmptyView()
                     }
                 }.padding(.horizontal, 28).padding(.vertical, 28).id(page)
             }.scrollDismissesKeyboard(.interactively)
-        }
-        .disabled(preparing)
-        .overlay {
-            if preparing {
-                CareTransition(blue: false) {
-                    var record = store.journal.care
-                    record.registrationComplete = true
-                    record.region = region ?? "California"
-                    record.plan = insurer ?? "Sample Health"
-                    store.journal.care = record
-                    store.path = [.careFlow(.overview)]
-                }
-            }
-        }
-        .alert("Confirm the sample birthdate", isPresented: $birthCheck) {
-            Button("It’s correct") { page = 2 }
-            Button("Edit", role: .cancel) { birthday = false }
-        } message: { Text("February 18, 1995") }
     }
 
     private func heading(_ title: String, _ subtitle: String) -> some View {
