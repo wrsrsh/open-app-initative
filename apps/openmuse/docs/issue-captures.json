@@ -7,6 +7,15 @@
     "muse-006-inbox",
     "muse-007-placed-card"
   ],
+  "Bring an image, URL or file into a board": [
+    "muse-031-import-sources",
+    "muse-032-pdf-card",
+    "muse-033-first-page",
+    "muse-034-measurement-page",
+    "muse-035-document-and-link",
+    "muse-036-reopened-page-link",
+    "muse-037-reopened-url"
+  ],
   "Handle an audio thought and its transcript": [
     "muse-017-before-permission"
   ],

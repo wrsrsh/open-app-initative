@@ -195,6 +195,76 @@ final class OpenMuseUITests: XCTestCase {
         shot("030-fit-board")
     }
 
+    func testImportPDFPageReferenceAndLocalLink() {
+        launch()
+        tap("muse-boards")
+        tap("board-New board")
+        tap("board-name").typeText("Coastal study")
+        tap("board-save")
+        let board = element("crumb-Coastal study")
+        XCTAssertTrue(board.waitForExistence(timeout: 7))
+        XCTAssertEqual(board.value as? String, "0 cards")
+
+        tap("board-File")
+        XCTAssertTrue(element("document-browse").waitForExistence(timeout: 5))
+        shot("031-import-sources")
+        tap("document-example")
+        let file = "card-Coast notebook.pdf"
+        XCTAssertTrue(element(file).waitForExistence(timeout: 10))
+        XCTAssertEqual(board.value as? String, "1 card")
+        shot("032-pdf-card")
+        tap(file)
+
+        func assertPage(_ label: String, line: UInt = #line) {
+            let page = element("reader-page")
+            XCTAssertTrue(page.waitForExistence(timeout: 7), line: line)
+            XCTAssertTrue(page.wait(for: \.label, toEqual: label, timeout: 4), line: line)
+        }
+        assertPage("1 of 2")
+        XCTAssertFalse(element("reader-previous").isEnabled)
+        shot("033-first-page")
+        tap("reader-next")
+        assertPage("2 of 2")
+        XCTAssertFalse(element("reader-next").isEnabled)
+        shot("034-measurement-page")
+        tap("reader-keep")
+        let excerpt = "card-Coast notebook.pdf · p. 2"
+        XCTAssertTrue(element(excerpt).waitForExistence(timeout: 8))
+        XCTAssertEqual(board.value as? String, "2 cards")
+
+        tap("board-Text")
+        tap("muse-editor").typeText("https://example.org/coast")
+        tap("editor-done")
+        XCTAssertTrue(element("card-example.org").waitForExistence(timeout: 7))
+        XCTAssertEqual(board.value as? String, "3 cards")
+        tap("board-File")
+        tap("document-cancel")
+        XCTAssertTrue(element("document-browse").waitForNonExistence(timeout: 4))
+        XCTAssertEqual(board.value as? String, "3 cards")
+        tap("board-options")
+        tap("Fit board")
+        XCTAssertTrue(element(file).isHittable)
+        XCTAssertTrue(element(excerpt).isHittable)
+        shot("035-document-and-link")
+
+        app.terminate()
+        launch(fresh: false)
+        tap("muse-boards")
+        XCTAssertTrue(board.waitForExistence(timeout: 7))
+        XCTAssertEqual(board.value as? String, "3 cards")
+        tap(excerpt)
+        assertPage("2 of 2")
+        shot("036-reopened-page-link")
+        tap("reader-previous")
+        assertPage("1 of 2")
+        tap("reader-done")
+        tap("card-example.org")
+        XCTAssertTrue(element("reader-url").waitForExistence(timeout: 7))
+        XCTAssertEqual(element("reader-url").label, "https://example.org/coast")
+        shot("037-reopened-url")
+        tap("reader-done")
+    }
+
     func testDuplicateBoardAndKeepOriginal() {
         launch()
         tap("muse-boards")

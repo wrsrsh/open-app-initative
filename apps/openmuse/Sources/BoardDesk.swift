@@ -201,6 +201,7 @@ struct BoardDesk: View {
     private func crumb(_ id: UUID, index: Int) -> some View {
         let title = library.workspace.cards[id]?.title ?? "Board"
         let active = id == library.boardID
+        let count = library.workspace.boards[id]?.placements.count ?? 0
         return Button {
             if active { library.sheet = .title(id) }
             else { library.crumb(index) }
@@ -210,7 +211,7 @@ struct BoardDesk: View {
                 .lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.84)
                 .frame(minHeight: 42).contentShape(Rectangle())
         }
-        .accessibilityValue(Text(verbatim: "\(library.workspace.boards[id]?.placements.count ?? 0) cards"))
+        .accessibilityValue(Text(verbatim: count == 1 ? "1 card" : "\(count) cards"))
         .accessibilityIdentifier("crumb-" + title)
     }
 

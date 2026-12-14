@@ -296,10 +296,17 @@ struct CardReader: View {
     @State private var player: AVAudioPlayer?
     @State private var playing = false
     @State private var zoom: CGFloat = 1
-    @State private var page = 0
+    @State private var page: Int
+    @State private var pageCount = -1
     @State private var excerpt = ""
     @State private var failure: String?
     @State private var sharedFile: URL?
+
+    init(library: MuseLibrary, id: UUID) {
+        self.library = library
+        self.id = id
+        _page = State(initialValue: library.workspace.cards[id]?.page ?? 0)
+    }
 
     var body: some View {
         NavigationStack {
@@ -308,10 +315,15 @@ struct CardReader: View {
                     switch card.kind {
                     case .pdf:
                         if let asset = card.asset {
-                            PDFReader(url:library.archive.file(for:asset),current:$page,excerpt:$excerpt)
-                            Button(excerpt.isEmpty ? "Keep this page" : "Keep selection") {
-                                keepExcerpt(of:card)
-                            }.padding(.bottom)
+                            PDFReader(url: library.archive.file(for: asset),
+                                      current: $page, count: $pageCount, excerpt: $excerpt)
+                                .accessibilityIdentifier("reader-paper")
+                            if pageCount > 0 {
+                                paperControls(card)
+                            } else if pageCount == 0 {
+                                Label("This PDF could not be opened.", systemImage: "doc.badge.ellipsis")
+                                    .font(.subheadline).foregroundStyle(.secondary)
+                            } else { ProgressView() }
                         }
                     case .audio:
                         Spacer()
@@ -326,6 +338,7 @@ struct CardReader: View {
                         Spacer()
                         MuseCardFace(library:library,card:card).frame(maxHeight:139).padding()
                         Text(card.text).textSelection(.enabled).font(.footnote).padding(.horizontal)
+                            .accessibilityLabel(card.text).accessibilityIdentifier("reader-url")
                         if let url = URL(string:card.text), ["http","https"].contains(url.scheme ?? "") {
                             Link("Open in browser",destination:url).buttonStyle(.borderedProminent)
                         }
@@ -383,6 +396,33 @@ struct CardReader: View {
         }
     }
 
+    private func paperControls(_ card: MuseCard) -> some View {
+        HStack(spacing: 6) {
+            Button {
+                excerpt = ""
+                page = max(0, page - 1)
+            } label: {
+                Image(systemName: "chevron.left").frame(width: 38, height: 44).contentShape(Rectangle())
+            }
+            .disabled(page == 0).accessibilityLabel("Previous page").accessibilityIdentifier("reader-previous")
+            Text(verbatim: "\(page + 1) of \(pageCount)").font(.callout.monospacedDigit())
+                .lineLimit(1).minimumScaleFactor(0.74).accessibilityIdentifier("reader-page")
+            Button {
+                excerpt = ""
+                page = min(pageCount - 1, page + 1)
+            } label: {
+                Image(systemName: "chevron.right").frame(width: 38, height: 44).contentShape(Rectangle())
+            }
+            .disabled(page + 1 >= pageCount).accessibilityLabel("Next page").accessibilityIdentifier("reader-next")
+            Spacer(minLength: 4)
+            Button(excerpt.isEmpty ? "Keep this page" : "Keep selection") {
+                keepExcerpt(of: card)
+            }
+            .buttonStyle(.borderedProminent).accessibilityIdentifier("reader-keep")
+        }
+        .padding(.horizontal, 16)
+    }
+
     private func toggle(_ card: MuseCard) {
         if playing { player?.pause(); playing = false; return }
         guard let asset = card.asset else { return }
@@ -405,28 +445,50 @@ struct CardReader: View {
 private struct PDFReader: UIViewRepresentable {
     var url: URL
     @Binding var current: Int
+    @Binding var count: Int
     @Binding var excerpt: String
 
-    final class Coordinator: NSObject {
+    @MainActor final class Coordinator: NSObject {
         var parent: PDFReader
         init(_ parent: PDFReader) { self.parent = parent }
         @objc func changed(_ event: Notification) {
             guard let view = event.object as? PDFView, let doc = view.document, let page = view.currentPage else { return }
-            parent.current = doc.index(for:page)
-            parent.excerpt = view.currentSelection?.string ?? ""
+            let index = doc.index(for: page)
+            guard index >= 0, index < doc.pageCount else { return }
+            if parent.current != index { parent.current = index }
+            let selection = view.currentSelection?.string ?? ""
+            if parent.excerpt != selection { parent.excerpt = selection }
         }
     }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
+
     func makeUIView(context: Context) -> PDFView {
         let view = PDFView()
-        view.document = PDFDocument(url:url)
+        view.displayMode = .singlePage
+        view.document = PDFDocument(url: url)
         view.autoScales = true
+        let pages = view.document?.pageCount ?? 0
+        let start = min(max(0, current), max(0, pages - 1))
+        if pages > 0, let page = view.document?.page(at: start) { view.go(to: page) }
+        Task { @MainActor in
+            count = pages
+            current = start
+        }
         for name in [Notification.Name.PDFViewPageChanged,Notification.Name.PDFViewSelectionChanged] {
             NotificationCenter.default.addObserver(context.coordinator,selector:#selector(Coordinator.changed(_:)),name:name,object:view)
         }
         return view
     }
-    func updateUIView(_ uiView: PDFView, context: Context) {}
-    static func dismantleUIView(_ uiView: PDFView, coordinator: Coordinator) { NotificationCenter.default.removeObserver(coordinator) }
+
+    func updateUIView(_ view: PDFView, context: Context) {
+        context.coordinator.parent = self
+        guard let doc = view.document, current >= 0, current < doc.pageCount,
+              let target = doc.page(at: current), target !== view.currentPage else { return }
+        view.go(to: target)
+    }
+
+    static func dismantleUIView(_ uiView: PDFView, coordinator: Coordinator) {
+        NotificationCenter.default.removeObserver(coordinator)
+    }
 }
