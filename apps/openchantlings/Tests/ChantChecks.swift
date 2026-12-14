@@ -3,6 +3,7 @@ import Foundation
 @main
 struct ChantChecks {
     static func main() throws {
+        try MoonGrove.check(CommandLine.arguments.dropFirst(2).first)
         for rate in [16000.0,44100,48000] {
             for f in [82.41,110.0,220,261.63,440,659.255,880] {
                 let wave = (0..<4096).map { i -> Float in
