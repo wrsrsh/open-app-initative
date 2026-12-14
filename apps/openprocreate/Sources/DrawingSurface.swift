@@ -8,7 +8,7 @@ struct PaintCanvas: UIViewRepresentable {
     func makeUIView(context: Context) -> DrawingSurface { DrawingSurface(frame:.zero) }
     func updateUIView(_ view: DrawingSurface, context: Context) {
         dropTarget.surface = view
-        view.update(session,art:session.art,tool:session.tool,prefs:session.tools,
+        view.update(session,art:session.previewArt,tool:session.tool,prefs:session.tools,
                     fitTick:session.fitTick,selection:session.selection,pose:session.pose,tone:session.tone)
     }
 }
@@ -99,7 +99,7 @@ final class DrawingSurface: UIView, UIGestureRecognizerDelegate, UIPencilInterac
         var next: [UUID:UIImage] = [:]
         for layer in art.layers where layer.visible {
             let before = self.art?.layers.first { $0.id == layer.id }
-            if !geometryChanged, let cached = layerImages[layer.id], before == layer { next[layer.id] = cached }
+            if !geometryChanged, let cached = layerImages[layer.id], before?.samePixels(as:layer) == true { next[layer.id] = cached }
             else {
                 next[layer.id] = PaintRenderer.layer(layer,in:art,scale:art.previewScale)
             }

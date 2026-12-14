@@ -9,10 +9,27 @@ struct PanelHead: View {
     }
 }
 
+private struct LayerThumbnail: View, Equatable {
+    let layer: PaintLayer
+    let art: Artwork
+
+    static func == (left: Self, right: Self) -> Bool {
+        left.art.width == right.art.width && left.art.height == right.art.height
+            && left.layer.samePixels(as:right.layer)
+    }
+
+    var body: some View {
+        let scale = 120 / max(art.size.width,art.size.height)
+        Image(uiImage:PaintRenderer.layer(layer,in:art,scale:scale))
+            .resizable().scaledToFit().frame(width:58,height:48)
+            .background(.black.opacity(0.2),in:RoundedRectangle(cornerRadius:4))
+    }
+}
+
 struct StudioLayers: View {
     let session: CanvasSession
     @State private var options: UUID?
-    @State private var opacity = 1.0
+    @State private var editingOpacity = false
     @State private var renaming = false
     @State private var title = ""
 
@@ -31,12 +48,21 @@ struct StudioLayers: View {
                 VStack(spacing:4) {
                     ForEach(Array(session.art.layers.reversed())) { layer in
                         row(layer)
-                        if options == layer.id { properties(layer) }
+                            .dropDestination(for:String.self,isEnabled:true) { values,_ in
+                                guard let raw = values.first,let source = UUID(uuidString:raw) else { return }
+                                options = nil
+                                withAnimation(.snappy) { session.moveLayer(source,onto:layer.id) }
+                            }
+                        if options == layer.id, layer.id == session.art.selected { properties(layer) }
                     }
                     background
                 }
                 .padding(6)
             }
+        }
+        .onChange(of:session.art.selected) { _, selected in
+            if options != selected { options = nil }
+            editingOpacity = false
         }
         .alert("Layer name",isPresented:$renaming) {
             TextField("Name",text:$title)
@@ -68,6 +94,8 @@ struct StudioLayers: View {
                     .frame(width:30,height:44)
             }
             .accessibilityLabel("Show background")
+            .accessibilityValue(session.art.paper == nil ? "Transparent" : "Visible")
+            .accessibilityIdentifier("layer-background")
         }
         .padding(7)
         .background(.white.opacity(0.06),in:RoundedRectangle(cornerRadius:8))
@@ -75,23 +103,35 @@ struct StudioLayers: View {
         .foregroundStyle(.white)
     }
 
+    private func describe(_ layer: PaintLayer) -> String {
+        let rows = session.art.layers
+        let position = (rows.firstIndex { $0.id == layer.id } ?? 0) + 1
+        var details = ["\(position) of \(rows.count)",layer.mode.rawValue.capitalized,
+                       "\(Int((layer.opacity * 100).rounded()))%"]
+        if !layer.visible { details.append("Hidden") }
+        if layer.locked { details.append("Locked") }
+        return details.joined(separator:", ")
+    }
+
     private func row(_ layer: PaintLayer) -> some View {
         let active = layer.id == session.art.selected
-        return HStack(spacing:3) {
-            Button {
+        let selection = Button {
                 if active { showOptions(layer) }
                 else { session.select(layer.id); options = nil }
             } label: {
                 HStack(spacing:10) {
-                    Image(uiImage:PaintRenderer.layer(layer,in:session.art,scale:120/max(session.art.size.width,session.art.size.height)))
-                        .resizable().scaledToFit().frame(width:58,height:48)
-                        .background(.black.opacity(0.2),in:RoundedRectangle(cornerRadius:4))
+                    LayerThumbnail(layer:layer,art:session.art).equatable()
                     if layer.locked { Image(systemName:"lock.fill").font(.caption) }
                     Text(layer.name).lineLimit(1).font(.subheadline.weight(.medium))
                     Spacer(minLength:0)
                 }.contentShape(Rectangle())
             }
             .accessibilityLabel(layer.name).accessibilityIdentifier("layer-"+layer.name)
+            .accessibilityValue(describe(layer))
+            .accessibilityAddTraits(active ? .isSelected : [])
+        return HStack(spacing:3) {
+            if layer.locked { selection }
+            else { selection.draggable(layer.id.uuidString) }
             Button { showOptions(layer) } label: {
                 Text(String(layer.mode.rawValue.prefix(1)).uppercased()).font(.callout)
                     .frame(width:31,height:42)
@@ -115,29 +155,40 @@ struct StudioLayers: View {
 
     private func showOptions(_ layer: PaintLayer) {
         session.select(layer.id)
-        opacity = layer.opacity
+        editingOpacity = false
         options = options == layer.id ? nil : layer.id
     }
 
     private func properties(_ layer: PaintLayer) -> some View {
-        VStack(spacing:10) {
+        let opacity = Binding<Double>(
+            get: { session.previewArt.active.opacity },
+            set: { value in
+                session.previewOpacity(value,layer:layer.id)
+                if !editingOpacity { session.commitOpacity(layer.id) }
+            }
+        )
+        return VStack(spacing:10) {
             HStack {
                 Text("Opacity")
-                Slider(value:$opacity,in:0...1,onEditingChanged: { moving in
-                    if !moving { session.edit("Layer opacity") { $0.active.opacity = opacity } }
-                }).accessibilityLabel("Layer opacity")
-                Text("\(Int(opacity*100))%").monospacedDigit()
+                Slider(value:opacity,in:0...1,onEditingChanged: { moving in
+                    editingOpacity = moving
+                    if !moving { session.commitOpacity(layer.id) }
+                })
+                .disabled(layer.locked)
+                .accessibilityLabel("Layer opacity").accessibilityIdentifier("layer-opacity")
+                Text("\(Int((opacity.wrappedValue*100).rounded()))%").monospacedDigit()
+                    .frame(width:43,alignment:.trailing)
             }
             HStack {
                 Picker("Blend",selection:Binding(get:{layer.mode},set:{ mode in
                     session.edit("Blend mode") { $0.active.mode = mode }
                 })) {
                     ForEach(LayerBlend.allCases,id:\.self) { mode in Text(mode.rawValue.capitalized).tag(mode) }
-                }.accessibilityIdentifier("layer-blend")
+                }.disabled(layer.locked).accessibilityIdentifier("layer-blend")
                 Spacer()
                 Button(layer.locked ? "Unlock" : "Lock") { session.edit("Layer lock") { $0.active.locked.toggle() } }
                 Spacer()
-                Button("Rename") { title = layer.name; renaming = true }
+                Button("Rename") { title = layer.name; renaming = true }.disabled(layer.locked)
             }
             HStack {
                 Button("Duplicate") { session.edit("Duplicate layer") { $0.duplicateLayer() }; options = nil }
@@ -151,10 +202,10 @@ struct StudioLayers: View {
             }
             HStack {
                 Button("Move up") { session.edit("Move layer") { $0.moveLayer(by:1) } }
-                    .disabled(session.art.index == session.art.layers.count-1)
+                    .disabled(layer.locked || session.art.index == session.art.layers.count-1)
                 Spacer()
                 Button("Move down") { session.edit("Move layer") { $0.moveLayer(by:-1) } }
-                    .disabled(session.art.index == 0)
+                    .disabled(layer.locked || session.art.index == 0)
                 Spacer()
                 Button("Delete",role:.destructive) { session.edit("Delete layer") { $0.removeLayer() }; options = nil }
                     .disabled(layer.locked || session.art.layers.count < 2)

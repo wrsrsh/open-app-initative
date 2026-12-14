@@ -130,7 +130,10 @@ final class CanvasSession: Identifiable {
             tools.activate(tool)
         }
     }
-    var panel: StudioPanel?
+    var panel: StudioPanel? {
+        didSet { if panel != .layers { opacityDraft = nil } }
+    }
+    private var opacityDraft: (layer: UUID, value: Double)?
     var selection: CGRect?
     private var copiedBounds: CGRect?
     var pose = LayerPose()
@@ -141,6 +144,31 @@ final class CanvasSession: Identifiable {
     var fullScreen = false
     var editingTone = false
     var art: Artwork { history.artwork }
+    var previewArt: Artwork {
+        guard let draft = opacityDraft,draft.layer == art.selected else { return art }
+        var preview = art
+        preview.active.opacity = draft.value
+        return preview
+    }
+
+    func previewOpacity(_ value: Double, layer: UUID) {
+        guard art.selected == layer,!art.active.locked,panel == .layers else { return }
+        opacityDraft = (layer,max(0,min(value,1)))
+    }
+
+    func commitOpacity(_ layer: UUID) {
+        guard let draft = opacityDraft,draft.layer == layer else { return }
+        opacityDraft = nil
+        guard art.selected == layer,!art.active.locked else { return }
+        edit("Layer opacity") { $0.active.opacity = draft.value }
+    }
+
+    func moveLayer(_ id: UUID, onto destination: UUID) {
+        guard let layer = art.layers.first(where: { $0.id == id }),id != destination else { return }
+        guard !layer.locked else { tell("Unlock the layer to move it"); return }
+        opacityDraft = nil
+        edit("Move layer") { $0.moveLayer(id,onto:destination) }
+    }
     private let onSave: (Artwork, SwatchBook) -> Void
 
     init(_ art: Artwork, swatches: SwatchBook, onSave: @escaping (Artwork, SwatchBook) -> Void) {
@@ -168,6 +196,7 @@ final class CanvasSession: Identifiable {
     }
 
     func select(_ id: UUID) {
+        opacityDraft = nil
         history.select(id)
         copiedBounds = nil
         selection = nil
@@ -194,6 +223,7 @@ final class CanvasSession: Identifiable {
     }
 
     private func resetTransient() {
+        opacityDraft = nil
         copiedBounds = nil
         tone = ToneAdjustment()
         pose = LayerPose()
