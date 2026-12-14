@@ -18,7 +18,8 @@ class Festival(Scenarios):
             # Every button must come fully into reach before the tray wraps.
             visible = set()
             offsets = []
-            for _ in range(9):
+            platforms = {0, 1, 2, 3, 4, 5, 6, 12, 13, 14, 15}
+            for _ in range(len(platforms)):
                 self.act("browse")
                 x, buttons = self.page.eval_on_selector("#palette", """p => {
                     const {left, right} = p.getBoundingClientRect();
@@ -33,7 +34,7 @@ class Festival(Scenarios):
                 assert not offsets or offsets[-1] < x
                 offsets.append(x)
             assert offsets and not x
-            assert visible == {0,1,2,3,4,5,6,12,13}, visible
+            assert visible == platforms, visible
         self.act("kit", 3)
         self.point(0,0)
         self.act("shelf")
