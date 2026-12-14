@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Start artwork with a chosen canvas size",
+    "description": "## Interaction\n\nSelect a gallery preset, create a custom document with different dimensions and cancel an invalid size. Rename, duplicate and reorder the new study.\n\n## Expected result\n\nThe thumbnail, title and pixel size correspond to the chosen document. Changes to a duplicate leave its source untouched. A failed creation never erases an earlier work.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0a/ff/53/0aff5369-6507-af49-9372-78312812bfd0/2.png/552x414bb.png) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/13/e1/ce/13e1ce1c-f3c1-47c0-4016-21f31b7da5e5/6.png/552x414bb.png) · [Interface](https://help.procreate.com/procreate/handbook/interface-gestures/interface)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Gallery and canvas",
+    "reference": "https://help.procreate.com/procreate/handbook/interface-gestures/interface"
+  },
+  {
+    "title": "Draw and navigate the same surface",
+    "description": "## Interaction\n\nDraw a curve, pinch to zoom, pan and rotate, then continue the line at the transformed location. Reset the view and inspect the join.\n\n## Expected result\n\nOnly deliberate strokes affect the artwork. The view transform has an exact inverse, and an interrupted touch does not create a stray mark.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/0a/ff/53/0aff5369-6507-af49-9372-78312812bfd0/2.png/552x414bb.png) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/13/e1/ce/13e1ce1c-f3c1-47c0-4016-21f31b7da5e5/6.png/552x414bb.png) · [Layers](https://help.procreate.com/procreate/handbook/layers)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Gallery and canvas",
+    "reference": "https://help.procreate.com/procreate/handbook/layers"
+  },
+  {
+    "title": "Compare brush tips, pressure and stabilization",
+    "description": "## Interaction\n\nMake short dots, a fast arc and a slow line using different nibs. Adjust size and opacity, then test Apple Pencil pressure on supported hardware.\n\n## Expected result\n\nPressure and velocity change the intended mark predictably. Touch input remains usable without a stylus. Simulator input and physical pressure evidence are distinguished.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a0/59/7d/a0597dfa-434b-e969-13bd-d7363146cebb/3.png/552x414bb.png) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/1c/04/d0/1c04d0e6-d696-c54a-ef3c-d3e21b16fa1e/7.png/552x414bb.png) · [Interface](https://help.procreate.com/procreate/handbook/interface-gestures/interface)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Brushes and color",
+    "reference": "https://help.procreate.com/procreate/handbook/interface-gestures/interface"
+  },
+  {
+    "title": "Sample a color, fill an enclosure and adjust its edge",
+    "description": "## Interaction\n\nPick a hue, save a swatch, draw a boundary and drop the color inside it. Repeat with a near-identical replacement, change threshold and undo.\n\n## Expected result\n\nThe sampler reads the expected composited color. Fill stays connected to the selected region, and undo restores the original boundary and pixels.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ae/c3/95/aec395b1-d24f-73e6-7065-e0452d2fdf60/4.png/552x414bb.png) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/b6/1d/69/b61d6918-774e-83bc-3f2f-71eee9717842/5.png/552x414bb.png) · [Layers](https://help.procreate.com/procreate/handbook/layers)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Brushes and color",
+    "reference": "https://help.procreate.com/procreate/handbook/layers"
+  },
+  {
+    "title": "Smudge and erase with the selected tip",
+    "description": "## Interaction\n\nBlend adjacent marks, choose the eraser and vary opacity on a second layer. Switch back to the brush and repeat after a relaunch.\n\n## Expected result\n\nSmudge moves existing pigment, the eraser exposes the layer below, and tool changes preserve appropriate tip settings.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a0/59/7d/a0597dfa-434b-e969-13bd-d7363146cebb/3.png/552x414bb.png) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/13/e1/ce/13e1ce1c-f3c1-47c0-4016-21f31b7da5e5/6.png/552x414bb.png) · [Interface](https://help.procreate.com/procreate/handbook/interface-gestures/interface)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Brushes and color",
+    "reference": "https://help.procreate.com/procreate/handbook/interface-gestures/interface"
+  },
+  {
+    "title": "Reorder layers and test compositing",
+    "description": "## Interaction\n\nCreate two overlapping layers, change opacity and blend mode, hide and lock one, duplicate the other and move it above the original.\n\n## Expected result\n\nEach layer’s identity survives reordering. Locked content cannot be edited and hidden content contributes no pixels to the exported composite.\n\n## References\n\n[Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/75/c1/f5/75c1f555-14cb-db0e-e463-afe4f30b95bc/9.png/552x414bb.png) · [Layers](https://help.procreate.com/procreate/handbook/layers)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Layers and export",
+    "reference": "https://help.procreate.com/procreate/handbook/layers"
+  },
+  {
+    "title": "Transform an object and apply a reversible adjustment",
+    "description": "## Interaction\n\nSelect a painted area, resize and rotate it, cancel once and apply once. Preview an adjustment before committing, undo twice and redo.\n\n## Expected result\n\nThe preview and final composition agree. Cancel preserves the input, and a new edit after Undo invalidates the stale redo branch.\n\n## References\n\n[Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/d4/1a/b7/d41ab75b-260b-ab1b-fa70-ecb7935e8a7b/8.png/552x414bb.png) · [Publisher image 9](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c9/31/d4/c931d4b6-3ee2-3e93-0876-75e228e4b09a/10.png/552x414bb.png) · [Interface](https://help.procreate.com/procreate/handbook/interface-gestures/interface)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Layers and export",
+    "reference": "https://help.procreate.com/procreate/handbook/interface-gestures/interface"
+  },
+  {
+    "title": "Reopen layered work and share a flattened copy",
+    "description": "## Interaction\n\nLeave a canvas with unsaved input, reopen it, export a PNG and decode the result. Cancel a second export and recover the first work from the gallery.\n\n## Expected result\n\nThe local document retains independent layers. Output has the selected dimensions and transparency. Interrupted export leaves an editable canvas.\n\n## References\n\n[Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/75/c1/f5/75c1f555-14cb-db0e-e463-afe4f30b95bc/9.png/552x414bb.png) · [Publisher image 10](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/05/2f/82/052f82b8-9948-d971-b065-54c5ef39f31c/11.png/552x414bb.png) · [Layers](https://help.procreate.com/procreate/handbook/layers)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Layers and export",
+    "reference": "https://help.procreate.com/procreate/handbook/layers"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/procreate/id425073498)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/procreate/id425073498"
+  }
+]

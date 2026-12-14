@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Collect a thought without opening a board",
+    "description": "## Interaction\n\nEnter a text note, attach a sample photo and choose a destination from the capture sheet. Open Capture again and inspect recent entries.\n\n## Expected result\n\nThe accepted payload is visible once with a timestamp. Closing an empty entry leaves the inbox unchanged.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f1/33/a8f1332b-1fa9-416e-8268-0c70a7a3add4/9417cfeb-36c8-419d-a1d2-88d9f85eb8bb_iPhone_6.5_-_13.jpg/320x480bb.jpg) · [Muse 2.0](https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture",
+    "reference": "https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/"
+  },
+  {
+    "title": "Bring an image, URL or file into a board",
+    "description": "## Interaction\n\nSelect a sample from Files, place a link beside it and cancel a second import. Simulate an inaccessible document or unsupported type.\n\n## Expected result\n\nThe local copy remains available after a relaunch. A refused item gives a recoverable explanation without erasing the first one.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a7/a6/f5/a7a6f55f-049f-5519-9204-53f5ea817130/4fa1dce5-58fc-45da-98ce-ac0eeda0ec1b_iPhone_6.5_-_12.jpg/320x480bb.jpg) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f1/33/a8f1332b-1fa9-416e-8268-0c70a7a3add4/9417cfeb-36c8-419d-a1d2-88d9f85eb8bb_iPhone_6.5_-_13.jpg/320x480bb.jpg) · [Allume](https://allume.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture",
+    "reference": "https://allume.com/"
+  },
+  {
+    "title": "Handle an audio thought and its transcript",
+    "description": "## Interaction\n\nCreate a short audio note, stop it and reopen the saved item. Exercise denied recording permission and edit a supplied text transcript.\n\n## Expected result\n\nMicrophone capture is explicit and stops on interruption. The user can keep the original recording, a text note or both.\n\n## References\n\n[Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f1/33/a8f1332b-1fa9-416e-8268-0c70a7a3add4/9417cfeb-36c8-419d-a1d2-88d9f85eb8bb_iPhone_6.5_-_13.jpg/320x480bb.jpg) · [Release history](https://allume.com/updates/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Capture",
+    "reference": "https://allume.com/updates/"
+  },
+  {
+    "title": "Move and resize cards under zoom",
+    "description": "## Interaction\n\nPlace several overlapping text and image cards. Zoom in, drag the lower card, resize it, pan and zoom out again.\n\n## Expected result\n\nThe grabbed point stays anchored to the finger. Card coordinates are stable in board space. Undo restores the old size and stacking order.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg) · [Muse 2.0](https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Spatial workspace",
+    "reference": "https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/"
+  },
+  {
+    "title": "Navigate nested boards and return to the same location",
+    "description": "## Interaction\n\nCreate a child board, place a note inside and descend another level. Return by breadcrumb and drag the child card on its parent.\n\n## Expected result\n\nEach board retains its viewport and items. A board cannot be dropped inside its own descendant. Back returns to the expected parent.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg) · [Allume](https://allume.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Spatial workspace",
+    "reference": "https://allume.com/"
+  },
+  {
+    "title": "Sketch directly around related material",
+    "description": "## Interaction\n\nDraw an arrow between two notes, switch back to navigation, zoom the board and undo the last stroke.\n\n## Expected result\n\nInk follows board coordinates and never becomes an accidental pan. Erasing a mark leaves adjacent cards intact.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg) · [Release history](https://allume.com/updates/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Spatial workspace",
+    "reference": "https://allume.com/updates/"
+  },
+  {
+    "title": "Find a card and follow a cross-board reference",
+    "description": "## Interaction\n\nSearch for text inside a nested note, open the result and link it into another board. Edit the original and then delete the link.\n\n## Expected result\n\nA matching card opens in context. A reference targets the original item, and removing the reference does not delete its source.\n\n## References\n\n[Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/f4/7a/7e/f47a7e3b-ab24-90de-0847-db4bba627581/495b7469-ced4-4b99-b5da-7e075b52644e_iPhone_6.5_-_11.jpg/320x480bb.jpg) · [Muse 2.0](https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Retrieval and export",
+    "reference": "https://allume.com/memos/2022-05-dive-into-big-ideas-with-muse-2.0/"
+  },
+  {
+    "title": "Duplicate, export and recover a workspace",
+    "description": "## Interaction\n\nDuplicate an example board, export a snapshot and reenter the original after restart. Try loading an invalid local copy.\n\n## Expected result\n\nThe duplicate can be edited independently. Export boundaries include the intended material. An invalid file cannot replace the active workspace.\n\n## References\n\n[Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/a7/a6/f5/a7a6f55f-049f-5519-9204-53f5ea817130/4fa1dce5-58fc-45da-98ce-ac0eeda0ec1b_iPhone_6.5_-_12.jpg/320x480bb.jpg) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f1/33/a8f1332b-1fa9-416e-8268-0c70a7a3add4/9417cfeb-36c8-419d-a1d2-88d9f85eb8bb_iPhone_6.5_-_13.jpg/320x480bb.jpg) · [Allume](https://allume.com/)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Retrieval and export",
+    "reference": "https://allume.com/"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/allume-for-focused-thinking/id1501563902)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/allume-for-focused-thinking/id1501563902"
+  }
+]

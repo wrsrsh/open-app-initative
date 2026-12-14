@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Inspect the mobile welcome and enter an example workspace",
+    "description": "## Interaction\n\nStart cold, inspect the sign-in choices, cancel a local code step and choose the demonstration. Return to the initial chooser.\n\n## Expected result\n\nThe demonstration is unmistakable, uses fictional input only and never sends real sign-in requests. Keyboard and close controls remain available.\n\n## References\n\n[Mobbin flow, steps 1, 2, 3, 4, 5, 6, 7](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg) · [Inbox](https://linear.app/docs/inbox)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace setup",
+    "reference": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+  },
+  {
+    "title": "Create a workspace and choose its appearance",
+    "description": "## Interaction\n\nEnter a sample name, change the region selection and complete the setup. Choose an appearance and return to that choice from settings.\n\n## Expected result\n\nThe local team has one stable identity. Selection and appearance persist. No live workspace or region is provisioned.\n\n## References\n\n[Mobbin flow, steps 8, 9, 10, 11, 12, 13](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg) · [Creating issues](https://linear.app/docs/creating-issues)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace setup",
+    "reference": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+  },
+  {
+    "title": "Learn commands and skip optional setup steps",
+    "description": "## Interaction\n\nTry the suggested shortcut, defer integrations, skip the invitation form and toggle update preferences. Finish setup and enter Inbox.\n\n## Expected result\n\nOptional steps remain skippable. No invitation, subscription or external authorization is sent. Returning to the app does not repeat onboarding.\n\n## References\n\n[Mobbin flow, steps 14, 15, 16, 17, 18, 19, 20, 21, 22](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7f/ee/d8/7feed884-5d24-9a29-4850-a1301f0f761a/inbox.png/320x480bb.jpg) · [Mobile client](https://linear.app/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace setup",
+    "reference": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+  },
+  {
+    "title": "Capture an issue with its core properties",
+    "description": "## Interaction\n\nCreate an issue with title, Markdown body, project, priority, assignee and status. Close while drafting, reopen the draft and submit it once.\n\n## Expected result\n\nA new local identifier is allocated exactly once. The issue appears in the relevant project, filters and search with its selected properties.\n\n## References\n\n[Mobbin flow, steps 22](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Mobbin screen](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/42/e1/c3/42e1c354-8a85-1c79-82ff-03a2a3f4f190/issues.png/320x480bb.jpg) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/57/66/29/57662942-c3b8-202c-ead9-48e27a9889be/projects.png/320x480bb.jpg) · [Inbox](https://linear.app/docs/inbox)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Issue lifecycle",
+    "reference": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+  },
+  {
+    "title": "Triage Inbox and change an issue from the detail menu",
+    "description": "## Interaction\n\nOpen an unread entry, adjust status and priority through the issue menu, snooze another notification and archive the first. Revisit the list.\n\n## Expected result\n\nUnread counts reconcile, snoozed items can return, and status changes are visible in every view. An empty inbox has a clear state.\n\n## References\n\n[Mobbin flow, steps 22](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Mobbin screen](https://mobbin.com/explore/screens/1598facf-55ad-4ba2-9991-305fad5cdeb9) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7f/ee/d8/7feed884-5d24-9a29-4850-a1301f0f761a/inbox.png/320x480bb.jpg) · [Creating issues](https://linear.app/docs/creating-issues)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Issue lifecycle",
+    "reference": "https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661"
+  },
+  {
+    "title": "Add a comment, edit it and inspect issue history",
+    "description": "## Interaction\n\nOpen an issue with discussion, write a local comment, use a sample mention and edit the latest message. Cancel a deletion and follow a related issue.\n\n## Expected result\n\nThe conversation and activity retain order. A local mention cannot notify a real teammate. Navigating back restores the original issue and draft.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706) · [Mobbin screen](https://mobbin.com/explore/screens/1598facf-55ad-4ba2-9991-305fad5cdeb9) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a8/f6/5e/a8f65e4f-b0e7-c142-cd2e-38d4b295391f/agent.png/320x480bb.jpg) · [Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/66/14/b0/6614b0f6-e692-cc34-10eb-8aa7d3b545d8/projects-2.png/320x480bb.jpg) · [Mobile client](https://linear.app/download)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Issue lifecycle",
+    "reference": "https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706"
+  },
+  {
+    "title": "Customize navigation and pin a view",
+    "description": "## Interaction\n\nOpen Customize, reorder available destinations and pin a saved project filter. Switch teams and then return to the first workspace.\n\n## Expected result\n\nNavigation reflects the saved order and remains reachable. Views have distinct filters and cannot leak data across teams.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/a21f91de-1eab-484b-9c3c-4036a287de53) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/57/66/29/57662942-c3b8-202c-ead9-48e27a9889be/projects.png/320x480bb.jpg) · [Inbox](https://linear.app/docs/inbox)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Navigation and retrieval",
+    "reference": "https://mobbin.com/explore/screens/a21f91de-1eab-484b-9c3c-4036a287de53"
+  },
+  {
+    "title": "Search, group and recover work after relaunch",
+    "description": "## Interaction\n\nSearch by identifier and issue text. Combine status and assignee filters, change grouping and relaunch. Archive or recover one issue and clear filters.\n\n## Expected result\n\nResults follow the current team, exact identifier matches lead, and the saved filter can be removed without altering underlying work.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706) · [Mobbin screen](https://mobbin.com/explore/screens/a21f91de-1eab-484b-9c3c-4036a287de53) · [Mobbin screen](https://mobbin.com/explore/screens/1598facf-55ad-4ba2-9991-305fad5cdeb9) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/69/f0/f0/69f0f075-ea8f-4e7b-4037-ba50a9f2f03a/notifications.png/320x480bb.jpg) · [Creating issues](https://linear.app/docs/creating-issues)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Navigation and retrieval",
+    "reference": "https://mobbin.com/explore/screens/84952603-1bcb-4331-8a45-2a5f5ed68706"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/linear-mobile/id1645587184)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/linear-mobile/id1645587184"
+  }
+]

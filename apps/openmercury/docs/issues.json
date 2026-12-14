@@ -1,0 +1,56 @@
+[
+  {
+    "title": "Inspect the welcome pages and enter a safe example",
+    "description": "## Interaction\n\nSwipe between the introductory cards, inspect pricing context and open the demonstration workspace. Cancel an account action and return.\n\n## Expected result\n\nThe sample account is clearly labeled. The demonstration does not open a bank account, request real credentials or transmit identifying data.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/468197c1-4631-4ee1-9f6f-778890c97c03) · [Mobbin screen](https://mobbin.com/explore/screens/d1d33992-91f5-4905-b177-fdc218ddff2a) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ae/a1/a3/aea1a3d5-93e2-eb92-54bb-f352071dfe8a/2035.png/320x480bb.jpg) · [Mobile features](https://mercury.com/blog/android)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace and overview",
+    "reference": "https://mobbin.com/explore/screens/468197c1-4631-4ee1-9f6f-778890c97c03"
+  },
+  {
+    "title": "Switch organizations and reconcile visible balances",
+    "description": "## Interaction\n\nOpen the organization selector, switch between business and personal examples and inspect the accounts drawer. Return to the first workspace.\n\n## Expected result\n\nBalances, pending work, suffixes and transaction lists belong to the selected organization. Reopening the app restores the last local choice.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ae/a1/a3/aea1a3d5-93e2-eb92-54bb-f352071dfe8a/2035.png/320x480bb.jpg) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/9f/29/18/9f2918db-45c8-b0ae-f7ce-b2f7cd7147b8/2026.png/320x480bb.jpg) · [Card policies](https://support.mercury.com/hc/en-us/articles/31052888124692-Managing-card-spend-policies)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace and overview",
+    "reference": "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+  },
+  {
+    "title": "Follow a transaction from the chart to its receipt",
+    "description": "## Interaction\n\nScrub a balance chart by date, filter the transaction list by merchant and open one matching expense. Add a local memo and attach a sample receipt.\n\n## Expected result\n\nThe running total uses posted cents exactly. Pending activity remains distinguishable. Removing a receipt never removes the transaction.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb) · [Publisher image 5](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/41/ea/90/41ea9083-891d-9b96-e6a9-57006ef5e7dc/2028.png/320x480bb.jpg) · [Publisher image 6](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/61/aa/bf/61aabf19-88cf-c72c-d2fd-f7b93323a16e/2030.png/320x480bb.jpg) · [Mobile features](https://mercury.com/blog/android)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Workspace and overview",
+    "reference": "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+  },
+  {
+    "title": "Review and cancel a local transfer",
+    "description": "## Interaction\n\nChoose two fictional accounts, try equal source and destination, enter a fractional amount and inspect the review sheet. Cancel before submitting.\n\n## Expected result\n\nInvalid entries have a specific explanation. Available funds exclude pending holds. A canceled review has no balance or transaction effect.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ce/c0/f2/cec0f23a-97cb-412d-6d8f-9c84703ecf7c/2027.png/320x480bb.jpg) · [Card policies](https://support.mercury.com/hc/en-us/articles/31052888124692-Managing-card-spend-policies)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Payments and cards",
+    "reference": "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+  },
+  {
+    "title": "Post a balanced demonstration transaction once",
+    "description": "## Interaction\n\nConfirm an internal transfer once, attempt a rapid repeated confirmation and compare the two accounts after a cold launch.\n\n## Expected result\n\nA valid draft creates equal debit and credit entries tied to a stable identifier. The total across accounts stays constant. There is no bank connection.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb) · [Publisher image 3](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/ce/c0/f2/cec0f23a-97cb-412d-6d8f-9c84703ecf7c/2027.png/320x480bb.jpg) · [Mobile features](https://mercury.com/blog/android)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Payments and cards",
+    "reference": "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+  },
+  {
+    "title": "Freeze a virtual card and inspect its local limit",
+    "description": "## Interaction\n\nOpen a debit card, review its spending period, freeze it, dismiss a second confirmation and unfreeze. Adjust a sample limit and reopen the card.\n\n## Expected result\n\nThe masked card status updates on every screen. Limits reject invalid values. No actual credential, wallet provisioning or provider call is involved.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/8d14ce83-860c-435b-a166-afe38424e28b) · [Publisher image 4](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/c8/93/3b/c8933bd8-a57d-dda0-f6e4-c65ca52725e2/2029.png/320x480bb.jpg) · [Card policies](https://support.mercury.com/hc/en-us/articles/31052888124692-Managing-card-spend-policies)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Payments and cards",
+    "reference": "https://mobbin.com/explore/screens/8d14ce83-860c-435b-a166-afe38424e28b"
+  },
+  {
+    "title": "Triage a payment request and configure notifications",
+    "description": "## Interaction\n\nInspect a pending request, add a note and resolve a sample approval. Set a local notification preference and return to the activity list.\n\n## Expected result\n\nThe request leaves the pending count once. No real payment or notification occurs. Switching workspaces cannot expose the previous request.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb) · [Publisher image 7](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/78/e7/e2/78e7e256-486b-22af-7e29-9b811b029223/2031.png/320x480bb.jpg) · [Mobile features](https://mercury.com/blog/android)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Review and preferences",
+    "reference": "https://mobbin.com/explore/screens/7a717e40-6b9a-4dbc-a81c-b7da99d784cb"
+  },
+  {
+    "title": "Change appearance and compare personal savings summaries",
+    "description": "## Interaction\n\nSelect light, dark and device appearance. Inspect a fictional savings allocation and portfolio display, then reopen the app.\n\n## Expected result\n\nAppearance survives a relaunch. The display derives percentages from the example ledger, labels simulated values and provides no transaction or investment service.\n\n## References\n\n[Mobbin screen](https://mobbin.com/explore/screens/8b41f545-299d-4d2d-8d4f-572ae0977a0b) · [Publisher image 8](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/50/bf/74/50bf74dd-952b-e034-fe51-5c0f181e1aa7/2032.png/320x480bb.jpg) · [Publisher image 9](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/28/ee/4a/28ee4a53-8eef-b803-07f5-0f39cc6335ce/2026-09-21_play-store-update_PBpng.png/320x480bb.jpg) · [Publisher image 10](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/eb/54/6c/eb546c61-0a54-0802-4481-537118543140/2034.png/320x480bb.jpg) · [Card policies](https://support.mercury.com/hc/en-us/articles/31052888124692-Managing-card-spend-policies)\n\n## Verification\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.",
+    "milestone": "Review and preferences",
+    "reference": "https://mobbin.com/explore/screens/8b41f545-299d-4d2d-8d4f-572ae0977a0b"
+  },
+  {
+    "title": "Verify the end-to-end build and publish screen and flow comparisons",
+    "description": "Use a clean test library and walk through all of the feature issues in this project. Keep each reference sequence in a single test. Check cold launch, back navigation, persistence, a canceled action, accessible labels and a failed or denied state. Compare only images of the same state. Record full coverage, ordered steps, exclusions and the weakest matches alongside the screen and flow rankings.\n\nRecord the complete interaction on the AWS simulator with isolated example data. Retain the named before and after images and the screen recording. Identify mismatched or unavailable references separately.\n\n[Publisher listing](https://apps.apple.com/us/app/mercury-bank-differently/id1491984028)",
+    "milestone": "Build and verification",
+    "reference": "https://apps.apple.com/us/app/mercury-bank-differently/id1491984028"
+  }
+]
