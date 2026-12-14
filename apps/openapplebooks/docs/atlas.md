@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **348 paired captures** for **257 of 273 screens**. The planned order covers **77 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **357 paired captures** for **263 of 273 screens**. The planned order covers **79 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60).
+Flows that still need a continuous test in reference order include [56](#f56), [59](#f59), [60](#f60).
 
 Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -245,6 +245,20 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-162-view-edition-option` | [162](#s162) | [Mobbin](https://mobbin.com/screens/043dfb7e-254c-450f-a606-15313003cc12) |
 | `books-163-same-edition` | [163](#s163) | [Mobbin](https://mobbin.com/screens/c1940f98-8a2c-474c-b2a1-f829df297bd8) |
 | `books-164-same-description` | [164](#s164) | [Mobbin](https://mobbin.com/screens/b6ecbe8f-f9f8-422b-a899-8a03a06e3eb8) |
+
+### testCreateAndRemoveACollection
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-189-before-new-collection` | [189](#s189) | [Mobbin](https://mobbin.com/screens/0f90dfbe-3ca0-40bd-a2b1-b9ee668184e5) |
+| `books-193-empty-collection-field` | [193](#s193) | [Mobbin](https://mobbin.com/screens/219bbd21-b277-40e3-abf9-630abed214d0) |
+| `books-194-named-collection` | [194](#s194) | [Mobbin](https://mobbin.com/screens/10c03469-7750-4aeb-b5ce-0b50ba3113ff) |
+| `books-195-reading-lists` | [195](#s195) | [Mobbin](https://mobbin.com/screens/d1ddc1d5-8b37-47a6-b03d-c75409076be7) |
+| `books-196-editing-collections` | [196](#s196) | [Mobbin](https://mobbin.com/screens/c89463c9-8d5e-48b1-9dee-4675dab8fe55) |
+| `books-197-exposed-deletion` | [197](#s197) | [Mobbin](https://mobbin.com/screens/69687b3b-2eb5-42d5-82bc-9380e337f544) |
+| `books-198-collection-warning` | [198](#s198) | [Mobbin](https://mobbin.com/screens/47f40245-1d37-4aee-aa69-607e75d1a6fe) |
+| `books-199-remaining-collection` | [199](#s199) | [Mobbin](https://mobbin.com/screens/ac0d3381-d1f3-42f8-a53f-30c945cd15c5) |
+| `books-200-normal-collection-list` | [200](#s200) | [Mobbin](https://mobbin.com/screens/3be4da4e-fb05-4cc7-a0ae-8116fba49103) |
 
 ### testGoalPicker
 
