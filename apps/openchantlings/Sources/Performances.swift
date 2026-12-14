@@ -4,6 +4,7 @@ struct ReplayBar: View {
     let conductor: Conductor
     let take: Performance
     @State private var confirmDelete = false
+    @State private var showingMovie = false
     @State private var output: URL?
     @State private var failure: String?
 
@@ -48,6 +49,14 @@ struct ReplayBar: View {
                         Image(systemName:"trash").frame(width:36,height:35)
                     }.accessibilityLabel("Delete take").accessibilityIdentifier("take-delete")
                     Spacer()
+                    Button {
+                        conductor.pause()
+                        showingMovie = true
+                    } label: {
+                        Image(systemName:"film").frame(width:36,height:35)
+                    }
+                    .accessibilityLabel("Make a video")
+                    .accessibilityIdentifier("take-movie")
                     if let output {
                         ShareLink(item:output) { Label("WAV",systemImage:"square.and.arrow.up") }
                             .accessibilityIdentifier("take-wave")
@@ -66,6 +75,9 @@ struct ReplayBar: View {
                 if conductor.reviewing { conductor.leaveReview() } else { conductor.remove(take.id) }
             }
             Button("Cancel",role:.cancel) {}
+        }
+        .sheet(isPresented:$showingMovie) {
+            GroveTheater(take:take,quieterMotion:conductor.settings.reduced,muted:conductor.settings.muted)
         }
         .task(id:conductor.reviewing) {
             guard !conductor.reviewing else { return }
