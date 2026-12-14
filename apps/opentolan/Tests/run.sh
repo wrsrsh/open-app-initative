@@ -7,3 +7,5 @@ swiftc -swift-version 6 Sources/SkyDiary.swift Tests/DiaryChecks.swift -o "$out/
 "$out/diary"
 swiftc -swift-version 6 Sources/MicaReel.swift Tests/MicaReelChecks.swift -o "$out/reel"
 "$out/reel"
+swiftc -swift-version 6 Sources/SkyDiary.swift Sources/QuestionTrail.swift Tests/TrailChecks.swift -o "$out/trail"
+"$out/trail"
