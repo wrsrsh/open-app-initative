@@ -26,6 +26,10 @@ The separate simulator selection journey uses `-fixture-library -portrait-fixtur
 
 The `-fixture-library -reflection-example` simulator profile draws [Owl at dusk](../Sources/ReflectionExample.swift), an original illustration with two small red reflections, white glints and a large red scarf. It tests localized correction independently of human subjects. The illustration is generated inside the isolated library and does not ship in the application.
 
+## Mixed media test
+
+The simulator profile `-fixture-library -audible-example -memory-film-example` limits the fresh catalog to The old pier, Above the clouds and Orbit with Blue Hour. It copies the original Footsteps track below to a separate file named Morning Walk. A debug-only button passes that local file through the same coordinated copy, decoding and catalog update as the Files picker. This verifies the local import path without granting access to personal files. Choosing a document in Files and the document provider's security-scoped handoff still require a separate device check.
+
 ## Memory soundtracks
 
 These eight-bar instrumental loops were composed and synthesized for OpenPhotos. [The generator](../media/make_music.py) contains the note patterns, instrument envelopes and stereo placement. It uses no samples, audio services or commercial recordings. The tracks are optional in the slideshow player and are excluded from the 36-item photo catalog. The durations and peak levels below were measured after decoding the bundled AAC files with FFmpeg.

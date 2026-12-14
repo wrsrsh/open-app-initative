@@ -205,6 +205,7 @@ struct Slideshow: View {
                 playing.toggle()
             }
             .background(lightControls && !item.isVideo ? .white.opacity(0.48) : Color.clear, in: .circle)
+            .accessibilityValue("\(Int(settings.duration)) seconds per photo")
             .accessibilityIdentifier("slideshow.play")
         }
         .tint(.primary)
@@ -237,7 +238,7 @@ struct Slideshow: View {
                     }
                     Picker("Slide Duration", selection: $settings.duration) {
                         ForEach([2.0, 4, 6, 10], id: \.self) { seconds in Text("\(Int(seconds)) seconds").tag(seconds) }
-                    }
+                    }.pickerStyle(.inline).menuActionDismissBehavior(.enabled)
                 } label: {
                     Label("\(Int(settings.duration)) seconds", systemImage: "timer")
                         .accessibilityIdentifier("slideshow.timing")
