@@ -5,17 +5,20 @@ struct AssistantResponse: View {
     @EnvironmentObject private var desk: ChatDesk
     let message: ChatMessage
     let latest: Bool
+    @State private var copied = false
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             if !message.text.isEmpty { ReplyMarkdown(text: message.text) }
             if let item = message.artifact {
                 Button { desk.panel = .artifact(message.id) } label: {
                     HStack(spacing: 15) {
-                        Image(systemName: "doc.on.doc").font(.title3)
+                        Image(systemName: item.title == "Study cards" ? "rectangle.on.rectangle" :
+                              item.title == "Email draft" ? "envelope" : "doc.on.doc").font(.title3)
                             .frame(width: 45, height: 50).background(Clay.bubble, in: RoundedRectangle(cornerRadius: 10))
                         VStack(alignment: .leading, spacing: 3) {
                             Text(item.title).font(.body.weight(.medium)).lineLimit(1)
-                            Text("Artifact · Version \(item.revisions.count)").font(.footnote).foregroundStyle(Clay.quiet)
+                            Text(item.title == "Study cards" ? "Open practice deck" : "Artifact · Version \(item.revisions.count)")
+                                .font(.footnote).foregroundStyle(Clay.quiet)
                         }
                         Spacer()
                         Image(systemName: "chevron.right").foregroundStyle(Clay.quiet)
@@ -57,7 +60,10 @@ struct AssistantResponse: View {
     private var actions: some View {
         HStack(spacing: 3) {
             if !message.text.isEmpty {
-                control("doc.on.doc", "Copy", "copy") { desk.copy(message.text) }
+                control(copied && desk.notice == "Message copied" ? "checkmark" : "doc.on.doc", "Copy", "copy") {
+                    copied = true
+                    desk.copy(message.text)
+                }.onChange(of: desk.notice) { _, value in if value == nil { copied = false } }
                 control("square.and.arrow.up", "Share", "share") { desk.panel = .proposal(message.text) }
                 control("play", "Read aloud", "speak") { desk.speak(message.text) }
                 control(message.reaction == true ? "hand.thumbsup.fill" : "hand.thumbsup", "Helpful", "positive") {
@@ -170,6 +176,11 @@ struct ArtifactPanel: View {
     @State private var editing = false
     @State private var exporting = false
     @State private var version = 0
+    @State private var concise = false
+    private var visibleText: String {
+        guard concise, let mail = EmailPreview(draft) else { return draft }
+        return mail.value(short: true)
+    }
     @State private var message: String?
     private var artifact: ChatArtifact? { desk.book.active?.messages.first { $0.id == messageID }?.artifact }
 
@@ -184,22 +195,29 @@ struct ArtifactPanel: View {
                     } else {
                         actions(item)
                         ScrollView {
-                            if item.title.hasPrefix("List ·") {
+                            if item.title == "Study cards", let deck = StudyDeck(draft) {
+                                StudyPractice(deck: deck).id(version)
+                            } else if item.title == "Email draft", let mail = EmailPreview(draft) {
+                                MailDraftPreview(mail: mail, use: save, short: $concise).id(version)
+                            } else if item.title.hasPrefix("List ·") {
                                 Text(verbatim: draft).font(.system(size: 15, design: .monospaced)).textSelection(.enabled)
                                     .frame(maxWidth: .infinity, alignment: .leading).padding(19)
                             } else {
                                 ReplyMarkdown(text: draft).frame(maxWidth: .infinity, alignment: .leading).padding(19)
                             }
                         }
+                        .background(item.title == "Study cards" && StudyDeck(draft) != nil
+                                    ? Color(red: 0.145, green: 0.144, blue: 0.14) : Clay.paper)
                     }
                 }
                 .onAppear { version = max(0, item.revisions.count - 1); draft = item.content }
+                .onChange(of: version) { _, _ in concise = false; message = nil }
                 .navigationTitle(item.title).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button(editing ? "Cancel" : "Close") {
                             if editing {
-                                draft = item.revisions[version]
+                                draft = item.revisions.indices.contains(version) ? item.revisions[version] : item.content
                                 editing = false
                             } else { dismiss() }
                         }.accessibilityIdentifier("artifact.close")
@@ -207,15 +225,18 @@ struct ArtifactPanel: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(editing ? "Save" : "Edit") {
                             if editing {
-                                desk.changeMessage(messageID) { $0.artifact?.revise(draft) }
-                                version = max(0, (artifact?.revisions.count ?? 1) - 1)
+                                save(draft)
+                            } else {
+                                draft = visibleText
+                                concise = false
+                                message = nil
                             }
                             editing.toggle()
                         }.disabled(editing && draft.trimmed.isEmpty).accessibilityIdentifier("artifact.edit")
                     }
                 }
                 .interactiveDismissDisabled(editing)
-                .fileExporter(isPresented: $exporting, document: MarkdownDocument(draft), contentType: .plainText,
+                .fileExporter(isPresented: $exporting, document: MarkdownDocument(visibleText), contentType: .plainText,
                               defaultFilename: item.title.replacingOccurrences(of: "/", with: "-")) { result in
                     switch result {
                     case .success: message = "Export complete"
@@ -226,16 +247,23 @@ struct ArtifactPanel: View {
         }
     }
 
+    private func save(_ text: String) {
+        desk.changeMessage(messageID) { $0.artifact?.revise(text) }
+        draft = text
+        concise = false
+        version = max(0, (artifact?.revisions.count ?? 1) - 1)
+    }
+
     private func actions(_ item: ChatArtifact) -> some View {
         HStack(spacing: 20) {
             Menu {
                 ForEach(item.revisions.indices.reversed(), id: \.self) { i in
-                    Button("Version \(i + 1)") { version = i; draft = item.revisions[i] }
+                    Button("Version \(i + 1)") { version = i; draft = item.revisions[i]; concise = false; message = nil }
                 }
             } label: { Label("Version \(version + 1)", systemImage: "clock.arrow.circlepath") }
                 .accessibilityIdentifier("artifact.versions")
             Spacer()
-            Button { UIPasteboard.general.string = draft; message = "Copied" } label: { Image(systemName: "doc.on.doc") }
+            Button { UIPasteboard.general.string = visibleText; message = "Copied" } label: { Image(systemName: "doc.on.doc") }
                 .accessibilityLabel("Copy artifact")
             Button { exporting = true } label: { Image(systemName: "square.and.arrow.up") }
                 .accessibilityLabel("Export artifact").accessibilityIdentifier("artifact.export")
