@@ -21,7 +21,7 @@ export function track(engine, state, action, toast) {
     return drawGuide(state);
   }
   objective = state.objective;
-  if (objective === 0) return action("guide");
+  if (objective === 0) return action("plans");
   if (objective === 3) return action("craft");
   if (objective === 5) return action("map");
   if (objective === 4 && state.near >= 0 && !(state.signals & (1 << state.near))) {
@@ -70,7 +70,7 @@ function updateCard(state, arrived) {
   const button = point ? "Stop" : "Find";
   const marks = state.sites.map((_,i) => state.signals & (1 << i) ? "◆" : "◇").join("");
   const [illustration, title, hint] = [
-    ["<span>"+marks+"</span>", "Free build", "Guide"],
+    ["<span>"+marks+"</span>", "Free build", "Plans"],
     [cube(10), "Amber " + state.items[10] + "/2", button],
     [cube(6), "Sand " + state.items[6] + "/2", button],
     [cube(21), "Sun lens", "Make"],

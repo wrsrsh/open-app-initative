@@ -28,6 +28,10 @@ const strokes = {
   grid:"M3 3h18v18H3ZM9 3v18M15 3v18M3 9h18M3 15h18",
   reset:"M3 11a9 9 0 1 1 2.6 7.3M3 4v7h7",
   lens:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0Zm-2 5 6 6",
+  plans:"M3 7.5 12 3l9 4.5-9 4.5Zm0 5L12 17l9-4.5M3 17l9 4.5 9-4.5",
+  locked:"M5 10h14v11H5ZM8 10V7a4 4 0 0 1 8 0v3m-4 4v3",
+  turn:"M4 12a8 8 0 1 1 3 6M4 5v7h7",
+  orbit:"M21 10q5 5-5 7.5Q3 19 2 13q0-3 4-4m2 5 4-10 4 10m-1 1 1 3-2 3",
   plus:"M12 3v18M3 12h18"
 };
 export const icon = name => '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + strokes[name] + '"/></svg>';

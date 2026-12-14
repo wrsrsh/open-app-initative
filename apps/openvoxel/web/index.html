@@ -79,6 +79,32 @@
     <button id="focus-button" class="ghost" data-action="capture">Click to look around</button>
   </section>
 
+  <section id="planner" aria-label="Construction plan">
+    <div id="site-banner" class="work-panel">
+      <button class="round" data-plan="close" id="cancel-build" data-icon="close" aria-label="Back to plans"></button>
+      <div><h2 id="site-name"></h2><small id="site-address"></small></div>
+      <button class="round" data-plan="next" data-icon="orbit" aria-label="Orbit view" title="Orbit view (Q / E)"></button>
+    </div>
+    <div id="site-tools">
+      <div id="nudge" class="work-panel" role="group" aria-label="Move plan">
+        <button data-plan="up" data-icon="up" aria-label="Move forward"></button>
+        <button data-plan="left" data-icon="arrow" aria-label="Move left"></button>
+        <button data-plan="center" data-icon="home" aria-label="Return to suggested spot"></button>
+        <button data-plan="right" data-icon="arrow" aria-label="Move right"></button>
+        <button data-plan="down" data-icon="down" aria-label="Move back"></button>
+      </div>
+      <div class="work-panel" id="workbench">
+        <strong id="site-status" role="status"></strong>
+        <small id="site-bill" class="bill"></small>
+        <div class="columns">
+          <button class="ghost" data-plan="turn" title="Rotate (R)"><i data-icon="turn"></i>Turn</button>
+          <button class="ghost" data-plan="undo" title="Undo (Backspace)"><i data-icon="reset"></i>Undo</button>
+          <button class="gold" data-plan="confirm" id="construct"></button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section id="studio" aria-label="Field camera">
     <h2><i data-icon="camera"></i>Field camera</h2>
     <div id="frames" role="group" aria-label="Picture format">

@@ -1,4 +1,5 @@
 import { beacons } from "./signals.js";
+import { projectOverlay } from "./overlay.js";
 import { colors } from "./engine.js";
 import { skyVertex, skyFragment, landVertex, landFragment, depthFragment, waterline } from "./shaders.js";
 
@@ -254,9 +255,9 @@ export function renderView(canvas, engine) {
     x: i % 9 * 16 + 8, z: Math.floor(i / 9) * 16 + 8,
     layers: Array.from({ length: 3 }, () => geometry(gl, indices)), distance: 0
   }));
-  let shadowHour = -1, axes, hadShadows = false;
+  let shadowHour = -1, axes, hadShadows = false, overlay;
 
-  return function render(state, time, { quality = 2, fov = 65, hideAim = false, cull = true } = {}) {
+  return function render(state, time, { quality = 2, fov = 65, hideAim = false, cull = true, plan = null } = {}) {
     const w = canvas.width, h = canvas.height;
     const changed = engine.mesh((id, layer, bytes) => chunks[id].layers[layer].upload(bytes));
     const cameraView = camera(state, w, h, fov);
@@ -344,5 +345,9 @@ export function renderView(canvas, engine) {
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.bindVertexArray(null);
+    if (plan) {
+      overlay ??= projectOverlay(gl, pipeline);
+      overlay(uniforms, plan);
+    }
   };
 }

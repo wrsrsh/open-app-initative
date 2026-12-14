@@ -1,5 +1,6 @@
 //! Browser ABI. Typed arrays are borrowed only until the next Wasm call that
 //! allocates. JavaScript copies snapshots and hands mesh bytes straight to GL.
+use crate::plans::{PROJECTS, Plan, Receipt, Status};
 use crate::trail::Trail;
 use crate::{game::*, material::*, math::*, mesh::Mesh, player::*, save::LIMIT, terrain::*};
 use std::cell::RefCell;
@@ -12,6 +13,8 @@ struct Session {
     transfer: Vec<u8>,
     survey: Vec<u8>,
     trail: Option<Trail>,
+    planning: Vec<f32>,
+    receipt: Option<Receipt>,
 }
 
 thread_local! {
@@ -33,6 +36,8 @@ pub extern "C" fn start(seed: u32, creative: u32) {
             transfer: Vec::new(),
             survey: Vec::new(),
             trail: None,
+            planning: Vec::new(),
+            receipt: None,
         })
     });
 }
@@ -212,6 +217,114 @@ pub extern "C" fn count(layer: u32) -> usize {
     })
 }
 
+// Planning data is requested only while reading the journal or moving a plan.
+// Each packet begins with the number of following records.
+#[unsafe(no_mangle)]
+pub extern "C" fn catalogue() -> *const f32 {
+    with(|s| {
+        let data = &mut s.planning;
+        data.clear();
+        data.push(PROJECTS.len() as f32);
+        for project in PROJECTS {
+            let parts = project.parts();
+            data.extend([project.towers() as f32, parts.len() as f32]);
+            data.extend(project.cost().map(f32::from));
+            for (p, b) in parts {
+                data.extend(p.base().array());
+                data.push(b as f32);
+            }
+        }
+        data.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn proposal(id: usize, x: i32, z: i32, turn: i32) -> *const f32 {
+    with(|s| {
+        let Some(&project) = PROJECTS.get(id) else {
+            return std::ptr::null();
+        };
+        let plan = if turn < 0 {
+            s.game.ahead(project)
+        } else {
+            Plan {
+                project,
+                x,
+                z,
+                turn: turn as u8 % 4,
+            }
+        };
+        let preview = s.game.preview(plan);
+        let data = &mut s.planning;
+        data.clear();
+        data.extend([
+            preview.cells.len() as f32,
+            preview.status as u8 as f32,
+            plan.turn as f32,
+        ]);
+        data.extend(preview.anchor.base().array());
+        for (p, b) in preview.cells {
+            data.extend(p.base().array());
+            let conflict = !inside(p) || solid(s.game.world.get(p)) || s.game.player.intersects(p);
+            data.push(if conflict { -(b as f32) } else { b as f32 });
+        }
+        data.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn construct(id: usize, x: i32, z: i32, turn: u8) -> u32 {
+    with(|s| {
+        let Some(&project) = PROJECTS.get(id) else {
+            return Status::Outside as u32;
+        };
+        if s.receipt.is_some() {
+            return Status::Occupied as u32;
+        }
+        match s.game.construct(Plan {
+            project,
+            x,
+            z,
+            turn,
+        }) {
+            Ok(receipt) => {
+                s.receipt = Some(receipt);
+                Status::Ready as u32
+            }
+            Err(issue) => issue as u32,
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn review(undo: u32) -> u32 {
+    with(|s| {
+        let Some(receipt) = s.receipt.take() else {
+            return 0;
+        };
+        (undo == 0 || s.game.undo_plan(&receipt)) as u32
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn havens() -> *const f32 {
+    with(|s| {
+        let keys = s.game.world.havens();
+        s.planning.clear();
+        s.planning.push(keys.len() as f32);
+        for key in keys {
+            s.planning.push(key as f32);
+            s.planning.extend(coords(key).center().array());
+        }
+        s.planning.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn visit_haven(key: usize) -> u32 {
+    with(|s| s.game.visit_haven(key) as u32)
+}
+
 #[unsafe(no_mangle)]
 pub extern "C" fn survey() -> *const u8 {
     with(|s| {
@@ -254,6 +367,7 @@ pub extern "C" fn restore() -> u32 {
         if let Some(g) = Game::load(&s.transfer) {
             s.game = g;
             s.trail = None;
+            s.receipt = None;
             1
         } else {
             0

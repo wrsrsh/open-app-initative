@@ -136,6 +136,13 @@ class Restoration(FirstLens):
         self.button("close")
         for n in range(1,4):
             self.restore(n)
+            if n in (1, 3):
+                self.button("bag")
+                self.button("plans")
+                assert self.page.locator(".pattern:disabled").count() == (1 if n == 1 else 0)
+                assert self.page.locator('[data-action="design"][data-value="3"]').is_enabled()
+                self.still(f"{n+5:02d}-plans")
+                self.button("close")
         state = self.sample()
         assert state["mined"] == 11 and state["signals"] == 7, state
         assert not state["flying"] and self.wet > 0 and sorted(self.sites) == [0,1,2]

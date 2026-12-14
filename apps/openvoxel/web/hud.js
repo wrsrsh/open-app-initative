@@ -87,11 +87,12 @@ export function tell(state, sounds) {
   sounds.cue(id,state.material);
   const line = [
     "", state.creative ? "" : "+1 " + names[state.material], "",
-    "Made " + names[state.material], "Tower lit · travel unlocked",
-    "All three towers shine. Look north at night for the aurora.", "Arrived at " + (sites[state.near] || "camp"),
+    "Made " + names[state.material],
+    [1,2,4].includes(state.signals) ? "Tower lit · cabin plan unlocked" : "Tower lit · travel unlocked",
+    "Observatory unlocked. Look north at night for the aurora.", "Arrived at " + (sites[state.near] || "camp"),
     "Rested six hours", "Move closer", "Choose an open space", "No blocks left · open the satchel",
     "Part of an old foundation", "Satchel full", "Craft a sun lens at the workshop",
-    "Gather the missing materials", "Light this tower to unlock travel"
+    "Gather the missing materials", "Light this tower to unlock travel", "Arrived at your haven"
   ][id];
   if (line) toast(line,id === 1 ? 900 : id === 5 ? 6000 : 2600);
 }

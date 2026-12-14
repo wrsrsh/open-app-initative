@@ -1,5 +1,6 @@
 import { colors, names, sites, recipes } from "./engine.js";
 import { cube, icon } from "./icons.js";
+import { planCards } from "./plans.js";
 
 const escape = value => String(value).replace(/[&<>"']/g, c => ({
   "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -46,7 +47,13 @@ function craft(state) {
     }).join("") + '</div><small>Each recipe shows what you have and what it costs.</small>';
 }
 
-function map(state) {
+function map(state, havens) {
+  const doors = havens.map(({key,x,y,z}) =>
+    '<button class="ghost" data-action="haven" data-value="'+key+'">'+icon("home")+
+    'Haven · '+Math.floor(x)+' E · '+Math.floor(z)+' S · Floor '+(Math.floor(y)-3)+'</button>'
+  ).join("");
+  const villages = doors ? '<div class="stack havens"><h3>Lantern arches</h3>'+doors+
+    '<small>Keep the two blocks below each lantern clear for travel.</small></div>' : "";
   const markers = sites.map((site, i) => {
     const lit = !!(state.signals & (1 << i));
     return '<button class="ghost" data-action="travel" data-value="' + (i+1) + '" ' +
@@ -57,12 +64,12 @@ function map(state) {
     'Camp</button>' + markers.join("") + '</div></div><p>' +
     (state.signals === 7 ? 'Look north from the jetty after dusk to see the aurora.' :
       'Restored towers become travel stops. The amber arrow shows your position.') + '</p>' +
-    '<div class="spread"><small>Seed ' + state.seed + ' · ' + state.eye[0].toFixed(0) + ' east · ' +
-    state.eye[2].toFixed(0) + ' south</small><button class="ghost" data-action="rest">' +
-    icon("sun") + 'Rest 6 hours</button></div>';
+    '<div class="spread"><small>Seed ' + state.seed + ' · ' + Math.floor(state.eye[0]) + ' east · ' +
+    Math.floor(state.eye[2]) + ' south</small><button class="ghost" data-action="rest">' +
+    icon("sun") + 'Rest 6 hours</button></div>' + villages;
 }
 
-export function paintMap(state, survey, mapCanvas) {
+export function paintMap(state, survey, mapCanvas, havens) {
   const ctx = mapCanvas.getContext("2d");
   const pixel = 3;
   for (let i = 0; i < 144 * 144; i++) {
@@ -91,6 +98,13 @@ export function paintMap(state, survey, mapCanvas) {
     ctx.fillStyle = ctx.strokeStyle;
     ctx.fillText(i===3 ? "⌂" : i+1,x,y+7);
   }
+  for (const haven of havens) {
+    const x = haven.x*pixel, y = haven.z*pixel;
+    ctx.fillStyle = "#083535";
+    ctx.fillRect(x-9,y-9,18,18);
+    ctx.fillStyle = "#79fbca";
+    ctx.fillRect(x-7,y-7,14,14);
+  }
   ctx.translate(state.eye[0]*pixel,state.eye[2]*pixel);
   ctx.rotate(state.yaw);
   ctx.fillStyle = "#ffcf61"; ctx.strokeStyle = "#2b261b"; ctx.lineWidth = 3;
@@ -106,14 +120,15 @@ function guide(touch) {
   ] : [
     ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
-    ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Map","M"],
+    ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
     ["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
     '<li>Gather <strong>amber</strong> from the gold-flecked rocks by the jetty and <strong>sand</strong> at the water’s edge.</li>' +
     '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
-    '<li>Return through your map or build a shelter with planks, clay tiles and lanterns. Free build includes unlimited blocks and flight.</li></ol>' +
+    '<li>Open Plans in the journal to build a lantern arch. Keep the doorway clear and your map will show it as a travel stop.</li>' +
+    '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
 }
 
@@ -164,12 +179,12 @@ function newWorld(slot) {
     '<button class="ghost" data-action="import" type="button">' + icon("upload") + 'Load a .dusk file</button></form>';
 }
 
-export function journal(page, { options, state, name, belt, slots, slot, saved, playing }) {
+export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens }) {
   const book = document.getElementById("book");
-  const nav = ["bag","craft","map","guide"];
+  const nav = ["bag","craft","plans","map","guide"];
   const isJournal = playing && nav.includes(page);
   const labels = {
-    pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", map: "Map", guide: "Guide",
+    pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
     worlds: "Your worlds", new: slots[slot] ? "Replace world" : "New world"
   };
   document.getElementById("heading").textContent = isJournal ? "Field journal" : labels[page];
@@ -178,7 +193,8 @@ export function journal(page, { options, state, name, belt, slots, slot, saved, 
     '<button data-action="' + tab + '" class="' + (page === tab ? "active" : "") +
     '" aria-pressed="' + (page === tab) + '">' + icon(tab) + labels[tab] + '</button>').join("") : "";
   const views = {
-    bag: () => bag(state,belt), craft: () => craft(state), map: () => map(state),
+    bag: () => bag(state,belt), craft: () => craft(state), plans: () => planCards(catalogue,state),
+    map: () => map(state,havens),
     guide: () => guide(options.touchEnabled), pause: () => pause(name,state,saved),
     settings: () => settings(options), worlds: () => worlds(slots), new: () => newWorld(slots[slot])
   };

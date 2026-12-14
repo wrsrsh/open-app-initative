@@ -25,7 +25,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Gather a block | Hold left click or Q |
 | Place the selected block | Right click or V |
 | Select or sample material | Keys 1 through 7, scroll wheel or middle click |
-| Satchel, workshop, map, guide | B, C, M, H |
+| Satchel, workshop, plans, map, guide | B, C, N, M, H |
 | Set a lens inside a tower | E |
 | Return to camp | R |
 | Toggle flight in free build | F |
@@ -38,6 +38,16 @@ For a guided first lens, tap **Find** or press G to face an exposed deposit. On 
 On a touch device, use the left stick and swipe the scene to look. The hand gathers, the cube places, the arrows control height and the feather toggles flight. Tap the bag for the field journal. Select a quick slot and then a material in the satchel to change your belt. Touch controls and scenery quality can also be set in Settings.
 
 New players start on **Auto**. Play begins at full detail. If at least seven of ten frames take more than 35 ms, the game lowers scenery detail one step. At the lowest step it also caps the long edge of the 3D view at 640 pixels. Text and controls keep their original size. After 200 consistently fast frames, detail can rise one step. Choose **Full**, **Balanced** or **Fast** in Settings for a fixed level. Existing choices are preserved.
+
+## Building from plans
+
+Choose **Plans** in the field journal or press N. You start with enough materials for a lantern arch, a boardwalk or a stairway. Light one tower to unlock the hillside cabin and all three for the observatory. Free build includes all five from the start.
+
+Pick a structure to see its cost and a full-size preview. Missing materials show how many you have and need. Use the arrows or WASD to move the plan relative to the view. The home button restores the suggested location. **Turn** or R rotates the building. Drag, swipe or use Q and E to inspect it from another angle. Red stripes mark obstructions. In Expedition the first floor block must be within ten blocks of your feet.
+
+Choose **Build** or press Enter. Before leaving, choose **Undo** or Backspace for a full refund. **Keep** returns you to the valley. Once built, each block can be gathered or replaced as usual.
+
+A lantern arch, including either house entrance, appears on your map as a **Haven**. Select it to travel. Keep the space under its lantern clear. Removing part of the arch takes it off the map. You can rebuild it by hand with a plank between two shale blocks, two fir logs on each side, a lantern between two skyglass blocks and three clay tiles on top.
 
 ## Field camera
 
@@ -60,6 +70,8 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/first_lens.py --record
 # Restore all three towers from camp and revisit every stop
 .venv/bin/python tests/restore.py --record
+# Preview, build, undo, reload, visit a haven and walk into the observatory
+.venv/bin/python tests/planner.py --record
 # Take full-resolution PNGs at three aspect ratios
 .venv/bin/python tests/camera.py --record
 # Compare terrain, lighting, diving, focus loss and backups
@@ -76,7 +88,7 @@ The optional `?metrics` query dispatches a read-only `duskvale-frame` event with
 
 For an isolated measurement of lake updates, run `cargo test --release --locked --test flood -- --include-ignored --nocapture --test-threads=1`. This alternates placing and removing submerged lanterns on seed 7031, warms up 12 times and times 240 flood calculations. The median and p95 are native CPU microseconds and exclude terrain meshing and rendering. The same test file checks the water and dirty chunk results against a per-cell search.
 
-Run `.venv/bin/python tests/visibility.py` after a build to compare the complete scene with the optimized renderer. It checks every color channel in fifteen camera views at each of two aspect ratios. The test includes glancing angles at the waterline, both vertical extremes an underwater view, one beacon, the aurora and a lit shoreline. It also compares the sky before and after the final signal. A wet-face flag distinguishes a sealed cellar from a flooded chamber at the same depth.
+Run `.venv/bin/python tests/visibility.py` after a build to compare the complete scene with the optimized renderer. It checks every color channel in fifteen camera views at each of two aspect ratios. The test includes glancing angles at the waterline, both vertical extremes, an underwater view, one beacon, the aurora and a lit shoreline. It also compares the sky before and after the final signal. A wet-face flag distinguishes a sealed cellar from a flooded chamber at the same depth.
 
 ### Repeatable frame measurements
 
@@ -88,4 +100,4 @@ Run `.venv/bin/python tests/quality.py` to compare **Full** and **Auto** during 
 
 ## Engine
 
-Rust owns generation, world editing, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.
+Rust owns generation, world editing, building plans, visibility and occlusion data, player physics, inventory, progression, water, the map survey and the save format. `src/bridge.rs` exposes a narrow Wasm interface. Dirty 16 × 16 chunks emit compressed quads. The browser batches them into indexed geometry and renders directional shadows, the sky and a reflected water pass. `web/game.js` coordinates input, local persistence and the field journal. The two build products `target/` and `dist/` are ignored.

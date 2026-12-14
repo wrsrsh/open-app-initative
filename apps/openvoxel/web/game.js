@@ -1,6 +1,7 @@
 import { createEngine } from "./engine.js";
 import { renderView } from "./view.js";
 import { fieldCamera } from "./camera.js";
+import { createPlanner, patterns } from "./plans.js";
 import { icon } from "./icons.js";
 import { frameBudget } from "./quality.js";
 import { preferences, worlds, write, pack, unpack, download, soundscape } from "./device.js";
@@ -16,7 +17,7 @@ const budget = frameBudget();
 const slots = worlds();
 const sounds = soundscape();
 const measure = new URL(location.href).searchParams.has("metrics");
-let engine, render, controls, state, belt, studio;
+let engine, render, controls, state, belt, studio, catalogue, planner;
 let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
 let lastSave = 0, lastFrame = 0, lastPaint = 0, flash = 0, time = 0, cameraY = 0, running = true;
 let repaint = true;
@@ -86,8 +87,9 @@ function show(next) {
     persist();
   }
   const oldY = book.scrollTop;
-  journal(page,{options,state,name,belt,slot,slots,saved,playing});
-  if (next === "map") paintMap(state,engine.survey(),$("map"));
+  const havens = next === "map" ? engine.havens() : [];
+  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens});
+  if (next === "map") paintMap(state,engine.survey(),$("map"),havens);
   book.scrollTop = previous === next ? oldY : 0;
 }
 
@@ -166,7 +168,7 @@ function choose(type) {
 }
 
 function action(id, value = 0) {
-  if (["bag","guide","craft","map","pause","settings","worlds"].includes(id)) {
+  if (["bag","guide","craft","plans","map","pause","settings","worlds"].includes(id)) {
     if (id === page && id !== "pause") return closePage();
     return show(id);
   }
@@ -202,6 +204,19 @@ function action(id, value = 0) {
       if (state.near < 0) toast("Step into a tower to set a lens");
       else if (state.creative || state.items[21] || state.signals & (1 << state.near)) issue(3);
       else show("craft");
+      break;
+    case "design":
+      if (page !== "plans" || !catalogue[value]) return;
+      page = "planner";
+      book.close();
+      planner.open(value,state,time);
+      break;
+    case "haven":
+      if (page !== "map") return;
+      if (!engine.visitHaven(value)) return toast("The entrance is blocked");
+      dismiss();
+      sync();
+      cameraY = state.eye[1];
       break;
     case "travel":
       if (page) dismiss();
@@ -246,12 +261,19 @@ function connect() {
   refreshOptions();
   studio = fieldCamera(canvas, () => { repaint = true; }, () => show("pause"));
   controls = bindControls(canvas,options,active,action);
+  catalogue = patterns(engine);
+  planner = createPlanner(canvas,engine,catalogue,sounds,() => { repaint = true; },placed => {
+    if (!placed) return show("plans");
+    dismiss();
+    sync();
+    persist();
+  });
   // A tap immediately after a fast swipe may release without a click.
   // Handle that finger on release, but retain keyboard button activation.
   let lastTap;
   document.addEventListener("pointerup", event => {
     if (event.pointerType !== "touch") return;
-    const button = event.target.closest("#quest, #studio button");
+    const button = event.target.closest("#quest, #studio button, #planner button");
     if (!button || button.disabled || (button.id === "quest" && !active())) return;
     if (!button.contains(document.elementFromPoint(event.clientX,event.clientY))) return;
     lastTap = event;
@@ -331,6 +353,16 @@ function frame(now) {
   try {
     const dt = Math.min(.2, Math.max(0,(now - lastFrame)/1000));
     lastFrame = now;
+    if (page === "planner") {
+      const graphics = budget(now, options.quality, false);
+      resize({...graphics, limit:Math.min(1280,graphics.limit)});
+      if (repaint) {
+        planner.draw(render,Math.min(graphics.quality,1));
+        repaint = false;
+      }
+      requestAnimationFrame(frame);
+      return;
+    }
     if (page === "camera") {
       if (repaint) {
         studio.draw(render);

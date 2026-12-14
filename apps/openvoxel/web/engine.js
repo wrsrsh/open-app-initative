@@ -30,6 +30,42 @@ export async function createEngine() {
     start: wasm.start,
     command: wasm.command,
     tick: wasm.tick,
+    catalogue() {
+      const ptr = wasm.catalogue();
+      const values = new Float32Array(wasm.memory.buffer, ptr);
+      const result = [];
+      let at = 1;
+      for (let id=0; id<values[0]; id++) {
+        const towers = values[at++], count = values[at++];
+        const cost = [];
+        for (let b=0; b<names.length; b++) {
+          const n = values[at++];
+          if (n) cost.push([b,n]);
+        }
+        result.push({ id,towers,count,cost,parts:values.slice(at,at + count*4) });
+        at += count*4;
+      }
+      return result;
+    },
+    proposal(id, x=0, z=0, turn=-1) {
+      const ptr = wasm.proposal(id,x,z,turn);
+      if (!ptr) throw Error("Unknown building plan");
+      const a = new Float32Array(wasm.memory.buffer,ptr);
+      return {
+        id, status:a[1], turn:a[2], x:a[3], y:a[4], z:a[5],
+        cells:a.slice(6,6+a[0]*4)
+      };
+    },
+    construct: p => wasm.construct(p.id,p.x,p.z,p.turn),
+    review: undo => !!wasm.review(Number(undo)),
+    havens() {
+      const ptr = wasm.havens();
+      const a = new Float32Array(wasm.memory.buffer,ptr);
+      return Array.from({length:a[0]},(_,i)=>({
+        key:a[1+i*4], x:a[2+i*4], y:a[3+i*4], z:a[4+i*4]
+      }));
+    },
+    visitHaven: key => !!wasm.visit_haven(key),
     waypoint() {
       const ptr = wasm.waypoint();
       return ptr ? [...new Float32Array(wasm.memory.buffer, ptr, 3)] : null;

@@ -93,7 +93,7 @@ export function soundscape() {
     if (id === 1 || id === 2) {
       note(id === 1 ? 210 : 155,.17,0,.65,"triangle",.004,.36);
       if ([8,9,10].includes(material)) note(880,.42,.03,.27,"sine");
-    } else if ([3,4,5,6,7].includes(id)) {
+    } else if ([3,4,5,6,7,16].includes(id)) {
       const scale = id === 5 ? [261.63,329.63,392,523.25,659.26,783.99] :
         id === 4 ? [329.63,493.88,659.26,987.77] : [392,523.25];
       scale.forEach((hz,i) => {
