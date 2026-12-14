@@ -58,6 +58,7 @@ final class FlightLibrary: ObservableObject {
     @Published var providerKey = ""  // never saved to the archive
     private let store: URL
     private var writingEnabled = true
+    private var reminderUpdate: Task<Void, Never>?
     let testing: Bool
     let surfaces = FlightSurfaceCoordinator()
     var now: Date { testing ? Date(timeIntervalSince1970: 1797159600) : .now }
@@ -132,11 +133,17 @@ final class FlightLibrary: ObservableObject {
         archive.calendarCopies?.remove(t.flightKey)
         archive.plans?[t.id] = nil
         archive.trips.removeAll{$0.id==t.id}
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:FlightAlerts.identifiers(t))
+        if !testing {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: FlightReminder.identifiers(t))
+            Task { await updateNotifications() }
+        }
     }
     func clear(examplesOnly:Bool) {
         let removed=archive.trips.filter{ !examplesOnly || $0.source == .example }
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers:removed.flatMap(FlightAlerts.identifiers))
+        if !testing {
+            UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: removed.flatMap(FlightReminder.identifiers))
+            Task { await updateNotifications() }
+        }
         if examplesOnly {
             let removedIDs = Set(removed.map(\.id))
             if let id = archive.settings.glanceID, removedIDs.contains(id) { archive.settings.glanceID = nil }
@@ -166,46 +173,50 @@ final class FlightLibrary: ObservableObject {
         else { archive.settings.favoriteAirports.append(airport.code) }
     }
     func updateNotifications() async {
-        let center=UNUserNotificationCenter.current()
-        guard !testing else { return }
-        center.removeAllPendingNotificationRequests()
-        guard preferences.notifications else { return }
-        do {
-            guard try await center.requestAuthorization(options:[.alert,.sound]) else {
-                preferences.notifications=false;error="Enable notifications in iPhone Settings to receive reminders.";return
-            }
-            var count=0
-            for trip in sorted where trip.alertLevel != "Off" && trip.source != .example && trip.reportedPhase != .cancelled {
-                for request in FlightAlerts.requests(trip, lead:preferences.minutesBefore,now:now,plan:archive.plans?[trip.id]) where count<60 {
-                    guard preferences.notifications else { return }
-                    try await center.add(request)
-                    count+=1
-                }
-            }
-        } catch { self.error="Some reminders could not be scheduled. Check notification permission." }
+        guard !testing && writingEnabled else { return }
+        // Wait for any outstanding add to finish before removing obsolete
+        // requests. Otherwise rapid edits can republish an old gate or date.
+        let prior = reminderUpdate
+        prior?.cancel()
+        let next = Task { [weak self] in
+            await prior?.value
+            guard !Task.isCancelled, let self else { return }
+            await self.reconcileReminders()
+        }
+        reminderUpdate = next
+        await next.value
     }
 
-
-}
-
-enum FlightAlerts {
-    static func identifiers(_ t:Trip) -> [String] { ["pre","depart","arrive","leave"].map{"openflighty-\(t.id)-\($0)"} }
-    static func requests(_ t:Trip, lead:Int, now:Date, plan:DeparturePlan? = nil) -> [UNNotificationRequest] {
-        let name=t.friend.isEmpty ? t.flight : "\(t.friend) · \(t.flight)"
-        let gate=t.gate.isEmpty ? "" : " · Gate \(t.gate)"
-        var dates=[t.takeoff.addingTimeInterval(-Double(lead*60)),t.takeoff,t.touchdown]
-        var lines=["Scheduled departure in \(duration(lead))\(gate)","Scheduled departure from \(t.origin)\(gate)","Expected arrival at \(t.destination)"]
-        if let plan, plan.notify, t.reportedPhase != .landed && t.reportedPhase != .diverted {
-            dates.append(plan.leave(before: t.takeoff))
-            lines.append("Time to leave for \(t.origin). Allow \(duration(plan.total)) before departure.")
-        }
-        return dates.indices.compactMap { index in
-            guard dates[index].timeIntervalSince(now)>1 && (index != 1 || t.alertLevel == "All") else { return nil }
-            let note=UNMutableNotificationContent()
-            note.title="\(name) · \(t.compact)"
-            note.body=lines[index]
-            note.sound = .default
-            return .init(identifier:identifiers(t)[index], content:note,trigger:UNTimeIntervalNotificationTrigger(timeInterval:dates[index].timeIntervalSince(now), repeats:false))
+    private func reconcileReminders() async {
+        let center = UNUserNotificationCenter.current()
+        let pending = await center.pendingNotificationRequests()
+        guard !Task.isCancelled else { return }
+        let previous = pending.map(\.identifier).filter { $0.hasPrefix("openflighty-") }
+        center.removePendingNotificationRequests(withIdentifiers: previous)
+        guard preferences.notifications else { return }
+        do {
+            let permitted = try await center.requestAuthorization(options: [.alert, .sound])
+            guard !Task.isCancelled, preferences.notifications else { return }
+            guard permitted else {
+                preferences.notifications = false
+                error = "Enable notifications in iPhone Settings to receive reminders."
+                return
+            }
+            let schedule = FlightReminder.schedule(sorted, plans: archive.plans ?? [:],
+                                                   lead: preferences.minutesBefore, now: now)
+            for reminder in schedule {
+                guard !Task.isCancelled, preferences.notifications else { return }
+                let interval = reminder.date.timeIntervalSince(now)
+                guard interval > 1 else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = reminder.title
+                content.body = reminder.text
+                content.sound = .default
+                let trigger = UNTimeIntervalNotificationTrigger(timeInterval: interval, repeats: false)
+                try await center.add(UNNotificationRequest(identifier: reminder.id, content: content, trigger: trigger))
+            }
+        } catch {
+            if !Task.isCancelled { self.error = "Some reminders could not be scheduled. Check notification permission." }
         }
     }
 }

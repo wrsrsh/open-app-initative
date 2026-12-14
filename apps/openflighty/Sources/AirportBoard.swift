@@ -204,6 +204,11 @@ struct FlightSettings:View {
                     Toggle("Show history in My Flights",isOn:$library.archive.settings.showHistory)
                 }
                 Section {
+                    NavigationLink {
+                        ReminderPreview()
+                    } label: {
+                        Label("Preview reminders", systemImage: "bell.badge")
+                    }.accessibilityIdentifier("alerts.preview")
                     Toggle("Flight reminders",isOn:$library.archive.settings.notifications)
                         .onChange(of:library.preferences.notifications){ _,_ in
                             Task{ await library.updateNotifications(); if let message=library.error {alertInfo=message;library.error=nil} }
