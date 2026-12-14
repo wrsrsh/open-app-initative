@@ -58,7 +58,11 @@
     "claude-051-short-draft",
     "claude-052-local-copy",
     "claude-053-exports-list",
-    "claude-054-reopened-copy"
+    "claude-054-reopened-copy",
+    "claude-082-csv-preview",
+    "claude-083-table-copied",
+    "claude-084-table-artifact",
+    "claude-085-table-markdown"
   ],
   "Handle voice input and explicit external actions": [
     "claude-030-voice",

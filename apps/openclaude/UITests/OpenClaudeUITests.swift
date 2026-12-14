@@ -173,6 +173,37 @@ final class OpenClaudeUITests: XCTestCase {
         capture("080-other-attachment-available")
     }
 
+    func testReadAndCopyCSVAnalysis() {
+        let app = launch()
+        enter(app, "Analyze CSV:\nItem,Amount\nPaper,40\nPens,15")
+        tap(app, "chat.send")
+        visible(app.buttons["answer.retry"])
+        let copy = visible(app.buttons["answer.copyTable"].firstMatch)
+        if !copy.isHittable { app.swipeDown() }
+        XCTAssertTrue(copy.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        let amount = app.descendants(matching: .any).matching(identifier: "answer.cell.1.1").firstMatch
+        XCTAssertEqual(visible(amount).label, "Amount, 40")
+        capture("082-csv-preview")
+        copy.tap()
+        XCTAssertEqual(visible(app.staticTexts["chat.notice"]).label, "Table copied")
+        capture("083-table-copied")
+        tap(app, "notice.close")
+        bottom(app)
+        tap(app, "answer.artifact")
+        visible(app.buttons["artifact.versions"])
+        capture("084-table-artifact")
+        tap(app, "artifact.edit")
+        let raw = visible(app.textViews["artifact.editor"]).value as? String
+        XCTAssertTrue(raw?.contains("Total 55") == true)
+        XCTAssertTrue(raw?.contains("| Paper | 40 |") == true)
+        XCTAssertTrue(raw?.contains("| Pens | 15 |") == true)
+        capture("085-table-markdown")
+        tap(app, "artifact.close")
+        visible(app.buttons["artifact.versions"])
+        tap(app, "artifact.close")
+        visible(app.buttons["answer.retry"])
+    }
+
     func testWelcomeAndDraft() {
         let app = launch("--intro")
         visible(app.buttons["welcome.profile"])
