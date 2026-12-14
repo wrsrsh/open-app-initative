@@ -82,3 +82,66 @@ struct PassportMetrics: Sendable {
         }
     }
 }
+
+extension PassportMetrics {
+    struct AircraftTime: Equatable, Sendable {
+        let model: String
+        let minutes: Int
+    }
+
+    /// These durations describe the traveler's flights. No aircraft
+    /// manufacture dates or ages are inferred from the registration.
+    var aircraftTimes: [AircraftTime] {
+        trips.compactMap { trip -> AircraftTime? in
+            let model = FlightReportStatistics.Rank.aircraft.value(for: trip)
+            let minutes = Int(trip.touchdown.timeIntervalSince(trip.takeoff) / 60)
+            guard !model.isEmpty, minutes > 0 else { return nil }
+            return AircraftTime(model: model, minutes: minutes)
+        }
+        .sorted { lhs, rhs in
+            lhs.minutes == rhs.minutes ? lhs.model < rhs.model : lhs.minutes < rhs.minutes
+        }
+    }
+
+    struct Registration: Identifiable, Equatable, Sendable {
+        let id: String
+        let flights: Int
+        let models: [String]
+        let airlines: [String]
+
+        var caption: String { (airlines + models).joined(separator: " · ") }
+    }
+
+    var registrations: [Registration] {
+        let grouped = Dictionary(grouping: trips) { FlightReportStatistics.Rank.registration.value(for: $0) }
+        return grouped.compactMap { number, flights -> Registration? in
+            guard !number.isEmpty else { return nil }
+            func labels(_ rank: FlightReportStatistics.Rank) -> [String] {
+                Set(flights.map { rank.value(for: $0) }.filter { !$0.isEmpty }).sorted()
+            }
+            return Registration(id: number, flights: flights.count, models: labels(.aircraft), airlines: labels(.airline))
+        }
+        .sorted { lhs, rhs in
+            lhs.flights == rhs.flights ? lhs.id < rhs.id : lhs.flights > rhs.flights
+        }
+    }
+
+    /// Keep the public report limited to the selected aggregate ranking.
+    /// Registration, seat, itinerary and booking data stay in the local view.
+    func aircraftSummary(period: String, by metric: Metric, distance: (Int) -> String) -> String {
+        let rows = ranked(.aircraft, by: metric)
+        let flights = rows.reduce(0) { $0 + $1.flights }
+        var lines = ["Aircraft Stats · " + period,
+                     "\(rows.count) aircraft types on \(flights) of \(trips.count) flights"]
+        for row in rows {
+            let value = switch metric {
+            case .flights: row.flights == 1 ? "1 flight" : "\(row.flights) flights"
+            case .distance: distance(row.miles)
+            case .time: duration(row.minutes)
+            }
+            lines.append(row.id + " · " + value)
+        }
+        if trips.contains(where: { $0.source == .example }) { lines.append("Includes example flights.") }
+        return lines.joined(separator: "\n")
+    }
+}

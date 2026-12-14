@@ -27,12 +27,44 @@ import Foundation
                 precondition(a.value(for: metric) >= b.value(for: metric))
             }
         }
+        precondition(report.aircraftTimes.count == 9)
+        precondition(report.aircraftTimes.first!.minutes == history.map { Int($0.touchdown.timeIntervalSince($0.takeoff) / 60) }.min())
+        precondition(report.aircraftTimes.last!.minutes == history.map { Int($0.touchdown.timeIntervalSince($0.takeoff) / 60) }.max())
+        precondition(report.registrations.map(\.id) == ["EX-321", "EX-380", "EX-777"])
+        var latest = history[0]
+        latest.airline = "Example Air"
+        latest.tail = "EX-555"
+        latest.seat = "12J"
+        latest.booking = "DEMOABC"
+        latest.note = "Sample note"
+        latest.aircraft = "Airbus A320"
+        latest.cabin = "Example Business"
+        var prior = latest
+        prior.id = UUID()
+        prior.airline = "Example North"
+        prior.aircraft = "Airbus A321"
+        prior.tail = " EX-555 "
+        let details = PassportMetrics(trips: [latest, prior])
+        precondition(details.registrations.count == 1 && details.registrations.first?.flights == 2)
+        precondition(details.registrations.first?.models == ["Airbus A320", "Airbus A321"])
+        precondition(details.registrations.first?.airlines == ["Example Air", "Example North"])
+        for metric in PassportMetrics.Metric.allCases {
+            let publicReport = details.aircraftSummary(period: "JUL 26", by: metric) { "\($0) km" }
+            precondition(publicReport.contains("JUL 26") && publicReport.contains("Airbus A320"))
+            precondition(publicReport.contains("Includes example flights."))
+            if metric == .distance { precondition(publicReport.contains(" km")) }
+            if metric == .time { precondition(publicReport.contains(duration(details.aircraftTimes[0].minutes))) }
+            for value in [latest.booking, latest.seat, latest.cabin, latest.note, latest.tail, latest.flight, latest.airline] {
+                precondition(!publicReport.contains(value))
+            }
+        }
         var empty = history[0]
         empty.aircraft = "  "
         empty.seat = ""
         empty.cabin = "\n"
         empty.tail = ""
         let sparse = PassportMetrics(trips: [empty])
+        precondition(sparse.aircraftTimes.isEmpty && sparse.registrations.isEmpty)
         for field in [FlightReportStatistics.Rank.seat, .cabin, .aircraft, .registration] {
             precondition(sparse.ranked(field).isEmpty)
         }
