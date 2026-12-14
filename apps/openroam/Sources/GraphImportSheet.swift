@@ -146,6 +146,7 @@ struct GraphImportSheet: View {
                             Image(systemName: block.task?.icon ?? "circle.fill")
                                 .font(.system(size: block.task == nil ? 5 : 12))
                                 .foregroundStyle(RoamPalette.icon)
+                                .accessibilityHidden(true)
                             Text(block.body).lineLimit(4)
                         }
                         .padding(.leading, CGFloat(min(block.level, 6) * 12))

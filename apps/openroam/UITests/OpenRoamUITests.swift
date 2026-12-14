@@ -35,6 +35,31 @@ final class OpenRoamUITests: XCTestCase {
         query.tap()
         query.typeText(title)
         tap(app, "page." + title)
+        XCTAssertTrue(app.buttons["roam.close"].waitForNonExistence(timeout: 6))
+    }
+
+    private func openSidebar(_ app: XCUIApplication) {
+        let sidebar = visible(app.buttons["roam.sidebar"])
+        XCTAssertTrue(sidebar.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        sidebar.tap()
+        visible(app.buttons["sidebar.pages"])
+    }
+
+    private func saveBackup(_ app: XCUIApplication) {
+        openSidebar(app)
+        tap(app, "sidebar.settings")
+        let save = visible(app.buttons["settings.backup"])
+        XCTAssertTrue(save.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        save.tap()
+        visible(app.buttons["settings.restore"])
+    }
+
+    private func scrollTo(_ target: XCUIElement, in app: XCUIApplication) {
+        for _ in 0..<4 {
+            if target.exists && target.isHittable { break }
+            app.swipeUp()
+        }
+        XCTAssertTrue(target.wait(for: \.isHittable, toEqual: true, timeout: 5), target.debugDescription)
     }
 
     func testPublisherViewsAndCapture() {
@@ -94,7 +119,7 @@ final class OpenRoamUITests: XCTestCase {
         tap(app, "bullet.Packing list")
         tap(app, "todo.Bring a notebook")
         capture("011-completed")
-        tap(app, "roam.sidebar")
+        openSidebar(app)
         tap(app, "sidebar.tasks")
         tap(app, "DONE")
         visible(app.staticTexts["Bring a notebook"].firstMatch)
@@ -103,7 +128,7 @@ final class OpenRoamUITests: XCTestCase {
 
     func testNavigationAndReferences() {
         let app = launch()
-        tap(app, "roam.sidebar")
+        openSidebar(app)
         visible(app.buttons["sidebar.pages"])
         capture("013-sidebar")
         tap(app, "sidebar.pages")
@@ -117,7 +142,7 @@ final class OpenRoamUITests: XCTestCase {
         capture("016-reading-group")
         tap(app, "ref.Questions for the [[Reading Group]]")
         visible(app.buttons["todo.Bring the library books"])
-        tap(app, "roam.sidebar")
+        openSidebar(app)
         tap(app, "sidebar.map")
         visible(app.buttons["node.Field Notes"])
         capture("017-graph-overview")
@@ -189,16 +214,20 @@ final class OpenRoamUITests: XCTestCase {
         visible(app.buttons["reference.Collect samples"])
         capture("033-linked-passage")
         tap(app, "reference.Collect samples")
-        tap(app, "Edit Block")
-        field(app, "roam.blockEditor").typeText(" today")
+        tap(app, "reference.edit")
+        XCTAssertTrue(app.buttons["reference.edit"].waitForNonExistence(timeout: 5))
+        let editor = field(app, "roam.blockEditor")
+        XCTAssertEqual(editor.value as? String, "Collect samples")
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.94, dy: 0.5)).tap()
+        editor.typeText(" today")
         tap(app, "edit.done")
         visible(app.buttons["bullet.Collect samples today"])
         capture("034-edited-source")
         open("Reading Group", in: app)
         tap(app, "reference.Collect samples today")
-        visible(app.buttons["Jump to Block"])
+        visible(app.buttons["reference.jump"])
         capture("035-updated-reference")
-        tap(app, "Jump to Block")
+        tap(app, "reference.jump")
         menu(app, "Collect samples today", action: "Delete Block and Children")
         open("Reading Group", in: app)
         visible(app.buttons["reference.missing"])
@@ -207,7 +236,7 @@ final class OpenRoamUITests: XCTestCase {
         visible(app.buttons["reference.restore"])
         capture("037-recovery")
         tap(app, "reference.restore")
-        tap(app, "Jump to Block")
+        tap(app, "reference.jump")
         visible(app.buttons["bullet.Collect samples today"])
         capture("038-recovered-source")
     }
@@ -217,13 +246,9 @@ final class OpenRoamUITests: XCTestCase {
         open("Field Notes", in: app)
         visible(app.buttons["todo.Bring the library books"])
         capture("023-original-graph")
-        tap(app, "roam.sidebar")
-        tap(app, "sidebar.settings")
-        let save = visible(app.buttons["settings.backup"])
-        if !save.isHittable { app.swipeUp() }
-        save.tap()
-        let restore = visible(app.buttons["settings.restore"])
-        if !restore.isHittable { app.swipeUp() }
+        saveBackup(app)
+        let restore = app.buttons["settings.restore"]
+        scrollTo(restore, in: app)
         capture("024-local-backup")
         restore.tap()
         tap(app, "roam.graphs")
@@ -315,7 +340,7 @@ final class OpenRoamUITests: XCTestCase {
         open("Field Notes", in: app)
         let title = "Bring the library books"
         XCTAssertEqual(visible(app.buttons["todo." + title]).value as? String, "TODO")
-        tap(app, "roam.sidebar")
+        openSidebar(app)
         tap(app, "sidebar.tasks")
         visible(app.buttons["task.toggle." + title])
         capture("051-open-tasks")
@@ -492,12 +517,7 @@ final class OpenRoamUITests: XCTestCase {
         open("Field Notes", in: app)
         verifyOrder()
         capture("079-graph-before-transfer")
-        tap(app, "roam.sidebar")
-        tap(app, "sidebar.settings")
-        let backup = visible(app.buttons["settings.backup"])
-        if !backup.isHittable { app.swipeUp() }
-        backup.tap()
-        visible(app.buttons["settings.restore"])
+        saveBackup(app)
         tap(app, "settings.import")
         visible(app.buttons["graphImport.backup"])
         capture("080-graph-sources")
@@ -510,16 +530,18 @@ final class OpenRoamUITests: XCTestCase {
         visible(app.staticTexts["No graphs were changed."])
         XCTAssertFalse(app.buttons["graphImport.confirm"].exists)
         capture("081-json-rejected")
+        scrollTo(app.buttons["graphImport.change"], in: app)
         tap(app, "graphImport.change")
         tap(app, "graphImport.backup")
         _ = field(app, "graphImport.target")
         visible(app.buttons["graphImport.confirm"])
         capture("082-backup-review")
-        let page = field(app, "graphImport.page.Field Notes")
-        if !page.isHittable { app.swipeUp() }
+        let page = app.descendants(matching: .any).matching(identifier: "graphImport.page.Field Notes").firstMatch
+        scrollTo(page, in: app)
         page.tap()
-        app.swipeUp()
-        visible(app.staticTexts["What changes when we write by hand? #research"])
+        let preview = app.staticTexts["What changes when we write by hand? #research"]
+        scrollTo(preview, in: app)
+        visible(preview)
         capture("083-reviewed-blocks")
         tap(app, "graphImport.confirm")
         XCTAssertTrue(app.buttons["graphImport.confirm"].waitForNonExistence(timeout: 6))

@@ -53,6 +53,12 @@ struct GraphSheet: View {
             }
             .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if case .sidebar = panel {
+                    ToolbarItem(placement: .topBarLeading) {
+                        Button("Settings", systemImage: "gearshape") { store.panel = .settings }
+                            .accessibilityIdentifier("sidebar.settings")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { store.panel = nil }.accessibilityIdentifier("roam.close")
                 }
@@ -88,7 +94,6 @@ struct GraphSheet: View {
             }
             Section {
                 Button("Trash", systemImage: "trash") { store.panel = .trash }
-                Button("Settings", systemImage: "gearshape") { store.panel = .settings }.accessibilityIdentifier("sidebar.settings")
                 Button("QuickCapture", systemImage: "plus.circle") { store.panel = nil; store.tab = .capture }
             }
         }.listStyle(.insetGrouped)
@@ -315,11 +320,16 @@ struct GraphSheet: View {
             List {
                 result(hit)
                 Button("Jump to Block", systemImage: "arrow.turn.up.right") { store.navigate(hit.page, block: hit.id) }
+                    .accessibilityIdentifier("reference.jump")
                 Button("Copy Reference", systemImage: "link") { store.copyReference(hit.block); store.panel = nil }
+                    .accessibilityIdentifier("reference.copy")
                 Button("Edit Block", systemImage: "pencil") {
                     store.navigate(hit.page, block: hit.id)
                     store.enter(hit.id)
+                    store.selection(for: hit.id).wrappedValue = TextSelection(insertionPoint: hit.block.text.endIndex)
                 }
+                .accessibilityLabel("Edit referenced block")
+                .accessibilityIdentifier("reference.edit")
             }
         } else {
             ContentUnavailableView {
@@ -344,17 +354,8 @@ struct GraphSheet: View {
 
     private var settings: some View {
         Form {
-            Section("Display") {
-                Picker("Appearance", selection: store.setting(\.appearance)) {
-                    ForEach(["System", "Light", "Dark"], id: \.self) { option in Text(option).tag(option) }
-                }
-                Toggle("Show Page Brackets", isOn: store.setting(\.brackets))
-                Stepper("Font Size  \(Int(store.library.fontSize))", value: store.setting(\.fontSize), in: 12...25)
-            }
             Section {
                 LabeledContent("Graph", value: graph.name)
-                LabeledContent("Pages", value: "\(graph.available.count)")
-                LabeledContent("Blocks", value: "\(graph.available.reduce(0) { $0 + $1.blocks.count })")
                 Button("Export Graph as JSON", systemImage: "square.and.arrow.up") {
                     do {
                         export = try GraphExport(graph)
@@ -374,6 +375,17 @@ struct GraphSheet: View {
                 if !result.isEmpty { Text(result).font(.subheadline).foregroundStyle(.secondary) }
             } header: { Text("Storage") } footer: {
                 Text("This graph is stored on your iPhone. Exports contain all pages, drafts, and deleted pages.")
+            }
+            Section("Contents") {
+                LabeledContent("Pages", value: "\(graph.available.count)")
+                LabeledContent("Blocks", value: "\(graph.available.reduce(0) { $0 + $1.blocks.count })")
+            }
+            Section("Display") {
+                Picker("Appearance", selection: store.setting(\.appearance)) {
+                    ForEach(["System", "Light", "Dark"], id: \.self) { option in Text(option).tag(option) }
+                }
+                Toggle("Show Page Brackets", isOn: store.setting(\.brackets))
+                Stepper("Font Size  \(Int(store.library.fontSize))", value: store.setting(\.fontSize), in: 12...25)
             }
         }
     }
