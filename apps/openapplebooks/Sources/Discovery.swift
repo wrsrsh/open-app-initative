@@ -271,6 +271,8 @@ struct SeriesPage: View {
     @State private var format: String
     @State private var filter = "All in Series"
     @State private var order = "Popular"
+    @State private var ranks = [String: Int]()
+    @State private var sorting = false
     @State private var condensed = false
     init(initialAudio: Bool) { _format = State(initialValue: initialAudio ? "Audiobooks" : "Books") }
 
@@ -282,9 +284,49 @@ struct SeriesPage: View {
         var filtered = all.filter { book in
             filter == "All in Series" || (filter == "In Library" ? shelf.owns(book) && shelf.state(book).hidden != true : shelf.state(book).completed == nil)
         }
-        if order == "Title" { filtered.sort { $0.title.localizedStandardCompare($1.title) == .orderedAscending } }
-        if order == "Release Date" { filtered.sort { ($0.year ?? 0) > ($1.year ?? 0) } }
+        if !ranks.isEmpty {
+            filtered.sort { ranks[$0.id, default: .max] < ranks[$1.id, default: .max] }
+        }
         return filtered
+    }
+
+    private func updateRanks() async {
+        let requested = order
+        guard requested != "Popular" else { ranks = [:]; sorting = false; return }
+        sorting = true
+        let records = (shelf.ebooks + shelf.audio).map { (id: $0.id, title: $0.title, year: $0.year ?? 0) }
+        let ordered = await Task.detached(priority: .userInitiated) {
+            records.sorted { lhs, rhs in
+                if requested == "Release Date", lhs.year != rhs.year { return lhs.year > rhs.year }
+                return lhs.title.localizedStandardCompare(rhs.title) == .orderedAscending
+            }.map(\.id)
+        }.value
+        if ProcessInfo.processInfo.arguments.contains("-SlowBookNetwork") {
+            try? await Task.sleep(for: .seconds(2))
+        }
+        guard !Task.isCancelled else { return }
+        ranks = Dictionary(uniqueKeysWithValues: ordered.enumerated().map { ($1, $0) })
+        sorting = false
+    }
+
+    private var placeholders: some View {
+        VStack(spacing: 0) {
+            ForEach(0..<max(books.count, 1), id: \.self) { index in
+                HStack(spacing: 14) {
+                    RoundedRectangle(cornerRadius: 3).frame(width: audio ? 76 : 52, height: 76)
+                    VStack(alignment: .leading, spacing: 9) {
+                        Capsule().frame(width: index.isMultiple(of: 2) ? 130 : 111, height: 13)
+                        Capsule().frame(width: 82, height: 10)
+                    }
+                    Spacer()
+                    Capsule().frame(width: 52, height: 27)
+                }.foregroundStyle(.quaternary).padding(.vertical, 12)
+                Divider()
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("Sorting by \(order)")
+        .accessibilityIdentifier("series.sorting")
     }
 
     var body: some View {
@@ -324,11 +366,16 @@ struct SeriesPage: View {
                             Label("No matching editions", systemImage: "books.vertical")
                         } actions: { Button("Show All") { filter = "All in Series" } }
                     }
-                    ForEach(books) { book in
-                        CatalogRow(book: book)
-                        Divider()
+                    if sorting {
+                        placeholders
+                    } else {
+                        ForEach(books) { book in
+                            CatalogRow(book: book)
+                            Divider()
+                        }
                     }
                 }.padding(.horizontal, 29)
+                .task(id: order) { await updateRanks() }
             }
         }
         .navigationBarTitleDisplayMode(.inline)

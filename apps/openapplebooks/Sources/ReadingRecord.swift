@@ -154,6 +154,7 @@ struct ReviewComposer: View {
     @State private var nickname = ""
     @State private var editingName = false
     @State private var invalidName = false
+    @State private var retiredName: String?
     private enum Field: Hashable { case title, body }
     @FocusState private var typing: Field?
 
@@ -219,11 +220,22 @@ struct ReviewComposer: View {
                     Button("Remove", role: .destructive) { draft.nickname = nil }
                 }
                 Button("OK") {
-                    if (1...30).contains(trimmedName.count) { draft.nickname = trimmedName }
-                    else { invalidName = true }
+                    let name = trimmedName
+                    guard name.count <= 30 else { invalidName = true; return }
+                    let wasRemoved = draft.nickname == nil && (shelf.state(book).pastReviews ?? []).contains {
+                        $0.nickname?.localizedCaseInsensitiveCompare(name) == .orderedSame
+                    }
+                    if wasRemoved { retiredName = name }
+                    else { draft.nickname = name }
                 }.disabled(trimmedName.isEmpty)
             } message: {
                 Text("This optional name appears only on your review on this device.")
+            }
+            .alert("Nickname Already Used", isPresented: Binding(get: { retiredName != nil }, set: { if !$0 { retiredName = nil } }), presenting: retiredName) { name in
+                Button("Use Again") { draft.nickname = name }
+                Button("Choose Another", role: .cancel) {}
+            } message: { name in
+                Text("You removed “\(name)” from an earlier version of this review. Do you want to use it again?")
             }
             .alert("Choose a shorter nickname", isPresented: $invalidName) {
                 Button("Edit") { editingName = true }
