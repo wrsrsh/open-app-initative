@@ -1,0 +1,70 @@
+#!/bin/bash
+# Use only the executables and synthetic one-shot listener in this bundle.
+set -euo pipefail
+export PATH=/usr/bin:/bin
+unset CDPATH
+cd -P -- "$(dirname -- "$0")"
+
+usage() {
+    printf 'Usage: ./demo [1.8.8 | 1.20.4 | 26.4]\n'
+}
+fail() {
+    printf 'Demo stopped. %s\n' "$1" >&2
+    exit 1
+}
+if (( $# > 1 )); then usage >&2; exit 2; fi
+release=${1-26.4}
+case "$release" in
+    1.8.8)  protocol=47;  records=6;  replies=2 ;;
+    1.20.4) protocol=765; records=10; replies=3 ;;
+    26.4)   protocol=778; records=10; replies=3 ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage >&2; exit 2 ;;
+esac
+
+./verify
+printf 'Checking three synthetic sessions on this computer...\n'
+./bin/local_peer >/dev/null || fail 'The local peer self-check failed.'
+printf 'Matched 26 events, 8 position replies and 8 keepalive echoes.\n\n'
+
+# Read the endpoint from a private pipe. Never execute the command text
+# printed by the listener, and never accept an address as a user argument.
+exec {peer_output}< <(exec ./bin/local_peer --listen "$release")
+peer_pid=$!
+cleanup() {
+    if [[ -n "$peer_pid" ]]; then
+        kill "$peer_pid" 2>/dev/null || :
+        wait "$peer_pid" 2>/dev/null || :
+    fi
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
+IFS= read -r -t 5 -u "$peer_output" ready || fail 'No local listener is ready.'
+pattern='"address":"127\.0\.0\.1:([1-9][0-9]{0,4})"'
+[[ "$ready" == *'"kind":"local-peer-ready"'* && "$ready" =~ $pattern ]] ||
+    fail 'Unexpected listener address.'
+port=${BASH_REMATCH[1]}
+(( port <= 65535 )) || fail 'Invalid listener port.'
+printf 'Release %s   Protocol %s   Loopback only\n' "$release" "$protocol"
+events=$(./bin/voxel-link join "127.0.0.1:$port" --protocol "$release" --until disconnect --stream) ||
+    fail 'The local exchange did not finish.'
+IFS= read -r -t 5 -u "$peer_output" result || fail 'The peer did not confirm the replies.'
+wait "$peer_pid" || fail 'The peer rejected the replies.'
+peer_pid=''
+exec {peer_output}<&-
+[[ "$result" == *'"kind":"local-peer"'* && "$result" == *'"ok":true'* &&
+   "$result" == *"\"verified_position_replies\":$replies"* &&
+   "$result" == *"\"verified_keepalive_replies\":$replies"* ]] ||
+    fail 'The peer summary did not match.'
+
+# Use one captured stream for both readers. No temporary files are needed.
+analysis=$(./bin/voxel-native-addon <<<"$events") || fail 'Observer rejected the stream.'
+mapfile -t rows <<<"$analysis"
+(( ${#rows[@]} == records )) || fail 'Unexpected observer record count.'
+[[ "${rows[-1]}" == *'"final":true'* && "${rows[-1]}" == *'"event":"disconnect"'* ]] ||
+    fail 'Missing final disconnect.'
+./bin/monitor --plain <<<"$events" || fail 'Monitor rejected the stream.'
+printf '\nPASS   %s events observed, %s position replies and %s keepalives verified.\n' \
+    "$records" "$replies" "$replies"
+printf 'The final disconnect is intentional. The listener has closed.\n'

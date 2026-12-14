@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+export PATH=/usr/bin:/bin
+unset CDPATH
+cd -P -- "$(dirname -- "$0")"
+if (( $# != 0 )); then printf 'Usage: ./verify\n' >&2; exit 2; fi
+if [[ "$(uname -sm)" != 'Linux x86_64' ]]; then
+    printf 'This kit requires Linux x86_64. See START-HERE.txt.\n' >&2
+    exit 1
+fi
+# Refuse missing, repeated or redirected entries before checking any digest.
+payload=(
+    BUILD.txt START-HERE.txt THIRD-PARTY.txt
+    bin/local_peer bin/monitor bin/voxel-link bin/voxel-mod-report bin/voxel-native-addon
+    demo notices/crates.txt notices/rust-library.txt notices/rust-licenses.txt verify
+)
+bad_manifest() {
+    printf 'Expected the complete original kit and checksum manifest.\n' >&2
+    exit 1
+}
+[[ -f SHA256SUMS && ! -L SHA256SUMS && ! -L bin && ! -L notices ]] || bad_manifest
+mapfile -t lines < SHA256SUMS
+(( ${#lines[@]} == ${#payload[@]} )) || bad_manifest
+for i in "${!payload[@]}"; do
+    name=${payload[i]}
+    [[ "${lines[i]:64}" == "  $name" && -f "$name" && ! -L "$name" ]] || bad_manifest
+done
+for program in demo verify bin/{local_peer,monitor,voxel-link,voxel-native-addon,voxel-mod-report}; do
+    [[ -f "$program" && -x "$program" && ! -L "$program" ]] || {
+        printf 'Missing executable %s. Extract the original archive with permissions intact.\n' "$program" >&2
+        exit 1
+    }
+done
+sha256sum --check --strict --quiet SHA256SUMS || {
+    printf 'Integrity check failed. Extract a trusted copy to an empty directory.\n' >&2
+    exit 1
+}
+printf 'Kit checksums match.\n'

@@ -1,0 +1,80 @@
+VOXEL LINK   /   Linux x86_64 offline diagnostics
+
+QUICK START
+
+  In a terminal, open this extracted folder and run
+
+      ./demo
+
+  The check takes a few seconds. No installation, sudo, Java, game files,
+  accounts or internet connection are needed. Keep the folder intact.
+  Use a trusted copy. Compare the archive SHA-256 with the value provided
+  separately before running any script.
+
+  Requirements include Linux x86_64 with glibc 2.34 or later, libgcc_s.so.1,
+  Bash 4.4 or later, standard GNU coreutils, /dev/fd and IPv4 loopback TCP.
+  The directory must allow execution. To check the extracted files alone,
+  run ./verify. The internal checksums detect changes after packaging.
+  They cannot authenticate the archive.
+
+WHAT YOU SHOULD SEE
+
+  The built-in peer checks three short synthetic sessions, then starts one
+  new single-use listener on 127.0.0.1. The CLI connects on an automatically
+  assigned port. The observer and monitor read the same short event stream.
+  PASS means the peer verified its replies, the readers completed, and the
+  final disconnect was expected. All listeners close. No log is saved.
+
+      ./demo 1.8.8       6 events, 2 position replies and 2 keepalives
+      ./demo 1.20.4     10 events, 3 position replies and 3 keepalives
+      ./demo 26.4       10 events, 3 position replies and 3 keepalives
+
+  The last option is the default. These are synthetic framing checks on
+  this machine. They do not establish compatibility with an outside server.
+  Short loopback rates vary with scheduling and cannot predict network speed.
+
+TOOLS
+
+  ./bin/voxel-link versions
+      List the available protocol selectors. Separate legacy commands use
+      their own number space. A recognized greeting never means login.
+
+  ./bin/local_peer
+      Run all three self-check sessions and print a JSON summary.
+
+  ./bin/monitor --plain < session.ndjson
+      Read a saved CLI session. Omit --plain for the interactive display.
+
+  ./bin/voxel-native-addon < session.ndjson
+      Project one stream into analysis JSON records on standard output.
+
+  ./bin/voxel-mod-report --json -- "/path/to/your/local-archive.zip"
+      Inspect local archive metadata without loading code or extracting
+      members. Use files you control. Reports can contain supplied paths
+      and untrusted names. Keep them private. Successful inspection does
+      not establish safety, identity or ability to run a JVM add-on.
+
+OPTIONAL LIVE STREAM
+
+  In a first terminal in this folder, run
+
+      ./bin/local_peer --listen 26.4
+
+  In a second terminal in this folder, replace PORT with the printed
+  numeric port and run this within 30 seconds
+
+      ./bin/voxel-link join 127.0.0.1:PORT --protocol 26.4 --until disconnect --stream | ./bin/monitor
+
+  Check the final disconnect and the peer's success line. Start a new peer
+  for each attempt. The peer accepts one connection. To keep a local
+  stream instead, redirect the join output into a new private file.
+
+TROUBLESHOOTING
+
+  If a program cannot start, check uname -m and getconf GNU_LIBC_VERSION.
+  Re-extract the original tar.gz using tar -xzf in a new directory on an
+  executable filesystem. A failed local connection can mean loopback TCP
+  is restricted. Use an environment that permits this test.
+
+  BUILD.txt identifies the release inputs. THIRD-PARTY.txt and notices/
+  contain the third-party license texts and Rust library notices.
