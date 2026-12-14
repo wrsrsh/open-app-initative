@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{env, io, net::SocketAddr, process::ExitCode, time::Duration};
 use voxel_link::{
     legacy,
-    session::{Report, Until, join, observe},
+    session::{Event, Report, Until, join, observe},
     transport::{DEFAULT_TIMEOUT, Endpoint, status},
     versions::{PROTOCOLS, by_number, by_version},
 };
@@ -30,18 +30,52 @@ fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }
 
-fn snapshot(id: i32, r: &Report) -> Value {
-    json!({"ok":true,"kind":"join","protocol":id,"joined":r.joined,"entity":r.entity,
-              "game_mode":r.entry.as_ref().map(|e|e.game_mode),
-              "hardcore":r.entry.as_ref().map(|e|e.hardcore),
-              "dimension":r.entry.as_ref().and_then(|e|e.dimension),
-              "view_distance":r.entry.as_ref().and_then(|e|e.view_distance),
-              "simulation_distance":r.entry.as_ref().and_then(|e|e.simulation_distance),
-              "joins":r.joins,"keepalives":r.keepalives,"teleports":r.teleports,
-              "position":r.position.xyz,"rotation":r.position.angles,
-              "configurations":r.configurations,"disconnected":r.disconnected,"compression":r.compression,
-              "frames_in":r.frames_in,"frames_out":r.frames_out,"decoded_bytes":r.decoded_bytes,
-              "session_us":r.elapsed.as_micros() as u64})
+// Write directly to the supplied serializer. Keep keys in the same lexical
+// order as serde_json::Value for both ordinary snapshots and progress lines.
+fn snapshot<S: serde::Serializer>(
+    out: S,
+    id: i32,
+    r: &Report,
+    progress: Option<(Event, u32, bool)>,
+) -> Result<S::Ok, S::Error> {
+    use serde::ser::SerializeMap;
+    let entry = r.entry.as_ref();
+    let mut map = out.serialize_map(None)?;
+    map.serialize_entry("compression", &r.compression)?;
+    map.serialize_entry("configurations", &r.configurations)?;
+    map.serialize_entry("decoded_bytes", &r.decoded_bytes)?;
+    map.serialize_entry("dimension", &entry.and_then(|e| e.dimension))?;
+    map.serialize_entry("disconnected", &r.disconnected)?;
+    map.serialize_entry("entity", &r.entity)?;
+    if let Some((event, _, finished)) = progress {
+        map.serialize_entry("event", event.label())?;
+        map.serialize_entry("final", &finished)?;
+    }
+    map.serialize_entry("frames_in", &r.frames_in)?;
+    map.serialize_entry("frames_out", &r.frames_out)?;
+    map.serialize_entry("game_mode", &entry.map(|e| e.game_mode))?;
+    map.serialize_entry("hardcore", &entry.map(|e| e.hardcore))?;
+    map.serialize_entry("joined", &r.joined)?;
+    map.serialize_entry("joins", &r.joins)?;
+    map.serialize_entry("keepalives", &r.keepalives)?;
+    map.serialize_entry("kind", "join")?;
+    map.serialize_entry("ok", &true)?;
+    map.serialize_entry("position", &r.position.xyz)?;
+    map.serialize_entry("protocol", &id)?;
+    // The Value path widened f32 angles. Preserve the exact decimal output.
+    map.serialize_entry("rotation", &r.position.angles.map(f64::from))?;
+    if let Some((_, sequence, _)) = progress {
+        map.serialize_entry("schema_version", &1)?;
+        map.serialize_entry("sequence", &sequence)?;
+    }
+    map.serialize_entry("session_us", &(r.elapsed.as_micros() as u64))?;
+    map.serialize_entry(
+        "simulation_distance",
+        &entry.and_then(|e| e.simulation_distance),
+    )?;
+    map.serialize_entry("teleports", &r.teleports)?;
+    map.serialize_entry("view_distance", &entry.and_then(|e| e.view_distance))?;
+    map.end()
 }
 
 fn line(doc: &Value) -> io::Result<()> {
@@ -183,22 +217,32 @@ fn run(args: &[String]) -> io::Result<Value> {
     let version =
         by_number(id).ok_or_else(|| invalid("no verified play mapping for this protocol"))?;
     if !stream {
-        return Ok(snapshot(id, &join(endpoint, version, name, until)?));
+        let r = join(endpoint, version, name, until)?;
+        return Ok(snapshot(serde_json::value::Serializer, id, &r, None)?);
     }
+    use std::io::Write;
     let mut sequence = 0_u32;
     let mut final_snapshot = None;
+    let mut record = Vec::with_capacity(512);
+    let mut out = io::stdout().lock();
     observe(endpoint, version, name, until, |event, r, finished| {
         sequence += 1;
-        let mut doc = snapshot(id, r);
-        doc["schema_version"] = 1.into();
-        doc["sequence"] = sequence.into();
-        doc["event"] = event.label().into();
-        doc["final"] = finished.into();
+        let progress = Some((event, sequence, finished));
         if finished {
-            final_snapshot = Some(doc);
+            final_snapshot = Some(snapshot(serde_json::value::Serializer, id, r, progress)?);
             Ok(())
         } else {
-            line(&doc)
+            // One reusable buffer. Push each complete line before reading more.
+            record.clear();
+            snapshot(
+                &mut serde_json::Serializer::new(&mut record),
+                id,
+                r,
+                progress,
+            )?;
+            record.push(b'\n');
+            out.write_all(&record)?;
+            out.flush()
         }
     })?;
     final_snapshot.ok_or_else(|| io::Error::other("session ended without the requested checkpoint"))
