@@ -114,8 +114,12 @@ struct StarterGallery: View {
                                 Text("\(examples[index].pieces.count) editable layers")
                                     .font(.footnote).foregroundStyle(.secondary)
                             }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
+                        .accessibilityLabel(starter.rawValue)
+                        .accessibilityValue("\(examples[index].pieces.count) editable layers")
                         .accessibilityIdentifier("starter-\(index)")
                     }
                 }

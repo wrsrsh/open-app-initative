@@ -138,12 +138,16 @@ struct ProfilePage: View {
                         VStack(alignment:.leading,spacing:6) {
                             PageCanvas(desk:desk,page:page)
                                 .aspectRatio(0.76,contentMode:.fit)
+                                .allowsHitTesting(false).accessibilityHidden(true)
                                 .clipShape(.rect(cornerRadius:18))
                                 .overlay { RoundedRectangle(cornerRadius:18).stroke(.black.opacity(0.08),lineWidth:1) }
                             Text(page.title).font(.headline).lineLimit(1)
                             Text("Local collage").font(.caption).foregroundStyle(.secondary)
                         }
+                        .frame(maxWidth:.infinity,alignment:.leading)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityLabel(page.title)
                     .accessibilityIdentifier("collage-"+page.title)
                     .contextMenu {
