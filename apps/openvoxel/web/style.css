@@ -375,6 +375,59 @@ form { display: grid; gap: 15px }
   #compass { top: 5px }
 }
 /* The framed view uses the game canvas. Its controls stay outside the print. */
+.sightings { color: var(--gold); font-size: 1.2rem }
+.animal-card {
+  display: grid;
+  grid-template-columns: auto minmax(0,1fr) auto;
+  gap: 14px;
+  text-align: left;
+}
+.animal-card .stamp {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 56px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px #f4ead840;
+  background: linear-gradient(#30324d,#574053);
+}
+.animal-card:nth-child(2) .stamp { background: linear-gradient(#9cd9dc,#48858b) }
+.animal-card:nth-child(3) .stamp { background: linear-gradient(#8eb781,#527651) }
+.animal-card:nth-child(4) .stamp { background: linear-gradient(#b6ccec,#6e8bad) }
+.stamp svg { width: 86% }
+.animal-card b { font-family: var(--display); font-size: 1.24rem }
+.animal-card small { display: block; font-weight: 500; margin-top: 5px }
+.animal-card strong { display: flex; align-items: center; gap: 6px; color: var(--gold) }
+@media (max-width: 425px), (max-height: 660px) {
+  .animal-card { gap: 10px; padding: 8px 9px; min-height: 62px }
+  .animal-card b { font-size: 1.1rem }
+  .animal-card .stamp { width: 56px; height: 44px }
+}
+@media (max-width: 380px) {
+  .animal-card strong .icon { display:none }
+  .animal-card .stamp { width: 49px; height: 42px }
+  .animal-card { gap: 6px }
+  .animal-card small { font-size: .79rem }
+}
+#sighting {
+  position: absolute;
+  z-index: 1;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  min-height: 42px;
+  background: #172924f5;
+  border-color: var(--gold);
+  color: var(--gold);
+  box-shadow: 0 3px 12px #02151050;
+  white-space: nowrap;
+}
+#sighting:hover { background: var(--gold); color: var(--pine) }
+#sighting:active { transform: translate(-50%,1px) }
+#exposure[data-side] #sighting {
+  left: auto; right: 2px; bottom: 50%; transform: translateY(50%);
+  max-width: 158px; white-space: normal;
+}
 #studio, [data-screen="camera"] #edges { display: none }
 [data-screen="camera"] {
   background: radial-gradient(ellipse at 50% 42%, #2a4335, #0e211e 92%);

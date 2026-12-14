@@ -30,6 +30,7 @@ Open [the local game](http://127.0.0.1:8173/) in a browser with WebGL 2 and WebA
 | Return to camp | R |
 | Toggle flight in free build | F |
 | Map pins | J |
+| Wildlife journal or log a sighting in the camera | L |
 | Forecast and shelter | T |
 | Hide or restore the HUD | P |
 | Pause | Escape |
@@ -60,7 +61,7 @@ Press a button on a controller with the browser’s standard mapping. A, B, X an
 | Workshop or free flight | View |
 | Pause | Menu |
 
-In Plans, move the preview with the direction pad, orbit with the shoulders and turn the plan with X. Press A to build and A again to keep it. Y refunds the previewed build. Press the right stick to center the preview. In the field camera, the right stick aims and X switches the grid.
+In Plans, move the preview with the direction pad, orbit with the shoulders and turn the plan with X. Press A to build and A again to keep it. Y refunds the previewed build. Press the right stick to center the preview. In the field camera, the right stick aims, X switches the grid and Y logs a sighting.
 
 **High contrast controls** adds dark backplates and a larger reticle. **Gather with one tap** lets you tap Q, the hand, the right trigger or the left mouse button once to gather the block in view. Tap again or turn away to cancel. The next block needs another action. After a menu, a change in window focus or a controller disconnect, release buttons and center the sticks before moving.
 
@@ -90,11 +91,19 @@ Build a lantern arch from your starting supplies and stand in the doorway. Choos
 
 ## Field camera
 
-Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use the arrow keys. Hold Shift with an arrow for fine adjustments. The slider and mouse wheel change the field of view. Toggle the grid to line up the horizon or use the circular arrow to restore the original view. **Save PNG** renders a clean picture without the interface or guides. Wide prints are 1920 × 1080, square prints are 1600 × 1600 and portrait prints are 1440 × 1800. The camera pauses the expedition. Closing it restores the original direction.
+Open the pause menu and choose **Field camera**. Drag or swipe to aim, or use the arrow keys. Hold Shift with an arrow for fine adjustments. The slider and mouse wheel change the field of view from 20° to 95°. Toggle the grid to line up the horizon or use the circular arrow to restore the original view. **Save PNG** renders a clean picture without the interface or guides. Wide prints are 1920 × 1080, square prints are 1600 × 1600 and portrait prints are 1440 × 1800. The camera pauses the expedition. Closing it restores the original direction.
+
+## Wildlife journal
+
+Choose **Wildlife** on the map or pause menu, or press L while walking. Pick a trail to a lookout for the lantern moth, reed teal, rusttail fox or arch owl. Hold W, the on-screen walk button or the left stick forward. At the lookout use **Frame**, press G or press X on the controller. The camera points toward the animal and adjusts the lens. Drag to recompose or press the circular arrow to center the subject again.
+
+You can also find animals yourself. Bring an animal into the center of the field camera within 16 blocks and with a clear view. Choose **Log** or press L to record the day, time and weather. **Save PNG** downloads a separate picture to your device. In the journal, **Visit** returns to a clear view of each animal you have logged. Once you find all four, fireflies gather around the moth’s lantern after dusk.
+
+A blocked habitat can move. If all lanterns are gone, set one in the open near camp to attract the moth again. A new roof can displace an animal without erasing the record.
 
 ## Storage and scope
 
-The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time, tower progress and named pins. Worlds with pins use version 3 of the file format. Worlds without pins still write version 2. The game also reads older version 1 backups. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
+The three slots live in this browser’s local storage for this origin. Duskvale saves periodically, on opening the journal or pause menu, and when leaving the page. If browser storage is full or blocked, download a `.dusk` file before leaving. Use **Worlds** and choose an empty slot or confirm replacement to import it. Backups carry terrain changes, player position, inventory, tool order, selected material, time, tower progress, named pins and wildlife notes. Worlds with sightings use version 4 of the file format. Other worlds use version 3 when they have pins and version 2 otherwise. The game also reads older version 1 backups. An imported world takes its name from the file. The checksum catches damaged data. A failed import leaves the current world intact.
 
 This is a single-player world of 144 × 144 columns, 56 blocks high. Water fills connected spaces under a fixed lake level. It has no current simulation. Other players cannot see a build without their own copy of the save. The Fast scenery setting omits shadow maps and mirrored geometry, which helps on software renderers and low-power devices.
 
@@ -121,6 +130,10 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/controller.py --record
 # Take full-resolution PNGs at three aspect ratios
 .venv/bin/python tests/camera.py --record
+# Log wildlife, export four pictures and verify the restored notebook
+.venv/bin/python tests/wildlife.py --record
+# Check the lookout routes for all four animals in 512 valleys
+cargo test --release --locked --test wildlife -- --include-ignored
 # Compare terrain, lighting, diving, focus loss and backups
 .venv/bin/python tests/scenarios.py --record
 # To include recordings of both browser sessions
@@ -134,6 +147,8 @@ make playtest PYTHON=.venv/bin/python
 `tests/planner_view.py` samples eight camera bearings at desktop and portrait aspect ratios in a clear field, behind an intervening wall and at camp. The planner raises a blocked viewpoint while keeping the selected bearing.
 
 `tests/controller.py` exercises controller input with simulated browser samples in the second slot. It tests cancelled and completed one-tap gathers, an extended trigger hold, crafting, building and undoing an arch, travelling to shelter, pause and resume, disconnect and a reload. It uses emulated mobile input and does not cover physical gamepad drivers.
+
+`tests/wildlife.py` follows all four trails on desktop and on an emulated phone. It checks camera framing, clean PNG downloads, unlocked return visits, backup import and per-world records. A second pass on a simulated controller tests framing at five viewport sizes. The Rust suite checks blocked subjects, moving habitats, first-sighting dates, damaged data and old save versions.
 
 `tests/pins.py` names and renames map pins, selects their markers, interrupts a walk, swims to a pin, reloads to return to camp, cancels a deletion, removes a pin and imports an earlier backup. It uses the keyboard and actual touch events on an emulated phone.
 

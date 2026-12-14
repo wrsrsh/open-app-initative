@@ -6,17 +6,20 @@ import { cube, icon } from "./icons.js";
 const $ = id => document.getElementById(id);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)");
 const quest = $("quest");
-let point, objective, resource, ready, label;
+let point, objective, resource, ready, label, animal;
 let lastCard = "", pin = false, reached = false;
 
 export function stopGuidance() {
   point = null;
+  animal = null;
+  $("trail-camera").hidden = true;
   pin = reached = false;
   $("guidance").hidden = $("take").hidden = $("approach").hidden = true;
   $("interact").hidden = false;
 }
 
 export function track(engine, state, action, toast) {
+  if (animal != null && reached) return action("wild-camera",animal);
   if (point) {
     stopGuidance();
     return drawGuide(state);
@@ -45,10 +48,20 @@ export function followPin(state, place) {
   drawGuide({...state, atTrailEnd:false});
 }
 
+export function followAnimal(state, spot, name) {
+  point = spot.center;
+  animal = spot.id;
+  label = name;
+  objective = state.objective;
+  resource = 0;
+  pin = reached = false;
+  drawGuide({...state,atTrailEnd:false});
+}
+
 export function steer(input) {
   if (!point) return;
   const [, forward, right,, look, tilt] = input;
-  if (look || tilt || right || forward < 0 || (reached && !forward)) return stopGuidance();
+  if (look || tilt || right || forward < 0 || (pin && reached && !forward)) return stopGuidance();
   input[3] |= 16 | (reduced.matches ? 32 : 0);
 }
 
@@ -56,35 +69,41 @@ export function drawGuide(state) {
   const arrived = state.near >= 0 && !(state.signals & (1 << state.near)) &&
     (!point || (state.atTrailEnd && state.target === 18));
   if (point && (state.objective !== objective || state.event === 1 || state.event === 2 ||
-      state.event === 6 || (pin ? state.flying : objective === 4 && arrived))) {
+      state.event === 6 || (pin || animal != null ? state.flying : objective === 4 && arrived))) {
     stopGuidance();
   }
+  reached = (pin || animal != null) && state.atTrailEnd;
   updateCard(state, arrived);
   if (!point) return;
   const delta = point.map((v,i) => v-state.eye[i]);
   const distance = Math.ceil(Math.hypot(...delta));
-  reached = pin && state.atTrailEnd;
+  const photo = reached && animal != null;
   ready = state.atTrailEnd && !!resource && state.target === resource && (state.grounded || state.swimming);
   $("guidance").hidden = false;
   $("interact").hidden = true;
   $("take").hidden = !ready;
-  $("approach").hidden = ready;
-  const caption = reached ? "Arrived · " + label : ready ? label : label + " · " + distance + " blocks";
+  $("approach").hidden = ready || photo;
+  $("trail-camera").hidden = !photo;
+  const caption = photo ? label : reached ? "Arrived · " + label : ready ? label : label + " · " + distance + " blocks";
   if ($("destination").textContent !== caption) $("destination").textContent = caption;
   const hold = reached ? "Release" : "Hold to walk";
   if ($("walk-caption").textContent !== hold) $("walk-caption").textContent = hold;
   const pad = document.body.hasAttribute("data-pad");
   const gather = document.body.classList.contains("tap-gather") ? "Tap " : "Hold ";
-  const keys = reached ? (pad?"Release stick":"Release W") :
+  const keys = photo ? (pad?"X · Field camera":"G · Field camera") : reached ? (pad?"Release stick":"Release W") :
     ready ? gather+(pad?"RT":"Q")+" to gather" : pad?"Stick forward":"Hold W to walk";
   if ($("guide-key").textContent !== keys) $("guide-key").textContent = keys;
 }
 
 function updateCard(state, arrived) {
   const shortcut = document.body.hasAttribute("data-pad") ? "X" : "G";
-  const key = [shortcut,state.objective,state.items[10],state.items[6],state.signals,arrived,!!point,pin].join();
+  const key = [shortcut,state.objective,state.items[10],state.items[6],state.signals,arrived,!!point,pin,animal,reached].join();
   if (key === lastCard) return;
   lastCard = key;
+  if (animal != null) {
+    quest.innerHTML = icon("camera")+'Wildlife<strong><kbd>'+shortcut+'</kbd>'+(reached?"Frame":"Stop")+'</strong>';
+    return;
+  }
   if (pin) {
     quest.innerHTML = icon("pin")+'Following<strong><kbd>'+shortcut+'</kbd>Stop</strong>';
     return;

@@ -1,3 +1,4 @@
+import { wildlifePage } from "./wildlife.js";
 import { drawPins, pinPage } from "./atlas.js";
 import { colors, names, sites, recipes } from "./engine.js";
 import { cube, icon } from "./icons.js";
@@ -71,7 +72,7 @@ function map(state, havens) {
     icon("sun") + 'Rest 6 hours</button></div>' +
     '<div class="columns"><button class="ghost" data-action="pins">' + icon("pin") +
     'Map pins</button><button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) +
-    'Forecast</button></div>' + villages;
+    'Forecast</button></div>' + wildlifeButton(state) + villages;
 }
 
 export function paintMap(state, survey, mapCanvas, havens, chart) {
@@ -127,7 +128,7 @@ function guide(touch) {
     ["Track objective","G"],["Move","W A S D"],["Sprint","Shift"],["Jump / rise","Space"],["Dive / lower","X"],
     ["Gather","Left click / Q"],["Place","Right click / V"],["Select","1 – 7 / wheel"],
     ["Look","Mouse / arrows"],["Satchel","B"],["Workshop","C"],["Plans","N"],["Map","M"],
-    ["Map pins","J"],["Forecast","T"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
+    ["Map pins","J"],["Forecast","T"],["Wildlife","L"],["Light tower","E"],["Return to camp","R"],["Free flight","F"],["Hide interface","P"],["Pause","Esc"]
   ];
   const start = touch ? "Tap Find on your objective" : "Press G";
   return '<ol class="notes"><li>' + start + ' to face the next resource or tower. Look around to stop following it.</li>' +
@@ -135,6 +136,7 @@ function guide(touch) {
     '<li>Make a sun lens in the workshop. Follow a diamond on the compass to a tower and set the lens in its cradle.</li>' +
     '<li>Open Plans in the journal to build a lantern arch. Keep the doorway clear and your map will show it as a travel stop.</li>' +
     '<li>Pick a place on the map to save a pin. Follow the bright trail by holding forward, or use its compass marker.</li>' +
+    '<li>Open Wildlife on the map to find a lookout. Frame the animal and choose Log. A first sighting unlocks return visits.</li>' +
     '<li>Stand under a lantern arch to rest until dawn, dusk or the next shower. Open Forecast from the map to see the weather.</li>' +
     '<li>Light one tower for the cabin plan and all three for the observatory. Free build includes every plan, unlimited materials and flight.</li></ol>' +
     '<details class="pad-guide" '+(document.body.hasAttribute("data-pad")?"open":"")+'><summary>Standard controller</summary>'+
@@ -142,6 +144,11 @@ function guide(touch) {
     '<p>The right trigger gathers and the left places. The shoulders change slots or journal tabs. On the direction pad, up opens Plans, down opens Forecast, right opens the map and left opens pins.</p>'+
     '<p>Use Menu to pause. In a menu, A chooses and B returns. In Plans, move with the direction pad, rotate with X and press A to build. Y undoes the build.</p></details>'+
     '<div class="keylist">' + entries.map(([action,key]) => '<div><span>' + action + '</span><kbd>' + key + '</kbd></div>').join("") + '</div>';
+}
+
+function wildlifeButton(state) {
+  const count=state.observed.toString(2).replaceAll("0","").length;
+  return '<button class="ghost" data-action="wildlife">'+icon("wildlife")+'Wildlife · '+count+' / 4</button>';
 }
 
 function pause(name, state, saved) {
@@ -155,7 +162,7 @@ function pause(name, state, saved) {
     '<button class="ghost" data-action="travel" data-value="0">' + icon("home") + 'Camp</button></div>' +
     '<div class="columns"><button class="ghost" data-action="camera">' + icon("camera") + 'Field camera</button>' +
     '<button class="ghost" data-action="weather">' + icon(outlook(state,state.eye[1])[0]) + 'Forecast</button></div>' +
-    '<button class="ghost" data-action="title">Return to title</button>';
+    wildlifeButton(state) + '<button class="ghost" data-action="title">Return to title</button>';
 }
 
 function settings(options) {
@@ -196,12 +203,12 @@ function newWorld(slot) {
     '<button class="ghost" data-action="import" type="button">' + icon("upload") + 'Load a .dusk file</button></form>';
 }
 
-export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times, chart }) {
+export function journal(page, { options, state, name, belt, slots, slot, saved, playing, catalogue, havens, times, chart, animals }) {
   const book = document.getElementById("book");
   const nav = ["bag","craft","plans","map","guide"];
   const isJournal = playing && nav.includes(page);
   const labels = {
-    pins: "Map pins", weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
+    wildlife: "Wildlife", pins: "Map pins", weather: "Forecast", pause: "Paused", settings: "Settings", bag: "Satchel", craft: "Workshop", plans: "Plans", map: "Map", guide: "Guide",
     worlds: "Your worlds", new: slots[slot] ? "Replace world" : "New world"
   };
   document.getElementById("heading").textContent = isJournal ? "Field journal" : labels[page];
@@ -213,6 +220,7 @@ export function journal(page, { options, state, name, belt, slots, slot, saved, 
     '" aria-pressed="' + (page === tab) + '">' + icon(tab) + labels[tab] + '</button>').join("") : "";
   const views = {
     bag: () => bag(state,belt), craft: () => craft(state), plans: () => planCards(catalogue,state),
+    wildlife: () => wildlifePage(animals),
     pins: () => pinPage(chart,escape), map: () => map(state,havens), weather: () => forecast(state,times),
     guide: () => guide(options.touchEnabled), pause: () => pause(name,state,saved),
     settings: () => settings(options), worlds: () => worlds(slots), new: () => newWorld(slots[slot])

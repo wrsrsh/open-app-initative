@@ -88,7 +88,7 @@ class Photos(Walkthrough):
         self.control('[data-shape="square"]')
         page.locator("#field-angle").press("Home")
         self.step()
-        assert page.inner_text("#degrees") == "30°"
+        assert page.inner_text("#degrees") == "20°"
         self.still("06-closeup")
         self.export("square", (1600,1600), "07-square")
         if self.mobile:

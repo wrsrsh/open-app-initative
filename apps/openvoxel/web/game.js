@@ -2,6 +2,7 @@ import { createEngine } from "./engine.js";
 import { inspectSite, pickSite } from "./atlas.js";
 import { renderView } from "./view.js";
 import { fieldCamera } from "./camera.js";
+import { species } from "./wildlife.js";
 import { createPlanner, patterns } from "./plans.js";
 import { icon } from "./icons.js";
 import { frameBudget } from "./quality.js";
@@ -9,7 +10,7 @@ import { preferences, worlds, write, pack, unpack, download, soundscape } from "
 import { journal, paintMap } from "./journal.js";
 import { updateHud, tell, toast } from "./hud.js";
 import { bindControls } from "./controls.js";
-import { drawGuide, followPin, steer, stopGuidance, track } from "./guide.js";
+import { drawGuide, followAnimal, followPin, steer, stopGuidance, track } from "./guide.js";
 
 const $ = name => document.getElementById(name);
 const canvas = $("valley"), book = $("book");
@@ -98,7 +99,8 @@ function show(next, site, mode) {
   const havens = mapped ? engine.havens() : [];
   chart = mapped ? inspectSite(engine,state,pins,site,mode,next==="pins") : null;
   const times = next === "weather" ? engine.forecast() : [];
-  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times,chart});
+  const animals = next === "wildlife" ? engine.wildlife() : [];
+  journal(page,{options,state,name,belt,slot,slots,saved,playing,catalogue,havens,times,chart,animals});
   if (mapped) paintMap(state,engine.survey(),$("map"),havens,chart);
   book.scrollTop = previous === next && next !== "pins" ? oldY : 0;
 }
@@ -204,8 +206,35 @@ function walkToPin() {
   followPin(state,pins.tracked);
 }
 
+function walkToAnimal(id) {
+  if (page !== "wildlife") return;
+  const animal = engine.wildlife()[id];
+  if (!animal?.center) return;
+  const visit = !!animal.day;
+  if (!engine.watchAnimal(id,visit)) {
+    $("warning").textContent = state.flying && !visit ? "Land and switch off flight to follow a trail." :
+      "No clear lookout. Try from camp or make room around the animal.";
+    return;
+  }
+  dismiss();
+  sync();
+  if (!visit) return followAnimal(state,animal,species[id]);
+  cameraY = state.eye[1];
+  persist();
+}
+
+function useCamera(journal=false,id=-1) {
+  page = "camera";
+  controls.release();
+  stopGuidance();
+  sounds.hush();
+  issue(0);
+  if (book.open) book.close();
+  studio.open(state, time, options.fov, name, journal, id);
+}
+
 function action(id, value = 0) {
-  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather","pins"].includes(id)) {
+  if (["bag","guide","craft","plans","map","pause","settings","worlds","weather","pins","wildlife"].includes(id)) {
     if (id === page && id !== "pause") return closePage();
     return show(id);
   }
@@ -283,11 +312,15 @@ function action(id, value = 0) {
       issue(6);
       toast(state.flying ? "Flight · hold jump to rise" : "Back on foot");
       break;
+    case "wild-walk": return walkToAnimal(value);
+    case "wild-camera":
+      if (active()) return useCamera(true,value);
+      break;
+    case "wild-photo":
+      if (page === "wildlife") return useCamera(true);
+      break;
     case "camera":
-      if (page !== "pause") return;
-      page = "camera";
-      book.close();
-      studio.open(state, time, options.fov, name);
+      if (page === "pause") return useCamera();
       break;
     case "photo":
       photo = !photo;
@@ -313,7 +346,10 @@ function action(id, value = 0) {
 function connect() {
   for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = icon(node.dataset.icon);
   refreshOptions();
-  studio = fieldCamera(canvas, () => { repaint = true; }, () => show("pause"));
+  studio = fieldCamera(canvas, engine, () => { repaint = true; }, () => {
+    sync();
+    persist();
+  }, journal => show(journal ? "wildlife" : "pause"));
   controls = bindControls(canvas,options,active,action);
   catalogue = patterns(engine);
   planner = createPlanner(canvas,engine,catalogue,sounds,() => { repaint = true; },placed => {
@@ -325,8 +361,21 @@ function connect() {
   // A tap immediately after a fast swipe may release without a click.
   // Handle that finger on release, but retain keyboard button activation.
   let lastTap;
+  const holds = new Set();
+  document.addEventListener("pointerdown", event => {
+    if (event.pointerType === "touch" && event.target.closest("#hud [data-hold]")) {
+      holds.add(event.pointerId);
+    }
+  });
+  document.addEventListener("pointercancel", event => holds.delete(event.pointerId));
   document.addEventListener("pointerup", event => {
     if (event.pointerType !== "touch") return;
+    // The Walk button can turn into Frame under a held finger. Releasing
+    // the walk must not also choose the newly revealed action.
+    if (holds.delete(event.pointerId)) {
+      lastTap = event;
+      return;
+    }
     const button = event.target.closest("#hud button[data-action], #studio button, #planner button");
     if (!button || button.disabled || (button.closest("#hud") && !active())) return;
     if (!button.contains(document.elementFromPoint(event.clientX,event.clientY))) return;
@@ -436,10 +485,8 @@ function frame(now) {
       return;
     }
     if (page === "camera") {
-      if (repaint) {
-        studio.draw(render);
-        repaint = false;
-      }
+      studio.draw(render,repaint);
+      repaint = false;
       requestAnimationFrame(frame);
       return;
     }
@@ -470,7 +517,7 @@ function frame(now) {
             changed:[...state.changed], cellAfterEdit:state.cellAfterEdit,
             target:state.target, focus:[...state.focus], selected:state.selected, belt:state.belt.slice(),
             swimming:state.swimming, underwater:state.underwater, grounded:state.grounded,
-            tracked:state.tracked?.site ?? -1, atTrailEnd:state.atTrailEnd,
+            tracked:state.tracked?.site ?? -1, atTrailEnd:state.atTrailEnd, observed:state.observed,
             rain:state.rain, clouds:state.clouds, snowline:state.snowline, shelter:state.shelter,
             flying:state.flying, hour:state.hour, day:state.day, built:state.built, mined:state.mined
           };

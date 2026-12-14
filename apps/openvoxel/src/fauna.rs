@@ -77,7 +77,9 @@ fn moth(m: &mut Model, pose: Pose, t: f32) {
     m.block(p, V(0., 0., 0.), V(0.16, 0.52, 0.17), INK);
     m.light(p, V(0., -0.16, 0.084), V(0.128, 0.10, 0.03), GOLD, 0.7);
     m.block(p, V(0., 0.23, 0.02), V(0.26, 0.19, 0.23), 0x673546);
-    let flap = 0.78 + 0.72 * (t * 41.).sin();
+    // A phone shutter can catch the fastest part of a wing stroke.
+    // Keep both wing markings visible at either end of the flap.
+    let flap = 0.545 + 0.515 * (t * 41.).sin();
     for s in [-1., 1.] {
         let antenna = p.shift(V(0.06 * s, 0.27, 0.03)).roll(-0.48 * s);
         m.block(antenna, V(0., 0.12, 0.), V(0.028, 0.26, 0.03), INK);
@@ -420,7 +422,6 @@ fn fireflies(m: &mut Model, game: &Game, anchor: V, t: f32) {
         let a = t * (1. + (i % 3) as f32) + seed;
         let r = 2.8 + 2.1 * (seed * 2.).cos();
         let spark = (t * 7. + seed).sin();
-        let size = dark * (0.067 + 0.041 * spark);
         let at = anchor
             + V(
                 r * a.cos(),
@@ -428,6 +429,9 @@ fn fireflies(m: &mut Model, game: &Game, anchor: V, t: f32) {
                 r * a.sin(),
             );
         if game.world.get(at.cell()) == AIR {
+            // Limit angular size when a spark passes close to the lens.
+            let distance = (at - game.player.eye()).length_sq().sqrt();
+            let size = dark * (0.054 + 0.029 * spark).min(distance * 0.015);
             let p = Pose::new(at).roll(seed + t);
             m.light(
                 p,

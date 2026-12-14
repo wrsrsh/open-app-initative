@@ -1,19 +1,49 @@
+import { species } from "./wildlife.js";
+
 // A frozen view of the current expedition. The camera has a local orientation
-// and lens, so framing a picture cannot steer the player or change the save.
+// and lens. Recording a sighting is an explicit action separate from PNG export.
 const $ = id => document.getElementById(id);
 const shapes = {
   wide: [1920,1080], square: [1600,1600], portrait: [1440,1800]
 };
 
-export function fieldCamera(canvas, invalidate, onClose) {
+export function fieldCamera(canvas, engine, invalidate, onNote, onClose) {
   const area = $("exposure"), frame = $("framing"), angle = $("field-angle");
   const status = $("camera-status"), grid = $("grid"), save = $("save-shot");
   const formats = [...document.querySelectorAll("[data-shape]")];
-  let view, shape, yaw, pitch, render, start;
+  const sighting = $("sighting");
+  let view, shape, yaw, pitch, render, start, subject;
+
+  function inspect(record=false) {
+    const [w,h] = shapes[shape];
+    return engine.sighting(yaw,pitch,Number(angle.value),w/h,Number(record));
+  }
+  function log() {
+    if (!view || sighting.hidden) return;
+    if (view.observed & (1 << subject)) {
+      view.journal = true;
+      return close();
+    }
+    const seen = inspect(true);
+    if (seen < 0) return;
+    view.observed |= 1 << seen;
+    view.journal = true;
+    onNote();
+    refresh();
+    status.textContent = view.observed === 15 ? "All four logged" : "Sighting logged";
+  }
 
   function refresh() {
     status.textContent = document.body.classList.contains("touch") ? "Swipe to aim" : "Drag or use arrows";
     $("degrees").textContent = angle.value + "°";
+    subject = inspect();
+    sighting.hidden = subject < 0;
+    if (subject >= 0) {
+      const done = view.observed & (1 << subject);
+      const pad = document.body.hasAttribute("data-pad");
+      sighting.textContent = (pad ? "Y · " : "") + (done ?
+        "✓ " + species[subject] + " · Journal" : "Log " + species[subject]);
+    }
     invalidate();
   }
   function format(next) {
@@ -25,8 +55,8 @@ export function fieldCamera(canvas, invalidate, onClose) {
     refresh();
   }
   function reset() {
-    yaw = view.state.yaw;
-    pitch = view.state.pitch;
+    yaw = view.yaw;
+    pitch = view.pitch;
     angle.value = view.fov;
     refresh();
   }
@@ -35,8 +65,18 @@ export function fieldCamera(canvas, invalidate, onClose) {
     pitch = Math.max(-1.56, Math.min(1.56, pitch + dy));
     refresh();
   }
-  function open(state, time, fov, name) {
-    view = {state, time, fov, name};
+  function open(state, time, fov, name, journal=false, id=-1) {
+    view = {state, time, fov, name, journal, yaw:state.yaw, pitch:state.pitch, observed:state.observed};
+    const center = id >= 0 && engine.wildlife()[id]?.center;
+    if (center) {
+      const [x,y,z] = center.map((v,i)=>v-state.eye[i]);
+      view.yaw = Math.atan2(x,-z);
+      view.pitch = Math.atan2(y,Math.hypot(x,z));
+      const span = id === 2 ? 1.54 : 1.28;
+      view.fov = Math.round(Math.atan2(span,Math.hypot(x,y,z))*360/Math.PI);
+    }
+    yaw = view.yaw;
+    pitch = view.pitch;
     document.body.dataset.screen = "camera";
     save.disabled = true;
     format(innerHeight > innerWidth ? "portrait" : "wide");
@@ -44,10 +84,12 @@ export function fieldCamera(canvas, invalidate, onClose) {
     frame.focus();
   }
   function close() {
+    const journal = view.journal;
     start = view = render = null;
+    sighting.hidden = true;
     for (const prop of ["left", "top", "width", "height"]) canvas.style.removeProperty(prop);
     document.body.dataset.screen = "play";
-    onClose();
+    onClose(journal);
   }
   function expose(size) {
     const [w, h] = size;
@@ -55,12 +97,19 @@ export function fieldCamera(canvas, invalidate, onClose) {
     if (canvas.height !== h) canvas.height = h;
     render({...view.state, yaw, pitch}, view.time, {quality:2, fov:Number(angle.value), hideAim:true});
   }
-  function draw(renderView) {
+  let screenWidth, screenHeight;
+  function draw(renderView,force) {
+    // A phone can present at its new dimensions before dispatching resize.
+    // Refit the frozen picture immediately, even without an input event.
+    if (!force && screenWidth === innerWidth && screenHeight === innerHeight) return;
+    screenWidth = innerWidth;
+    screenHeight = innerHeight;
     render = renderView;
     const [w, h] = shapes[shape];
     const box = area.getBoundingClientRect();
     const fit = Math.min(box.width / w, box.height / h);
     const width = w * fit, height = h * fit;
+    area.toggleAttribute("data-side",box.width-width>344 && box.height-height<110);
     frame.style.width = canvas.style.width = width + "px";
     frame.style.height = canvas.style.height = height + "px";
     canvas.style.left = box.left + (box.width - width) / 2 + "px";
@@ -96,6 +145,7 @@ export function fieldCamera(canvas, invalidate, onClose) {
   $("realign").addEventListener("click", reset);
   $("leave-studio").addEventListener("click", close);
   save.addEventListener("click", capture);
+  sighting.addEventListener("click", log);
   angle.addEventListener("input", refresh);
 
   frame.addEventListener("wheel", event => {
@@ -123,6 +173,10 @@ export function fieldCamera(canvas, invalidate, onClose) {
       close();
       return;
     }
+    if (event.code === "KeyL" && !event.repeat) {
+      event.preventDefault();
+      return log();
+    }
     if (event.target === angle) return;
     const step = event.shiftKey ? .012 : .045;
     const pan = {ArrowRight:1, ArrowLeft:-1}[event.code] || 0;
@@ -131,5 +185,5 @@ export function fieldCamera(canvas, invalidate, onClose) {
     event.preventDefault();
     look(pan*step, tilt*step);
   });
-  return {open, draw, look, close};
+  return {open, draw, look, close, log};
 }
