@@ -336,6 +336,7 @@ struct StudioColors: View {
     @State private var saturation = 0.0
     @State private var brightness = 0.0
     @State private var mode = SwatchMode.disc
+    @State private var editingCode = false
 
     private let pigmentSets: [(String,[Int])] = [
         ("Coast",[0x132541,0x1D4774,0x008375,0x16ADAF,0x76DFCE,0xBAEEED,0xFFFAE6,0xFBD384,0xFF924F,0xFF4B3E,
@@ -352,12 +353,13 @@ struct StudioColors: View {
                 PanelHead(title:mode == .palettes ? "Palettes" : "Colors")
                 Button {
                     session.tools.remember(session.tools.color)
+                    session.save()
                     session.choose(.drop)
                 } label: { Image(systemName:"drop.fill").frame(width:36,height:40) }
                 .accessibilityLabel("Color drop").accessibilityIdentifier("color-drop")
                 RoundedRectangle(cornerRadius:5).fill(session.tools.color.color)
                     .frame(width:49,height:26).overlay(RoundedRectangle(cornerRadius:5).stroke(.gray,lineWidth:0.5))
-                Button("Done") { session.tools.remember(session.tools.color); session.panel = nil }
+                Button("Done") { session.tools.remember(session.tools.color); session.save(); session.panel = nil }
                     .padding(.trailing,14).accessibilityIdentifier("color-done")
             }
             Divider()
@@ -383,11 +385,12 @@ struct StudioColors: View {
                             Text("My colors").font(.headline)
                             Spacer()
                             Button {
-                                if !session.tools.custom.contains(session.tools.color) { session.tools.custom.append(session.tools.color) }
+                                session.tools.keepColor(session.tools.color)
+                                session.save()
                             } label: { Image(systemName:"plus").frame(width:36,height:32) }
                             .accessibilityLabel("Save current color").accessibilityIdentifier("save-swatch")
                         }
-                        if !session.tools.custom.isEmpty { swatches(session.tools.custom) }
+                        if !session.tools.custom.isEmpty { swatches(session.tools.custom, editable: true) }
                     }
                     if mode != .palettes && !session.tools.recent.isEmpty {
                         swatches(session.tools.recent)
@@ -413,6 +416,13 @@ struct StudioColors: View {
             }.padding(.horizontal,10)
         }
         .onAppear { load(session.tools.color) }
+        .sheet(isPresented: $editingCode) {
+            HexColorEntry(current: session.tools.color) { pigment in
+                session.tools.remember(pigment)
+                load(pigment)
+                session.save()
+            }
+        }
         .onChange(of:hue) { _,_ in refresh() }
         .onChange(of:saturation) { _,_ in refresh() }
         .onChange(of:brightness) { _,_ in refresh() }
@@ -476,14 +486,42 @@ struct StudioColors: View {
                 Spacer()
                 Text("#"+session.tools.color.hex).font(.body.monospaced()).textSelection(.enabled)
                     .accessibilityIdentifier("color-hex")
-            }.padding(.vertical,9)
+                Button { editingCode = true } label: {
+                    Image(systemName: "pencil.line").frame(width: 40,height: 40)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Edit hexadecimal color")
+                .accessibilityIdentifier("hex-edit")
+            }.padding(.vertical, 4)
+            Divider()
+            channel("Red", \.red, .red)
+            channel("Green", \.green, .green)
+            channel("Blue", \.blue, .blue)
         }
     }
 
-    private func swatches(_ values: [Pigment]) -> some View {
+    private func channel(_ label: String, _ path: WritableKeyPath<Pigment, Double>, _ tint: Color) -> some View {
+        let value = Binding<Double>(get: {
+            (session.tools.color[keyPath: path] * 255).rounded()
+        }, set: { next in
+            var pigment = session.tools.color
+            pigment[keyPath: path] = next.rounded() / 255
+            session.tools.color = pigment
+            load(pigment)
+        })
+        return HStack(spacing: 9) {
+            Text(label).font(.caption).frame(width: 41, alignment: .leading)
+            Slider(value: value, in: 0...255, step: 1)
+                .tint(tint).accessibilityLabel(label).accessibilityIdentifier("channel-" + label)
+            Text(String(Int(value.wrappedValue))).font(.caption.monospacedDigit())
+                .frame(width: 26, alignment: .trailing)
+        }
+    }
+
+    private func swatches(_ values: [Pigment], editable: Bool = false) -> some View {
         LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:2),count:10),spacing:2) {
             ForEach(Array(values.enumerated()),id:\.offset) { _, pigment in
-                Button {
+                let tile = Button {
                     session.tools.color = pigment
                     load(pigment)
                 } label: {
@@ -492,6 +530,14 @@ struct StudioColors: View {
                 }
                 .buttonStyle(.plain).accessibilityLabel("#"+pigment.hex)
                 .accessibilityIdentifier("swatch-"+pigment.hex)
+                if editable {
+                    tile.contextMenu {
+                        Button("Remove swatch", role: .destructive) {
+                            session.tools.removeColor(pigment)
+                            session.save()
+                        }
+                    }
+                } else { tile }
             }
         }
     }

@@ -1,7 +1,65 @@
 import Foundation
 
 enum FloodChecks {
+    private static func checkColorEntry() {
+        for entry in ["", " ", "#", "##abc", "0x445566", "1234", "1234567", "ＦＦ００ＡＡ", "-11", "a b", "FE01G0"] {
+            precondition(Pigment(hex: entry) == nil)
+        }
+        for value in 0...4095 {
+            let short = String(format: "%03X", value)
+            let expected = short.map { String(repeating: $0, count: 2) }.joined()
+            precondition(Pigment(hex: short)?.hex == expected)
+            precondition(Pigment(hex: " #\(short.lowercased())\n")?.hex == expected)
+            precondition(Pigment(hex: expected.lowercased())?.hex == expected)
+        }
+        for value in stride(from: 0, through: 0xFFFFFF, by: 941) {
+            let original = Pigment(value)
+            precondition(Pigment(hex: "#" + original.hex) == original)
+        }
+        var colors = SwatchBook()
+        let exact = Pigment(0x008375)
+        var equivalent = exact
+        equivalent.red += 0.00001
+        colors.remember(exact)
+        colors.remember(equivalent)
+        colors.keepColor(exact)
+        colors.keepColor(equivalent)
+        colors.keepColor(Pigment(0x008376))
+        precondition(colors.recent.count == 1 && colors.custom.count == 2)
+        colors.removeColor(equivalent)
+        precondition(colors.custom.map(\.hex) == ["008376"])
+        precondition(colors.color == equivalent)
+        print("Verified all shorthand colors, RGB round trips and 8-bit swatch identity")
+    }
+
+    private static func checkThresholdBridge() {
+        // A one-pixel bridge separates similar tones. At exactly its threshold
+        // the fill grows by the right chamber, but never passes the far wall.
+        var source = InkRaster(width: 15, height: 9)
+        for y in 0..<9 {
+            for x in 0..<15 {
+                let barrier = y == 0 || y == 8 || x == 0 || x == 14 || (x == 7 && y != 4)
+                let rgb: [UInt8] = barrier ? [210, 200, 30, 255]
+                    : x == 7 ? [3, 142, 117, 255] : [0, 131, 117, 255]
+                let start = (y * 15 + x) * 4
+                source.bytes.replaceSubrange(start..<(start + 4), with: rgb)
+            }
+        }
+        let replacement = Pigment(0x008376)
+        let preview = FloodPreview(source: source, x: 4, y: 3, color: replacement)!
+        for limit in 0...255 {
+            var actual = source
+            let filled = actual.drop(replacement, atX: 4, y: 3, tolerance: limit)
+            precondition(filled == (limit < 11 ? 42 : limit < 210 ? 85 : 135))
+            precondition(actual.bytes == preview.rendered(tolerance: limit).bytes)
+            precondition(actual.bytes[(4 * 15 + 10) * 4 + 2] == (limit < 11 ? 117 : 118))
+        }
+        print("Verified near-identical replacements through a one-pixel passage at 256 thresholds")
+    }
+
     static func run() {
+        checkColorEntry()
+        checkThresholdBridge()
         let drag = ThresholdDrag(origin:CGPoint(x:212,y:140),initial:93,width:390)
         precondition(drag.tolerance(at:drag.origin) == 93)
         precondition(drag.tolerance(at:CGPoint(x:212,y:400)) == 93)

@@ -11,6 +11,17 @@ struct Pigment: Codable, Hashable {
         blue = Double(hex & 255) / 255
     }
 
+    init?(hex text: String) {
+        var digits = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if digits.hasPrefix("#") { digits.removeFirst() }
+        guard digits.utf8.count == 3 || digits.utf8.count == 6,
+              digits.utf8.allSatisfy({ (48...57).contains($0) || (65...70).contains($0) || (97...102).contains($0) })
+        else { return nil }
+        if digits.utf8.count == 3 { digits = digits.map { String(repeating: $0, count: 2) }.joined() }
+        guard let rgb = Int(digits, radix: 16) else { return nil }
+        self.init(rgb)
+    }
+
     init(hue: Double, saturation: Double, value: Double) {
         let h = (hue - floor(hue)) * 6
         let c = saturation * value
@@ -117,9 +128,21 @@ struct SwatchBook: Codable, Equatable {
     var setups: [String:BrushSetup]?
     var responses: [String: BrushDynamics]?
 
+    mutating func keepColor(_ pigment: Pigment) {
+        let code = pigment.hex
+        guard !custom.contains(where: { $0.hex == code }) else { return }
+        custom.append(pigment)
+    }
+
+    mutating func removeColor(_ pigment: Pigment) {
+        let code = pigment.hex
+        custom.removeAll { $0.hex == code }
+    }
+
     mutating func remember(_ pigment: Pigment) {
         color = pigment
-        recent.removeAll { $0 == pigment }
+        let code = pigment.hex
+        recent.removeAll { $0.hex == code }
         recent.insert(pigment, at: 0)
         recent = Array(recent.prefix(10))
     }
