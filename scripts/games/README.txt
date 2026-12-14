@@ -59,6 +59,11 @@ to reach the lookout. Choose Frame, then Log to add your first sighting.
 You can visit a logged animal again. Find all four to see fireflies near
 the lantern moth at dusk. The notebook travels with your .dusk file.
 
+Open Garden from the map or press U. Build a bed in the open and plant a
+seed. Rain or snow makes a bud. See it bloom at dawn. Rest at your arch
+to bring on a shower or the sunrise. Pick all three flowers to bring bees
+to your valley. Seeds are free.
+
 Kiteyard
 
 Try Flight school on Sunfish Pier to learn the first jump. Use WASD, the
@@ -73,10 +78,18 @@ ribbons in a single run with no falls or resets to earn a gold seal.
 Build a world starts an editable course. Use Test to fly it. Remix makes
 a copy of a gallery course. Choose the helmet to change your pilot colors.
 
-Choose Repairs for four building challenges. Place a part on the grid or
-choose Hint for a suggested spot. Test your repair by flying through each
-new hoop or landing on each new platform, then finish the course. Fix all
-four crossings to earn the Clockwork colors.
+Open Flight Lab with L or the arc button in your editor. Choose a takeoff
+and a target. Find a line shows a flight between them. Choose Try it to
+practice in slow motion. Move forward and jump from the gold ring.
+
+Choose Repairs for eight building challenges. Place a part on the grid or
+choose Hint for a suggested spot. Fly through every new hoop, land on
+each new platform and finish. Four Workshop jobs earn Clockwork colors.
+Four Harbor jobs earn Beacon colors.
+
+Ride a Tide lift in Harbor or choose one with T in your editor. Jump when
+the gauge turns gold for extra height. Rotate a lift in the editor to
+change its timing.
 
 Playing together? Choose 2–4 on a course to take turns on one device.
 Sprint rewards the fastest finish. On courses with ribbons, Ribbon Rally

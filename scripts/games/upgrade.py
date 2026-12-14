@@ -1,7 +1,7 @@
 """Load saves from a previous collection after replacing only the game HTML."""
 
 import argparse
-from base64 import b64encode
+from base64 import b64decode, b64encode
 from hashlib import sha256
 import json
 from pathlib import Path
@@ -14,6 +14,7 @@ from check import Offline, ROOT, tablet_haven
 
 # Reuse the real input timing and diagnostics from the course walkthroughs.
 sys.path.insert(0, str(ROOT / "apps" / "openplay" / "tests"))
+from repairs import Flights
 from scenarios import Scenarios
 from school import School
 sys.path.pop(0)
@@ -32,7 +33,7 @@ def swap(page, document, replacement, loaded):
     assert page.url == url
 
 
-def log_moth(page, out):
+def log_moth(page, out, *, resume=True):
     page.locator('#book .close').tap()
     page.locator('#hud [data-action="map"]').tap()
     page.locator('#book [data-action="wildlife"]').tap()
@@ -64,15 +65,18 @@ def log_moth(page, out):
         page.locator('[data-action="export"]').tap()
     data = capture.value.path().read_bytes()
     assert data[:5] == b"DUSK\x04"
-    page.reload()
-    page.locator("#enter").tap()
-    page.wait_for_selector('#pin-title:has-text("Reed cove")')
-    page.locator('#hud [data-action="map"]').tap()
-    assert page.locator('#book [data-action="haven"]').count() == 1
-    page.locator('#book [data-action="wildlife"]').tap()
-    assert page.inner_text(".sightings") == "1 / 4"
-    assert page.locator(".animal-card small").first.inner_text() == note
-    page.screenshot(path=out / "05-logged.png")
+    # Keep the exported instant for the impending upgrade. Resuming the
+    # earlier game here would let the valley clock advance before the swap.
+    if resume:
+        page.reload()
+        page.locator("#enter").tap()
+        page.wait_for_selector('#pin-title:has-text("Reed cove")')
+        page.locator('#hud [data-action="map"]').tap()
+        assert page.locator('#book [data-action="haven"]').count() == 1
+        page.locator('#book [data-action="wildlife"]').tap()
+        assert page.inner_text(".sightings") == "1 / 4"
+        assert page.locator(".animal-card small").first.inner_text() == note
+        page.screenshot(path=out / "05-logged.png")
     return {"note": note, "bytes": len(data), "save_sha256": sha256(data).hexdigest()}
 
 
@@ -96,10 +100,19 @@ def valley(browser, document, replacement, out):
     save = capture.value.path().read_bytes()
     assert save.startswith(b"DUSK\x03")
     page.screenshot(path=out / "01-previous.png")
+    notebook = None
+    old_save = save
+    if page.locator("#sighting").count():
+        page.locator('#book .close').tap()
+        page.locator('#hud [data-action="map"]').tap()
+        page.locator('#book [data-action="weather"]').tap()
+        notebook = log_moth(page, out, resume=False)
+        old_save = b64decode(stored(page, "duskvale.v1.")["save0"]["data"])
+        assert sha256(old_save).hexdigest() == notebook["save_sha256"]
 
     swap(page, document, replacement, "body[data-screen=title]")
     before = stored(page, "duskvale.v1.")
-    assert before["save0"]["data"] == b64encode(save).decode()
+    assert before["save0"]["data"] == b64encode(old_save).decode()
     page.locator('[data-action="settings"]:visible').tap()
     assert page.locator("#quality").input_value() == "1"
     for option in ("audio", "tapGather", "contrast"):
@@ -118,14 +131,23 @@ def valley(browser, document, replacement, out):
     page.locator('#book [data-action="weather"]').tap()
     assert "Lantern shelter" in page.inner_text(".weather-banner")
     page.screenshot(path=out / "03-shelter.png")
-    wildlife = log_moth(page, out) if page.locator("#sighting").count() else None
+    if notebook:
+        page.locator('#book .close').tap()
+        page.locator('#hud [data-action="map"]').tap()
+        page.locator('#book [data-action="wildlife"]').tap()
+        assert page.inner_text(".sightings") == "1 / 4"
+        assert page.locator(".animal-card small").first.inner_text() == notebook["note"]
+        page.screenshot(path=out / "06-notebook.png")
+    elif page.locator("#sighting").count():
+        notebook = log_moth(page, out)
     settings = stored(page, "duskvale.v1.")["settings"]
     assert settings["quality"] == 1 and not settings["audio"]
     assert settings["tapGather"] and settings["contrast"]
     page.context.close()
     assert not errors, errors
     return {"save_sha256": sha256(save).hexdigest(), "bytes": len(save), "day": 2,
-            "pin": "Reed cove", "shelter": True, "settings": settings, "wildlife": wildlife}
+            "pin": "Reed cove", "shelter": True, "settings": settings, "wildlife": notebook,
+            "migrated_version": old_save[4], "migrated_sha256": sha256(old_save).hexdigest()}
 
 
 class Pilot(School, Scenarios):
@@ -228,6 +250,43 @@ class Pilot(School, Scenarios):
                 "repair_resumed": resume, "match": match}
 
 
+def workshop(browser, document, old, new, out):
+    """Earn the earlier cap on a fresh profile, then visit the new chapter."""
+    document.write_bytes(old)
+    out.mkdir(exist_ok=True)
+    pilot = Flights(browser, document.as_uri(), True, out, False)
+    pilot.run()
+    page = pilot.page
+    before = stored(page, "kiteyard.v1.")
+    swap(page, document, new, "body[data-screen=lobby]")
+    pilot.step()
+    assert pilot.mark()["outfit"] == 9
+    assert stored(page, "kiteyard.v1.") == before
+    pilot.act("club")
+    assert "Clockwork colors earned" in page.inner_text("dialog")
+    pilot.still("6-01-return")
+    pilot.act("chapter", 1)
+    assert "0 of 4 repaired" in page.inner_text("dialog")
+    pilot.act("job", 6)
+    pilot.act("suggest")
+    pilot.act("install")
+    pilot.act("home")
+    page.reload()
+    page.wait_for_selector("body[data-screen=lobby]")
+    pilot.step()
+    assert pilot.mark()["outfit"] == 9
+    pilot.act("club")
+    assert "Clockwork colors earned" in page.inner_text("dialog")
+    pilot.act("chapter", 1)
+    assert "Resume · 1/2" in page.inner_text("dialog")
+    pilot.still("6-02-harbor")
+    after = stored(page, "kiteyard.v1.")
+    assert after.pop("repair.6")["installed"] == 1
+    assert before == after
+    pilot.finish()
+    return {"badges": 4, "old_drafts": 4, "cap": "Clockwork", "new_draft": "Twin Locks"}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("previous", type=Path)
@@ -254,7 +313,11 @@ def main():
                 else:
                     game = Pilot(browser, document.as_uri(), False, shots, False)
                     report = game.upgrade(document, new)
+                    game.act("club")
+                    chapters = game.page.locator('[data-act="chapter"]').count()
                     game.finish()
+                    if report["repair_resumed"] and chapters:
+                        report["workshop"] = workshop(browser, document, old, new, shots / "workshop")
                 result[name] = dict(report, previous=sha256(old).hexdigest(), current=sha256(new).hexdigest())
                 print(name, result[name], flush=True)
             result["unexpected_requests"] = browser.unexpected

@@ -162,6 +162,64 @@ def tablet_valley(page, out):
     page.screenshot(path=out / "768-return.png")
 
 
+def tablet_garden(page, out):
+    def open_garden():
+        page.locator('#hud [data-action="map"]').tap()
+        page.locator('#book [data-action="garden"]').tap()
+        page.wait_for_selector('#heading:has-text("Weather garden")')
+
+    open_garden()
+    page.locator('#book [data-action="design"][data-value="5"]').tap()
+    page.wait_for_selector('#site-status:has-text("Ready")')
+    page.locator("#construct").tap()
+    page.wait_for_selector('#site-status:has-text("Built")')
+    page.locator("#construct").tap()
+    page.locator('#book [data-action="plant"][data-value="1"]').tap()
+    page.wait_for_selector('.garden-card:has-text("Bud")')
+    assert "Snow" in page.inner_text(".garden-card")
+    page.screenshot(path=out / "768-bud.png")
+    if page.locator('[data-action="garden-haven"]:visible').count():
+        page.locator('[data-action="garden-haven"]').tap()
+    page.locator('[data-action="garden-rest"]').tap()
+    page.wait_for_selector('#clock:has-text("Day 3")')
+    page.reload()
+    page.locator("#enter").tap()
+    page.wait_for_selector('#pin-title:has-text("Reed cove")')
+    open_garden()
+    assert "In bloom" in page.inner_text(".garden-card")
+    assert "Glass bells" in page.inner_text(".garden-card")
+    page.screenshot(path=out / "768-bloom.png")
+    page.locator('[data-action="harvest"]').tap()
+    assert page.locator(".medallion.picked").count() == 1
+
+
+def tablet_harbor(page, out):
+    def tap(action):
+        page.locator(f'[data-act="{action}"]:visible').first.tap()
+
+    tap("back-edit")
+    tap("file")
+    tap("jobs")
+    page.locator('dialog [data-act="chapter"][data-v="1"]').tap()
+    page.locator('dialog [data-act="job"][data-v="4"]').tap()
+    tap("suggest")
+    assert "Tide lift" in page.inner_text("#hint")
+    tap("install")
+    assert page.inner_text("#repair-tally") == "1/1"
+    page.screenshot(path=out / "768-harbor.png")
+    tap("file")
+    tap("copy-job")
+    tap("lab")
+    page.wait_for_selector("#lab-fields")
+    page.locator("#lab-from").select_option("5")
+    page.locator("#lab-to").select_option("1")
+    page.screenshot(path=out / "768-lab.png")
+    tap("lab-fly")
+    page.wait_for_selector('#onboard:has-text("Stick forward")')
+    assert "½ speed" in page.inner_text("#time")
+    page.screenshot(path=out / "768-practice.png")
+
+
 def launcher(browser, stage, out, w, h):
     out.mkdir(parents=True, exist_ok=True)
     mobile = w < 1100
@@ -203,6 +261,7 @@ def launcher(browser, stage, out, w, h):
             page.screenshot(path=out / f"{w}-{name}.png")
             if name == "Duskvale":
                 tablet_haven(page, out)
+                tablet_garden(page, out)
             else:
                 page.locator('[data-act="pause"]:visible').tap()
                 page.locator('dialog [data-act="home"]').tap()
@@ -229,6 +288,7 @@ def launcher(browser, stage, out, w, h):
                 page.locator('[data-act="trial"]').tap()
                 page.wait_for_selector('#onboard:has-text("hoop")')
                 page.screenshot(path=out / f"{w}-trial.png")
+                tablet_harbor(page, out)
         visits.append(name)
         page.go_back()
         page.wait_for_selector("main a")
