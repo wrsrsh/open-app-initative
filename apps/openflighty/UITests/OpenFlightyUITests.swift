@@ -522,13 +522,26 @@ final class OpenFlightyUITests: XCTestCase {
         tap("cancel-edit")
         XCTAssertTrue(element("save-edit").waitForNonExistence(timeout: 6))
         reveal("booking.reveal")
-        tap("booking.reveal")
+        let booking = app.buttons["booking.reveal"].firstMatch
+        let hidden = app.buttons.matching(NSPredicate(format: "identifier == %@ AND value == %@",
+                                                      "booking.reveal", "Hidden")).firstMatch
+        let revealed = app.buttons.matching(NSPredicate(format: "identifier == %@ AND label CONTAINS %@",
+                                                        "booking.reveal", "DEMO77")).firstMatch
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
+        XCTAssertTrue(booking.isHittable)
+        booking.tap()
+        XCTAssertTrue(revealed.waitForExistence(timeout: 5))
         XCTAssertTrue(element("booking.reveal").label.contains("DEMO77"))
         shot("flighty-104-booking-visible")
-        tap("booking.reveal")
+        booking.tap()
+        XCTAssertTrue(hidden.waitForExistence(timeout: 5))
         XCTAssertFalse(element("booking.reveal").label.contains("DEMO77"))
         shot("flighty-105-booking-hidden")
-        tap("flight.share")
+        let share = app.buttons["flight.share"].firstMatch
+        XCTAssertTrue(share.waitForExistence(timeout: 5))
+        if !share.isHittable { reveal("flight.share") }
+        XCTAssertTrue(share.isHittable)
+        share.tap()
         XCTAssertTrue(element("share.content").waitForExistence(timeout: 5))
         let publicText = element("share.content").label
         XCTAssertFalse(publicText.contains("12B") || publicText.contains("DEMO77"))
@@ -1233,7 +1246,15 @@ final class OpenFlightyUITests: XCTestCase {
         tap("detail-actions")
         button("Edit flight")
         tap("to-airport")
+        // The unfiltered picker shows common hubs. Find the exact airport
+        // via its searchable directory before selecting the corrected arrival.
+        let airportSearch = app.searchFields.firstMatch
+        XCTAssertTrue(airportSearch.waitForExistence(timeout: 5))
+        airportSearch.tap()
+        airportSearch.typeText("SEA")
         tap("choose-SEA")
+        XCTAssertTrue(element("to-airport").waitForExistence(timeout: 5))
+        XCTAssertTrue(element("to-airport").label.contains("SEA"))
         shot("flighty-210-edited-arrival")
         tap("save-edit")
         XCTAssertTrue(element("airport-SEA").waitForExistence(timeout: 5))

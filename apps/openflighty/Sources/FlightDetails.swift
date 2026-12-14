@@ -31,7 +31,8 @@ struct FlightDetails:View {
     @State private var surfaces = false
     @State private var transfer: Trip?
     @State private var sharing: FlightBrief?
-    @State private var revealBooking=false
+    @State private var revealBooking = false
+    @Environment(\.scenePhase) private var scenePhase
     @State private var report=false
     @State private var timeline=false
     @State private var aircraft=false
@@ -104,12 +105,16 @@ struct FlightDetails:View {
         .sheet(item: $transfer) { ConnectionPanel(inbound: t, next: $0, open: select) }
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
         .onDisappear { revealBooking = false }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { revealBooking = false }
+        }
+        .onChange(of: t.booking) { revealBooking = false }
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
     private var quickFlightActions: some View {
         ScrollView(.horizontal,showsIndicators:false) {
             HStack(spacing:7) {
-                Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: { Label("Share",systemImage:"square.and.arrow.up") }
+                Button { showBrief() } label: { Label("Share",systemImage:"square.and.arrow.up") }
                     .accessibilityIdentifier("flight.share.quick")
                     .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
                     .background(Color.flightBlue,in:Capsule())
@@ -164,6 +169,11 @@ struct FlightDetails:View {
             }.padding(15).background(Color.flightBackground,in:.rect(cornerRadius:17))
         }.buttonStyle(.plain).accessibilityIdentifier("connection")
     }
+    private func showBrief() {
+        revealBooking = false
+        sharing = FlightBrief(visible: [t], title: t.flight)
+    }
+
     private var booking:some View {
         VStack(alignment:.leading,spacing:11) {
             HStack {
@@ -175,9 +185,25 @@ struct FlightDetails:View {
             LabeledContent("Seat",value:t.seat.isEmpty ? "Add seat" : t.seat).accessibilityIdentifier("booking.seat")
             if !t.cabin.isEmpty { LabeledContent("Cabin",value:t.cabin) }
             if !t.booking.isEmpty {
-                LabeledContent("Confirmation") {
-                    Button(revealBooking ? t.booking : "••••••"){revealBooking.toggle()}
-                        .accessibilityIdentifier("booking.reveal")
+                HStack(spacing: 8) {
+                    Text("Confirmation")
+                    Spacer()
+                    Button { revealBooking.toggle() } label: {
+                        HStack(spacing: 8) {
+                            Text(verbatim: revealBooking ? t.booking : "••••••")
+                                .font(.system(.subheadline, design: .monospaced))
+                            Image(systemName: revealBooking ? "eye.slash" : "eye")
+                                .foregroundStyle(Color.flightBlue)
+                        }
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(revealBooking ? "Confirmation \(t.booking)" : "Show confirmation code")
+                    .accessibilityValue(revealBooking ? "Visible" : "Hidden")
+                    .accessibilityHint(revealBooking ? "Hide the confirmation code" : "Reveal the confirmation code")
+                    .accessibilityIdentifier("booking.reveal")
                 }
             }
             if !t.note.isEmpty { Divider();Text(t.note).textSelection(.enabled) }
@@ -219,7 +245,7 @@ struct FlightDetails:View {
             } label:{Image(systemName:t.alertLevel=="Off" ? "bell.slash" : "bell").frame(width:42,height:42).background(Color.flightBackground,in:Circle())}
                 .accessibilityLabel("Reminders").accessibilityValue(t.alertLevel).accessibilityIdentifier("alert-options")
             Spacer()
-            Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
+            Button { showBrief() } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
                 .accessibilityIdentifier("flight.share")
                 .buttonStyle(.borderedProminent).controlSize(.large)
         }.foregroundStyle(.primary).padding(.horizontal,17).padding(.vertical,12).padding(.bottom,3)
