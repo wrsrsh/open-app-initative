@@ -1,5 +1,43 @@
 import Foundation
 
+/// Temporary modes like the eyedropper don't displace the previous drawing tool.
+struct DrawingTools {
+    private(set) var current = PaintTool.brush
+    private(set) var previous = PaintTool.eraser
+    var eraserToggle: PaintTool { current == .eraser ? previous : .eraser }
+
+    mutating func recall(_ tool: PaintTool) {
+        guard tool != current, [.brush,.smudge,.eraser].contains(tool) else { return }
+        previous = current
+        current = tool
+    }
+}
+
+enum PencilTip {
+    static func pressure(force: Double, maximum: Double) -> Double {
+        guard maximum > 0, maximum.isFinite, force.isFinite else { return 1 }
+        return 0.14 + min(1,max(0,force / maximum) * 1.4) * 0.86
+    }
+
+    /// Broaden the graphite footprint when using the side of the tip.
+    static func width(_ weight: Double, altitude: Double, tip: Nib) -> Double {
+        guard tip == .pencil, altitude.isFinite else { return weight }
+        let inclination = 1 - sin(max(0,min(.pi/2,altitude)))
+        return weight * (1 + inclination * inclination * 2.2)
+    }
+}
+
+extension InkStroke {
+    /// Forecast samples belong only to the current drawing pass. Confirmed
+    /// samples remain the only source of edits, autosaves, history and export.
+    func preview(with forecast: [InkPoint], smoothing: Double) -> Self {
+        guard !forecast.isEmpty else { return self }
+        var copy = self
+        for point in forecast { copy.append(point,smoothing:smoothing) }
+        return copy
+    }
+}
+
 struct BrushSetup: Codable, Equatable {
     var nib: Nib
     var width: Double

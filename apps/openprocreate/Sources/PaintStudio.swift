@@ -123,8 +123,12 @@ final class CanvasSession: Identifiable {
     let id = UUID()
     private(set) var history: EditingHistory
     var tools: SwatchBook
+    private var drawingTools = DrawingTools()
     var tool: PaintTool = .brush {
-        didSet { tools.activate(tool) }
+        didSet {
+            drawingTools.recall(tool)
+            tools.activate(tool)
+        }
     }
     var panel: StudioPanel?
     var selection: CGRect?
@@ -214,6 +218,27 @@ final class CanvasSession: Identifiable {
         if editingTone { applyTone() }
         if tool == .select { selection = nil; tool = .brush }
         panel = panel == next ? nil : next
+    }
+
+    func pencilAction(_ action: UIPencilPreferredAction) {
+        switch action {
+        case .switchEraser, .switchPrevious:
+            let next = action == .switchEraser ? drawingTools.eraserToggle : drawingTools.previous
+            choose(next)
+            tell(next.rawValue.capitalized)
+        case .showColorPalette:
+            fullScreen = false
+            toggle(.colors)
+        case .showInkAttributes:
+            fullScreen = false
+            if tool != drawingTools.current { choose(drawingTools.current) }
+            toggle(.library)
+        case .showContextualPalette:
+            fullScreen = false
+            toggle(.quick)
+        case .ignore, .runSystemShortcut: break
+        @unknown default: break
+        }
     }
 
     func brush(_ nib: Nib) {

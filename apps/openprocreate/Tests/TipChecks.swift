@@ -2,6 +2,41 @@ import Foundation
 
 enum TipChecks {
     static func run() throws {
+        var tools = DrawingTools()
+        precondition(tools.eraserToggle == .eraser && tools.previous == .eraser)
+        tools.recall(.smudge)
+        tools.recall(.sample)
+        precondition(tools.current == .smudge && tools.previous == .brush)
+        tools.recall(tools.eraserToggle)
+        precondition(tools.current == .eraser && tools.previous == .smudge)
+        tools.recall(tools.eraserToggle)
+        precondition(tools.current == .smudge)
+        tools.recall(.select)
+        tools.recall(.transform)
+        tools.recall(.smudge)
+        precondition(tools.previous == .eraser)
+
+        var minimalWeight = 0.0
+        for step in 0...150 {
+            let force = Double(step)/100
+            let weight = PencilTip.pressure(force:force,maximum:1)
+            precondition(weight >= minimalWeight && weight <= 1)
+            minimalWeight = weight
+            let upright = PencilTip.width(weight,altitude:.pi/2,tip:.pencil)
+            let side = PencilTip.width(weight,altitude:0.2,tip:.pencil)
+            precondition(upright == weight && side > upright)
+            precondition(PencilTip.width(weight,altitude:0.2,tip:.liner) == weight)
+        }
+        precondition(PencilTip.pressure(force:0,maximum:0) == 1)
+        precondition(PencilTip.pressure(force:.nan,maximum:3) == 1)
+        let saved = InkStroke(nib:.pencil,color:Pigment(0xfefefe),diameter:8,flow:0.66,
+                              erase:false,points:[InkPoint(x:1,y:10),InkPoint(x:35,y:26)])
+        let predicted = saved.preview(with:[InkPoint(x:55,y:14),InkPoint(x:61,y:16)],smoothing:0.3)
+        precondition(predicted.points.count == 4 && saved.points.count == 2)
+        precondition(saved.preview(with:[],smoothing:0.3) == saved)
+        precondition(predicted.seed == saved.seed && saved.points.last?.x == 35)
+        print("Pencil pressure, graphite tilt, transient predictions and last-tool recall passed")
+
         var tips = SwatchBook()
         tips.width = 0.29
         tips.flow = 0.51
