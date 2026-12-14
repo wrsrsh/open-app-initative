@@ -78,7 +78,11 @@ struct Todo: Identifiable, Codable, Equatable {
     var evening = false
     var deadline: Date?
     var reminder: Date?
-    var rule: RepeatRule = .never
+    var rule: RepeatRule = .never {
+        didSet { if rule != oldValue { repeatOrigin = nil } }
+    }
+    // Keep an anchor for month ends and leap-day anniversaries.
+    var repeatOrigin: Date?
     var completed: Date?
     var deleted: Date?
     var successor: UUID?
@@ -86,7 +90,9 @@ struct Todo: Identifiable, Codable, Equatable {
     var active: Bool { completed == nil && deleted == nil }
 
     mutating func plan(_ day: Date? = nil, evening: Bool = false, someday: Bool = false, calendar: Calendar = .current) {
-        self.start = day.map(calendar.startOfDay(for:))
+        let normalized = day.map(calendar.startOfDay(for:))
+        if normalized != start { repeatOrigin = nil }
+        self.start = normalized
         self.evening = evening && day != nil
         self.someday = someday
         inbox = false
@@ -152,12 +158,15 @@ struct Todo: Identifiable, Codable, Equatable {
     }
 
     func copyForNextOccurrence(after now: Date, calendar: Calendar = .current) -> Todo? {
-        guard let next = rule.next(after: start ?? now, relativeTo: now, calendar: calendar) else { return nil }
+        let anchor = repeatOrigin ?? start ?? now
+        let threshold = max(start ?? now, now)
+        guard let next = rule.next(after: anchor, relativeTo: threshold, calendar: calendar) else { return nil }
         var copy = self
         copy.id = UUID()
         let delta = calendar.dateComponents([.day], from: calendar.startOfDay(for: start ?? now),
                                              to: calendar.startOfDay(for: next)).day ?? 0
         copy.start = calendar.startOfDay(for: next)
+        copy.repeatOrigin = anchor
         copy.inbox = false
         copy.someday = false
         copy.completed = nil
@@ -179,6 +188,11 @@ struct TaskBook: Codable, Equatable {
     var projects: [Project] = []
     var todos: [Todo] = []
     var tags: [String] = ["Errand", "Home", "Office", "Important", "Waiting"]
+
+    func pendingReminders(at now: Date = Date()) -> [Todo] {
+        todos.filter { $0.active && ($0.reminder ?? .distantPast) > now }
+            .sorted { ($0.reminder ?? .distantFuture) < ($1.reminder ?? .distantFuture) }
+    }
 
     func title(_ list: TaskList) -> String {
         switch list {

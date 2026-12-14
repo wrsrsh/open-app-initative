@@ -49,6 +49,34 @@ struct TaskBookChecks {
         precondition(book.items(.smart(.trash)).first?.id == item.id)
         precondition(!book.items(.smart(.logbook)).contains { $0.id == item.id })
 
+        var zone = Calendar(identifier: .gregorian)
+        zone.timeZone = TimeZone(identifier: "America/New_York")!
+        func date(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0) -> Date {
+            zone.date(from: DateComponents(year: year, month: month, day: day, hour: hour))!
+        }
+        let end = Todo(title: "Month end", inbox: false, start: date(2026, 1, 31),
+                       reminder: date(2026, 1, 31, 10), rule: .monthly)
+        var february = end.copyForNextOccurrence(after: date(2026, 1, 31), calendar: zone)!
+        precondition(february.start == date(2026, 2, 28))
+        let march = february.copyForNextOccurrence(after: date(2026, 2, 27), calendar: zone)!
+        precondition(march.start == date(2026, 3, 31) && march.reminder == date(2026, 3, 31, 10))
+        february.plan(date(2026, 2, 20), calendar: zone)
+        let rescheduled = february.copyForNextOccurrence(after: date(2026, 2, 20), calendar: zone)!
+        precondition(rescheduled.start == date(2026, 3, 20))
+        let leap = Todo(title: "Leap year", inbox: false, start: date(2024, 2, 29), rule: .yearly)
+        let regular = leap.copyForNextOccurrence(after: date(2024, 2, 29), calendar: zone)!
+        let nextLeap = regular.copyForNextOccurrence(after: date(2027, 5, 1), calendar: zone)!
+        precondition(regular.start == date(2025, 2, 28) && nextLeap.start == date(2028, 2, 29))
+        var alerts = TaskBook(todos: [end])
+        let original = alerts.pendingReminders(at: date(2026, 1, 30))
+        alerts.todos[0].reminder = date(2026, 1, 31, 12)
+        let adjusted = alerts.pendingReminders(at: date(2026, 1, 30))
+        precondition(original.count == 1 && adjusted.count == 1 && original[0].id == adjusted[0].id)
+        precondition(adjusted[0].reminder == date(2026, 1, 31, 12))
+        alerts.complete(end.id, now: date(2026, 1, 31), calendar: zone)
+        precondition(alerts.pendingReminders(at: date(2026, 1, 31)).count == 1)
+        precondition(alerts.pendingReminders(at: date(2026, 3, 1)).isEmpty)
+
         let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: dir) }
         let disk = PlannerDisk(url: dir.appendingPathComponent("test.json"))
