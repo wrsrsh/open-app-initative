@@ -200,6 +200,54 @@ struct JournalReminder: Codable, Equatable, Identifiable {
         .init(id:"sleep",label:"Sleep journal",hour:8,minute:30,icon:"moon.stars.fill")
     ]
 }
+/// Search the existing article text in place. Match locations stay tied to
+/// catalog section indices even when a local question filter hides other rows.
+struct ReadingQuery {
+    enum Field: Int { case title, heading, body, summary, topic }
+
+    struct Match: Equatable {
+        let field: Field
+        let section: Int?
+    }
+
+    private let phrase: String
+    var isEmpty: Bool { phrase.isEmpty }
+
+    init(_ text: String) {
+        phrase = Self.collapsed(text)
+    }
+
+    private static func collapsed(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private func contains(_ field: String) -> Bool {
+        !isEmpty && Self.collapsed(field).range(of: phrase, options: [.caseInsensitive, .diacriticInsensitive]) != nil
+    }
+
+    func matchingSections(in sections: [(String, String)]) -> [Int] {
+        sections.indices.filter { index in
+            isEmpty || contains(sections[index].0) || contains(sections[index].1)
+        }
+    }
+
+    /// Return one destination per article. Prefer an exact location in the
+    /// reading over a match in the short description or topic category.
+    func match(title: String, summary: String, topic: String, sections: [(String, String)]) -> Match? {
+        guard !isEmpty else { return nil }
+        if contains(title) { return Match(field: .title, section: nil) }
+        if let index = sections.firstIndex(where: { contains($0.0) }) {
+            return Match(field: .heading, section: index)
+        }
+        if let index = sections.firstIndex(where: { contains($0.1) }) {
+            return Match(field: .body, section: index)
+        }
+        if contains(summary) { return Match(field: .summary, section: nil) }
+        if contains(topic) { return Match(field: .topic, section: nil) }
+        return nil
+    }
+}
+
 /// Each locally authored clip gives the same amount of time to each card.
 /// Captions, transcript links and the saved position share this time base.
 struct LessonTimeline {

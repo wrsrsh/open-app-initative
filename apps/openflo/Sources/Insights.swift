@@ -1,20 +1,70 @@
 import SwiftUI
 
+private struct InsightResult: Identifiable {
+    let item: JournalLesson
+    let match: ReadingQuery.Match
+    let order: Int
+    var id: String { item.id }
+
+    static func results(for term: ReadingQuery) -> [InsightResult] {
+        guard !term.isEmpty else { return [] }
+        var results = [InsightResult]()
+        for (index, item) in JournalLesson.all.enumerated() {
+            if let match = term.match(title: item.title, summary: item.summary,
+                                      topic: item.topic, sections: item.sections) {
+                results.append(InsightResult(item: item, match: match, order: index))
+            }
+        }
+        return results.sorted { lhs, rhs in
+            if lhs.match.field == rhs.match.field { return lhs.order < rhs.order }
+            return lhs.match.field.rawValue < rhs.match.field.rawValue
+        }
+    }
+}
+
+private struct InsightSearchLine: View {
+    let result: InsightResult
+    var body: some View {
+        if let index = result.match.section {
+            let section = result.item.sections[index]
+            HStack(alignment: .top, spacing: 13) {
+                JournalCover(item: result.item)
+                    .frame(width: 72, height: 92).clipShape(.rect(cornerRadius: 10))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(result.item.title).font(.subheadline).foregroundStyle(.secondary)
+                    Text(section.0).font(.headline)
+                    Text(section.1).font(.subheadline).foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right").font(.footnote.bold())
+                    .foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .multilineTextAlignment(.leading).contentShape(.rect)
+            .accessibilityHint("Opens the matching section")
+        } else {
+            LessonLine(item: result.item)
+        }
+    }
+}
+
 struct InsightsHome: View {
     @EnvironmentObject private var journal:Journal
     @State private var query=""
     @State private var panel:FloPanel?
     @State private var saved=false
     @State private var messages=false
-    private var results:[JournalLesson] {
-        JournalLesson.all.filter { ($0.title+" "+$0.summary+" "+$0.topic).localizedCaseInsensitiveContains(query) }
-    }
+    @State private var selectedResult: InsightResult?
+    @FocusState private var searching: Bool
     private func view(_ name:String) { panel = .article(name) }
     var body:some View {
+        let term = ReadingQuery(query)
+        let results = InsightResult.results(for: term)
         VStack(spacing:0) {
             HStack(spacing:6) {
                 Button {panel = .settings} label:{Avatar()}.accessibilityIdentifier("insights-profile")
-                InlineSearch(query:$query,id:"insights-search")
+                InlineSearch(query:$query,id:"insights-search").focused($searching)
                 CircleButton("bookmark","Bookmarks",id:"bookmarks"){saved=true}.frame(width:32)
                 CircleButton("bell","Notifications",id:"insights-inbox"){messages=true}
                     .overlay(alignment:.topTrailing) {
@@ -26,7 +76,7 @@ struct InsightsHome: View {
             }.padding(.horizontal,14).padding(.vertical,8).background(.thinMaterial)
             ScrollView {
                 LazyVStack(alignment:.leading,spacing:26) {
-                    if query.isEmpty {
+                    if term.isEmpty {
                         if let d=journal.history.nthDay(journal.selected) {
                             VStack(alignment:.leading,spacing:5){
                                 Text(journal.prefs.goal == .pregnancy ? "Your pregnancy journal":"Your cycle today").floHeading(24)
@@ -40,24 +90,43 @@ struct InsightsHome: View {
                         }
                         rail("Reproductive health 101",["method","cycle","testing","plans"])
                         rail("Your cycle",["irregular","estimate","patterns","visit"])
-                        rail("Frequently asked questions",["plans","estimate","irregular","privacy"])
-                        rail("A moment to yourself",["rest","sleep","diary"])
-                        rail("Popular in OpenFlo",["patterns","privacy","visit","diary"])
-                        rail("OpenFlo recommends",["irregular","plans","cycle"])
-                        rail("Keep track of changes",["cycle","testing","patterns","diary"])
+                        rail("Frequently asked questions",["plans","estimate","irregular","privacy"], context: "questions")
+                        rail("A moment to yourself",["rest","sleep","diary"], context: "moments")
+                        rail("Popular in OpenFlo",["patterns","privacy","visit","diary"], context: "popular")
+                        rail("OpenFlo recommends",["irregular","plans","cycle"], context: "recommended")
+                        rail("Keep track of changes",["cycle","testing","patterns","diary"], context: "changes")
                     } else if results.isEmpty {
                         ContentUnavailableView.search(text:query)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("insights-no-results")
+                        Button("Clear search") { query = ""; searching = false }
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .accessibilityIdentifier("insights-clear")
                     } else {
-                        Text("Search results").floHeading(24)
-                        ForEach(results) { item in
-                            Button {view(item.id)} label:{LessonLine(item:item)}.buttonStyle(.plain)
-                                .accessibilityIdentifier("result-"+item.id)
+                        Text("Search results").floHeading(24).accessibilityAddTraits(.isHeader)
+                        ForEach(results) { result in
+                            Button {
+                                searching = false
+                                selectedResult = result
+                            } label: {
+                                InsightSearchLine(result: result)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("result-" + result.id)
                         }
                     }
                 }.padding(.leading,16).padding(.trailing,8).padding(.top,7).padding(.bottom,32)
             }.scrollDismissesKeyboard(.interactively)
         }.background(Color.paper)
             .fullScreenCover(item:$panel){PanelContent(panel:$0)}
+            .fullScreenCover(item: $selectedResult) { result in
+                NavigationStack {
+                    ReadingRoom(articleID: result.id, matchedSection: result.match.section)
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) { CloseFlo(id: "search-reader-close") }
+                        }
+                }
+            }
             .fullScreenCover(isPresented:$saved){BookmarkLibrary()}
             .fullScreenCover(isPresented:$messages){JournalNotices()}
     }
@@ -69,10 +138,10 @@ struct InsightsHome: View {
             }.frame(maxWidth:.infinity)
         }.buttonStyle(.plain).accessibilityIdentifier("shortcut-"+id)
     }
-    private func rail(_ title:String,_ ids:[String])->some View {
+    private func rail(_ title:String,_ ids:[String], context: String? = nil)->some View {
         VStack(alignment:.leading,spacing:10) {
-            Text(title).floHeading(19)
-            ReadingRail(ids:ids,show:view)
+            Text(title).floHeading(19).accessibilityAddTraits(.isHeader)
+            ReadingRail(ids: ids, context: context, show: view)
         }
     }
 }
@@ -102,6 +171,8 @@ struct BookmarkLibrary:View {
                 VStack(alignment:.leading,spacing:18) {
                     if items.isEmpty && stories.isEmpty {
                         ContentUnavailableView("Nothing saved yet",systemImage:"bookmark",description:Text("Bookmark an insight or a daily story to find it here."))
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("bookmarks-empty")
                     }
                     if !stories.isEmpty {
                         Text("Stories").floHeading(20)
@@ -163,6 +234,8 @@ struct JournalNotices:View {
 struct ReadingRoom:View {
     @EnvironmentObject private var journal:Journal
     let articleID:String
+    var matchedSection: Int? = nil
+    @AccessibilityFocusState private var focusedSection: Int?
     @State private var focusIndex:Int?
     @State private var compactTitle = false
     private var planning: Bool { articleID == "plans" }
@@ -175,15 +248,36 @@ struct ReadingRoom:View {
     private var saved:Bool {journal.prefs.saved.contains(articleID)}
     private var course:Bool {articleID=="method"}
     private var topic:Bool {articleID=="plans" || articleID=="irregular"}
-    private var matches:[Int] {
-        content.sections.indices.filter{i in
-            query.isEmpty || (content.sections[i].0+" "+content.sections[i].1).localizedCaseInsensitiveContains(query)
+    private var available: Bool { JournalLesson.all.contains(where: { $0.id == articleID }) }
+    private var matches: [Int] { ReadingQuery(query).matchingSections(in: content.sections) }
+
+    var body: some View {
+        ScrollViewReader { reader in
+            readingContent.task {
+                // Preserve a user's later position when they close a related page,
+                // return from a course, or collapse the initial question.
+                guard loading else { return }
+                if journal.testing && ProcessInfo.processInfo.arguments.contains("-slow-materials") {
+                    try? await Task.sleep(for: .seconds(2.3))
+                }
+                guard !Task.isCancelled else { return }
+                loading = false
+                guard available else { return }
+                journal.book.profile.read.insert("article-" + articleID)
+                guard let section = matchedSection, content.sections.indices.contains(section) else { return }
+                if topic { focusIndex = section }
+                await Task.yield()
+                guard !Task.isCancelled else { return }
+                reader.scrollTo("reading-section-\(section)", anchor: .top)
+                focusedSection = section
+            }
         }
     }
-    var body:some View {
+
+    private var readingContent: some View {
         ScrollView {
             VStack(alignment:.leading,spacing:0) {
-                if JournalLesson.all.contains(where:{$0.id==articleID}) {
+                if available {
                     hero
                     VStack(alignment:.leading,spacing:21) {
                         if course { syllabus }
@@ -237,15 +331,8 @@ struct ReadingRoom:View {
                     else {journal.book.profile.saved.insert(articleID)}
                 } label:{Image(systemName:saved ? "bookmark.fill":"bookmark")}
                     .accessibilityIdentifier("article-save").accessibilityLabel(saved ? "Remove bookmark":"Bookmark")
+                    .disabled(!available)
             }}
-            .task {
-                if journal.testing && ProcessInfo.processInfo.arguments.contains("-slow-materials") {
-                    try? await Task.sleep(for:.seconds(2.3))
-                }
-                guard !Task.isCancelled else{return}
-                journal.book.profile.read.insert("article-"+articleID)
-                loading=false
-            }
             .sheet(item:$related) { item in PanelContent(panel:.article(item.id)) }
             .fullScreenCover(item:$playing){EpisodePlayer(episode:$0)}
             .navigationDestination(isPresented:$article){
@@ -341,6 +428,7 @@ struct ReadingRoom:View {
                     withAnimation { focusIndex = active ? i : nil }
                 })) {
                     VStack(alignment: .leading, spacing: 12) {
+                        matchIndicator(i)
                         Label("OpenFlo reading guide", systemImage: "book.pages")
                             .font(.footnote.weight(.medium)).foregroundStyle(.secondary)
                         Text(content.sections[i].1).lineSpacing(5)
@@ -352,6 +440,7 @@ struct ReadingRoom:View {
                 } label: {
                     Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical, 7)
                 }.tint(.primary).accessibilityIdentifier("question-\(i)")
+                    .id("reading-section-\(i)")
             }
         }
         .onChange(of: query) { _, _ in
@@ -369,13 +458,30 @@ struct ReadingRoom:View {
     private func lessonGroup(_ heading: String, _ lessons: [String]) -> some View {
         VStack(alignment: .leading, spacing: 11) {
             Text(heading).floHeading(20).accessibilityAddTraits(.isHeader)
-            ReadingRail(ids: lessons) { related = JournalLesson.get($0) }
+            ReadingRail(ids: lessons, context: "topic-" + (lessons.first ?? "reading")) {
+                related = JournalLesson.get($0)
+            }
+        }
+    }
+
+    @ViewBuilder private func matchIndicator(_ index: Int) -> some View {
+        if matchedSection == index {
+            Label("Search match", systemImage: "magnifyingglass")
+                .font(.caption.bold())
+                .padding(.vertical, 5).padding(.horizontal, 9)
+                .background(Color.journalBlue.opacity(0.12), in: Capsule())
+                .accessibilityFocused($focusedSection, equals: index)
+                .accessibilityIdentifier("reading-match-\(index)")
         }
     }
 
     @ViewBuilder private var longRead:some View {
         ForEach(content.sections.indices,id:\.self){i in
-            Text(content.sections[i].0).floHeading(21)
+            VStack(alignment: .leading, spacing: 7) {
+                matchIndicator(i)
+                Text(content.sections[i].0).floHeading(21).accessibilityAddTraits(.isHeader)
+            }
+            .id("reading-section-\(i)")
             Text(content.sections[i].1).lineSpacing(5)
         }
     }

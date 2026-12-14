@@ -108,6 +108,80 @@ extension OpenFloUITests {
         XCTAssertFalse(firstAnswer.exists, "Clearing a filter should not reopen a dismissed answer")
     }
 
+    func testInsightsSearchRelatedBookmarkRoundTrip() {
+        launch(mid: true)
+        tap("tab-Insights")
+        enter("insights-search", "zzzzzz")
+        need("insights-no-results")
+        tap("insights-clear")
+        need("shortcut-plans")
+
+        // This phrase occurs in one example answer and in no title or summary.
+        let phrase = "earlier dates"
+        enter("insights-search", phrase)
+        let result = visible("result-plans")
+        XCTAssertTrue(result.label.localizedCaseInsensitiveContains(phrase))
+        result.tap()
+        need("search-reader-close")
+        let answer = app.staticTexts.matching(
+            NSPredicate(format: "label CONTAINS[c] %@", phrase)
+        ).firstMatch
+        XCTAssertTrue(answer.waitForExistence(timeout: 5))
+        XCTAssertTrue(answer.wait(for: \.isHittable, toEqual: true, timeout: 4),
+                      "A body result should open its answer without a manual scroll")
+        proof("insights-search-answer")
+
+        let middle = visible("lesson-estimate-topic-cycle")
+        middle.swipeLeft(velocity: .slow)
+        let card = visible("lesson-testing-topic-cycle")
+        let before = card.frame
+        card.tap()
+        need("flo-close")
+        let save = need("article-save")
+        XCTAssertEqual(save.label, "Bookmark")
+        save.tap()
+        XCTAssertTrue(save.wait(for: \.label, toEqual: "Remove bookmark", timeout: 3))
+        tap("flo-close")
+
+        let returned = need("lesson-testing-topic-cycle")
+        XCTAssertTrue(returned.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        XCTAssertLessThan(abs(returned.frame.midX - before.midX), 24)
+        XCTAssertLessThan(abs(returned.frame.midY - before.midY), 42)
+        XCTAssertTrue(answer.exists, "Visiting a related article should leave the answer expanded")
+        proof("insights-related-return")
+        tap("search-reader-close")
+        XCTAssertEqual(need("insights-search").value as? String, phrase)
+        need("result-plans")
+
+        app.terminate()
+        launch(reset: false, mid: true)
+        tap("tab-Insights")
+        tap("bookmarks")
+        tap("lesson-testing")
+        XCTAssertEqual(need("article-save").label, "Remove bookmark")
+        tap("article-save")
+        XCTAssertTrue(need("article-save").wait(for: \.label, toEqual: "Bookmark", timeout: 3))
+        tap("flo-close")
+        need("bookmarks-empty")
+        XCTAssertFalse(find("lesson-testing").exists)
+        proof("insights-bookmarks-empty")
+    }
+
+    func testInsightsHeadingOpensLongReadSection() {
+        launch(mid: true)
+        tap("tab-Insights")
+        enter("insights-search", "Name one color")
+        tap("result-rest")
+        let match = need("reading-match-1")
+        XCTAssertTrue(match.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        let heading = app.staticTexts["Name one color"].firstMatch
+        XCTAssertTrue(heading.waitForExistence(timeout: 4))
+        XCTAssertTrue(heading.isHittable)
+        proof("insights-heading-match")
+        tap("search-reader-close")
+        XCTAssertEqual(need("insights-search").value as? String, "Name one color")
+    }
+
     func testCoursePlayback(){
         launch(mid:true,extra:["-slow-materials"])
         tap("tab-Insights")

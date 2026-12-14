@@ -8,9 +8,35 @@ enum JournalChecks {
         try draftAndPrivacy()
         try conversationVisibility()
         try lessonTimingAndBookmarks()
+        readingSearch()
+        print("Passed title, section, body and topic matching with stable section indices")
         print("Passed transcript boundaries, independent lesson positions and replay checks")
         print("Passed reply targeting, blocked profiles, filtered counts and restoration")
         print("Passed journal date boundaries, sample history, private previews and local edits")
+    }
+
+    private static func readingSearch() {
+        let sections = [
+            ("Opening a notebook", "Find the blue pencil in the drawer."),
+            ("Where to start", "Write about an evening at a café with a blue door."),
+            ("A blank page", "Look for the date in the corner.")
+        ]
+        func match(_ text: String) -> ReadingQuery.Match? {
+            ReadingQuery(text).match(title: "A quiet afternoon", summary: "Notes in the garden",
+                                     topic: "Drawing", sections: sections)
+        }
+        precondition(match(" quiet ") == .init(field: .title, section: nil))
+        precondition(match("notebook") == .init(field: .heading, section: 0))
+        precondition(match("  CAFE \n with  ") == .init(field: .body, section: 1))
+        precondition(match("date in") == .init(field: .body, section: 2))
+        precondition(match("garden") == .init(field: .summary, section: nil))
+        precondition(match("drawing") == .init(field: .topic, section: nil))
+        precondition(match("afternoon notes") == nil && match("page look") == nil)
+        precondition(match("\n  ") == nil && match("unlisted") == nil)
+        precondition(ReadingQuery("blue").matchingSections(in: sections) == [0, 1])
+        precondition(ReadingQuery("a blank").matchingSections(in: sections) == [2])
+        precondition(ReadingQuery("").matchingSections(in: sections) == [0, 1, 2])
+        precondition(ReadingQuery("blue").matchingSections(in: []).isEmpty)
     }
 
     private static func lessonTimingAndBookmarks() throws {

@@ -139,7 +139,10 @@ struct JournalCover:View {
 
 struct ReadingRail:View {
     let ids:[String]
+    var context: String? = nil
     let show:(String)->Void
+    @State private var leadingCard: String?
+
     var body:some View {
         ScrollView(.horizontal) {
             HStack(spacing:9) {
@@ -158,9 +161,17 @@ struct ReadingRail:View {
                                         .foregroundStyle(.white).background(.black.opacity(0.46),in:.capsule).padding(6)
                                 }
                             }
-                    }.buttonStyle(.plain).accessibilityIdentifier("lesson-"+id)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(item.title)
+                    .accessibilityHint(id == "method" ? "Opens the video course" : "Opens the reading guide")
+                    .accessibilityIdentifier(context.map { "lesson-\(id)-\($0)" } ?? "lesson-" + id)
+                    .id(id)
                 }
             }
-        }.scrollIndicators(.hidden)
+            .scrollTargetLayout()
+        }
+        .scrollPosition(id: $leadingCard, anchor: .leading)
+        .scrollIndicators(.hidden)
     }
 }
