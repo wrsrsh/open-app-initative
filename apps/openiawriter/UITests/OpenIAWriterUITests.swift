@@ -95,6 +95,13 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("010-reopened")
     }
 
+    private func turnOn(_ name: String, in app: XCUIApplication) {
+        let control = visible(app.switches[name])
+        if !control.isHittable { app.swipeUp() }
+        control.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        XCTAssertEqual(control.value as? String, "1")
+    }
+
     func testFocusStyleAndSources() {
         let app = launch()
         workingDraft(app)
@@ -106,21 +113,21 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("012-sentence")
         tap(app, "writer.focus")
         tap(app, "focus.Off")
-        visible(app.switches["writer.syntax"]).tap()
+        turnOn("writer.syntax", in: app)
         tap(app, "writer.panelDone")
         capture("013-syntax")
         tap(app, "writer.focus")
-        visible(app.switches["writer.style"]).tap()
-        let authors = app.switches["writer.authors"]
-        if !authors.isHittable { app.swipeUp() }
-        visible(authors).tap()
+        turnOn("writer.style", in: app)
+        turnOn("writer.authors", in: app)
         tap(app, "writer.panelDone")
         capture("014-style-authorship")
         tap(app, "writer.export")
         visible(app.buttons["Markdown"])
         capture("015-export")
         tap(app, "Copy Markdown")
-        visible(app.staticTexts["Markdown copied"])
+        let confirmation = visible(app.staticTexts["export.result"])
+        XCTAssertEqual(confirmation.label, "Markdown copied")
+        capture("024-markdown-copied")
     }
 
     func testTasksAndReplacement() {

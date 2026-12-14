@@ -32,6 +32,7 @@
   "Share typeset output and inspect statistics": [
     "iawriter-005-preview",
     "iawriter-009-statistics",
-    "iawriter-015-export"
+    "iawriter-015-export",
+    "iawriter-024-markdown-copied"
   ]
 }

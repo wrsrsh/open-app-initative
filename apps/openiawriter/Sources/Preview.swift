@@ -236,7 +236,18 @@ struct ExportPane: View {
                     message = "Markdown copied"
                 }
             }
-            if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            if !message.isEmpty {
+                HStack(spacing: 9) {
+                    Image(systemName: "info.circle").foregroundStyle(Color.accentColor)
+                    Text(message).font(.subheadline).accessibilityIdentifier("export.result")
+                    Spacer()
+                }
+                .padding(.vertical, 11).padding(.horizontal, 22)
+                .background(Color(uiColor: .secondarySystemGroupedBackground))
+                .accessibilityElement(children: .contain)
+            }
         }
         .fileExporter(isPresented: $ready, document: document, contentType: type, defaultFilename: name) { result in
             switch result {
