@@ -20,6 +20,17 @@ enum WriterSort: String, CaseIterable, Codable {
     case modified = "Date Modified", name = "Name", created = "Date Created", fileType = "Extension"
 }
 
+enum WriterPart: String, Codable, CaseIterable, Identifiable {
+    case adjective = "Adjectives", noun = "Nouns", adverb = "Adverbs", verb = "Verbs", conjunction = "Conjunctions"
+    var id: Self { self }
+}
+
+enum WriterWarning: String, Codable, CaseIterable, Identifiable {
+    case filler = "Fillers", cliche = "Clichés", redundancy = "Redundancies"
+    case passive = "Passive Voice", duplicate = "Repeated Words", custom = "Custom Patterns"
+    var id: Self { self }
+}
+
 struct WriterOptions: Codable, Equatable {
     var focus = WriterFocus.off
     var typeface = WriterTypeface.mono
@@ -34,6 +45,19 @@ struct WriterOptions: Codable, Equatable {
     var sort = WriterSort.modified
     var ascending = false
     var patterns = ""
+    // Optional keys keep libraries saved before individual checkboxes readable.
+    var enabledParts: Set<WriterPart>?
+    var enabledChecks: Set<WriterWarning>?
+    var analysisLanguage: String?
+
+    var parts: Set<WriterPart> {
+        get { enabledParts ?? Set(WriterPart.allCases) }
+        set { enabledParts = newValue }
+    }
+    var checks: Set<WriterWarning> {
+        get { enabledChecks ?? Set(WriterWarning.allCases) }
+        set { enabledChecks = newValue }
+    }
 }
 
 struct Attribution: Codable, Equatable {

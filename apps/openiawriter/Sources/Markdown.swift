@@ -131,13 +131,9 @@ enum Markdown {
     }
 
     static func warnings(_ source: String, patterns: String) -> [NSRange] {
-        var words = ["actually", "very", "just", "really", "basically", "literally",
-                     "in order to", "at the end of the day", "completely finished",
-                     "past history", "as a matter of fact", "in my opinion"]
-        words += patterns.components(separatedBy: ",").map { $0.trimmingCharacters(in: .whitespaces) }
-            .filter { !$0.isEmpty }
-        let alternatives = words.map(NSRegularExpression.escapedPattern(for:)).joined(separator: "|")
-        return ranges(#"(?i)\b(?:"# + alternatives + #"|(?:is|are|was|were|been|be)\s+\p{L}+ed)\b"#, in: source)
+        var options = WriterOptions()
+        options.patterns = patterns
+        return WritingScan.inspect(source, options: options, language: "en").map(\.range)
     }
 
     static func continuation(_ line: String) -> String? {
@@ -181,5 +177,133 @@ enum Markdown {
             body += "\n"
         }
         return body + "</body></html>"
+    }
+}
+
+/// Analysis uses UTF-16 offsets so decorations can be applied to UITextView
+/// without changing the document, its hyperlinks or its source annotations.
+struct WritingScan {
+    struct Mark: Equatable {
+        let kind: WriterWarning
+        let range: NSRange
+    }
+
+    static let listLanguages = ["en", "de", "fr", "es"]
+    private static let phrases: [String: [WriterWarning: [String]]] = [
+        "en": [
+            .filler: ["actually", "very", "just", "really", "basically", "literally", "in order to", "in my opinion"],
+            .cliche: ["at the end of the day", "as a matter of fact", "think outside the box", "last but not least",
+                      "better late than never", "a blessing in disguise", "only time will tell", "needless to say"],
+            .redundancy: ["completely finished", "past history", "completely eliminate", "advance planning",
+                          "end result", "free gift", "future plans", "repeat again", "unexpected surprise", "added bonus"]
+        ],
+        "de": [
+            .filler: ["eigentlich", "wirklich", "sozusagen", "gewissermaßen", "im Grunde genommen"],
+            .cliche: ["am Ende des Tages", "im Großen und Ganzen", "mit Abstand", "in letzter Minute"],
+            .redundancy: ["weißer Schimmel", "runder Kreis", "einziges Unikat", "kostenloses Geschenk"]
+        ],
+        "fr": [
+            .filler: ["vraiment", "en fait", "tout simplement", "pour ainsi dire", "en quelque sorte"],
+            .cliche: ["au bout du compte", "en fin de compte", "plus facile à dire qu’à faire"],
+            .redundancy: ["monter en haut", "descendre en bas", "prévoir à l’avance", "voire même"]
+        ],
+        "es": [
+            .filler: ["realmente", "básicamente", "en realidad", "por así decirlo", "en mi opinión"],
+            .cliche: ["a fin de cuentas", "al fin y al cabo", "más vale tarde que nunca"],
+            .redundancy: ["subir arriba", "bajar abajo", "volver a repetir", "salir afuera", "entrar adentro"]
+        ]
+    ]
+
+    /// Mask literal examples and link destinations with the same number of
+    /// code units. A newline barrier prevents checks crossing a code sample.
+    static func prose(_ source: String) -> String {
+        let spans = Markdown.ranges(#"(?s)\x60{3}.*?(?:\x60{3}|$)|~{3}.*?(?:~{3}|$)|\x60[^\x60\r\n]*\x60|\]\([^\r\n)]*\)|\[\[[^\]\r\n]+\]\]|https?://[^\s<>()]+"#, in: source)
+        guard !spans.isEmpty else { return source }
+        let copy = NSMutableString(string: source)
+        for span in spans.reversed() {
+            copy.replaceCharacters(in: span, with: String(repeating: "\n", count: span.length))
+        }
+        return copy as String
+    }
+
+    static func supports(_ category: WriterWarning, language: String) -> Bool {
+        switch category {
+        case .duplicate, .custom: true
+        case .passive: language == "en"
+        default: listLanguages.contains(language)
+        }
+    }
+
+    static func inspect(_ source: String, options: WriterOptions, language: String) -> [Mark] {
+        let text = prose(source)
+        var marks = [Mark]()
+        let rules = options.checks
+        for category in [WriterWarning.filler, .cliche, .redundancy] where rules.contains(category) {
+            guard let words = phrases[language]?[category] else { continue }
+            let alternatives = words.map(phrase).joined(separator: "|")
+            for span in match(alternatives, in: text) { marks.append(Mark(kind: category, range: span)) }
+        }
+        if rules.contains(.passive), language == "en" {
+            let form = #"(?:am|is|are|was|were|been|being|be)[ \t]+(?:[\p{L}]+ly[ \t]+)?(?:[\p{L}]{2,}ed|seen|built|taught|read|sent|made|shown|taken|given|found|brought|written|told|bought|held|left|done|lost|kept|broken|stolen|drawn|met|known|won)"#
+            for span in match(form, in: text) { marks.append(Mark(kind: .passive, range: span)) }
+        }
+        if rules.contains(.duplicate) {
+            let ns = text as NSString
+            let tokens = Markdown.ranges(#"[\p{L}\p{M}]+(?:['’\-][\p{L}\p{M}]+)*"#, in: text)
+            let spacing = CharacterSet(charactersIn: " \t*_~")
+            for (left, right) in zip(tokens, tokens.dropFirst()) {
+                let gap = NSRange(location: NSMaxRange(left), length: right.location - NSMaxRange(left))
+                guard gap.length > 0, ns.substring(with: gap).trimmingCharacters(in: spacing).isEmpty else { continue }
+                if ns.substring(with: left).caseInsensitiveCompare(ns.substring(with: right)) == .orderedSame {
+                    marks.append(Mark(kind: .duplicate, range: right))
+                }
+            }
+        }
+
+        if rules.contains(.custom) && !options.patterns.isEmpty {
+            var exceptions = [NSRange]()
+            let entries = options.patterns.split(whereSeparator: { $0 == "," || $0.isNewline })
+            for entry in Set(entries.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }) {
+                let skipping = entry.hasPrefix("-")
+                let raw = skipping ? String(entry.dropFirst()).trimmingCharacters(in: .whitespaces) : entry
+                guard !raw.isEmpty else { continue }
+                // Treat custom input as literal text. A paired ~~ delimits
+                // which part of a contextual phrase should be marked.
+                let pieces = raw.components(separatedBy: "~~")
+                let contextual = pieces.count == 3 && !pieces[1].isEmpty
+                let rule = contextual ? phrase(pieces[0]) + "(" + phrase(pieces[1]) + ")" + phrase(pieces[2]) : phrase(raw)
+                for span in match(rule, in: text, group: contextual ? 1 : 0) {
+                    if skipping { exceptions.append(span) }
+                    else { marks.append(Mark(kind: .custom, range: span)) }
+                }
+            }
+            if !exceptions.isEmpty {
+                marks.removeAll { m in exceptions.contains { NSIntersectionRange($0, m.range).length > 0 } }
+            }
+        }
+        return marks.sorted { a, b in
+            if a.range.location == b.range.location { return a.kind.rawValue < b.kind.rawValue }
+            return a.range.location < b.range.location
+        }
+    }
+
+    private static func phrase(_ text: String) -> String {
+        var expression = ""
+        var space = false
+        for chunk in text {
+            if chunk.isWhitespace {
+                if !space { expression += #"[*_~]{0,2}[ \t]+[*_~]{0,2}"# }
+                space = true
+            } else {
+                expression += NSRegularExpression.escapedPattern(for: String(chunk))
+                space = false
+            }
+        }
+        return expression
+    }
+
+    private static func match(_ pattern: String, in source: String, group: Int = 0) -> [NSRange] {
+        Markdown.ranges(#"(?i)(?<![\p{L}\p{M}\p{N}])(?:"# + pattern + #")(?![\p{L}\p{M}\p{N}])"#,
+                        in: source, group: group)
     }
 }
