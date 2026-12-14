@@ -87,13 +87,13 @@ The capture index is a subset. Each remaining state has a narrative and an issue
 
 ## Capture index
 
-The UI suite declares **315 paired captures** for **238 of 273 screens**. The planned order covers **63 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
+The UI suite declares **338 paired captures** for **252 of 273 screens**. The planned order covers **71 of 82 flows** inside a single test per flow. These counts come from source code. The verification journal records the actual iOS results.
 
 [Baseline pairs](pairs.json) · [Additional direct captures](extra-pairs.json) · [Numbered checkpoints](study-pairs.json) · [Offline verifier](../verify.py)
 
 Run the entire OpenAppleBooksUITests class. Each method launches an isolated sample library. Some methods relaunch to check that an action persists. To investigate a single failure, run just its named method.
 
-Flows that still need a continuous test in reference order include [21](#f21), [22](#f22), [23](#f23), [24](#f24), [25](#f25), [26](#f26), [27](#f27), [28](#f28), [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
+Flows that still need a continuous test in reference order include [55](#f55), [56](#f56), [57](#f57), [58](#f58), [59](#f59), [60](#f60), [61](#f61), [62](#f62), [63](#f63), [64](#f64), [65](#f65).
 
 Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`, `audio-return-to-player`, `audio-restored-chapter`, `reading-widget-privacy`, `chart-no-ratings`, `chart-genre-filter`.
 
@@ -340,6 +340,18 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-234-fiction-categories` | [234](#s234) | [Mobbin](https://mobbin.com/screens/b2c7ff82-3274-4044-90aa-2ec014d9e786) |
 | `books-235-club-grid` | [235](#s235) | [Mobbin](https://mobbin.com/screens/49e8d133-93ee-4a63-8ef2-31899b9b607b) |
 
+### testNightReading
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-084-before-night-reading` | [084](#s084) | [Mobbin](https://mobbin.com/screens/7dad1a59-4e82-4565-bc00-f251ced307a4) |
+| `books-092-appearance` | [092](#s092) | [Mobbin](https://mobbin.com/screens/8b5ec05b-943e-4e1d-83b3-d38376a4cee1) |
+| `books-093-dark-themes` | [093](#s093) | [Mobbin](https://mobbin.com/screens/e934326b-c637-4937-9a5f-6b05c3cc0a08) |
+| `books-094-dark-reading` | [094](#s094) | [Mobbin](https://mobbin.com/screens/5f20cdc0-bfc3-4b52-9849-ea6130222182) |
+| `books-095-dark-turn` | [095](#s095) | [Mobbin](https://mobbin.com/screens/9d3ba691-f5b4-4157-a352-b8e66aeb6385) |
+| `books-096-dark-second-page` | [096](#s096) | [Mobbin](https://mobbin.com/screens/8d3499e9-13ec-499c-af66-b3ad381d79e0) |
+| `books-097-dark-menu` | [097](#s097) | [Mobbin](https://mobbin.com/screens/82864fc0-b710-4b51-bdb4-9fc2918c3ebc) |
+
 ### testOffloadAndRestore
 
 | Attachment | Screen | Reference |
@@ -419,17 +431,15 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-075-before-text-settings` | [075](#s075) | [Mobbin](https://mobbin.com/screens/deb26c2b-9819-41c6-8d6a-bb53b14ed2c4) |
+| `books-084-before-text-size` | [084](#s084) | [Mobbin](https://mobbin.com/screens/7dad1a59-4e82-4565-bc00-f251ced307a4) |
 | `books-085-larger` | [085](#s085) | [Mobbin](https://mobbin.com/screens/319ca8b6-3832-4a24-8daa-c71a1e468809) |
 | `books-086-turn-menu` | [086](#s086) | [Mobbin](https://mobbin.com/screens/44a2b436-59f5-4559-affe-e4dc4246c7b0) |
 | `books-087-scroll-enabled` | [087](#s087) | [Mobbin](https://mobbin.com/screens/1addaff0-a6dd-481a-af97-19f4c00ce9fd) |
 | `books-088-scroll-page` | [088](#s088) | [Mobbin](https://mobbin.com/screens/41c4249c-46da-4ae4-a92b-4ae761cceb80) |
 | `books-089-scroll-menu` | [089](#s089) | [Mobbin](https://mobbin.com/screens/25aa97a8-986c-4f43-a9c5-3c94cd45f470) |
-| `books-098-low-light` | [098](#s098) | [Mobbin](https://mobbin.com/screens/fea5dd1a-687e-4474-9647-9aac99c10b15) |
-| `books-099-bright` | [099](#s099) | [Mobbin](https://mobbin.com/screens/5e9a0571-0bff-4896-b1f4-371ee61a018b) |
-| `books-092-appearance` | [092](#s092) | [Mobbin](https://mobbin.com/screens/8b5ec05b-943e-4e1d-83b3-d38376a4cee1) |
-| `books-093-dark-themes` | [093](#s093) | [Mobbin](https://mobbin.com/screens/e934326b-c637-4937-9a5f-6b05c3cc0a08) |
-| `books-094-dark-reading` | [094](#s094) | [Mobbin](https://mobbin.com/screens/5f20cdc0-bfc3-4b52-9849-ea6130222182) |
-| `books-097-dark-menu` | [097](#s097) | [Mobbin](https://mobbin.com/screens/82864fc0-b710-4b51-bdb4-9fc2918c3ebc) |
+| `books-090-scrub-preview` | [090](#s090) | [Mobbin](https://mobbin.com/screens/2620cbb8-a769-46f3-95d6-b1800eb4a4f7) |
+| `books-091-scrubbed-page` | [091](#s091) | [Mobbin](https://mobbin.com/screens/a483f043-eb34-423c-ab19-bbf50655cef6) |
 
 ### testReadingCard
 
@@ -449,6 +459,17 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 | `books-176-club-pick` | [176](#s176) | [Mobbin](https://mobbin.com/screens/f686705d-f0ee-4fb6-8949-c43cf91b827a) |
 | `books-177-club-more` | [177](#s177) | [Mobbin](https://mobbin.com/screens/382301ae-d7c6-4146-91f2-387216e26aa6) |
 | `books-178-club-all` | [178](#s178) | [Mobbin](https://mobbin.com/screens/68920dda-fcb5-42f4-8bdf-e7ae411c821b) |
+
+### testReadingLightAndPaper
+
+| Attachment | Screen | Reference |
+| --- | --- | --- |
+| `books-084-before-page-light` | [084](#s084) | [Mobbin](https://mobbin.com/screens/7dad1a59-4e82-4565-bc00-f251ced307a4) |
+| `books-098-low-light` | [098](#s098) | [Mobbin](https://mobbin.com/screens/fea5dd1a-687e-4474-9647-9aac99c10b15) |
+| `books-099-bright` | [099](#s099) | [Mobbin](https://mobbin.com/screens/5e9a0571-0bff-4896-b1f4-371ee61a018b) |
+| `books-084-before-paper` | [084](#s084) | [Mobbin](https://mobbin.com/screens/7dad1a59-4e82-4565-bc00-f251ced307a4) |
+| `books-100-paper-selected` | [100](#s100) | [Mobbin](https://mobbin.com/screens/65e2dd12-c63b-4f78-acbd-708cec678290) |
+| `books-101-reading-on-paper` | [101](#s101) | [Mobbin](https://mobbin.com/screens/faf1154b-fe25-40e2-b592-873299f9b8f5) |
 
 ### testReadingLists
 
@@ -633,10 +654,22 @@ Additional unscored evidence includes `audio-mini-paused`, `audio-mini-playing`,
 
 | Attachment | Screen | Reference |
 | --- | --- | --- |
+| `books-084-before-font-changes` | [084](#s084) | [Mobbin](https://mobbin.com/screens/7dad1a59-4e82-4565-bc00-f251ced307a4) |
+| `books-102-theme-editor` | [102](#s102) | [Mobbin](https://mobbin.com/screens/68fd02a8-0f48-463c-a333-31a9f6699d72) |
+| `books-103-inline-typefaces` | [103](#s103) | [Mobbin](https://mobbin.com/screens/7aad3426-0b77-4873-89cf-934a585e48f1) |
+| `books-104-georgia-selected` | [104](#s104) | [Mobbin](https://mobbin.com/screens/97f3af16-5aa0-43b9-86db-e3e4ebe11139) |
 | `books-105-bold` | [105](#s105) | [Mobbin](https://mobbin.com/screens/5c735898-34ad-4570-bab8-899d5683a0bd) |
 | `books-106-layout` | [106](#s106) | [Mobbin](https://mobbin.com/screens/d514f166-ab46-4c84-84c6-acde283f0310) |
 | `books-107-spacing` | [107](#s107) | [Mobbin](https://mobbin.com/screens/01ffdb23-c73f-43de-83c0-0e1be28059bb) |
+| `books-108-increased-leading` | [108](#s108) | [Mobbin](https://mobbin.com/screens/82e2f758-a4ad-48de-9240-afea672d073c) |
+| `books-109-open-spacing` | [109](#s109) | [Mobbin](https://mobbin.com/screens/2a28f2e4-180f-4ef5-8ed1-a54a18ccedcd) |
+| `books-110-custom-margins` | [110](#s110) | [Mobbin](https://mobbin.com/screens/0b5c7311-d53e-48e1-b761-e6a60a93d3e5) |
+| `books-111-natural-alignment` | [111](#s111) | [Mobbin](https://mobbin.com/screens/d38f164d-2a0c-48a9-857a-6a7abd1d6e93) |
 | `books-112-justified` | [112](#s112) | [Mobbin](https://mobbin.com/screens/4b90f020-1ebb-49ed-8a4e-b709f109f3db) |
+| `books-113-layout-preview` | [113](#s113) | [Mobbin](https://mobbin.com/screens/c68f16b1-197e-4f4c-848d-1ff00b8563ae) |
+| `books-114-customized-swatch` | [114](#s114) | [Mobbin](https://mobbin.com/screens/cc838afb-2032-48bf-abec-4ae15e284f0c) |
+| `books-115-customized-chapter` | [115](#s115) | [Mobbin](https://mobbin.com/screens/f46a3373-8555-41b9-baf2-0c4802d222f9) |
+| `books-113-before-reset` | [113](#s113) | [Mobbin](https://mobbin.com/screens/c68f16b1-197e-4f4c-848d-1ff00b8563ae) |
 | `books-116-reset` | [116](#s116) | [Mobbin](https://mobbin.com/screens/d3378832-46f4-484a-836c-fb357817c3f2) |
 | `books-117-reset-themes` | [117](#s117) | [Mobbin](https://mobbin.com/screens/a83c87b2-ce0a-450a-a685-eef410d5628b) |
 | `books-118-reset-reading` | [118](#s118) | [Mobbin](https://mobbin.com/screens/843aa158-e6b8-4791-b3c6-95882e7c9e57) |

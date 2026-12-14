@@ -507,34 +507,104 @@ final class OpenAppleBooksUITests: XCTestCase {
         XCTAssertEqual(expect("record.lessLike").label, "Suggest Less")
     }
 
+    func openSampleTheme() -> Bool {
+        guard edition(), tap("books.sample"), tap("sample.jacket"),
+              tap("reader.dismissTip", timeout: 30), tap("reader.menu"), tap("reader.themes") else { return false }
+        return true
+    }
+
+    func waitForLayout(file: StaticString = #filePath, line: UInt = #line) {
+        let button = expect("theme.customize", file: file, line: line)
+        let ready = XCTNSPredicateExpectation(predicate: NSPredicate(format: "value == 'Ready'"), object: button)
+        XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 45), .completed,
+                       "The reader should finish repaginating.", file: file, line: line)
+    }
+
     func testReadingAppearance() {
         start()
-        XCTContext.runActivity(named: "Reading appearance and settings") { _ in
-            guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.larger") else { return }
-            capture("books-085-larger")
-            guard tap("theme.turn") else { return }
-            capture("books-086-turn-menu")
-            guard choose("Scroll") else { return }
-            capture("books-087-scroll-enabled")
-            guard tap("theme.close") else { return }
-            app.swipeUp()
-            capture("books-088-scroll-page")
-            guard tap("reader.menu") else { return }
-            capture("books-089-scroll-menu")
-            guard tap("reader.themes") else { return }
-            element("theme.brightness").adjust(toNormalizedSliderPosition: 0.25)
-            capture("books-098-low-light")
-            element("theme.brightness").adjust(toNormalizedSliderPosition: 0.75)
-            capture("books-099-bright")
-            guard tap("theme.mode") else { return }
-            capture("books-092-appearance")
-            guard choose("Dark") else { return }
-            capture("books-093-dark-themes")
-            guard tap("theme.close") else { return }
-            capture("books-094-dark-reading")
-            guard tap("reader.menu") else { return }
-            capture("books-097-dark-menu")
-        }
+        guard edition(), tap("books.sample"), tap("sample.jacket"),
+              tap("reader.dismissTip", timeout: 30), tap("reader.menu") else { return }
+        snap(75, "before-text-settings", "reader.themes")
+        tap("reader.themes")
+        snap(84, "before-text-size", "theme.larger")
+        let before = expect("theme.larger").value as? String
+        tap("theme.larger")
+        waitForLayout()
+        XCTAssertNotEqual(expect("theme.larger").value as? String, before)
+        capture("books-085-larger")
+        tap("theme.turn")
+        capture("books-086-turn-menu")
+        guard choose("Scroll") else { return }
+        capture("books-087-scroll-enabled")
+        XCTAssertEqual(expect("theme.turn").value as? String, "Scroll")
+        tap("theme.close")
+        screenPoint(0.42, 0.68).press(forDuration: 0.08, thenDragTo: screenPoint(0.42, 0.44),
+                                      withVelocity: .slow, thenHoldForDuration: 0.15)
+        capture("books-088-scroll-page")
+        tap("reader.menu")
+        let rail = expect("reader.rail")
+        capture("books-089-scroll-menu")
+        let initial = expect("reader.position").label
+        rail.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.34)).tap()
+        snap(90, "scrub-preview", "reader.railPreview")
+        XCTAssertEqual(expect("reader.position").label, initial)
+        tap("reader.railPreview")
+        snap(91, "scrubbed-page", "reader.return")
+        XCTAssertNotEqual(expect("reader.position").label, initial)
+        XCTAssertFalse(element("reader.railPreview").exists)
+        tap("reader.return")
+        XCTAssertEqual(expect("reader.position").label, initial)
+    }
+
+    func testNightReading() {
+        start()
+        guard openSampleTheme() else { return }
+        snap(84, "before-night-reading", "theme.mode")
+        tap("theme.mode")
+        capture("books-092-appearance")
+        guard choose("Dark") else { return }
+        capture("books-093-dark-themes")
+        XCTAssertEqual(expect("theme.mode").value as? String, "Dark")
+        tap("theme.close")
+        capture("books-094-dark-reading")
+        screenPoint(0.5, 0.46).tap()
+        tap("reader.peek")
+        snap(95, "dark-turn", "reader.fold")
+        screenPoint(0.81, 0.50).tap()
+        XCTAssertTrue(expect("reader.position").wait(for: \.label, toEqual: "2", timeout: 5))
+        snap(96, "dark-second-page", delay: 1)
+        screenPoint(0.5, 0.46).tap()
+        tap("reader.menu")
+        capture("books-097-dark-menu")
+        tap("reader.themes")
+        tap("theme.mode")
+        choose("Light")
+        XCTAssertEqual(expect("theme.mode").value as? String, "Light")
+    }
+
+    func testReadingLightAndPaper() {
+        start()
+        guard openSampleTheme() else { return }
+        snap(84, "before-page-light", "theme.brightness")
+        let brightness = expect("theme.brightness")
+        brightness.adjust(toNormalizedSliderPosition: 0.25)
+        capture("books-098-low-light")
+        let low = brightness.value as? String
+        brightness.adjust(toNormalizedSliderPosition: 0.51)
+        capture("books-099-bright")
+        XCTAssertNotEqual(brightness.value as? String, low)
+        brightness.adjust(toNormalizedSliderPosition: 1)
+        snap(84, "before-paper", "theme.Original")
+        tap("theme.larger")
+        tap("theme.larger")
+        tap("theme.larger")
+        tap("theme.Paper")
+        waitForLayout()
+        XCTAssertTrue(expect("theme.Paper").isSelected)
+        snap(100, "paper-selected")
+        tap("theme.close")
+        tap("reader.title")
+        snap(101, "reading-on-paper", "reader.menu")
     }
 
     func testLineGuide() {
@@ -601,23 +671,94 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     func testTextCustomization() {
         start()
-        XCTContext.runActivity(named: "Change text and reset it") { _ in
-            guard reading(), tap("reader.menu"), tap("reader.themes"), tap("theme.customize") else { return }
-            guard enableSwitch("theme.bold") else { return }
-            capture("books-105-bold")
-            guard enableSwitch("theme.advanced") else { return }
-            capture("books-106-layout")
-            app.swipeUp()
-            capture("books-107-spacing")
-            guard enableSwitch("theme.justify") else { return }
-            capture("books-112-justified")
-            guard tap("theme.reset") else { return }
-            capture("books-116-reset")
-            guard choose("Reset"), tap("theme.apply") else { return }
-            capture("books-117-reset-themes")
-            guard tap("theme.close") else { return }
-            capture("books-118-reset-reading")
+        guard openSampleTheme() else { return }
+        snap(84, "before-font-changes", "theme.customize")
+        tap("theme.customize")
+        snap(102, "theme-editor", "theme.font")
+        tap("theme.font")
+        XCTAssertTrue(expect("theme.font.Original").isSelected)
+        snap(103, "inline-typefaces")
+        reach("theme.font.Georgia").tap()
+        XCTAssertTrue(expect("theme.font.Georgia").isSelected)
+        snap(104, "georgia-selected")
+        reach("theme.font").tap()
+        XCTAssertEqual(expect("theme.font").value as? String, "Georgia")
+        guard enableSwitch("theme.bold") else { return }
+        capture("books-105-bold")
+        guard enableSwitch("theme.advanced") else { return }
+        capture("books-106-layout")
+
+        scrollTheme()
+        capture("books-107-spacing")
+        adjustLayout("line", to: 0.29)
+        snap(108, "increased-leading", "theme.line.value")
+        adjustLayout("line", to: 0.50)
+        adjustLayout("character", to: 0.36)
+        adjustLayout("word", to: 0.27)
+        snap(109, "open-spacing", "theme.word.value")
+        adjustLayout("margins", to: 0.36)
+        snap(110, "custom-margins", "theme.margins.value")
+        scrollTheme()
+        XCTAssertEqual(expect("theme.justify").value as? String, "0")
+        snap(111, "natural-alignment")
+        guard enableSwitch("theme.justify") else { return }
+        capture("books-112-justified")
+        let passage = expect("theme.preview")
+        passage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.85))
+            .press(forDuration: 0.1, thenDragTo: passage.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)),
+                   withVelocity: .slow, thenHoldForDuration: 0.15)
+        snap(113, "layout-preview", "theme.reset")
+        tap("theme.apply")
+        waitForLayout()
+        XCTAssertEqual(expect("theme.Original").value as? String, "Customized")
+        snap(114, "customized-swatch")
+        tap("theme.close")
+        tap("reader.title")
+        snap(115, "customized-chapter", "reader.menu")
+
+        tap("reader.close")
+        app.terminate()
+        start(clean: false)
+        tap("continue.pride")
+        tap("reader.menu", timeout: 30)
+        tap("reader.themes")
+        XCTAssertEqual(expect("theme.Original").value as? String, "Customized")
+        tap("theme.customize")
+        XCTAssertEqual(expect("theme.font").value as? String, "Georgia")
+        XCTAssertEqual(expect("theme.bold").value as? String, "1")
+        scrollTheme()
+        scrollTheme()
+        XCTAssertEqual(expect("theme.justify").value as? String, "1")
+        snap(113, "before-reset", "theme.reset")
+        tap("theme.reset")
+        capture("books-116-reset")
+        guard choose("Reset"), tap("theme.apply") else { return }
+        waitForLayout()
+        XCTAssertEqual(expect("theme.Original").value as? String, "Default")
+        capture("books-117-reset-themes")
+        tap("theme.close")
+        screenPoint(0.5, 0.48).tap()
+        XCTAssertTrue(element("reader.menu").waitForNonExistence(timeout: 5))
+        capture("books-118-reset-reading")
+    }
+
+    private func scrollTheme() {
+        screenPoint(0.08, 0.83).press(forDuration: 0.07, thenDragTo: screenPoint(0.08, 0.57),
+                                     withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    private func adjustLayout(_ id: String, to value: CGFloat,
+                              file: StaticString = #filePath, line: UInt = #line) {
+        let slider = element("theme." + id)
+        for _ in 0..<3 {
+            if slider.exists && visibleCenter(slider) && slider.isHittable { break }
+            scrollTheme()
         }
+        XCTAssertTrue(slider.exists && slider.isHittable, "Missing \(id) adjustment", file: file, line: line)
+        let readout = expect("theme." + id + ".value", file: file, line: line)
+        let previous = readout.label
+        slider.adjust(toNormalizedSliderPosition: value)
+        XCTAssertNotEqual(readout.label, previous, file: file, line: line)
     }
 
     func testAudioSleepTimer() {
