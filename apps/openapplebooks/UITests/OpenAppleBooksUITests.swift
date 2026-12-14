@@ -271,7 +271,20 @@ final class OpenAppleBooksUITests: XCTestCase {
 
     @discardableResult
     func acquireText() -> Bool {
-        guard tap("books.get"), tap("acquire.confirm"), tap("acquire.done", timeout: 25) else { return false }
+        guard tap("books.get") else { return false }
+        // Wait for the detent to settle. The moving sheet already exposes its button,
+        // but a tap at that early position can land on the dimmed backdrop.
+        let confirmation = expect("acquire.confirm")
+        XCTAssertTrue(confirmation.wait(for: \.isHittable, toEqual: true, timeout: 4))
+        let deadline = Date(timeIntervalSinceNow: 4)
+        var frame = confirmation.frame
+        repeat {
+            RunLoop.current.run(until: Date(timeIntervalSinceNow: 0.25))
+            let next = confirmation.frame
+            if next == frame && !frame.isEmpty && visibleCenter(confirmation) { break }
+            frame = next
+        } while Date() < deadline
+        guard tap("acquire.confirm"), tap("acquire.done", timeout: 25) else { return false }
         let action = expect("books.get")
         let ready = action.wait(for: \.label, toEqual: "Read", timeout: 5)
         XCTAssertTrue(ready)
