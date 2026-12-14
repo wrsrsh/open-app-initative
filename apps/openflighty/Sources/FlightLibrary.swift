@@ -32,23 +32,6 @@ struct FlightArchive: Codable {
     var calendarCopies: Set<String>?
 }
 
-struct TripSummary {
-    let trips: [Trip]
-    var miles: Int { trips.reduce(0) { $0+$1.miles } }
-    var minutes: Int { trips.reduce(0) { $0+Int($1.touchdown.timeIntervalSince($1.takeoff)/60) } }
-    var airports: [Airport] { Array(Set(trips.flatMap { [$0.from,$0.to] })).sorted { $0.code < $1.code } }
-    var countries: [Airport] {
-        var seen = Set<String>()
-        return airports.filter{seen.insert($0.country).inserted}
-    }
-    var carriers: Int { Set(trips.map(\.airline)).count }
-    var lateMinutes: Int { trips.filter { $0.arrivalDelay > 0 }.reduce(0) { $0+$1.arrivalDelay } }
-    func ranked(by key: (Trip)->String) -> [(String,Int)] {
-        Dictionary(grouping:trips,by:key).compactMap { $0.key.isEmpty ? nil : ($0.key,$0.value.count) }
-            .sorted { a,b in a.1 == b.1 ? a.0 < b.0 : a.1 > b.1 }
-    }
-}
-
 @MainActor
 final class FlightLibrary: ObservableObject {
     @Published var archive = FlightArchive() { didSet { persist() } }

@@ -44,9 +44,6 @@ struct PassportPeriodStrip: View {
 extension TripSummary {
     var equators: Double { Double(miles) / (7_926 * Double.pi) }
     var lunarDistance: Double { Double(miles) / 238_855 }
-    var compactDuration: String {
-        minutes < 1440 ? duration(minutes) : "\(minutes / 1440)d \((minutes % 1440) / 60)h"
-    }
 }
 
 struct PassportReports: View {

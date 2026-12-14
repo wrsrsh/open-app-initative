@@ -14,6 +14,26 @@ import Foundation
         precondition(report.trips.count == 9 && report.international == 5)
         precondition(report.lateMinutes == 37 && report.earlyMinutes == 17)
         precondition(report.late.count == 1 && report.early.count == 1 && report.unchanged == 7)
+        let whole = TripSummary(trips: history)
+        precondition(whole.compactDuration == "2d 17h" && whole.minutes == 3952)
+        precondition(whole.carriers == 7 && whole.airports.count == 12 && whole.countries.count == 7)
+        let dec = TripSummary(trips: archive.trips(in: "DEC 26"))
+        precondition(dec.compactDuration == "6h 53m" && dec.minutes == 413)
+        precondition(dec.carriers == 2 && dec.airports.count == 3 && dec.countries.count == 1)
+        precondition(dec.lateMinutes == 0 && whole.lateMinutes == 37)
+        precondition(report.arrivalLoss == ("37", "minutes lost to delays"))
+        precondition(PassportMetrics(trips: dec.trips).arrivalLoss == ("0", "minutes lost to delays"))
+        var flight = history[0]
+        for (delay, number, words) in [(1, "1", "minute lost to delays"), (60, "1", "hour lost to delays"),
+                                       (61, "1h 1m", "lost to late arrivals"), (120, "2", "hours lost to delays")] {
+            flight.arrivalDelay = delay
+            let item = PassportMetrics(trips: [flight])
+            precondition(item.arrivalLoss == (number, words))
+        }
+        flight.airline = " \t\n"
+        precondition(TripSummary(trips: [flight]).carriers == 0)
+        flight.airline = "  " + history[0].airline
+        precondition(TripSummary(trips: [flight, history[0]]).carriers == 1)
         let planes = report.ranked(.aircraft)
         precondition(planes[0].id == "Airbus A380" && planes[0].flights == 3)
         precondition(planes[1].id == "Boeing 737" && planes[1].flights == 2)

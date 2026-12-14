@@ -1,5 +1,32 @@
 import Foundation
 
+/// Aggregates shared by the passport image, text export and report cards.
+struct TripSummary: Sendable {
+    let trips: [Trip]
+    var miles: Int { trips.reduce(0) { $0 + $1.miles } }
+    var minutes: Int { FlightReportStatistics(trips: trips).totalMinutes }
+    var airports: [Airport] {
+        Set(trips.flatMap { [$0.from, $0.to] }).sorted { $0.code < $1.code }
+    }
+    var countries: [Airport] {
+        var seen = Set<String>()
+        return airports.filter { seen.insert($0.country).inserted }
+    }
+    var carriers: Int {
+        let names = trips.map(FlightReportStatistics.Rank.airline.value(for:))
+        return Set(names.filter { !$0.isEmpty }).count
+    }
+    var lateMinutes: Int { FlightReportStatistics(trips: trips).late }
+    var compactDuration: String {
+        minutes < 1440 ? duration(minutes) : "\(minutes / 1440)d \((minutes % 1440) / 60)h"
+    }
+    func ranked(by key: (Trip) -> String) -> [(String, Int)] {
+        Dictionary(grouping: trips, by: key)
+            .compactMap { $0.key.isEmpty ? nil : ($0.key, $0.value.count) }
+            .sorted { a, b in a.1 == b.1 ? a.0 < b.0 : a.1 > b.1 }
+    }
+}
+
 /// Use the day printed on the departure board, even when the traveler is
 /// viewing a report in a different time zone or the arrival is a day earlier.
 struct PassportArchive: Sendable {
@@ -60,6 +87,19 @@ struct PassportMetrics: Sendable {
     var earlyMinutes: Int { early.reduce(0) { $0 - $1.arrivalDelay } }
     var unchanged: Int { trips.count - late.count - early.count }
     var international: Int { trips.filter { $0.from.country != $0.to.country }.count }
+
+    /// Preserve minute precision even for a total that crosses an hour.
+    var arrivalLoss: (amount: String, description: String) {
+        let minutes = lateMinutes
+        if minutes < 60 {
+            return (String(minutes), minutes == 1 ? "minute lost to delays" : "minutes lost to delays")
+        }
+        if minutes.isMultiple(of: 60) {
+            let hours = minutes / 60
+            return (String(hours), hours == 1 ? "hour lost to delays" : "hours lost to delays")
+        }
+        return (duration(minutes), "lost to late arrivals")
+    }
 
     init(trips: [Trip]) {
         self.trips = trips
