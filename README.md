@@ -1,6 +1,6 @@
 # Open Apps Initiative
 
-Five native iPhone apps share a SwiftUI workspace and an evidence collection pipeline. Each app has a narrated reference guide, a backlog in the Hug team, and a review issue containing recordings and measured comparisons from an EC2 Mac. These are independent implementations in progress. The [verification history](docs/verification.md) lists which tests ran, which screens matched and where each run stopped.
+The workspace contains 18 native iOS studies and two original Rust games. Open an app guide for a narrated walkthrough, publisher and research references, and the Hug ticket for each feature. The [verification history](docs/verification.md) reports test results, the screens compared and the steps missed. A guide lists the intended scope. A recorded run shows what worked on that build.
 
 | App and guide | Reference material | Project | Captures |
 | --- | --- | --- | --- |
@@ -9,14 +9,31 @@ Five native iPhone apps share a SwiftUI workspace and an evidence collection pip
 | [OpenAppleBooks](apps/openapplebooks/docs/atlas.md) | 273 screens, 82 flows | [Project](https://linear.app/taicu/project/openapplebooks-5b4f54c0a142) | [HUG-205](https://linear.app/taicu/issue/HUG-205) |
 | [OpenHeadspace](apps/openheadspace/docs/atlas.md) | 240 screens, 59 flows | [Project](https://linear.app/taicu/project/openheadspace-22f1a6a05c4d) | [HUG-231](https://linear.app/taicu/issue/HUG-231) |
 | [OpenFlo](apps/openflo/docs/atlas.md) | 358 screens, 70 flows | [Project](https://linear.app/taicu/project/openflo-44e4d08a8a3a) | [HUG-301](https://linear.app/taicu/issue/HUG-301) |
+| [OpenThings](apps/openthings/docs/atlas.md) | Lists, projects, Today and later tasks · 11 previews | [Project](https://linear.app/taicu/project/openthings-6b35d3d71f8b) | [HUG-311](https://linear.app/taicu/issue/HUG-311) |
+| [OpenIAWriter](apps/openiawriter/docs/atlas.md) | Local files, Markdown, focus and preview | [Project](https://linear.app/taicu/project/openiawriter-b36010b44122) | [HUG-321](https://linear.app/taicu/issue/HUG-321) |
+| [OpenRoam](apps/openroam/docs/atlas.md) | Daily notes, capture, graph links and references | [Project](https://linear.app/taicu/project/openroam-dbc099cdefe5) | [HUG-331](https://linear.app/taicu/issue/HUG-331) |
+| [OpenTolan](apps/opentolan/docs/atlas.md) | An original companion, chat and reflection · 18 previews | [Project](https://linear.app/taicu/project/opentolan-141f52a93096) | [HUG-358](https://linear.app/taicu/issue/HUG-358) |
+| [OpenDuolingo](apps/openduolingo/docs/atlas.md) | Seven languages, practice, math and music · 64 previews | [Project](https://linear.app/taicu/project/openduolingo-405930aa83d2) | [HUG-367](https://linear.app/taicu/issue/HUG-367) |
+| [OpenClaude](apps/openclaude/docs/atlas.md) | Local conversations, artifacts and study cards · 5 previews | [Project](https://linear.app/taicu/project/openclaude-af0fdb3b9fef) | [HUG-376](https://linear.app/taicu/issue/HUG-376) |
+| [OpenChantlings](apps/openchantlings/docs/atlas.md) | Synthesized voices, harmony and takes | [Project](https://linear.app/taicu/project/openchantlings-630c218e7bd4) | [HUG-384](https://linear.app/taicu/issue/HUG-384) |
+| [OpenWeather](apps/openweather/docs/atlas.md) | Forecast scenes, details, places and skins · 20 previews | [Project](https://linear.app/taicu/project/openweather-2440715c23d0) | [HUG-392](https://linear.app/taicu/issue/HUG-392) |
+| [OpenProcreate](apps/openprocreate/docs/atlas.md) | Canvas, layers, selection, brushes and export | [Project](https://linear.app/taicu/project/openprocreate-32caf106c5ae) | [HUG-401](https://linear.app/taicu/issue/HUG-401) |
+| [OpenPinterest](apps/openpinterest/docs/atlas.md) | A sample feed, visual search and boards · 23 previews | [Project](https://linear.app/taicu/project/openpinterest-0fe7fb79d4b7) | [HUG-410](https://linear.app/taicu/issue/HUG-410) |
+| [OpenMuse](apps/openmuse/docs/atlas.md) | Nested boards, ink and capture | [Project](https://linear.app/taicu/project/openmuse-3c57357ee2e0) | [HUG-419](https://linear.app/taicu/issue/HUG-419) |
+| [OpenMercury](apps/openmercury/docs/atlas.md) | Example accounts, transfers and virtual cards · 5 previews | [Project](https://linear.app/taicu/project/openmercury-205427ce09ea) | [HUG-428](https://linear.app/taicu/issue/HUG-428) |
+| [OpenLinear](apps/openlinear/docs/atlas.md) | An example issue tracker, projects and triage · 25 previews | [Project](https://linear.app/taicu/project/openlinear-6db0ccebf081) | [HUG-437](https://linear.app/taicu/issue/HUG-437) |
+| [Duskvale](apps/openvoxel/docs/atlas.md) | Original voxel game with three signal towers | [Project](https://linear.app/taicu/project/duskvale-076e1dcb52fd) | [HUG-340](https://linear.app/taicu/issue/HUG-340) |
+| [Kiteyard](apps/openplay/docs/atlas.md) | Original course editor and four playable trails | [Project](https://linear.app/taicu/project/kiteyard-ae0a7950db7b) | [HUG-349](https://linear.app/taicu/issue/HUG-349) |
 
-The four indexed Mobbin collections contain 999 screens and 263 flows. The [project catalog](docs/projects.json) identifies the original publishers, design intent, scope and public research sources. Flighty has no verified complete Mobbin collection in this study. Its [checkpoint map](apps/openflighty/references/checkpoints.json) distinguishes comparable views from contextual material.
+The four indexed Mobbin collections contain 999 screens and 263 flows. Eight additional studies use 171 public preview frames in total. These previews cover only the linked states. The projects without matching screen sequences use publisher material or original playtests. The [project catalog](docs/projects.json) identifies the original publishers, design intent, scope and public research sources. Flighty has no verified complete Mobbin collection in this study. Its [checkpoint map](apps/openflighty/references/checkpoints.json) distinguishes comparable views from contextual material.
 
 ## Workspace
 
-The [XcodeGen specification](project.yml) defines the iOS 26 deployment target, all five schemes, UI tests and app extensions. The generated Xcode project stays out of Git. The test machine uses Xcode 27.2, an iPhone 15 Pro running iOS 27.2, and a fixed portrait viewport of 393 × 852 points.
+The [XcodeGen specification](project.yml) defines the iOS 26 deployment target, 18 app schemes, UI tests and app extensions. The generated Xcode project stays out of Git. The test machine uses Xcode 27.2, an iPhone 15 Pro running iOS 27.2, and a fixed portrait viewport of 393 × 852 points.
 
-Use the designated EC2 Mac for builds, simulators and media work. On that host, prepare the workspace with XcodeGen, FFmpeg, Python 3.13 and either uv or venv available.
+Use the Linux workspace for research, Git, media analysis and Rust builds. The [Duskvale](apps/openvoxel/README.md) and [Kiteyard](apps/openplay/README.md) instructions cover local WebAssembly builds, controls and browser tests. Both games generate their geometry, effects and audio from source.
+
+Use the designated EC2 Mac for Xcode builds and iOS tests. The test host needs XcodeGen, FFmpeg and Python 3.13. Run the bootstrap on the analysis machine as well. It supports uv or venv.
 
 ```sh
 scripts/bootstrap.sh
@@ -44,5 +61,9 @@ The [comparison method](scripts/compare.py) uses explicit pairings. The visual s
 - OpenAppleBooks includes [credited editions and recordings](apps/openapplebooks/docs/credits.md). It has no paid storefront or Apple account connection.
 - OpenHeadspace uses original recorded practice material and local reflections. Its care walkthrough uses fictional intake and appointment details.
 - OpenFlo keeps journal data on the device. Predictions are estimates. Its assistant, partner and community demonstrations use controlled data. [Acquisition notes](apps/openflo/references/binary.json) identify the first-party web artifacts available for inspection.
+
+- OpenMercury never moves real money. OpenClaude, OpenLinear and OpenTolan use local example workspaces or profiles. No account password is needed to study the flows.
+- OpenDuolingo uses an original gecko guide and local lessons. OpenWeather separates forecast examples from live data. Native consent prompts and outcomes are recorded only when the system presents them.
+- The native drawing and singing studies distinguish simulator results from physical Pencil, microphone and speaker tests.
 
 Public source indexes and attachment mappings are tracked. Acquired application packages, signed-in screen archives, diagnostic bundles, private native captures and access tokens remain outside Git. Some guide links require a Mobbin or Hug account.
