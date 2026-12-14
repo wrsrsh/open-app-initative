@@ -9,8 +9,15 @@ struct VoiceMemo: View {
     private struct Draft {
         let file: URL
         let example: Bool
-        var title: String { example ? FieldExample.title : "Voice memo" }
-        var type: UTType { example ? .wav : .mpeg4Audio }
+        var imported: RecordingFile?
+        var title: String {
+            if let imported { return imported.title + (imported.fromWorkspace ? " copy" : "") }
+            return example ? FieldExample.title : "Voice memo"
+        }
+        var type: UTType {
+            if let imported { return UTType(imported.type) ?? .audio }
+            return example ? .wav : .mpeg4Audio
+        }
     }
 
     @Environment(\.scenePhase) private var phase
@@ -20,6 +27,9 @@ struct VoiceMemo: View {
     @State private var started: Date?
     @State private var recorder: AVAudioRecorder?
     @State private var requesting = false
+    @State private var openingRecording = false
+    @State private var proposedText: String?
+    @State private var recognizer: SFSpeechRecognizer?
     @State private var recognition: SFSpeechRecognitionTask?
     @State private var requestID: UUID?
     @State private var draft: Draft?
@@ -73,6 +83,11 @@ struct VoiceMemo: View {
         .tint(accent)
         .presentationDetents([.medium, .large], selection: $size)
         .interactiveDismissDisabled(started != nil || draft != nil)
+        .sheet(isPresented: $openingRecording) {
+            RecordingPicker(library: library) { clip in
+                replace(with: Draft(file: clip.url, example: false, imported: clip), text: clip.annotation)
+            }.tint(accent)
+        }
         .onAppear { visible = true }
         .onDisappear { visible = false; cleanup() }
         .onChange(of: phase) { _, next in
@@ -97,10 +112,10 @@ struct VoiceMemo: View {
     }
 
     private var welcome: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: transcribe ? 10 : 14) {
             Image(systemName: transcribe ? "text.bubble" : "waveform")
-                .font(.system(size: 53, weight: .light)).foregroundStyle(accent)
-            Text(transcribe ? "Transcription runs on this device." : "Audio stays in your workspace.")
+                .font(.system(size: transcribe ? 38 : 53, weight: .light)).foregroundStyle(accent)
+            Text(transcribe ? "Transcribe offline on supported devices." : "Audio stays in your workspace.")
                 .font(.subheadline).foregroundStyle(.secondary).multilineTextAlignment(.center)
             HStack(spacing: 16) {
                 Button("Record", systemImage: "mic.fill") { Task { await record() } }
@@ -111,6 +126,12 @@ struct VoiceMemo: View {
                         library.composing = true
                     } else { library.sheet = .text(nil) }
                 }.accessibilityIdentifier("memo-write")
+            }
+            if transcribe {
+                Button("Open a recording", systemImage: "waveform.badge.plus") {
+                    size = .large
+                    openingRecording = true
+                }.accessibilityIdentifier("memo-open-recording")
             }
             Divider().padding(.vertical, 4)
             Button { useExample() } label: {
@@ -137,6 +158,12 @@ struct VoiceMemo: View {
     @ViewBuilder private func review(_ draft: Draft) -> some View {
         VStack(spacing: 6) {
             Label(draft.title, systemImage: draft.example ? "bird" : "waveform").font(.headline)
+                .accessibilityIdentifier("memo-file-title")
+            if let clip = draft.imported {
+                Text(clip.fromWorkspace ? "Keep a separate copy. The original stays unchanged." :
+                        "The original file stays in Files.")
+                    .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
+            }
             if draft.example {
                 Text("Synthesized audio with a sample annotation")
                     .font(.footnote).foregroundStyle(.secondary)
@@ -148,6 +175,26 @@ struct VoiceMemo: View {
             Button("Skip transcription") { cancelRecognition() }
                 .accessibilityIdentifier("memo-skip-speech")
         } else {
+            if let proposedText {
+                VStack(alignment: .leading, spacing: 9) {
+                    Label("Recognized words", systemImage: "text.bubble").font(.subheadline.bold())
+                    Text(proposedText).textSelection(.enabled).accessibilityIdentifier("memo-proposal")
+                    HStack {
+                        Button("Use transcript") {
+                            transcript = proposedText
+                            self.proposedText = nil
+                        }.accessibilityIdentifier("memo-use-transcript")
+                        Spacer()
+                        Button("Keep my text") { self.proposedText = nil }
+                            .accessibilityIdentifier("memo-keep-annotation")
+                    }.font(.subheadline)
+                }
+                .padding(15).background(.quaternary.opacity(0.45), in: RoundedRectangle(cornerRadius: 15))
+            } else if transcribe && !draft.example {
+                Button("Transcribe on device", systemImage: "text.bubble") {
+                    startRecognition(draft.file)
+                }.accessibilityIdentifier("memo-transcribe-file")
+            }
             HStack {
                 Text(draft.example || !transcribe ? "Annotation" : "Transcript").font(.headline)
                 Spacer()
@@ -186,6 +233,8 @@ struct VoiceMemo: View {
     }
 
     private func replace(with next: Draft, text: String) {
+        cancelRecognition()
+        proposedText = nil
         if let old = draft { try? FileManager.default.removeItem(at: old.file) }
         draft = next
         transcript = text
@@ -252,43 +301,82 @@ struct VoiceMemo: View {
         if interrupted {
             error = "Recording stopped when audio was interrupted. You can review the part already captured."
         } else if transcribe {
-            let id = UUID()
-            requestID = id
-            Task { await recognize(file, id: id) }
+            startRecognition(file)
         }
+    }
+
+    private func startRecognition(_ file: URL) {
+        guard visible, requestID == nil, !requesting, started == nil else { return }
+        editing = false
+        error = nil
+        proposedText = nil
+        let id = UUID()
+        requestID = id
+        Task { await recognize(file, id: id) }
+    }
+
+    private func readiness(_ speech: SFSpeechRecognizer?) -> OfflineSpeech {
+        let permission: OfflineSpeech.Permission
+        switch SFSpeechRecognizer.authorizationStatus() {
+        case .authorized: permission = .allowed
+        case .notDetermined: permission = .unknown
+        default: permission = .denied
+        }
+        return OfflineSpeech(local: speech?.supportsOnDeviceRecognition == true,
+                             available: speech?.isAvailable == true, permission: permission)
     }
 
     @MainActor private func recognize(_ file: URL, id: UUID) async {
         guard visible, requestID == id else { return }
-        guard let speech = SFSpeechRecognizer(), speech.supportsOnDeviceRecognition, speech.isAvailable else {
-            error = "Offline transcription is unavailable. You can enter text or keep just the audio."
+        let speech = SFSpeechRecognizer()
+        let support = readiness(speech)
+        if let reason = support.explanation {
+            error = reason + " You can still edit the text and keep the audio."
             requestID = nil
             return
         }
-        let access = await withCheckedContinuation { continuation in
-            SFSpeechRecognizer.requestAuthorization { value in continuation.resume(returning: value) }
+        if support == .ask {
+            let access = await withCheckedContinuation { continuation in
+                SFSpeechRecognizer.requestAuthorization { value in continuation.resume(returning: value) }
+            }
+            guard visible, requestID == id, !Task.isCancelled else { return }
+            guard access == .authorized else {
+                error = "Speech access is off. You can enter text or keep just the audio."
+                requestID = nil
+                return
+            }
         }
-        guard visible, requestID == id, !Task.isCancelled else { return }
-        guard access == .authorized else {
-            error = "Speech access is off. You can enter text or keep just the audio."
+        // The permission dialog may outlive a change of locale, audio service
+        // availability or app state. Recheck immediately before giving it a URL.
+        let state = readiness(speech)
+        guard state == .ready, let speech, phase != .background else {
+            error = state.explanation ?? "Offline transcription is unavailable right now."
             requestID = nil
             return
         }
         let request = SFSpeechURLRecognitionRequest(url: file)
         request.requiresOnDeviceRecognition = true
         request.shouldReportPartialResults = false
+        recognizer = speech
         recognition = speech.recognitionTask(with: request) { result, failure in
             let text = result?.bestTranscription.formattedString
             let complete = result?.isFinal ?? false
             let failed = failure != nil
+            guard complete || failed else { return }
+            let words = OfflineSpeech.proposal(text, final: complete, failed: failed)
             Task { @MainActor in
                 guard visible, requestID == id else { return }
-                if let text { transcript = text }
-                if failed { error = "Transcription failed. You can edit the text or keep just the audio." }
-                if failed || complete {
-                    requestID = nil
-                    recognition = nil
+                if let words {
+                    if note.isEmpty { transcript = words }
+                    else { proposedText = words }
+                } else {
+                    error = failed
+                        ? "Transcription failed. You can edit the text or keep just the audio."
+                        : "No spoken words were detected. You can still enter your own text."
                 }
+                requestID = nil
+                recognition = nil
+                recognizer = nil
             }
         }
     }
@@ -297,6 +385,7 @@ struct VoiceMemo: View {
         requestID = nil
         recognition?.cancel()
         recognition = nil
+        recognizer = nil
     }
 
     private func accept(_ draft: Draft) {
