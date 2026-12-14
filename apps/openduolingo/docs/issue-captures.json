@@ -78,6 +78,12 @@
     "duolingo-071-continued"
   ],
   "Grade picture choices and word-order tasks": [
+    "duolingo-101-illustrations",
+    "duolingo-102-word-contrast",
+    "duolingo-103-coffee-example",
+    "duolingo-106-reorder",
+    "duolingo-107-moved-word",
+    "duolingo-108-sentence-notes",
     "duolingo-072-pictures",
     "duolingo-073-change",
     "duolingo-074-correction",
@@ -88,6 +94,8 @@
     "duolingo-082-retry"
   ],
   "Practice listening and typed responses": [
+    "duolingo-104-letters",
+    "duolingo-105-restored-spelling",
     "duolingo-076-listen",
     "duolingo-077-transcript",
     "duolingo-078-write",

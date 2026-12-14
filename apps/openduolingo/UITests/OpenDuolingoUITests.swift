@@ -202,12 +202,12 @@ final class OpenDuolingoUITests: XCTestCase {
         item("question.0")
     }
 
-    private func beginLesson() {
+    func beginLesson() {
         tap("unit.0")
         item("unit.title")
         tap("begin")
     }
-    private func mark(_ choice: String, correct: Bool = true) {
+    func mark(_ choice: String, correct: Bool = true) {
         tap(choice)
         tap("check")
         item(correct ? "correct" : "try.again")

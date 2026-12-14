@@ -55,15 +55,20 @@ final class Academy: ObservableObject {
         showingLesson = false
     }
     func speak(_ text: String, slow: Bool = false) {
+        if !playSample(text, slow: slow), showingLesson {
+            learner.track.attempt?.showText = true
+        }
+    }
+    func playSample(_ text: String, slow: Bool = false) -> Bool {
         speaker.stopSpeaking(at: .immediate)
         guard !learner.muted, let voice = AVSpeechSynthesisVoice(language: learner.language.voice) else {
-            learner.track.attempt?.showText = true
-            return
+            return false
         }
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate * (slow ? 0.58 : 0.9)
         speaker.speak(utterance)
+        return true
     }
 
     func quiet() { speaker.stopSpeaking(at: .immediate) }
