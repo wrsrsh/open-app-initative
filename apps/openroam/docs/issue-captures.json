@@ -11,7 +11,12 @@
     "roam-090-original-empty-capture",
     "roam-091-recent-graphs",
     "roam-092-graph-scoped-search",
-    "roam-093-shore-draft-reopened"
+    "roam-093-shore-draft-reopened",
+    "roam-094-create-from-graph-search",
+    "roam-095-recent-graphs",
+    "roam-096-graph-prefix",
+    "roam-097-graph-substring",
+    "roam-098-selected-from-keyboard"
   ],
   "Send a thought to a daily note": [
     "roam-001-quick-capture",
