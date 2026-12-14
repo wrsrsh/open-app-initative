@@ -11,11 +11,12 @@ struct OpenFlightyApp: App {
                 .preferredColorScheme(library.preferences.colorScheme)
                 .tint(.flightBlue)
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { library.syncSurfaces(force: true) }
+                    if phase == .active { library.refreshClock(); library.syncSurfaces(force: true) }
                 }
                 .task {
                     while !Task.isCancelled {
                         do { try await Task.sleep(for: .seconds(60)) } catch { return }
+                        library.refreshClock()
                         if library.preferences.glanceID != nil { library.syncSurfaces(force: true) }
                     }
                 }
@@ -483,6 +484,11 @@ struct FlightRow:View {
                 VStack(spacing:1) {
                     if trip.isFriend {
                         ProfileBadge(name:String(trip.friend.prefix(1)),size:40)
+                    } else if status == .cancelled || status == .diverted {
+                        Image(systemName: status == .cancelled ? "xmark.circle.fill" : "arrow.triangle.branch")
+                            .font(.title2.bold()).foregroundStyle(.red)
+                        Text(status.rawValue.uppercased()).font(.system(size: 10, weight: .bold, design: .rounded))
+                            .lineLimit(1).minimumScaleFactor(0.68)
                     } else if status == .aloft {
                         Image(systemName:"airplane").foregroundStyle(Color.flightBlue).font(.system(size:25))
                         Text("IN FLIGHT").font(.system(size:9,weight:.bold)).foregroundStyle(.secondary)
@@ -509,6 +515,7 @@ struct FlightRow:View {
                         }
                     }.font(.system(size:12)).lineLimit(1).minimumScaleFactor(0.75)
                     Text(trip.route).font(.system(size:16.5,weight:.semibold,design:.rounded)).lineLimit(1).minimumScaleFactor(0.7)
+                        .strikethrough(status == .cancelled)
                     HStack(spacing:13) {
                         ticketTime(trip.origin,trip.takeoff,trip.from,delay:trip.delay,departing:true)
                         ticketTime(trip.destination,trip.touchdown,trip.to,delay:trip.arrivalDelay,departing:false)
@@ -524,6 +531,8 @@ struct FlightRow:View {
             Image(systemName:departing ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
             Text(code).foregroundStyle(Color.secondary)
             Text(preferences.clock(time,at:airport)).fontWeight(.semibold)
-        }.foregroundStyle(delay>0 ? Color.red : Color.flightGreen)
+        }
+        .strikethrough(trip.reportedPhase == .cancelled || (!departing && trip.reportedPhase == .diverted), color: .red)
+        .foregroundStyle(trip.reportedPhase == .cancelled || trip.reportedPhase == .diverted ? Color.secondary : delay > 0 ? Color.red : Color.flightGreen)
     }
 }

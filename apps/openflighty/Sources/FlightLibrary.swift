@@ -64,6 +64,12 @@ final class FlightLibrary: ObservableObject {
     let surfaces = FlightSurfaceCoordinator()
     var now: Date { testing ? Date(timeIntervalSince1970: 1797159600) : .now }
 
+    /// Keep the itinerary, boarding status and clocks current without
+    /// rewriting the saved library or advancing the checkpoint clock.
+    func refreshClock() {
+        if !testing { objectWillChange.send() }
+    }
+
     init() {
         let args=ProcessInfo.processInfo.arguments
         testing=args.contains("-checkpoints")

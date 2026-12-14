@@ -48,14 +48,8 @@ struct FlightDetails:View {
         VStack(spacing:0){
             ScrollView {
                 VStack(alignment:.leading,spacing:17){
-                    if phase == .scheduled {
-                        scheduled
-                    } else {
-                        status
-                        airportBlock(departure:true)
-                        rule
-                        airportBlock(departure:false)
-                    }
+                    if phase == .scheduled { quickFlightActions }
+                    FlightClockCard(trip: t) { open(.airport($0)) }
                     if let next=library.nextLeg(t){ connection(to:next) }
                     Button { report = true } label: {
                         HStack(spacing: 10) {
@@ -112,136 +106,23 @@ struct FlightDetails:View {
         .onDisappear { revealBooking = false }
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
-    private var scheduled: some View {
-        VStack(spacing: 14) {
-            ScrollView(.horizontal,showsIndicators:false) {
-                HStack(spacing:7) {
-                    Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: { Label("Share",systemImage:"square.and.arrow.up") }
-                        .accessibilityIdentifier("flight.share.quick")
-                        .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
-                        .background(Color.flightBlue,in:Capsule())
-                    Button { open(.move(t)) } label: {
-                        Label(t.isFriend ? t.friend : "My Flights",systemImage:"person.fill")
-                            .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
-                    }
-                    Button { open(.alternatives(t)) } label: {
-                        Label("Alternatives",systemImage:"arrow.triangle.branch")
-                            .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
-                    }.accessibilityIdentifier("alternatives")
-                }.font(.system(size:14,weight:.semibold)).buttonStyle(.plain)
-            }
-            Divider()
-            HStack {
-                Text("Gate Departure " + t.description(at:library.now))
-                    .font(.system(size:19,weight:.bold,design:.rounded)).foregroundStyle(Color.flightGreen)
-                    .lineLimit(1).minimumScaleFactor(0.72)
-                Spacer()
-                if !t.gate.isEmpty { badge("arrow.up.right",t.gate) }
-            }
-            Divider()
-            scheduledRow(t.from,time:t.takeoff,terminal:t.terminal)
-            rule
-            scheduledRow(t.to,time:t.touchdown,terminal:t.arrivalTerminal)
+    private var quickFlightActions: some View {
+        ScrollView(.horizontal,showsIndicators:false) {
+            HStack(spacing:7) {
+                Button { sharing = FlightBrief(visible: [t], title: t.flight) } label: { Label("Share",systemImage:"square.and.arrow.up") }
+                    .accessibilityIdentifier("flight.share.quick")
+                    .foregroundStyle(.white).padding(.horizontal,13).frame(height:35)
+                    .background(Color.flightBlue,in:Capsule())
+                Button { open(.move(t)) } label: {
+                    Label(t.isFriend ? t.friend : "My Flights",systemImage:"person.fill")
+                        .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
+                }
+                Button { open(.alternatives(t)) } label: {
+                    Label("Alternatives",systemImage:"arrow.triangle.branch")
+                        .padding(.horizontal,11).frame(height:35).background(Color.flightBackground,in:Capsule())
+                }.accessibilityIdentifier("alternatives")
+            }.font(.system(size:14,weight:.semibold)).buttonStyle(.plain)
         }
-    }
-    private func scheduledRow(_ place: Airport, time: Date, terminal: String) -> some View {
-        let departing = place.code == t.origin
-        return VStack(spacing:5) {
-            HStack(alignment:.firstTextBaseline) {
-                Button { open(.airport(place)) } label: {
-                    HStack(spacing:5) {
-                        Image(systemName:departing ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
-                            .font(.headline).foregroundStyle(Color.flightGreen)
-                        Text(place.code).font(.system(size:35,weight:.bold,design:.rounded))
-                    }
-                }.buttonStyle(.plain).accessibilityIdentifier("airport-"+place.code)
-                Spacer()
-                Text(library.preferences.clock(time,at:place))
-                    .font(.system(size:32,weight:.semibold,design:.rounded)).foregroundStyle(Color.flightGreen)
-            }
-            HStack {
-                Text(place.name).lineLimit(1).truncationMode(.tail)
-                Spacer(minLength:12)
-                Text(departing ? "On Time" : (t.arrivalDelay == 0 ? "On Time" : "\(abs(t.arrivalDelay))m \(t.arrivalDelay > 0 ? "late":"early")"))
-                    .foregroundStyle(!departing && t.arrivalDelay > 0 ? Color.red : Color.flightGreen)
-            }.font(.subheadline.weight(.semibold))
-            HStack {
-                Text(terminal.isEmpty ? "Terminal unavailable" : "Terminal \(terminal)")
-                if !departing && !t.exitGate.isEmpty {Text("· Gate \(t.exitGate)")}
-                Spacer()
-                Text(place.time(time,pattern:"EEE d MMM · z"))
-            }.font(.caption).foregroundStyle(.secondary)
-        }.minimumScaleFactor(0.7)
-    }
-    private var status:some View {
-        HStack(alignment:.top,spacing:11) {
-            Image(systemName:phase == .late || phase == .cancelled ? "exclamationmark.circle.fill" : "airplane.circle.fill")
-                .font(.title2).foregroundStyle(phase.color)
-            VStack(alignment:.leading,spacing:4) {
-                Text(phase == .scheduled ? "Gate departure "+t.description(at:library.now).lowercased() : t.description(at:library.now))
-                    .font(.system(size:16,weight:.bold,design:.rounded)).foregroundStyle(phase.color)
-                if phase == .late {
-                    Text("Scheduled for \(library.preferences.clock(t.departure,at:t.from)). The current departure is \(t.delay) minutes later.").font(.footnote)
-                } else if phase == .cancelled || phase == .diverted {
-                    Text("Contact the airline for an updated itinerary.").font(.footnote)
-                } else {
-                    Text(t.isFriend ? "\(t.friend) · \(t.airline)" : "\(t.airline) · \(t.aircraft.isEmpty ? t.compact : t.aircraft)")
-                        .font(.footnote).foregroundStyle(.secondary)
-                }
-            }
-            Spacer(minLength:0)
-        }.padding(13).background(phase.color.opacity(0.08),in:.rect(cornerRadius:14))
-    }
-    private func airportBlock(departure:Bool)->some View {
-        let place=departure ? t.from : t.to
-        let initial=departure ? t.departure : t.arrival
-        let updated=departure ? t.takeoff : t.touchdown
-        let terminal=departure ? t.terminal : t.arrivalTerminal
-        let gate=departure ? t.gate : t.exitGate
-        let diff=departure ? t.delay : t.arrivalDelay
-        let isCancelled=phase == .cancelled
-        return VStack(alignment:.leading,spacing:5){
-            Button { open(.airport(place)) } label: {
-                HStack(spacing:5) {
-                    Image(systemName:departure ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill")
-                    Text("\(place.code) · \(place.name)").font(.system(size:14,weight:.bold,design:.rounded)).lineLimit(1)
-                    Image(systemName:"chevron.right").font(.caption2.bold()).foregroundStyle(.secondary)
-                }.foregroundStyle(.primary)
-            }.buttonStyle(.plain).accessibilityIdentifier("airport-"+place.code)
-            HStack(alignment:.center,spacing:5) {
-                Text(library.preferences.clock(updated,at:place))
-                    .font(.system(size:36,weight:.semibold,design:.rounded))
-                    .foregroundStyle(isCancelled ? .red : Color.flightGreen)
-                    .strikethrough(isCancelled)
-                    .accessibilityLabel(place.city + (terminal.isEmpty ? "" : ", Terminal " + terminal) + ", " + library.preferences.clock(updated,at:place))
-                if diff != 0 {
-                    Text(library.preferences.clock(initial,at:place)).font(.footnote).strikethrough().foregroundStyle(.secondary)
-                }
-                Spacer(minLength:3)
-                if !departure && !t.baggage.isEmpty { badge("suitcase.fill",t.baggage) }
-                if !gate.isEmpty { badge("arrow.up.right",gate) }
-            }.lineLimit(1).minimumScaleFactor(0.67)
-            HStack {
-                if diff != 0 {Text(diff>0 ? "\(diff)m late" : "\(-diff)m early").foregroundStyle(diff>0 ? .red : Color.flightGreen).bold()}
-                Text(place.time(updated,pattern:"EEE d MMM · z"))
-                Spacer()
-                Text(terminal.isEmpty ? "Terminal —" : "Terminal \(terminal)")
-            }.font(.caption.weight(.medium)).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.78)
-        }.padding(.horizontal,3)
-    }
-    private func badge(_ symbol:String,_ text:String)->some View {
-        HStack(spacing:3) {Image(systemName:symbol).font(.subheadline);Text(text)}
-            .font(.system(size:20,weight:.bold,design:.rounded)).foregroundStyle(.black)
-            .padding(.vertical,5).padding(.horizontal,7)
-            .background(Color.runway,in:.rect(cornerRadius:9))
-    }
-    private var rule:some View {
-        HStack(spacing:6){
-            Image(systemName:"clock")
-            Text(duration(t.scheduledMinutes)+" · "+library.preferences.distance(t.miles))
-                .lineLimit(1)
-            Rectangle().frame(height:0.6).foregroundStyle(.tertiary)
-        }.font(.caption.weight(.medium)).foregroundStyle(.secondary)
     }
     private var progress:some View {
         VStack(alignment:.leading,spacing:9){
@@ -252,6 +133,12 @@ struct FlightDetails:View {
                 Text(portion.formatted(.percent.precision(.fractionLength(0)))).font(.subheadline.bold())
             }
             ProgressView(value:portion).tint(.flightBlue)
+            let day = FlightDay(t, at: library.now)
+            HStack {
+                Text(duration(day.elapsed) + " elapsed")
+                Spacer()
+                Text(duration(day.remaining) + " left")
+            }.font(.footnote.weight(.medium)).monospacedDigit()
             HStack {
                 if t.hasPosition(at:library.now),let alt=t.altitude { Text("\(Int(alt*3.28084).formatted()) ft") }
                 if t.hasPosition(at:library.now),let speed=t.speed{Text("\(Int(speed)) km/h")}
