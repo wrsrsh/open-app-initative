@@ -2,7 +2,53 @@ import Foundation
 
 @main
 enum DiaryChecks {
+    private static func checkEntryLayout() {
+        var entry = Arrival()
+        entry.step = .name
+        entry.name = String(repeating: "n", count: 29)
+        precondition(entry.error != nil && !entry.valid)
+        entry.name.removeLast()
+        precondition(entry.error == nil && entry.forward())
+        for n in 0...9 {
+            entry.exampleField = String(Arrival.example.prefix(n))
+            precondition(entry.exampleField.count == n && !entry.valid)
+        }
+        for value in ["2025550143", "(202) 555-0143", "+1 (202) 555-0143", "12025550143"] {
+            entry.exampleField = value
+            precondition(entry.exampleField == "+1 (202) 555-0143" && entry.digits == Arrival.example)
+            let removing = String(entry.exampleField.dropLast())
+            entry.exampleField = removing
+            precondition(entry.exampleField == "202555014" && !entry.valid)
+        }
+        entry.exampleField = "555-555-1234"
+        precondition(!entry.forward() && entry.error != nil)
+        entry.exampleField = Arrival.example
+        precondition(entry.error == nil && entry.forward())
+        entry.back()
+        precondition(entry.exampleField == "+1 (202) 555-0143")
+
+        var sizes = 0
+        for width in [320.0, 350, 375, 390, 393, 430, 768, 1024] {
+            for height in [169.0, 254, 298, 380, 450, 490, 575, 662, 760, 850, 1024] {
+                for large in [false, true] {
+                    for keyboard in [false, true] {
+                        let size = ArrivalLayout(width: width, height: height, largeText: large, editing: keyboard)
+                        precondition(size.continueSide >= 48 && size.formHeight >= 90)
+                        precondition(size.continueSide + size.formHeight + size.bottomGap == height)
+                        precondition((146...216).contains(size.wheelHeight))
+                        precondition(size.inset * 2 + 262 <= width)
+                        if width < 390 || height < 684 || large { precondition(size.compactChoices) }
+                        if large || height < 454 { precondition(size.fieldGap(for: .phone) <= 10) }
+                        sizes += 1
+                    }
+                }
+            }
+        }
+        print("Verified example formatting, backspace, paste and \(sizes) safe-area layouts.")
+    }
+
     static func main() throws {
+        checkEntryLayout()
         var start = Arrival()
         precondition(start.forward() && start.forward())
         precondition(start.step == .name && !start.forward())

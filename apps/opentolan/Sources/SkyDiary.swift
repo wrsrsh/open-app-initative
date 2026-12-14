@@ -20,6 +20,23 @@ struct Arrival {
 
     var displayName: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
     var digits: String { String(phone.filter { $0.isASCII && $0.isNumber }.prefix(10)) }
+    // Keep the entry transient. Paste accepts a country prefix, while deleting
+    // a digit returns to ordinary editing without trapping the cursor in punctuation.
+    var exampleField: String {
+        get {
+            let value = digits
+            guard value.count == 10 else { return value }
+            return "+1 (\(value.prefix(3))) \(value.dropFirst(3).prefix(3))-\(value.suffix(4))"
+        }
+        set {
+            let raw = newValue.filter { $0.isASCII && $0.isNumber }
+            let prefixed = newValue.trimmingCharacters(in: .whitespacesAndNewlines).hasPrefix("+1")
+            let domestic = prefixed || (raw.count == 11 && raw.first == "1")
+            phone = String(raw.dropFirst(domestic ? 1 : 0).prefix(10))
+            tried = false
+        }
+    }
+
     var valid: Bool {
         switch step {
         case .name: return (1...28).contains(displayName.count)
@@ -30,6 +47,7 @@ struct Arrival {
         }
     }
     var error: String? {
+        if step == .name && displayName.count > 28 { return "Use a nickname of 28 characters or fewer." }
         if step == .age && !valid { return "Choose an age from 18 to 100 for this practice profile." }
         guard tried else { return nil }
         if step == .phone && digits != Self.example { return "Use the example number (202) 555-0143." }
@@ -49,6 +67,27 @@ struct Arrival {
         if step == .code { code = "" }
         tried = false
         step = earlier
+    }
+}
+
+/// Measured inside the active safe area, including when a keyboard is visible.
+struct ArrivalLayout {
+    let width: Double
+    let height: Double
+    var largeText = false
+    var editing = false
+
+    var compact: Bool { width < 360 || height < 454 || largeText }
+    var compactChoices: Bool { width < 390 || height < 684 || largeText }
+    var continueSide: Double { compact ? 58 : 78 }
+    var bottomGap: Double { compact ? 10 : editing ? 32 : 40 }
+    var formHeight: Double { max(0, height - bottomGap - continueSide) }
+    var wheelHeight: Double { min(216, max(146, formHeight * 0.40)) }
+    var headingGap: Double { compact ? 2 : 13 }
+    var inset: Double { compact ? 18 : 33 }
+    func fieldGap(for step: Arrival.Step) -> Double {
+        if compact { return 10 }
+        return step == .code ? 64 : 49
     }
 }
 
