@@ -20,12 +20,16 @@ struct CollageEditor: View {
     @State private var exporting = false
     @State private var output: UIImage?
     @State private var problem: String?
+    @State private var problemTitle = "Export unavailable"
     @Environment(\.dismiss) private var dismiss
 
     private let palette = [0x171717,0xFFFFFF,0xE60023,0xF4B444,0xFF6693,0x8D51DB,0x1FA98C,0x247AEF]
     private var page:ScrapbookPage { history.page }
     private var empty: Bool { page.pieces.isEmpty }
-    private var changed: Bool { original != page || (!name.isEmpty && name != original.title) }
+    private var changed: Bool {
+        let initial = original.title == "Untitled collage" ? "" : original.title
+        return original != page || name != initial
+    }
 
     init(desk:DiscoveryDesk,original:ScrapbookPage) {
         self.desk = desk
@@ -68,7 +72,7 @@ struct CollageEditor: View {
         .sheet(isPresented:Binding(get:{output != nil},set:{if !$0 {output = nil}})) {
             if let output { ActivityExport(image:output) }
         }
-        .alert("Export unavailable",isPresented:Binding(get:{problem != nil},set:{ if !$0 { problem = nil } })) {
+        .alert(problemTitle,isPresented:Binding(get:{problem != nil},set:{ if !$0 { problem = nil } })) {
             Button("OK") { problem = nil }
         } message: { Text(problem ?? "") }
     }
@@ -333,13 +337,26 @@ struct CollageEditor: View {
             Button("Save draft") {
                 var saved = page
                 saved.title = name
-                desk.storePage(saved)
+                do {
+                    try desk.storePage(saved)
+                } catch {
+                    problemTitle = "Collage not saved"
+                    switch error as? DiscoveryArchive.PageSaveError {
+                    case .readOnly:
+                        problem = "This library is read-only. You can still export the image."
+                    case .invalidContent:
+                        problem = "A piece can’t be saved. Check the layers or export the image."
+                    case .busy, nil:
+                        problem = "Your edits are still here. Try saving again or export the image."
+                    }
+                }
             }.buttonStyle(.actionPin).accessibilityIdentifier("save-collage")
         }.padding(.horizontal,17).padding(.bottom,9)
     }
 
     private func export() {
         let document = page
+        problemTitle = "Export unavailable"
         exporting = true
         Task {
             defer { exporting = false }

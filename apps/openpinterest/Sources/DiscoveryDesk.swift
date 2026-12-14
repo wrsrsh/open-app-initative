@@ -237,8 +237,25 @@ final class DiscoveryDesk {
         path.append(.pin(idea.id))
     }
 
-    func storePage(_ draft: ScrapbookPage) {
-        update { $0.savePage(draft) }
+    #if DEBUG && targetEnvironment(simulator)
+    private var checkedBlockedDestination = false
+    #endif
+
+    func storePage(_ draft: ScrapbookPage) throws {
+        guard !readOnly else { throw DiscoveryArchive.PageSaveError.readOnly }
+        guard !savingAddress else { throw DiscoveryArchive.PageSaveError.busy }
+        var destination = file
+        #if DEBUG && targetEnvironment(simulator)
+        // Exercise the real atomic write against a regular file used as a
+        // parent. The save must fail once without disturbing the old draft.
+        if testing && !checkedBlockedDestination &&
+            ProcessInfo.processInfo.arguments.contains("-blocked-collage-replacement") &&
+            archive.pages.contains(where: { $0.id == draft.id }) && FileManager.default.fileExists(atPath: file.path) {
+            checkedBlockedDestination = true
+            destination = file.appendingPathComponent("unwritable.plist")
+        }
+        #endif
+        archive = try archive.savingPage(draft, to: destination, shelf: shelf)
         cover = nil
         profileCreated = true
         path.removeAll()
