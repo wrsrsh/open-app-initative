@@ -351,10 +351,23 @@ final class OpenProcreateUITests: XCTestCase {
         tap("swatch-008375")
         tap("color-Palettes")
         tap("save-swatch")
+        // On a compact panel a short slider drag can end inside its
+        // thumb. Select precise tolerances from the same menu artists use.
         let threshold = element("fill-threshold")
-        let original = threshold.value as? String
-        threshold.adjust(toNormalizedSliderPosition:0.16)
-        XCTAssertNotEqual(threshold.value as? String,original)
+        let levels = element("fill-threshold-presets")
+        func chooseTolerance(from prior: Int, to next: Int, line: UInt = #line) {
+            XCTAssertTrue(threshold.waitForExistence(timeout: 5), line: line)
+            XCTAssertTrue(levels.wait(for: \.label, toEqual: "Fill threshold \(prior)%", timeout: 5), line: line)
+            let earlier = threshold.value as? String
+            XCTAssertNotNil(earlier, line: line)
+            levels.tap()
+            tap("\(next)%", line: line)
+            XCTAssertTrue(levels.wait(for: \.label, toEqual: "Fill threshold \(next)%", timeout: 5), line: line)
+            let current = threshold.value as? String
+            XCTAssertNotNil(current, line: line)
+            XCTAssertNotEqual(current, earlier, line: line)
+        }
+        chooseTolerance(from: 5, to: 10)
         shot("030-saved-swatch")
         tap("color-drop")
         verifyCanvas("4 strokes, drop")
@@ -407,16 +420,8 @@ final class OpenProcreateUITests: XCTestCase {
         tap("hex-apply")
         XCTAssertTrue(hex.waitForExistence(timeout: 5))
         XCTAssertEqual(hex.label, "#" + replacement)
-        // Nearby targets can map to the same thumb position on a small
-        // display. Use the exact percentage menu and verify both controls.
-        let levels = element("fill-threshold-presets")
-        XCTAssertTrue(levels.waitForExistence(timeout: 5))
-        let previousThreshold = threshold.value as? String
-        let target = levels.label == "Fill threshold 20%" ? 30 : 20
-        levels.tap()
-        tap("\(target)%")
-        XCTAssertTrue(levels.wait(for: \.label, toEqual: "Fill threshold \(target)%", timeout: 5))
-        XCTAssertNotEqual(threshold.value as? String, previousThreshold)
+        // Reopening the panel after undo and redo must retain the setting.
+        chooseTolerance(from: 10, to: 20)
         tap("color-drop")
         verifyCanvas("0 strokes, drop")
         at(0.52,0.49).tap()
