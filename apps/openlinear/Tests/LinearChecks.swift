@@ -3,6 +3,20 @@ import Foundation
 @main
 struct LinearChecks {
     static func main() throws {
+        let automatic = WorkspaceIdentity(name: " Orbit ", customPrefix: "")
+        precondition(automatic.canCreate && automatic.name == "Orbit" && automatic.issuePrefix == "ORB")
+        precondition(WorkspaceIdentity(name: "🌲🌲", customPrefix: "").issuePrefix == "APP")
+        precondition(!WorkspaceIdentity(name: " \n", customPrefix: "CED").canCreate)
+        for invalid in ["LONGER", "A-1", "C.2", "A B", "Ç", "ß", "🌲"] {
+            let value = WorkspaceIdentity(name: "Cedar", customPrefix: invalid)
+            precondition(!value.canCreate && value.issuePrefix == nil)
+        }
+        let custom = WorkspaceIdentity(name: "Cedar", customPrefix: " cd3 ")
+        precondition(custom.canCreate && custom.custom && custom.issuePrefix == "CD3")
+        let local = LinearWorkspace.local(name: custom.name, team: custom.name, prefix: custom.issuePrefix!,
+                                          user: "Alex", theme: "Dark")
+        precondition(local.visible(.active).map(\.code).sorted() == ["CD3-1", "CD3-2", "CD3-3", "CD3-4"])
+        precondition(local.newIssue().team == "CD3")
         let now = Date()
         var workspace = LinearWorkspace.example(now: now)
         let sample = workspace.activeIssues.first { $0.code == "HBT-1" }!

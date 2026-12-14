@@ -24,6 +24,31 @@ enum Health: String, CaseIterable, Codable, Identifiable {
     var id: String { rawValue }
 }
 
+/// One preview and validation rule for the local setup form and the team
+/// created when the user finishes the tour. Empty input follows the name.
+struct WorkspaceIdentity: Equatable, Sendable {
+    let name: String
+    let suggested: String
+    let issuePrefix: String?
+    let custom: Bool
+    var canCreate: Bool { !name.isEmpty && issuePrefix != nil }
+
+    init(name: String, customPrefix: String) {
+        self.name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let automatic = String(LinearWorkspace.identifier(self.name).prefix(3))
+        suggested = automatic.isEmpty ? "APP" : automatic
+        let input = customPrefix.trimmingCharacters(in: .whitespacesAndNewlines)
+        custom = !input.isEmpty
+        if !custom {
+            issuePrefix = suggested
+        } else if input.count <= 5 && input.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber) }) {
+            issuePrefix = input.uppercased()
+        } else {
+            issuePrefix = nil
+        }
+    }
+}
+
 struct LocalTeam: Identifiable, Codable, Equatable {
     var id: String
     var name: String
