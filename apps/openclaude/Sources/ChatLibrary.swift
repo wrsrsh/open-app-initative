@@ -61,8 +61,59 @@ extension String {
 }
 
 struct ChatDraft: Codable, Equatable, Sendable {
-    var text = ""
+    var text = "" {
+        didSet { if oldValue != text { selection = nil } }
+    }
     var files: [ChatAttachment] = []
+    private(set) var selection: NSRange?
+
+    /// Persist UTF-16 coordinates, never a String.Index tied to another copy.
+    private func validated(_ range: NSRange) -> Range<String.Index>? {
+        let size = text.utf16.count
+        guard range.location >= 0, range.location <= size,
+              range.length >= 0, range.length <= size - range.location else { return nil }
+        return Range(range, in: text)
+    }
+
+    var selectedText: Range<String.Index> {
+        selection.flatMap(validated) ?? text.endIndex..<text.endIndex
+    }
+
+    @discardableResult
+    mutating func remember(_ range: NSRange, in value: String) -> Bool {
+        guard value.utf16.elementsEqual(text.utf16), validated(range) != nil else { return false }
+        selection = range
+        return true
+    }
+
+    @discardableResult
+    mutating func selectParagraph() -> Bool {
+        guard !text.isEmpty else { return false }
+        let range = NSRange(selectedText, in: text)
+        let span = (text as NSString).paragraphRange(for: range)
+        guard let paragraph = validated(span) else { return false }
+        var end = paragraph.upperBound
+        while end > paragraph.lowerBound, text[text.index(before: end)].isNewline {
+            end = text.index(before: end)
+        }
+        guard end > paragraph.lowerBound else { return false }
+        selection = NSRange(paragraph.lowerBound..<end, in: text)
+        return true
+    }
+
+    mutating func quoteSelection() {
+        let span = selectedText
+        guard !span.isEmpty else { return }
+        let start = NSRange(span, in: text).location
+        let quoted = String(text[span]).components(separatedBy: "\n").map { "> " + $0 }.joined(separator: "\n")
+        text.replaceSubrange(span, with: quoted)
+        selection = NSRange(location: start, length: quoted.utf16.count)
+    }
+
+    var summary: String {
+        if !text.trimmed.isEmpty { return String(text.trimmed.prefix(150)).replacingOccurrences(of: "\n", with: " ") }
+        return files.map(\.name).joined(separator: ", ")
+    }
     var canSend: Bool { !text.trimmed.isEmpty || !files.isEmpty }
 
     mutating func attach(_ file: ChatAttachment) throws {
@@ -135,6 +186,7 @@ struct ChatThread: Identifiable, Codable, Equatable, Sendable {
         let phrase = query.trimmed
         if phrase.isEmpty { return true }
         if [title, project ?? "", draft.text].contains(where: { $0.localizedCaseInsensitiveContains(phrase) }) { return true }
+        if draft.files.contains(where: { $0.name.localizedCaseInsensitiveContains(phrase) }) { return true }
         return messages.contains { item in
             item.text.localizedCaseInsensitiveContains(phrase) ||
                 item.files.contains { $0.name.localizedCaseInsensitiveContains(phrase) } ||
@@ -196,7 +248,7 @@ struct Generation: Sendable {
 }
 
 enum ChatFilter: String, CaseIterable, Identifiable {
-    case all = "All chats", starred = "Starred", archived = "Archived", artifacts = "Artifacts"
+    case all = "All chats", starred = "Starred", archived = "Archived", artifacts = "Artifacts", drafts = "Drafts"
     var id: String { rawValue }
 }
 
@@ -214,6 +266,7 @@ struct ChatLibrary: Codable, Equatable, Sendable {
         threads.filter { item in
             guard !item.temporary && !item.blank, item.archived == (filter == .archived) else { return false }
             if filter == .starred && !item.starred { return false }
+            if filter == .drafts && !item.draft.canSend { return false }
             if filter == .artifacts && !item.hasArtifact { return false }
             if let project, item.project != project { return false }
             return item.contains(query)

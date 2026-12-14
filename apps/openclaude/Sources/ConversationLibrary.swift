@@ -57,6 +57,12 @@ struct ConversationLibrary: View {
                                 HStack(spacing: 13) {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(thread.title).font(.system(size: 18)).lineLimit(1)
+                                        if thread.draft.canSend {
+                                            HStack(spacing: 5) {
+                                                Text("Draft").foregroundStyle(Clay.coral)
+                                                Text(thread.draft.summary).lineLimit(1).foregroundStyle(Clay.quiet)
+                                            }.font(.system(size: 14)).padding(.vertical, 1)
+                                        }
                                         HStack(spacing: 6) {
                                             Text(thread.modified.formatted(.relative(presentation: .numeric, unitsStyle: .wide)))
                                             if let name = thread.project { Text("·  " + name).lineLimit(1) }
@@ -119,6 +125,7 @@ struct ConversationLibrary: View {
         case .starred: "star"
         case .archived: "archivebox"
         case .artifacts: "doc.on.doc"
+        case .drafts: "square.and.pencil"
         }
     }
 }
