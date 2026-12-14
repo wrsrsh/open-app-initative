@@ -102,12 +102,15 @@ final class OpenProcreateUITests: XCTestCase {
         tap("desk-brush")
         tap("brush-open-studio")
 
-        func expectPad(_ count: Int) {
-            let canvas = element("brush-practice")
-            XCTAssertTrue(canvas.waitForExistence(timeout: 6))
+        func expectPad(_ count: Int, on requested: XCUIElement? = nil,
+                       file: StaticString = #filePath, line: UInt = #line) {
+            let canvas = requested ?? element("brush-practice")
+            XCTAssertTrue(canvas.waitForExistence(timeout: 6), file: file, line: line)
             let expected = NSPredicate(format: "value CONTAINS %@", "\(count) strokes")
             let state = XCTNSPredicateExpectation(predicate: expected, object: canvas)
-            XCTAssertEqual(XCTWaiter.wait(for: [state], timeout: 5), .completed)
+            XCTAssertEqual(XCTWaiter.wait(for: [state], timeout: 5), .completed,
+                           "Expected \(count) strokes on \(canvas.identifier), saw \(canvas.value ?? "missing") in \(canvas.frame)",
+                           file: file, line: line)
         }
 
         func adjust(_ id: String, to value: CGFloat) -> String {
@@ -137,14 +140,17 @@ final class OpenProcreateUITests: XCTestCase {
             func at(_ dx: Double, _ dy: Double) -> XCUICoordinate {
                 canvas.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: dy))
             }
+            XCTAssertTrue(canvas.isHittable)
             at(x, 0.50).tap()
-            at(x + 0.12, 0.5 - span).press(forDuration: 0.06, thenDragTo: at(0.80, 0.48),
-                                           withVelocity: .fast, thenHoldForDuration: 0)
-            at(x + 0.12, 0.5 + span).press(forDuration: 0.06, thenDragTo: at(0.80, 0.54),
-                                           withVelocity: .slow, thenHoldForDuration: 0)
+            expectPad(1, on: canvas)
+            at(x + 0.12, 0.5 - span).press(forDuration: 0.09, thenDragTo: at(0.80, 0.48),
+                                           withVelocity: .fast, thenHoldForDuration: 0.04)
+            expectPad(2, on: canvas)
+            at(x + 0.12, 0.5 + span).press(forDuration: 0.09, thenDragTo: at(0.80, 0.54),
+                                           withVelocity: .slow, thenHoldForDuration: 0.04)
+            expectPad(3, on: canvas)
         }
-        compare(practice, x: 0.17, span: 0.29)
-        expectPad(3)
+        compare(practice, x: 0.17, span: 0.26)
         shot("066-practice-strokes")
         tap("pad-undo")
         expectPad(2)
