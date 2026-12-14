@@ -13,7 +13,6 @@ struct PlannerRoot: View {
                     TaskPage(list: list)
                         .id(list)
                         .navigationBarTitleDisplayMode(.inline)
-                        .toolbar(.visible, for: .navigationBar)
                 }
         }
     }
@@ -133,7 +132,7 @@ struct ListButton: View {
             HStack(spacing: 8) {
                 ListIcon(list: list)
                 Text(planner.book.title(list))
-                    .font(.system(size: 18, weight: weight))
+                    .font(.system(size: 19, weight: weight))
                     .lineLimit(1)
                 Spacer()
                 if list == .smart(.today) || list == .smart(.inbox) {
@@ -142,7 +141,7 @@ struct ListButton: View {
                         let urgent = tasks.filter { $0.due(on: planner.today) }.count
                         if urgent > 0 {
                             Text(String(urgent)).font(.subheadline.bold()).foregroundStyle(.white)
-                                .frame(minWidth: 23, minHeight: 23)
+                                .frame(minWidth: 29, minHeight: 23)
                                 .background(ThingsColor.flag, in: Capsule())
                         }
                     }
@@ -294,15 +293,15 @@ private struct ThingsHome: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("things.quickFind")
-                .padding(.horizontal, -6).padding(.bottom, 23)
+                .padding(.horizontal, -6).padding(.bottom, 24).offset(y: -4)
                 ForEach(Bucket.primary) { bucket in
                     ListButton(list: .smart(bucket))
-                        .padding(.bottom, bucket == .inbox || bucket == .someday ? 13 : 2)
+                        .padding(.bottom, bucket == .inbox || bucket == .someday ? 14 : 2)
                 }
                 group(nil)
                 ForEach(planner.book.areas) { area in
                     VStack(spacing: 0) {
-                        Divider().padding(.top, 16).padding(.bottom, 10)
+                        Divider().padding(.top, 20).padding(.bottom, 15)
                         HStack {
                             ListButton(list: .area(area.id))
                             Button {

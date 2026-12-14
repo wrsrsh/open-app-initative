@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ExpandedTodo: View {
     @Binding var draft: Todo
+    var savedTitle: String
     var save: () -> Void
     var open: () -> Void
     var complete: () -> Void
@@ -18,11 +19,12 @@ struct ExpandedTodo: View {
                 .padding(.top, -10).padding(.leading, -8)
                 .accessibilityLabel("Complete \(draft.title)").accessibilityIdentifier("expanded.complete")
                 VStack(alignment: .leading, spacing: 11) {
-                    TextField("To-Do", text: $draft.title, axis: .vertical)
-                        .font(.system(size: 19)).accessibilityIdentifier("expanded.title")
+                    TextField(savedTitle, text: $draft.title, axis: .vertical)
+                        .accessibilityLabel("To-Do")
+                        .font(.system(size: 20)).accessibilityIdentifier("expanded.title")
                     TextField("Notes", text: $draft.notes, axis: .vertical)
                         .lineLimit((draft.notes.isEmpty ? 2 : 5)...)
-                        .font(.system(size: 18)).lineSpacing(1).accessibilityIdentifier("expanded.notes")
+                        .font(.system(size: 18)).lineSpacing(2).accessibilityIdentifier("expanded.notes")
                     if !draft.tags.isEmpty {
                         ScrollView(.horizontal, showsIndicators: false) {
                             HStack(spacing: 6) {
@@ -78,10 +80,10 @@ struct ExpandedTodo: View {
                 tool("tag", label: "Tags", key: "tags") { panel(.tags([draft.id])) }
                 tool("checklist", label: "Edit Details", key: "details", perform: open)
                 tool("flag", label: "Deadline", key: "deadline") { panel(.schedule([draft.id], true)) }
-            }.foregroundStyle(.secondary).font(.system(size: 19)).padding(.top, 8).padding(.trailing, -7)
+            }.foregroundStyle(.secondary).font(.system(size: 19)).padding(.top, 1).padding(.trailing, -7)
         }
         .buttonStyle(.plain)
-        .padding(.top, 21).padding(.bottom, 10).padding(.horizontal, 16)
+        .padding(.top, 21).padding(.bottom, 8).padding(.horizontal, 16)
         .background(Color(uiColor: .systemBackground), in: RoundedRectangle(cornerRadius: 8))
         .shadow(color: .black.opacity(0.13), radius: 12, y: 3)
         .padding(.vertical, 12)

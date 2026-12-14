@@ -21,7 +21,7 @@ struct TaskPage: View {
     @State private var expandedID: UUID?
     @State private var expandedDay: Date?
     private var expanded: Todo? {
-        get { expandedID == nil ? nil : expandedDraft }
+        get { expandedID == nil ? nil : planner.book.resolvingInlineEdit(expandedDraft) }
         nonmutating set {
             if let newValue { expandedDraft = newValue }
             expandedID = newValue?.id
@@ -69,7 +69,7 @@ struct TaskPage: View {
     var body: some View {
         ScrollViewReader { reader in
             List {
-                header.opacity(expanded == nil ? 1 : 0.52).taskRowInsets()
+                header.opacity(expanded == nil ? 1 : 0.42).taskRowInsets()
                 contents
                 Color.clear.frame(height: 95).taskRowInsets()
             }
@@ -91,15 +91,17 @@ struct TaskPage: View {
         .background(ThingsColor.page.overlay(Color.primary.opacity(expanded == nil ? 0 : 0.025)).ignoresSafeArea())
         .refreshable { sheet = .quickFind }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
-                if !selected.isEmpty {
-                    Button("Done") { selected.removeAll() }
-                        .buttonStyle(.borderedProminent).tint(ThingsColor.blue)
-                        .buttonBorderShape(.roundedRectangle(radius: 6))
-                        .accessibilityIdentifier("selection.done")
-                } else {
-                    Menu { menu } label: { Image(systemName: "ellipsis") }
-                        .accessibilityLabel("List Options").accessibilityIdentifier("things.options")
+            if movement == nil && expandedID == nil {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if !selected.isEmpty {
+                        Button("Done") { selected.removeAll() }
+                            .buttonStyle(.borderedProminent).tint(ThingsColor.blue)
+                            .buttonBorderShape(.roundedRectangle(radius: 6))
+                            .accessibilityIdentifier("selection.done")
+                    } else {
+                        Menu { menu } label: { Image(systemName: "ellipsis") }
+                            .accessibilityLabel("List Options").accessibilityIdentifier("things.options")
+                    }
                 }
             }
         }
@@ -116,7 +118,7 @@ struct TaskPage: View {
                 }
                 .presentationBackground(.clear)
         }
-        .navigationBarBackButtonHidden(!selected.isEmpty)
+        .navigationBarBackButtonHidden(!selected.isEmpty || expandedID != nil)
         .toolbar(movement == nil && expandedID == nil ? .visible : .hidden, for: .navigationBar)
         .alert(list == .smart(.trash) ? "Empty Trash?" : "Delete \(planner.book.title(list))?", isPresented: $deleting) {
             if list == .smart(.trash) {
@@ -225,7 +227,7 @@ struct TaskPage: View {
                 Divider()
                 if !recurring.tags.isEmpty {
                     Text(recurring.tags.joined(separator: " • "))
-                        .font(.subheadline).foregroundStyle(ThingsColor.tag)
+                        .font(.body).foregroundStyle(ThingsColor.tag)
                         .padding(.horizontal, 10).padding(.vertical, 4)
                         .background(ThingsColor.tag.opacity(0.14), in: Capsule())
                     Divider()
@@ -235,7 +237,7 @@ struct TaskPage: View {
                     let frequency = repeatDescription(recurring)
                     let dates = Text(nextDates(recurring)).foregroundColor(.secondary)
                     Text("\(frequency) \(dates)")
-                }.font(.subheadline)
+                }.font(.body)
                 Divider()
                 if let project, project.notes.isEmpty {
                     Button("Notes") { sheet = .edit(list) }.buttonStyle(.plain).foregroundStyle(.tertiary)
@@ -260,7 +262,7 @@ struct TaskPage: View {
                     .padding(.bottom, 15)
             }
         }
-        .padding(.top, 28).padding(.bottom, 14)
+        .padding(.top, project == nil ? 28 : 11).padding(.bottom, 20)
     }
 
     private var scheduledProjects: [Project] {
@@ -398,7 +400,7 @@ struct TaskPage: View {
                 if let destination {
                     Button { planner.path.append(destination) } label: {
                         HStack(spacing: 5) {
-                            Text(title).font(.headline)
+                            Text(title).font(.system(size: 19, weight: .medium))
                             Image(systemName: "chevron.right").font(.caption2).foregroundStyle(.tertiary)
                         }
                     }.buttonStyle(.plain).accessibilityIdentifier("section." + title)
@@ -407,14 +409,14 @@ struct TaskPage: View {
             Divider()
         }
         .opacity(expanded == nil ? 1 : 0.55)
-        .padding(.top, destination == nil ? 34 : 46).padding(.bottom, 8).taskRowInsets()
+        .padding(.top, destination == nil ? 34 : 52).padding(.bottom, 13).taskRowInsets()
     }
 
     @ViewBuilder private func taskRows(_ items: [Todo], day: Date? = nil) -> some View {
         ForEach(items) { item in
             let place = Placement(id: item.id, day: day)
             if expandedID == item.id && expandedDay == day {
-                ExpandedTodo(draft: $expandedDraft, save: { closeExpanded() }, open: {
+                ExpandedTodo(draft: $expandedDraft, savedTitle: item.title, save: { closeExpanded() }, open: {
                     if let expanded { self.expanded = nil; sheet = .editor(expanded, nil) }
                 }, complete: { closeExpanded(); toggle(item) }, panel: { modal in closeExpanded(); sheet = modal })
                     .id(place)
@@ -578,7 +580,7 @@ struct TaskPage: View {
             .font(.body.weight(.medium)).foregroundStyle(.white)
             .padding(.horizontal, 21).frame(minWidth: 215, minHeight: 47)
             .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 10))
-            .padding(.bottom, 9)
+            .padding(.bottom, 5)
         } else if !selected.isEmpty {
             HStack(spacing: 27) {
                 if archived {
@@ -611,7 +613,7 @@ struct TaskPage: View {
             .font(.body.weight(.medium)).foregroundStyle(.white)
             .padding(.horizontal, 18).frame(maxWidth: 342, minHeight: 48)
             .background(Color(red: 0.15, green: 0.16, blue: 0.20), in: RoundedRectangle(cornerRadius: 11))
-            .padding(.bottom, 9)
+            .padding(.bottom, 5)
         } else {
             HStack(alignment: .bottom) {
                 if dragging {
@@ -734,7 +736,7 @@ struct TaskLine: View {
                 Image(systemName: item.deleted != nil ? "arrow.uturn.backward" : item.completed != nil ? "checkmark.square.fill" : "square")
                     .font(.system(size: 18, weight: .light))
                     .foregroundStyle(item.completed == nil ? Color.secondary.opacity(0.55) : ThingsColor.blue)
-                    .frame(width: 32, height: 43, alignment: .leading)
+                    .frame(width: 29, height: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityIdentifier((inQuickFind ? "find.check." : "check.") + item.title)
@@ -755,14 +757,16 @@ struct TaskLine: View {
                                     Text(start, format: .dateTime.day().month(.abbreviated)).foregroundStyle(.secondary)
                                 }
                             }
-                            Text(item.title).font(.system(size: 17)).lineLimit(2)
+                            Text(item.title).font(.system(size: 18)).lineLimit(2)
                                 .foregroundStyle(item.completed == nil ? Color.primary : Color.secondary)
                                 .layoutPriority(1)
                             if !item.notes.isEmpty { Image(systemName: "doc").foregroundStyle(.tertiary) }
                             if !item.checks.isEmpty {
                                 HStack(spacing: 2) {
                                     Image(systemName: "checklist")
-                                    Text("\(completedChecks)/\(item.checks.count)").monospacedDigit()
+                                    if completedChecks > 0 {
+                                        Text("\(completedChecks)/\(item.checks.count)").monospacedDigit()
+                                    }
                                 }
                                 .foregroundStyle(.secondary).fixedSize()
                             }

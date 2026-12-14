@@ -72,7 +72,9 @@ final class OpenThingsUITests: XCTestCase {
         tap(app, "list.Anytime")
         tap(app, "task.Tap this to-do")
         visible(app.buttons["expanded.move"])
+        XCTAssertTrue(app.buttons["things.options"].waitForNonExistence(timeout: 5))
         tap(app, "expanded.done")
+        XCTAssertTrue(visible(app.buttons["things.options"]).wait(for: \.isHittable, toEqual: true, timeout: 5))
         tap(app, "check.Tap this to-do")
         home(app)
         capture("009-home")
@@ -250,6 +252,8 @@ final class OpenThingsUITests: XCTestCase {
         if !details.isHittable { app.swipeUp() }
         XCTAssertTrue(details.wait(for: \.isHittable, toEqual: true, timeout: 5))
         XCTAssertLessThan(details.frame.midY, app.buttons["expanded.move"].frame.minY)
+        XCTAssertTrue(app.buttons["things.options"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["expanded.done"].isHittable)
         capture("008-expanded-task")
         tap(app, "expanded.details")
         tap(app, "editor.checklist")
