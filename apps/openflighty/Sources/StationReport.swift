@@ -29,6 +29,16 @@ struct StationReport: Sendable {
     let synthetic: Bool
 
     func valid(at now: Date) -> Bool { (0..<600).contains(now.timeIntervalSince(fetched)) }
+    /// Read back only a still-valid observation for the station that was
+    /// requested. Preserve the original fetch time and example provenance.
+    func replay(for station: String, at now: Date, allowExamples: Bool) -> Self? {
+        guard station.count == 4, station == reading.icaoId, valid(at: now),
+              !synthetic || allowExamples else { return nil }
+        var copy = self
+        copy.cached = true
+        return copy
+    }
+
     func mapLabel(_ airport: String, metric: Bool) -> String {
         let prefix = synthetic ? "Sample " : ""
         return prefix + airport + "  " + reading.temperature(metric: metric)
@@ -39,9 +49,7 @@ struct ObservationCache: Sendable {
     private var records: [String:StationReport] = [:]
 
     func lookup(_ station: String, at now: Date) -> StationReport? {
-        guard var value = records[station], value.valid(at: now) else { return nil }
-        value.cached = true
-        return value
+        records[station]?.replay(for: station, at: now, allowExamples: true)
     }
 
     mutating func accept(_ reading: WeatherReading, for station: String, at now: Date, synthetic: Bool = false) -> StationReport? {

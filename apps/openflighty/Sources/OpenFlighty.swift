@@ -296,7 +296,9 @@ struct FlightHome: View {
             follow(t, showDetails: true)
         }
         case .weather: WeatherPanel(airports:weatherAirports,labels:$weather)
-        case .airport(let a): AirportDetails(airport:a,select:{ t in sheet=nil;present(t) })
+        case .airport(let a):
+            AirportDetails(airport: a, select: { t in sheet = nil; present(t) }, observation: weather[a.code],
+                           onReading: { value in weather[a.code] = value })
         case .edit(let t): FlightEditor(initial:t) { edited in
             if t.isFriend != edited.isFriend || !FlightRoster.same(t.friend, edited.friend) {
                 follow(edited, showDetails: true)
@@ -311,8 +313,11 @@ struct FlightHome: View {
     private var weatherLabels: [String:String] {
         guard library.preferences.showClouds else { return [:] }
         var result = [String:String]()
-        for (code, entry) in weather where entry.valid(at: library.now) {
-            result[code] = entry.mapLabel(code, metric: library.preferences.metric)
+        let samples = library.testing || library.preferences.sampleMode
+        for (code, entry) in weather {
+            guard let airport = Airport.byCode[code],
+                  let report = entry.replay(for: airport.station, at: library.now, allowExamples: samples) else { continue }
+            result[code] = report.mapLabel(code, metric: library.preferences.metric)
         }
         return result
     }

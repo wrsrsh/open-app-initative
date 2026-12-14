@@ -58,6 +58,8 @@ struct AirportDetails: View {
     @Environment(\.dismiss) private var dismiss
     var airport: Airport
     var select: (Trip) -> Void
+    var observation: StationReport?
+    var onReading: ((StationReport?) -> Void)?
     @State private var inbound = false
     @State private var coverage = false
     private var saved: Bool { library.preferences.favoriteAirports.contains(airport.code) }
@@ -69,7 +71,8 @@ struct AirportDetails: View {
                     panorama
                     station
                     board
-                    LocalWeather(airport: airport).padding(.horizontal, 17)
+                    LocalWeather(airport: airport, saved: observation, onReading: onReading)
+                        .padding(.horizontal, 17)
                 }
                 .padding(.bottom, 40)
             }
@@ -217,7 +220,9 @@ struct AirportDetails: View {
 struct LocalWeather: View {
     @EnvironmentObject var library: FlightLibrary
     let airport: Airport
+    var saved: StationReport?
     var onReading: ((StationReport?) -> Void)?
+    @State private var restored = false
     @State private var report: StationReport?
     @State private var issue: String?
     @State private var loading = false
@@ -283,17 +288,32 @@ struct LocalWeather: View {
                  "Fictional observation. No live request is sent.").font(.caption).foregroundStyle(.secondary)
         }
         .padding(15).background(Color.flightBackground, in: RoundedRectangle(cornerRadius: 17))
-        .onChange(of: airport.code) { _, _ in reset(nil) }
+        .onAppear(perform: restore)
+        .onChange(of: airport.code) { _, _ in
+            restored = false
+            reset(nil, clearMap: false)
+            restore()
+        }
     }
 
-    private func reset(_ choice: ExampleWeather?) {
+    private func restore() {
+        guard !restored else { return }
+        restored = true
+        let samples = library.testing || library.preferences.sampleMode
+        guard let prior = saved?.replay(for: airport.station, at: library.now, allowExamples: samples),
+              !library.testing || prior.synthetic else { return }
+        if prior.synthetic { scenario = prior.reading.temp == nil ? .missing : .reported }
+        report = prior
+    }
+
+    private func reset(_ choice: ExampleWeather?, clearMap: Bool = true) {
         requestID = UUID()
         scenario = choice
         report = nil
         issue = nil
         loading = false
         showRaw = false
-        onReading?(nil)
+        if clearMap { onReading?(nil) }
     }
 
     private func request() {
@@ -337,7 +357,7 @@ struct WeatherPanel:View {
                     Text("Choose a station to load its report. Weather labels appear for airports on the current map.")
                         .font(.subheadline).foregroundStyle(.secondary)
                     ForEach(airports) { a in
-                        LocalWeather(airport:a,onReading:{ value in
+                        LocalWeather(airport: a, saved: labels[a.code], onReading: { value in
                             if value != nil { library.preferences.showClouds = true }
                             labels[a.code] = value
                         })
