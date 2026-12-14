@@ -8,15 +8,17 @@ extension OpenPhotosUITests {
         let action = require("slideshow.share", file: file, line: line)
         XCTAssertTrue(action.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
         var last = action.frame
-        let deadline = Date().addingTimeInterval(3)
+        // Each frame query waits for an accessibility snapshot. Count samples
+        // so a busy simulator cannot consume the whole budget in one query.
         var steady = 0
-        while steady < 2 && Date() < deadline {
+        for _ in 0..<12 {
             RunLoop.current.run(until: Date().addingTimeInterval(0.15))
             let next = action.frame
             steady = action.isHittable && !next.isEmpty && next == last ? steady + 1 : 0
             last = next
+            if steady == 2 { break }
         }
-        XCTAssertEqual(steady, 2, file: file, line: line)
+        XCTAssertEqual(steady, 2, "The slideshow Share action did not settle", file: file, line: line)
         action.tap()
         XCTAssertTrue(action.waitForNonExistence(timeout: 6), file: file, line: line)
         let prepare = require("memory-share.prepare", file: file, line: line)
