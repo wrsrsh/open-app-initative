@@ -1,0 +1,21 @@
+{
+  "client": "2f5dc9000c25262de7ed263f439ec140830f93738bb9ced995b1333f7f130da1",
+  "monitor": "3b5fad71039ad12b36102f95010e4ecff6b2cfcdc750bf2d27286f9c1130e03d",
+  "observer": "9212510e0e59abffd8d1adcada3c2cf49bdf9dd8c476969a97595eb3dc890989",
+  "modules": "465ca7c68ec34d3d1bd59cb7784ebe50f8fc9f2d2ff63af418a4a397800373ad",
+  "packages": {
+    "minecraft-protocol": "ecc7e5cc95db0e23e81de8cb09ace9e39ab85537b48a79f7b6b7e51ac92cefd2",
+    "minecraft-data": "06391836e772c3b6fe26bf91dd2cdc5296f83ab53b639434fc5a7d3dc707c634",
+    "protodef": "b20dfb48ca0505e2653e6950ee99275ce8d2943306565ec493786ed3630a77ef",
+    "prismarine-nbt": "3c3e7feade527e4c61b29918820d7b6ecb4755adbf1d3a27977057d4513effbd"
+  },
+  "sources": {
+    "peer.cjs": "ee58936548623f1c42afed516ca60bb115bd12f7be615434f43cd475bb202c1b",
+    "session.cjs": "0c0b4172cb5f42133b39daeb8880122eb3dfb214ce13356c7025ddbbafb569be",
+    "stress/link.cjs": "58c5aa5eba9557ff61e7e316ec149ccd7b6446b20339e6a10df77ce312705117",
+    "stress/flow.cjs": "cb52051f2fc1a98393d167c9b97f88ba8c68ca35557a0067c4b4359aa542ba4c",
+    "audit.cjs": "c5651b8c4473970b69e41848d63e64e3e9f0c0a0311f4843e0521ee9a8c32e46",
+    "schema-wire.cjs": "9b87e62d6d2b2d91b9c060c031dedaf187e2f63ffb020b56163d341fe6a46c82",
+    "schema-sources.json": "9a42d4a483f02563d5b7e267aa8680f72f81594ccf4cf24cb5ce06bc3f9c6a82"
+  }
+}
