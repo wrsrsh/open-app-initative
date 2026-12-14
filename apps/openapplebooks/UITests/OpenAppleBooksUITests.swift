@@ -13,10 +13,11 @@ final class OpenAppleBooksUITests: XCTestCase {
     enum GoalState: String { case near = "-NearGoal", completed = "-CompletedGoal" }
 
     func start(clean: Bool = true, welcome: Bool = false, empty: Bool = false, goal: GoalState? = nil,
-               slowNetwork: Bool = false) {
+               slowNetwork: Bool = false, series: Bool = false) {
         app.launchArguments = ["-BooksUITest", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if clean { app.launchArguments.append("-FreshLibrary") }
         if slowNetwork { app.launchArguments.append("-SlowBookNetwork") }
+        if series { app.launchArguments.append("-SeriesShelf") }
         if !welcome { app.launchArguments.append("-SkipWelcome") }
         if empty { app.launchArguments.append("-EmptyLibrary") }
         if let goal { app.launchArguments.append(goal.rawValue) }
@@ -810,27 +811,48 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     func testSelectBooks() {
-        start()
-        XCTContext.runActivity(named: "Library selection and collection picker") { _ in
-            guard tab("Library"), tap("books.options") else { return }
-            capture("books-209-library-menu")
-            guard tap("library.select") else { return }
-            capture("books-210-select")
-            guard tap("library.gatsby") else { return }
-            capture("books-211-selected")
-            guard tap("library.add") else { return }
-            capture("books-214-choose-collection")
-        }
+        start(series: true)
+        guard tab("Library") else { return }
+        snap(186, "before-library-selection", "library.gatsby")
+        tap("books.options")
+        capture("books-209-library-menu")
+        tap("library.select")
+        XCTAssertFalse(expect("library.add").isEnabled)
+        capture("books-210-select")
+        tap("library.gatsby")
+        XCTAssertTrue(expect("library.gatsby").isSelected)
+        XCTAssertFalse(expect("library.garden").isSelected)
+        capture("books-211-selected")
+        tap("library.add")
+        expect("choose.2024 Reads")
+        capture("books-214-choose-collection")
+        tap("choose.2024 Reads")
+        snap(215, "added-to-collection", "reader.notice", delay: 0.2)
+        XCTAssertTrue(expect("reader.notice").label.contains("2024 Reads"))
+        expect("library.gatsby")
+        app.terminate()
+        start(clean: false)
+        guard tab("Library") else { return }
+        tap("books.collections")
+        tap("custom.2024 Reads")
+        expect("row.gatsby")
+        expect("row.garden")
     }
 
     func testLibrarySort() {
-        start()
+        start(series: true)
         XCTContext.runActivity(named: "Library lists and categories") { _ in
-            guard tab("Library"), tap("books.options"), choose("List") else { return }
+            guard tab("Library"), tap("books.options") else { return }
+            snap(209, "before-switching-layout", "library.select")
+            guard choose("List") else { return }
+            expect("row.classics")
             capture("books-216-library-list")
-            guard tap("books.options"), choose("Grid"), tap("books.options"), choose("Author") else { return }
+            guard tap("books.options"), choose("Grid"), tap("books.options") else { return }
+            snap(209, "before-author-sort", "library.select")
+            guard choose("Author") else { return }
             capture("books-217-by-author")
             app.swipeUp()
+            expect("library.classics")
             capture("books-218-last-author")
             guard tap("books.collections"), tap("collection.Want to Read") else { return }
             capture("books-192-want")
