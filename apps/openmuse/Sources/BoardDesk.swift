@@ -207,6 +207,7 @@ struct BoardDesk: View {
                 .lineLimit(1).truncationMode(.middle).minimumScaleFactor(0.84)
                 .frame(minHeight: 42).contentShape(Rectangle())
         }
+        .accessibilityValue(Text(verbatim: "\(library.workspace.boards[id]?.placements.count ?? 0) cards"))
         .accessibilityIdentifier("crumb-" + title)
     }
 
@@ -220,6 +221,7 @@ struct BoardDesk: View {
             control("arrow.uturn.forward","Redo") { library.redo() }.disabled(!library.history.canRedo)
             Menu {
                 Button("Fit board",systemImage:"arrow.up.left.and.arrow.down.right") { library.fitRequest += 1 }
+                Button("Duplicate board",systemImage:"plus.square.on.square") { library.copyCurrentBoard() }
                 Button("Export",systemImage:"square.and.arrow.up") { library.sheet = .export }
                 Button("Rename board",systemImage:"pencil") { library.sheet = .title(library.boardID) }
                 Button("Outbox",systemImage:"tray") { library.page = .outbox }

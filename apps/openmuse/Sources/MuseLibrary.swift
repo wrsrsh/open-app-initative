@@ -129,6 +129,18 @@ final class MuseLibrary {
         tool = .pan
     }
 
+    func copyCurrentBoard() {
+        let source = boardID
+        let destination = path.dropLast().last ?? workspace.root
+        var copy: UUID?
+        edit { copy = $0.duplicateBoard(source, on: destination) }
+        guard let copy, workspace.boards[copy] != nil else {
+            notice = "This board couldn’t be copied. The original is unchanged."
+            return
+        }
+        openBoard(copy)
+    }
+
     func openCard(_ id: UUID, spot: UUID? = nil) {
         guard let card = workspace.cards[id] else { return }
         if tool == .connection, let spot {

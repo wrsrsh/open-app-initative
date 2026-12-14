@@ -26,6 +26,11 @@
   ],
   "Duplicate, export and recover a workspace": [
     "muse-013-export",
-    "muse-015-relaunch"
+    "muse-015-relaunch",
+    "muse-020-duplicate",
+    "muse-021-private-copy",
+    "muse-022-copy-export",
+    "muse-023-original-reopened",
+    "muse-024-copy-reopened"
   ]
 }
