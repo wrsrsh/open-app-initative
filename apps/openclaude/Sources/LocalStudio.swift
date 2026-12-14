@@ -9,46 +9,88 @@ struct LocalAnswer: Sendable {
 /// Extracts material directly from the user's text. The non-generative engine
 /// works in the simulator and on devices without Apple Intelligence.
 enum LocalStudio {
+    /// Only the instruction chooses a tool. Notes below a newline or colon
+    /// remain source material, even when they contain another command.
+    private enum Intent {
+        case table, count, cards, code, email, plan, summary, question, general
+
+        static func read(_ instruction: String) -> Self {
+            let terms = instruction.lowercased().split { !$0.isLetter && !$0.isNumber }.map(String.init)
+            let words = " " + terms.joined(separator: " ") + " "
+            let cues: [(Intent, [String])] = [
+                (.count, ["word count", "how many words", "count words", "count the words", "reading time"]),
+                (.summary, ["summarize", "summarise", "summary", "key points", "shorter", "shorten", "condense"]),
+                (.table, ["make a table", "analyze", "analyse", "total", "totals", "csv", "tsv", "statistics", "sum"]),
+                (.cards, ["flashcard", "flashcards", "quiz me", "study cards"]),
+                (.code, ["json", "python", "swift code", "code sample", "code example"]),
+                (.email, ["email", "write to", "write a note", "send a message", "follow up"]),
+                (.plan, ["plan", "checklist", "action items", "to do", "todo", "next steps", "agenda"])
+            ]
+            var intent = Intent.general
+            var first = words.endIndex
+            for (candidate, markers) in cues {
+                for marker in markers {
+                    if let index = words.range(of: " " + marker + " ")?.lowerBound, index < first {
+                        first = index
+                        intent = candidate
+                    }
+                }
+            }
+            if intent == .count { return .count }
+            if intent == .table && terms.contains(where: { ["total", "totals", "sum", "statistics"].contains($0) }) {
+                return .table
+            }
+            if let lead = terms.first {
+                let question = ["what", "when", "who", "where", "why", "which", "search", "quote", "locate"]
+                if question.contains(lead) || (lead == "find" && intent != .plan && intent != .count) {
+                    return .question
+                }
+            }
+            return intent == .general && instruction.contains("?") ? .question : intent
+        }
+    }
+
     static func reply(to input: Generation) -> LocalAnswer {
         let prompt = input.prompt.text
-        let lower = prompt.lowercased()
-        let brief = input.engine == .brief || lower.contains("shorter")
+        let pieces = prompt.split(maxSplits: 1, whereSeparator: { $0.isNewline || $0 == ":" })
+        let instruction = pieces.first.map(String.init) ?? ""
+        let pasted = pieces.count == 2 ? String(pieces[1]).trimmed : ""
+        let lower = instruction.lowercased()
+        let intent = Intent.read(instruction)
+        let terms = lower.split(whereSeparator: { !$0.isLetter }).map(String.init)
+        let brief = input.engine == .brief || terms.contains("shorter")
         let files = input.prompt.files
         let previous = input.history.last { $0.author == .assistant && $0.state == .ready }
         let previousInput = input.history.last { $0.author == .user && !$0.files.isEmpty }
         let pointers: Set<String> = ["these", "that", "those", "shorter", "longer", "again", "above", "it", "them"]
-        let terms = lower.split(whereSeparator: { !$0.isLetter }).map(String.init)
-        let continuation = terms.contains { pointers.contains($0) } ||
-            ["the file", "the document", "the notes", "same files", "same document"].contains { lower.contains($0) }
+        let continuation = pasted.isEmpty && (terms.contains { pointers.contains($0) } ||
+            ["the file", "the document", "the notes", "same files", "same document"].contains { lower.contains($0) })
         let supplied: ChatMessage? = !files.isEmpty ? input.prompt : continuation ? previousInput : nil
         let material = supplied?.files ?? []
         let documentLimit = 45_000 / max(1, material.count)
         var source = material.map { String($0.body.prefix(documentLimit)) }.joined(separator: "\n")
-        let pieces = prompt.split(maxSplits: 1, whereSeparator: { $0.isNewline || $0 == ":" })
-        let instruction = pieces.first.map(String.init) ?? ""
-        if source.isEmpty && pieces.count == 2 { source = String(pieces[1]).trimmed }
+        if source.isEmpty { source = pasted }
         if source.isEmpty && continuation { source = previous?.artifact?.content ?? previous?.text ?? "" }
         if let answer = calculate(prompt) { return answer }
         let lines = sentences(source)
-        func asks(_ words: [String]) -> Bool { words.contains { lower.contains($0) } }
 
         let suppliedTable = material.count == 1 && material.first.map {
             ["csv", "tsv"].contains(($0.name as NSString).pathExtension.lowercased())
         } == true
-        if asks(["make a table", "analyze", "analyse", "total", "csv", "statistics", "sum"]) || suppliedTable {
+        if intent == .table || (suppliedTable && (intent == .general || intent == .summary)) {
             // Totals must cover the whole attachment, including records beyond
             // the short extract used for document searches.
             let full = material.count == 1 ? material[0].body : source
             if let table = LocalTable(full) {
                 return result("Table summary", body: table.summary)
             }
-            if suppliedTable || asks(["csv", "tsv"]) {
+            if suppliedTable || terms.contains("csv") || terms.contains("tsv") {
                 return LocalAnswer(text: full.count > 180_000
                     ? "This table is too large for a local analysis. Choose a file with up to 180,000 characters."
                     : "I couldn’t read a complete table. Use a header, matching columns and closed quotes in each row.")
             }
         }
-        if asks(["word count", "how many words", "count words", "reading time"]) {
+        if intent == .count {
             let count = source.split(whereSeparator: \.isWhitespace).count
             let terms = frequent(source)
             let text = """
@@ -62,7 +104,7 @@ enum LocalStudio {
             """
             return source.isEmpty ? needText("count") : LocalAnswer(text: text)
         }
-        if asks(["flashcard", "quiz me", "study cards"]) {
+        if intent == .cards {
             let cards = lines.compactMap { sentence -> String? in
                 for divider in [" — ", " – ", " - ", " is ", " means ", ": "] {
                     if let range = sentence.range(of: divider),
@@ -78,12 +120,12 @@ enum LocalStudio {
             let deck = cards.prefix(brief ? 4 : 25).joined(separator: "\n\n")
             return result("Study cards", body: "## Study cards\n\n" + deck)
         }
-        if asks(["json", "python", "swift code", "code sample", "code example"]) {
+        if intent == .code {
             let values = source.isEmpty ? ["First review", "Check the draft", "Share the final copy"] : Array(lines.prefix(24))
             let encoder = JSONEncoder()
             encoder.outputFormatting = [.prettyPrinted, .withoutEscapingSlashes]
             let json = (try? encoder.encode(values)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
-            let lang = lower.contains("python") ? "python" : lower.contains("swift") ? "swift" : "json"
+            let lang = terms.first { ["python", "swift", "json"].contains($0) } ?? "json"
             let code = switch lang {
             case "python": "items = \(json)\nfor number, item in enumerate(items, 1):\n    print(f\"{number}. {item}\")"
             case "swift": "let items = \(json)\nfor (index, item) in items.enumerated() {\n    print(\"\\(index + 1). \\(item)\")\n}"
@@ -106,7 +148,7 @@ enum LocalStudio {
             """
             return LocalAnswer(text: text, artifact: .init(title: "List · \(lang)", revisions: [code]))
         }
-        if asks(["email", "write to", "write a note", "send a message", "follow up", "follow-up"]) {
+        if intent == .email {
             let subject = topic(instruction, markers: ["about ", "regarding ", "for ", "on "])
             let bullets = lines.prefix(brief ? 2 : 6).map { "- " + $0 }.joined(separator: "\n")
             let title = subject.isEmpty ? "A quick follow-up" : String(subject.prefix(75))
@@ -123,7 +165,7 @@ enum LocalStudio {
             """
             return result("Email draft", body: body)
         }
-        if asks(["plan", "checklist", "action items", "to-do", "todo", "next steps", "agenda"]) {
+        if intent == .plan {
             let title = topic(instruction, markers: ["plan for ", "plan to ", "plan a ", "plan ", "checklist for ", "agenda for ", "to-do list for "])
             let heading = title.isEmpty ? "Next steps" : String(title.prefix(72))
             let actions = lines.filter { line in
@@ -145,9 +187,7 @@ enum LocalStudio {
             return result(heading, body: "## \(heading)\n\n" + steps)
         }
         if !source.isEmpty {
-            let question = instruction.contains("?") ||
-                ["what ", "when ", "who ", "where ", "why ", "which ", "find ", "search ", "quote ", "locate "]
-                .contains { lower.hasPrefix($0) }
+            let question = intent == .question
             let maxLines = brief ? 2 : 5
             if let supplied, !material.isEmpty {
                 if question {
@@ -173,7 +213,9 @@ enum LocalStudio {
             let body = "## \(header)\n\n" + highlights.map { "- " + $0 }.joined(separator: "\n\n")
             return result(header, body: body)
         }
-        if asks(["summari", "rewrite", "shorter", "extract", "proofread", "clean up"]) { return needText("work with") }
+        if intent == .summary || ["rewrite", "extract", "proofread", "clean up"].contains(where: lower.contains) {
+            return needText("work with")
+        }
         return LocalAnswer(text: """
         ## What I can do offline
 
