@@ -7,7 +7,7 @@ struct GraphSheet: View {
     @State private var date = Date()
     @State private var query = ""
     @State private var byTitle = false
-    @State private var showDone = false
+    @State private var taskFilter = OutlineTaskState.open
     @State private var exporting = false
     @State private var export: GraphExport?
     @State private var importing = false
@@ -261,23 +261,35 @@ struct GraphSheet: View {
 
     private var tasks: some View {
         List {
-            Picker("Status", selection: $showDone) {
-                Text("TODO").tag(false)
-                Text("DONE").tag(true)
+            Picker("Status", selection: $taskFilter) {
+                ForEach(OutlineTaskState.allCases, id: \.self) { status in
+                    Text(status.rawValue).tag(status)
+                }
             }.pickerStyle(.segmented)
-            let hits = graph.search { $0.checked == showDone }
+            let hits = graph.search { $0.task == taskFilter }
             if hits.isEmpty { Text("No matching tasks").foregroundStyle(.secondary) }
             ForEach(hits) { hit in
                 HStack {
                     Button {
-                        store.modify { graph in
-                            graph.update(hit.page) { page in
-                                if let index = page.index(hit.id) { page.blocks[index].toggle() }
-                            }
-                        }
-                    } label: { Image(systemName: showDone ? "checkmark.square.fill" : "square") }
-                        .accessibilityLabel("Toggle \(hit.block.body)")
+                        store.modify { _ = $0.changeTask(hit.id, on: hit.page, to: taskFilter.next) }
+                    } label: {
+                        Image(systemName: taskFilter.icon)
+                            .frame(width: 30, height: 38).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("\(taskFilter.next.action) \(hit.block.body)")
+                    .accessibilityIdentifier("task.toggle." + hit.block.body)
                     Button { store.navigate(hit.page, block: hit.id) } label: { result(hit) }
+                    Menu {
+                        ForEach(OutlineTaskState.allCases.filter { $0 != taskFilter }, id: \.self) { state in
+                            Button(state.action, systemImage: state.icon) {
+                                store.modify { _ = $0.changeTask(hit.id, on: hit.page, to: state) }
+                            }.accessibilityIdentifier("task.set." + state.rawValue)
+                        }
+                    } label: {
+                        Image(systemName: "ellipsis").frame(width: 32, height: 38).contentShape(Rectangle())
+                    }
+                    .accessibilityLabel("Task options")
+                    .accessibilityIdentifier("task.more." + hit.block.body)
                 }.buttonStyle(.plain)
             }
         }.listStyle(.plain)

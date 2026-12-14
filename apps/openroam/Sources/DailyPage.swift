@@ -215,13 +215,15 @@ struct DailyPage: View {
                     .accessibilityIdentifier("roam.blockEditor")
                     .padding(.vertical, 6).frame(maxWidth: .infinity, alignment: .leading)
             } else {
-                if let checked = block.checked {
-                    Button { store.editBlock(block.id) { $0.toggle() } } label: {
-                        Image(systemName: checked ? "checkmark.square.fill" : "square")
-                            .foregroundStyle(checked ? RoamPalette.link : RoamPalette.icon)
+                if let state = block.task {
+                    Button {
+                        store.modify { _ = $0.changeTask(block.id, on: page.id, to: state.next) }
+                    } label: {
+                        Image(systemName: state.icon)
+                            .foregroundStyle(state == .done ? RoamPalette.link : RoamPalette.icon)
                             .frame(width: 24, height: 31)
-                    }.buttonStyle(.plain).accessibilityLabel(checked ? "Reopen Task" : "Complete Task")
-                        .accessibilityIdentifier("todo." + block.body)
+                    }.buttonStyle(.plain).accessibilityLabel(state.next.action)
+                        .accessibilityValue(state.rawValue).accessibilityIdentifier("todo." + block.body)
                 }
                 if let token = block.tokens.first, token.kind == .block, block.body == "((" + token.text + "))" {
                     let source = store.graph.resolve(token.text)
@@ -265,7 +267,19 @@ struct DailyPage: View {
         if page.previousSibling(of: block.id) != nil {
             Button("Merge with Previous", systemImage: "arrow.merge") { store.mergePrevious(block.id) }
         }
-        Button("Toggle Task", systemImage: "checkmark.square") { store.editBlock(block.id) { $0.toggle() } }
+        if let state = block.task {
+            Menu("Task", systemImage: state.icon) {
+                ForEach(OutlineTaskState.allCases.filter { $0 != state }, id: \.self) { choice in
+                    Button(choice.action, systemImage: choice.icon) {
+                        store.modify { _ = $0.changeTask(block.id, on: page.id, to: choice) }
+                    }
+                }
+            }
+        } else {
+            Button("Make Task", systemImage: "checkmark.square") {
+                store.modify { _ = $0.changeTask(block.id, on: page.id, to: .open) }
+            }
+        }
         Menu("Heading", systemImage: "textformat.size") {
             ForEach(0...3, id: \.self) { level in
                 Button(level == 0 ? "Normal" : "Heading \(level)") { store.editBlock(block.id) { $0.heading = level } }
@@ -406,9 +420,9 @@ struct LinkedBlock: View {
         let size = store.library.fontSize + (block.heading == 0 ? 0 : Double(max(1, 4 - block.heading)) * 4)
         Text(decorated)
             .font(.system(size: size, weight: block.heading == 0 ? .regular : .bold))
-            .strikethrough(block.checked == true)
+            .strikethrough(block.task == .done || block.task == .canceled)
             .lineSpacing(3)
-            .foregroundStyle(block.checked == true ? RoamPalette.muted : RoamPalette.ink)
+            .foregroundStyle(block.task == .done || block.task == .canceled ? RoamPalette.muted : RoamPalette.ink)
             .environment(\.openURL, OpenURLAction { url in
                 guard url.scheme == "localgraph", let index = Int(url.lastPathComponent) else { return .discarded }
                 let tokens = RoamToken.parse(block.body)
