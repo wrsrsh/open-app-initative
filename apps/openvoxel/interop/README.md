@@ -4,6 +4,10 @@ A standalone, non-game Rust client for testing Java Edition protocol exchanges w
 
 ## First run
 
+On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then starts the Rust client, terminal monitor and observer. A successful default run ends with ten observed events, three verified position replies, three keepalives and an intentional disconnect. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) as a separate command.
+
+### Build from source
+
 From this directory with Rust 1.89 or later and Cargo, run the commands below. Use `--offline` if you have already populated the local crate cache. The client itself requires no other programming language.
 
 ```sh
@@ -57,6 +61,7 @@ A separate endurance study used build `82828cb`. Seven overlapping paced connect
 - [Second implementation for protocols 776–778](harness/secondary/README.md) and [paced concurrent sessions](harness/endurance/README.md)
 - [Per-release provenance](harness/provenance/README.md) with exact label disagreements and packet layout checks
 - [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)
+- [Replay the monitor and observer](harness/monitor/README.md) against the same live data, including expected failures after Play entry
 - [Coverage validation](harness/report/README.md) for the private inputs to the public summary
 
 Each release label is tested by name. Several labels share a packet layout. A loopback exchange verifies only the observed control messages. There are no signed-in sessions, public servers, world simulation, movement input, client rendering, snapshots, beta versions or third-party distribution tests in the result.
