@@ -3,7 +3,15 @@
     "roam-003-graph-list",
     "roam-020-create-page",
     "roam-021-new-page",
-    "roam-022-graph-switcher"
+    "roam-022-graph-switcher",
+    "roam-086-shore-capture",
+    "roam-087-shore-field-notes",
+    "roam-088-shore-draft",
+    "roam-089-original-field-notes",
+    "roam-090-original-empty-capture",
+    "roam-091-recent-graphs",
+    "roam-092-graph-scoped-search",
+    "roam-093-shore-draft-reopened"
   ],
   "Send a thought to a daily note": [
     "roam-001-quick-capture",
@@ -93,6 +101,13 @@
     "roam-023-original-graph",
     "roam-024-local-backup",
     "roam-025-imported-graph",
-    "roam-026-restored-outline"
+    "roam-026-restored-outline",
+    "roam-079-graph-before-transfer",
+    "roam-080-graph-sources",
+    "roam-081-json-rejected",
+    "roam-082-backup-review",
+    "roam-083-reviewed-blocks",
+    "roam-084-imported-blocks",
+    "roam-085-imported-backlink"
   ]
 }
