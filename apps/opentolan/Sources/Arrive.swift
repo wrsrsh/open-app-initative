@@ -4,7 +4,7 @@ struct Arrive: View {
     @Environment(\.accessibilityReduceMotion) private var reduce
     @Environment(\.scenePhase) private var phase
     @State private var path = Arrival()
-    @State private var paused = false
+    @State private var reel = MicaReel()
     @State private var busy = false
     @FocusState private var focused: Arrival.Step?
     let preview: Bool
@@ -26,8 +26,8 @@ struct Arrive: View {
                     }
             case .orbit:
                 Night(orbit: true)
-                SkyClock(paused: paused) { t in
-                    LittlePlanet(time: t).frame(maxWidth: 250)
+                SkyClock(paused: reel.paused) { t in
+                    LittlePlanet(time: reduce ? 0 : reel.elapsed(at: t)).frame(maxWidth: 250)
                 }
                 VStack {
                     HStack {
@@ -48,19 +48,21 @@ struct Arrive: View {
         .foregroundStyle(.white)
         .preferredColorScheme(path.step == .launch ? .light : .dark)
         .animation(reduce ? nil : .easeInOut(duration: 0.32), value: path.step)
+        .onAppear { reel.setInactive(phase != .active, at: Date.timeIntervalSinceReferenceDate) }
         .onChange(of: phase) { _, phase in
+            reel.setInactive(phase != .active, at: Date.timeIntervalSinceReferenceDate)
             if phase == .background { focused = nil }
         }
     }
 
     private var pauseButton: some View {
         Button {
-            paused.toggle()
+            reel.hold(!reel.paused, at: Date.timeIntervalSinceReferenceDate)
         } label: {
-            Image(systemName: paused ? "play.fill" : "pause.fill")
+            Image(systemName: reel.paused ? "play.fill" : "pause.fill")
                 .frame(width: 42, height: 42).background(.white.opacity(0.09), in: Circle())
         }
-        .accessibilityLabel(paused ? "Resume" : "Pause").accessibilityIdentifier("motion")
+        .accessibilityLabel(reel.paused ? "Resume" : "Pause").accessibilityIdentifier("motion")
     }
 
     private func advance() {
@@ -138,7 +140,7 @@ struct Arrive: View {
                             .accessibilityIdentifier("name")
                     case .phone:
                         TextField("Phone number", text: $path.phone)
-                            .keyboardType(.numberPad)
+                            .keyboardType(.phonePad)
                             .onChange(of: path.phone) { _, _ in path.phone = path.digits; path.tried = false }
                             .accessibilityIdentifier("example")
                     default:
@@ -159,7 +161,7 @@ struct Arrive: View {
                 .frame(height: 55)
                 .background(Color.orbit(0xf2eff4), in: RoundedRectangle(cornerRadius: 8))
                 .environment(\.colorScheme, .light)
-                .padding(.horizontal, 31).padding(.top, 47)
+                .padding(.horizontal, 33).padding(.top, path.step == .code ? 62 : 47)
                 .task {
                     guard path.step == .phone else { return }
                     try? await Task.sleep(for: .milliseconds(380))
@@ -208,61 +210,130 @@ struct Arrive: View {
 
     private var reveal: some View {
         ZStack {
-            LinearGradient(colors: [.midnight, Color.orbit(0x293859), .midnight], startPoint: .top, endPoint: .bottom)
-                .ignoresSafeArea()
-            SmallLightsBackground(step: path.step)
-            SkyClock(paused: paused) { t in
-                GeometryReader { g in
-                    let w = g.size.width, h = g.size.height
-                    switch path.step {
-                    case .greeting:
-                        Mica(time: t, speaking: true).frame(width: min(w * 1.35, h * 0.69))
-                            .position(x: w / 2, y: h * 0.45)
-                    case .gathering:
-                        StarPrism(time: t, pink: false).frame(width: min(w * 1.53, h * 0.83))
-                            .position(x: w * 0.96, y: h * 0.22)
-                        GuidingLight(time: t)
-                        Mica(time: t).frame(width: min(w * 0.22, h * 0.17))
-                            .position(x: w * 0.235, y: h * 0.69)
-                    case .unveiling:
-                        StarPrism(time: t, pink: true).frame(width: min(w * 1.90, h))
-                            .position(x: w * 0.52, y: h * 0.26)
-                        Mica(time: t).padding(7).frame(width: w * 0.38)
-                            .background(.white, in: RoundedRectangle(cornerRadius: 19))
-                            .position(x: w / 2, y: h * 0.49)
-                    default:
-                        StarPrism(time: t, pink: path.step == .prism).frame(width: w * 0.88)
-                            .position(x: w / 2, y: h * 0.35)
-                    }
-                }.allowsHitTesting(false)
-            }
-            VStack(spacing: 20) {
-                HStack {
-                    Button("Replay intro", systemImage: "chevron.left") {
-                        path.step = .greeting
-                    }.font(.subheadline).accessibilityIdentifier("replay")
-                    Spacer()
-                    pauseButton
-                }.padding(.horizontal)
-                Spacer()
-                Text(caption).font(.system(size: 22, weight: .semibold, design: .rounded))
-                    .multilineTextAlignment(.center).shadow(radius: 7)
-                    .accessibilityIdentifier("arrival.\(path.step.rawValue)")
-                if path.step == .ready {
-                    HStack {
-                        Button("Type instead", systemImage: "bubble.left") { complete(path.displayName, false) }
-                            .accessibilityIdentifier("start.text")
-                        Spacer()
-                        Button("Tap to talk", systemImage: "mic.fill") { complete(path.displayName, true) }
-                            .padding().background(.white, in: Capsule())
-                            .foregroundStyle(Color.midnight)
-                            .accessibilityIdentifier("start.talk")
-                    }.padding(.horizontal, 25).padding(.bottom, 18)
-                } else {
-                    next.padding(.bottom, 27)
+            ZStack {
+                NightStage(step: path.step)
+                SkyClock(paused: reel.paused) { timestamp in
+                    let t = reduce ? 0 : reel.elapsed(at: timestamp)
+                    cast(at: t)
                 }
+                stageControls
+            }
+            .clipped()
+            .ignoresSafeArea()
+            VStack {
+                HStack {
+                    if path.step != .greeting {
+                        Button("Replay intro", systemImage: "chevron.left") {
+                            reel.rewind(at: Date.timeIntervalSinceReferenceDate)
+                            path.step = .greeting
+                        }
+                        .font(.subheadline).accessibilityIdentifier("replay")
+                        .padding(.horizontal, 9).frame(minHeight: 44)
+                        .background(.black.opacity(path.step == .unveiling ? 0.24 : 0), in: Capsule())
+                    }
+                    Spacer()
+                    pauseButton.background(.black.opacity(0.22), in: Circle())
+                }.padding(.horizontal, 17)
+                Spacer()
+                if path.step == .ready { talkChoices.padding(.horizontal, 24).padding(.bottom, 21) }
             }
         }
+    }
+
+    private func cast(at t: Double) -> some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            switch path.step {
+            case .greeting:
+                Mica(time: t, speaking: true, hovering: true)
+                    .frame(width: min(w * 1.08, h * 0.515), height: h * 0.78)
+                    .position(x: w / 2, y: h * 0.522)
+                    .allowsHitTesting(false)
+            case .gathering:
+                StarPrism(time: t, pink: false).frame(width: min(w * 1.68, h * 0.87))
+                    .position(x: w * 1.03, y: h * 0.231)
+                    .allowsHitTesting(false)
+                GuidingLight(time: t).allowsHitTesting(false)
+                Mica(time: t, hovering: true)
+                    .frame(width: min(w * 0.16, h * 0.087), height: h * 0.116)
+                    .position(x: w * 0.265, y: h * 0.681)
+                    .allowsHitTesting(false)
+            case .unveiling:
+                StarPrism(time: t, pink: true)
+                    .frame(width: min(w * 1.93, h * 1.06))
+                    .position(x: w * 0.52, y: h * 0.266)
+                    .allowsHitTesting(false)
+                Mica(time: t, hovering: true, salute: true)
+                    .padding(.top, 8).frame(width: w * 0.36, height: min(w * 0.47, h * 0.26))
+                    .background(.white, in: RoundedRectangle(cornerRadius: 17))
+                    .shadow(color: .purple.opacity(0.27), radius: 12, y: 4)
+                    .accessibilityLabel(caption).accessibilityIdentifier("arrival.\(path.step.rawValue)")
+                    .position(x: w * 0.525, y: h * 0.487)
+            default:
+                let width = min(w * 0.90, h * 0.465)
+                TurningCrystal(time: t, pink: path.step == .prism, story: $reel)
+                    .frame(width: width, height: width / 0.92)
+                    .position(x: w / 2, y: h * 0.361)
+            }
+        }
+    }
+
+    private var stageControls: some View {
+        GeometryReader { g in
+            let w = g.size.width, h = g.size.height
+            if path.step == .greeting || path.step == .gathering {
+                Text(caption)
+                    .font(.system(size: 22, weight: .medium, design: .rounded))
+                    .multilineTextAlignment(.center).minimumScaleFactor(0.78)
+                    .lineLimit(2).frame(width: w * 0.88)
+                    .shadow(color: .black, radius: 3, y: 1)
+                    .shadow(color: .black.opacity(0.42), radius: 6)
+                    .accessibilityIdentifier("arrival.\(path.step.rawValue)")
+                    .position(x: w / 2, y: h * (path.step == .greeting ? 0.726 : 0.781))
+            } else if path.step == .prism {
+                Label("Drag to turn", systemImage: "arrow.left.and.right")
+                    .foregroundStyle(.white.opacity(0.78)).font(.subheadline)
+                    .accessibilityIdentifier("arrival.\(path.step.rawValue)")
+                    .position(x: w / 2, y: h * 0.705)
+            }
+            if path.step != .ready {
+                Button(action: advance) {
+                    Image(systemName: "arrow.right")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .frame(width: 50, height: 50)
+                        .background(.black.opacity(0.25), in: Circle())
+                }
+                .buttonStyle(.plain).accessibilityIdentifier("continue").accessibilityLabel("Continue")
+                .position(x: w * 0.845, y: h * (path.step == .unveiling ? 0.497 : 0.881))
+            }
+        }
+    }
+
+    private var talkChoices: some View {
+        HStack(alignment: .bottom) {
+            Button("Type instead", systemImage: "bubble.left") { complete(path.displayName, false) }
+                .accessibilityIdentifier("start.text").frame(minHeight: 52)
+            Spacer()
+            Image(systemName: "sparkles")
+                .foregroundStyle(.white.opacity(0.55)).frame(height: 52)
+                .accessibilityLabel(caption)
+                .accessibilityIdentifier("arrival.\(path.step.rawValue)")
+            Spacer()
+            Button { complete(path.displayName, true) } label: {
+                VStack(alignment: .trailing, spacing: 5) {
+                    Text("Tap to talk").font(.headline).foregroundStyle(Color.midnight)
+                        .padding(.vertical, 30).padding(.horizontal, 24)
+                        .background(.white, in: RoundedRectangle(cornerRadius: 35))
+                        .rotationEffect(.degrees(7))
+                    Image(systemName: "arrowtriangle.down.fill").padding(.trailing, 20)
+                    Image(systemName: "mic.fill").font(.system(size: 27))
+                        .frame(width: 52, height: 52)
+                }
+            }
+            .accessibilityLabel("Tap to talk").accessibilityIdentifier("start.talk")
+        }
+        .buttonStyle(.plain)
     }
 }
 
@@ -271,18 +342,18 @@ private struct GuidingLight: View {
     var body: some View {
         Canvas { context, size in
             let w = size.width, h = size.height
-            let launch = CGPoint(x: w * 0.29, y: h * 0.68)
-            let turn = CGPoint(x: w * 0.73, y: h * 0.49)
-            let end = CGPoint(x: w * 0.40, y: h * 0.35)
+            let launch = CGPoint(x: w * 0.31, y: h * 0.728)
+            let turn = CGPoint(x: w * 0.74, y: h * 0.523)
+            let end = CGPoint(x: w * 0.475, y: h * 0.416)
             var path = Path()
             path.move(to: launch)
             path.addLine(to: turn)
             path.addLine(to: end)
             let pulse = (time / 2.8).truncatingRemainder(dividingBy: 1)
             context.stroke(path, with: .linearGradient(
-                Gradient(colors: [.cyan.opacity(0.2), .white, .cyan]),
+                Gradient(colors: [.white, .white, .cyan.opacity(0.72)]),
                 startPoint: launch, endPoint: end),
-                style: StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
+                style: StrokeStyle(lineWidth: 4, lineCap: .round, lineJoin: .round))
             for j in 0...11 {
                 let progress = pulse - Double(j) * 0.012
                 guard progress >= 0 else { continue }
@@ -300,34 +371,5 @@ private struct GuidingLight: View {
         }
         .shadow(color: .cyan, radius: 8)
         .accessibilityHidden(true)
-    }
-}
-
-private struct SmallLightsBackground: View {
-    var step: Arrival.Step
-    var body: some View {
-        GeometryReader { g in
-            let w = g.size.width, h = g.size.height
-            if step.rawValue < Arrival.Step.prism.rawValue {
-                let wide = step == .gathering || step == .unveiling
-                Canvas { c, size in
-                    for i in 0..<2600 {
-                        let x = (sin(Double(i * 77)) * 0.5 + 0.5) * size.width
-                        let row = cos(Double(i * 39)) * 0.5 + 0.5
-                        let y = size.height * (wide ? 0.42 + row * 0.31 : row * 0.48)
-                        let d = CGFloat(i % 6 + 3)
-                        c.fill(Path(ellipseIn: CGRect(x: x, y: y, width: d, height: d)),
-                               with: .color(Color(hue: Double(i % 64) / 64, saturation: 0.82, brightness: 0.86).opacity(0.40)))
-                    }
-                }.blur(radius: 2.2).drawingGroup()
-                Ellipse().fill(Color.orbit(wide ? 0x09253c : 0x23efed))
-                    .frame(width: 2.4 * w, height: h * (wide ? 0.54 : 0.36))
-                    .shadow(color: .cyan.opacity(wide ? 0.50 : 0.9), radius: 10, y: -7)
-                    .position(x: w / 2, y: h * 0.99)
-            } else {
-                Ellipse().fill(Color.orbit(0x95a2ff)).blur(radius: 19)
-                    .frame(width: w * 0.53, height: 25).position(x: w / 2, y: h * 0.77)
-            }
-        }.ignoresSafeArea().accessibilityHidden(true)
     }
 }

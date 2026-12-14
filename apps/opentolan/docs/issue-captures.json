@@ -24,7 +24,9 @@
     "tolan-015-prism",
     "tolan-016-ready",
     "tolan-023-lower-bound",
-    "tolan-024-return-age"
+    "tolan-024-return-age",
+    "tolan-047-turned-crystal",
+    "tolan-048-paused-replay"
   ],
   "Handle typed messages and interrupted replies": [
     "tolan-019-first-chat",
@@ -37,7 +39,9 @@
   "Offer a voice session with an accessible alternative": [
     "tolan-029-talk",
     "tolan-030-denied",
-    "tolan-031-type-instead"
+    "tolan-031-type-instead",
+    "tolan-049-voice-invitation",
+    "tolan-050-first-typed-reply"
   ],
   "Choose a daily prompt and revisit it": [
     "tolan-018-questions",
