@@ -41,7 +41,12 @@
   ],
   "Reorder layers and test compositing": [
     "procreate-006-layer",
-    "procreate-008-options"
+    "procreate-008-options",
+    "procreate-044-layer-opacity",
+    "procreate-045-locked-layer",
+    "procreate-046-reordered-stack",
+    "procreate-047-restored-stack",
+    "procreate-048-transparent-canvas"
   ],
   "Transform an object and apply a reversible adjustment": [
     "procreate-009-adjustment",
@@ -57,6 +62,11 @@
     "procreate-010-relaunch",
     "procreate-014-share",
     "procreate-015-preview",
-    "procreate-017-persisted-copy"
+    "procreate-017-persisted-copy",
+    "procreate-047-restored-stack",
+    "procreate-049-png-alpha",
+    "procreate-050-jpeg-matte",
+    "procreate-051-print-preview",
+    "procreate-052-reopened-alpha"
   ]
 }
