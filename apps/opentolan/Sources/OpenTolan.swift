@@ -179,7 +179,7 @@ struct CompanionHome: View {
             }
         }
         .environment(\.font, .system(.body, design: .rounded))
-        .preferredColorScheme(.light)
+        .preferredColorScheme(orbit.known ? .light : nil)
         .sheet(item: $orbit.page) { page in
             switch page {
             case .prompts: DailyQuestions(orbit: orbit)

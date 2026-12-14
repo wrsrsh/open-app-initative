@@ -89,6 +89,8 @@ final class OpenTolanUITests: XCTestCase {
 
     func testBackAndInvalidCode() {
         launch(arrival: true)
+        item("splash")
+        shot("017-second-launch")
         tap("splash")
         tap("skip")
         tap("name")

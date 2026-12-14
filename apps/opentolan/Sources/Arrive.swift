@@ -123,9 +123,10 @@ struct Arrive: View {
             if path.step == .age {
                 Spacer()
                 Picker("Practice age", selection: $path.age) {
-                    ForEach(13...100, id: \.self) { value in Text("\(value)").tag(value) }
+                    ForEach(13...100, id: \.self) { value in Text("\(value)").foregroundStyle(Color.white).tag(value) }
                 }
-                .pickerStyle(.wheel).accessibilityIdentifier("age")
+                .pickerStyle(.wheel).environment(\.colorScheme, .dark)
+                .accessibilityIdentifier("age")
                 Text(path.error ?? "For this practice profile only. Your age is never saved.")
                     .font(.footnote).foregroundStyle(.white.opacity(0.74))
                     .multilineTextAlignment(.center).padding(.horizontal)
