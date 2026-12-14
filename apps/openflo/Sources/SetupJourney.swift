@@ -131,7 +131,7 @@ struct SetupJourney:View {
                                 content
                             }.frame(maxWidth:.infinity)
                                 .frame(minHeight:proxy.size.height-14,alignment:contentAlignment)
-                                .padding(.horizontal,page == .date ? 5:18).padding(.vertical,7)
+                                .padding(.horizontal,page == .rest ? 0 : (page == .date ? 5 : 18)).padding(.vertical,page == .rest ? 0 : 7)
                         }.scrollDismissesKeyboard(.immediately)
                     }.id(page.rawValue)
                     if !page.hideAction {
@@ -194,7 +194,7 @@ struct SetupJourney:View {
                     }
                 }
             }.frame(height:42)
-            if page.rawValue>=StartPage.reasons.rawValue && page.rawValue<StartPage.pledge.rawValue {
+            if page != .rest && page.rawValue>=StartPage.reasons.rawValue && page.rawValue<StartPage.pledge.rawValue {
                 ProgressView(value:(page.index-0.32)/0.68).tint(Color.rose).padding(.horizontal,45)
             }
         }.padding(.horizontal,12)
@@ -205,7 +205,13 @@ struct SetupJourney:View {
         } else if [.hello,.mission].contains(page) {
             Garden()
         } else if page.illustrated {
-            if [.night,.sleep,.rest].contains(page) {
+            if page == .rest {
+                Color.raisedPaper.ignoresSafeArea()
+                VStack(spacing: 0) {
+                    Color.night.frame(height: 42).ignoresSafeArea(edges: .top)
+                    Spacer()
+                }
+            } else if [.night,.sleep].contains(page) {
                 Color.night.ignoresSafeArea()
                 SkyArt(night:true).ignoresSafeArea()
             } else {

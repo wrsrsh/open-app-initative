@@ -129,15 +129,7 @@ extension SetupJourney {
                 }
             }.padding(16).background(Color.raisedPaper,in:.rect(cornerRadius:24))
         } else {
-            ZStack {
-                Circle().stroke(Color.lavender.opacity(0.7),lineWidth:14)
-                Text("Sleep").font(.largeTitle.bold()).foregroundStyle(.white)
-                ChargeGraphic(value:70,size:96,night:true).rotationEffect(.degrees(-24)).offset(x:97,y:79)
-            }.frame(width:210,height:210).padding(.vertical,55)
-            VStack(spacing:15) {
-                heading("Your evenings, your routine")
-                Text("Log how you slept and how you felt the next day. Look back over the week whenever you want.").multilineTextAlignment(.center)
-            }.padding(23).background(Color.raisedPaper,in:.rect(cornerRadius:24))
+            RestSummary(name: profile.name, hours: profile.sleepTarget)
         }
     }
     @ViewBuilder var recap:some View {
