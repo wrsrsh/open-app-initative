@@ -551,6 +551,12 @@ input[type="checkbox"]{accent-color:#186bce;width:20px;height:20px}
   #collections button{font-size:.8rem;padding:9px 7px}
   #collections .icon{display:none}
 }
+#hint[data-grid]{color:#fff;background:#13294c;font-variant-numeric:tabular-nums}
+#hint[data-grid="ready"]{background:#00594f}
+#hint[data-grid="blocked"]{background:#8b263a}
+@media(max-height:540px) and (orientation:landscape){
+  #hint[data-grid]{display:flex;bottom:78px;max-width:calc(100vw - 160px);padding:5px 10px;font-size:.81rem}
+}
 /* Keep a selected control visible even when the browser considers
    controller focus to be script-driven. */
 body[data-pad] :is(button,input,select):focus{

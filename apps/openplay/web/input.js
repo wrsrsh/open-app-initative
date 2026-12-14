@@ -55,7 +55,7 @@ export function controls(canvas,api,editor,options){
       return padMenu(pad,$("lobby"),()=>api.action("settings"),$("poster").querySelector('[data-act="play"]'));
     }
     if(state.mode===2){
-      return padMenu(pad,$("builder"),()=>api.action("file"),$("show-props"));
+      return editor.controller(pad,dt);
     }
     if(state.complete)return;
     if(pad.pressed(9))return api.action("pause");
@@ -68,7 +68,7 @@ export function controls(canvas,api,editor,options){
   }
   addEventListener("pointerdown",()=>{tabbing=false;},true);
   addEventListener("keydown",e=>{
-    if(!api.active()||e.target.matches("input,select,textarea"))return;
+    if(!api.active()||e.target.matches('input:not([type="checkbox"]),select,textarea'))return;
     const mode=api.state().mode;
     if(mode===0){
       if(e.code==="Enter"&&!e.target.matches("button"))api.action("play");
@@ -78,7 +78,7 @@ export function controls(canvas,api,editor,options){
     const ctrl=e.ctrlKey||e.metaKey;
     if(ctrl&&!["KeyZ","KeyY","KeyS"].includes(e.code))return;
     if(e.code==="Tab"){tabbing=true;return;}
-    if(tabbing&&e.target.matches("button")&&["Enter","Space"].includes(e.code))return;
+    if(tabbing&&e.target.matches('button,input[type="checkbox"]')&&["Enter","Space"].includes(e.code))return;
     e.preventDefault();
     if(e.repeat)return;
     if(!ctrl && !(mode===2 && e.code==="KeyD"&&e.shiftKey))keys.add(e.code);

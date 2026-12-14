@@ -234,6 +234,9 @@ export function modal(page,context){
       '<p>Choose Hoop or press J. Set its center three units above takeoff and four or five units beyond the edge. Rotate it to face the gap.</p>'+
       '<p>Scenery opens the balloon, koi and windmill kit. These decorations let racers pass through. Tap Platforms to return.</p>'+
       '<p>Add flags in the order racers should visit them. Use Earlier and Later to change the route. Test starts a practice flight.</p>'+
+      '<h3>Grid controls</h3>'+
+      '<p>On a keyboard, choose a piece with 1 to 0 or J for a hoop. Move with arrows and press Enter to build. Page Up and Page Down step through pieces. The bracket keys change width, or depth with Shift.</p>'+
+      '<p>On a controller, A previews a deck. Choose a piece with the shoulders, move with the left stick or direction pad, rotate with X and adjust height with the triggers. A confirms and B cancels. Click either stick to select an existing piece. Rotate the view with the right stick. View undoes an edit, Menu opens world options and Y starts a test.</p>'+
       '<p>Pan with Shift and drag or WASD. Orbit with right drag. Scroll to zoom. F frames the course. Q and E adjust height. Ctrl or ⌘ with Z undoes an edit.</p>':
       '<p>Reach the flags in order, then land under the checkerboard finish. Golden kite ribbons are optional.</p>'+
       '<p>Move with WASD, the arrow keys or the stick. Tap Space or ↑ to jump. Keep holding through the descent to glide. Land to refill your wings.</p>'+

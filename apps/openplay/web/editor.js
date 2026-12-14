@@ -96,7 +96,7 @@ export function createEditor(engine, canvas, api) {
       radius:clamp(range*1.40,25,176),fov:51};
   }
   function reset(){
-    drag=null;
+    drag=cursor=null;
     tool="select";
     plane=0;
     scenery=false;
@@ -182,6 +182,7 @@ export function createEditor(engine, canvas, api) {
       select:selected?(document.body.classList.contains("touch")?"Drag to move · sliders to edit":"Drag to move · arrows to nudge"):scenery?"Place scenery beside the course":"Choose a piece or select one in the yard",
       orbit:"Drag to orbit the camera",pan:"Drag to move the view",erase:"Tap a piece to remove it"
     })[tool];
+    gridStatus();
     canvas.style.cursor=tool==="orbit"||tool==="pan"?"grab":tool==="select"?"default":"crosshair";
   }
   function setTool(next){
@@ -209,7 +210,7 @@ export function createEditor(engine, canvas, api) {
   }
   function action(id,value){
     const p=tool==="place"?brush:selection();
-    if(id==="tool")setTool(value);
+    if(id==="tool"){cursor=null;setTool(value);}
     else if(id==="browse"){
       const list=$("palette");
       const end=list.scrollWidth-list.clientWidth;
@@ -293,6 +294,7 @@ export function createEditor(engine, canvas, api) {
   }
   canvas.addEventListener("pointerdown",e=>{
     if(!enabled()||drag)return;
+    leaveGrid();
     canvas.setPointerCapture(e.pointerId);
     const type=e.button===2?"orbit":e.button===1||e.shiftKey?"pan":tool;
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,type,dx:0,dy:0};
@@ -311,7 +313,7 @@ export function createEditor(engine, canvas, api) {
   canvas.addEventListener("pointermove",e=>{
     if(!enabled())return;
     if(!drag){
-      if(tool==="place"){
+      if(tool==="place"&&!cursor){
         const next=candidate(e);
         if(next)engine.pad(next,{preview:true});
         else engine.clearPreview();
@@ -349,7 +351,7 @@ export function createEditor(engine, canvas, api) {
   }
   canvas.addEventListener("pointerup",e=>end(e,false));
   canvas.addEventListener("pointercancel",e=>end(e,true));
-  canvas.addEventListener("pointerleave",()=>{if(enabled()&&!drag)engine.clearPreview();});
+  canvas.addEventListener("pointerleave",()=>{if(enabled()&&!drag&&!cursor)engine.clearPreview();});
   canvas.addEventListener("wheel",e=>{
     if(!enabled())return;
     e.preventDefault();
@@ -359,6 +361,102 @@ export function createEditor(engine, canvas, api) {
     if(e.target.id==="ribbon")patch({ribbon:e.target.checked});
     if(e.target.id==="theme")action("theme",e.target.value);
   });
+  // A precise placement follows the same preview, validation and history
+  // path as a drag. Nothing is appended until Enter or A confirms the spot.
+  let cursor=null, drawn=false;
+  const kit=[0,1,2,3,4,5,6,12,9,10,11];
+  function gridStatus(){
+    const hint=$("hint");
+    const place=tool==="place";
+    const p=place&&cursor?{...brush,...cursor}:selection();
+    if(!cursor||!p){
+      hint.removeAttribute("data-grid");
+      return;
+    }
+    const code=place?engine.pad(p,{preview:true}):0;
+    const title=kinds[p.kind]+" · X "+p.x+" · Z "+p.z+" · H "+p.h/2;
+    const confirm=document.body.hasAttribute("data-pad")?"A":"Enter";
+    const note=code?errors[code]:place?confirm+" to place":"Selected";
+    hint.dataset.grid=code?"blocked":place?"ready":"piece";
+    hint.textContent=title+" · "+note;
+    drawn=true;
+  }
+  function keepInView(p){
+    const [x,y,z]=rig.target;
+    if(Math.hypot(p.x-x,(p.h/2-y)*.7,p.z-z)>rig.radius*.22*Math.min(1,aspect())){
+      rig.target=[p.x,p.h/2,p.z];
+    }
+  }
+  function startGrid(kind){
+    cursor??={x:Math.round(rig.target[0]),z:Math.round(rig.target[2]-.8)};
+    action("kit",kind);
+    keepInView({...brush,...cursor});
+  }
+  function moveGrid(direction,distance=1){
+    const dx=(Number(direction==="right")-Number(direction==="left"))*distance;
+    const dz=(Number(direction==="down")-Number(direction==="up"))*distance;
+    if(tool==="place"){
+      if(!cursor)startGrid(brush.kind);
+      cursor={x:clamp(cursor.x+dx,-72,72),z:clamp(cursor.z+dz,-72,72)};
+      gridStatus();
+      keepInView({...brush,...cursor});
+    }else if(selection()&&tool==="select"){
+      const p=selection();
+      cursor={x:p.x,z:p.z};
+      patch({x:p.x+dx,z:p.z+dz});
+      cursor={x:selection().x,z:selection().z};
+      keepInView(selection());
+    }else cycle(1);
+  }
+  function placeGrid(){
+    if(tool!=="place"||!cursor)return startGrid(brush.kind);
+    const error=engine.pad({...brush,...cursor});
+    // The precision label already includes the rejection reason.
+    // A second toast would cover the coordinates on small touch devices.
+    if(error)return gridStatus();
+    tool="select";
+    commit(0);
+  }
+  function cycle(delta){
+    properties(false);
+    engine.clearPreview();
+    const before=api.state().selected, size=api.state().length;
+    const index=before<0?(delta<0?size-1:0):(before+delta+size)%size;
+    engine.select(index);
+    api.sync();
+    tool="select";
+    const p=selection();
+    cursor={x:p.x,z:p.z};
+    keepInView(p);
+    refresh();
+  }
+  function leaveGrid(){
+    if(!cursor)return;
+    cursor=null;
+    drawn=false;
+    engine.clearPreview();
+    refresh();
+  }
+  function controller(p,dt){
+    if(p.pressed(9))return api.action("file");
+    if(p.pressed(3))return api.action("test");
+    if(p.pressed(8))return action(p.down(4)?"redo":"undo");
+    if(p.pressed(10)||p.pressed(11))return cycle(p.pressed(10)?-1:1);
+    if(p.pressed(1)){
+      leaveGrid();
+      return setTool("select");
+    }
+    if(p.pressed(4)||p.pressed(5)){
+      const step=p.pressed(5)?1:-1;
+      return startGrid(kit[(kit.indexOf(brush.kind)+step+kit.length)%kit.length]);
+    }
+    if(p.pressed(0))return placeGrid();
+    if(p.pressed(2))return action("rotate");
+    if(p.pressed(6)||p.pressed(7))return action("dimension",p.pressed(6)?"h-":"h+");
+    if(p.direction)moveGrid(p.direction);
+    rig.yaw+=p.rx*dt*2.15;
+    rig.pitch=clamp(rig.pitch+p.ry*dt*1.8,.28,1.545);
+  }
   function key(code,ctrl,shift){
     if(ctrl&&code==="KeyZ")action(shift?"redo":"undo");
     else if(ctrl&&code==="KeyY")action("redo");
@@ -366,21 +464,25 @@ export function createEditor(engine, canvas, api) {
     else if(code==="KeyR")action("rotate");
     else if(code==="KeyQ"||code==="KeyE")action("dimension",code==="KeyQ"?"h-":"h+");
     else if(code==="KeyF")fit();
+    else if(code==="PageUp"||code==="PageDown")cycle(code==="PageUp"?-1:1);
+    else if(code==="Enter"||code==="NumpadEnter")placeGrid();
+    else if(code==="BracketLeft"||code==="BracketRight"){
+      action("dimension",(shift?"d":"w")+(code==="BracketLeft"?"-":"+"));
+    }
     else if(code==="KeyV")setTool("select");
-    else if(code==="KeyG")setTool("place");
-    else if(code==="KeyJ")action("kit",12);
+    else if(code==="KeyG")startGrid(brush.kind);
+    else if(code==="KeyJ")startGrid(12);
     else if(code==="KeyD"&&shift)action("duplicate");
     else if(code==="Escape"&&$("builder").classList.contains("properties"))properties(false);
     else if(code==="Escape")setTool("select");
-    else if(/^Digit[1-7]$/.test(code))action("kit",String(Number(code.slice(-1))-1));
-    else if(/^Digit[890]$/.test(code))action("kit",({Digit8:9,Digit9:10,Digit0:11})[code]);
-    else if(code.startsWith("Arrow")&&selection()&&tool==="select"){
-      const p=selection();
-      patch({x:p.x+Number(code==="ArrowRight")-Number(code==="ArrowLeft"),
-        z:p.z+Number(code==="ArrowDown")-Number(code==="ArrowUp")});
-    }
+    else if(/^Digit[1-7]$/.test(code))startGrid(Number(code.slice(-1))-1);
+    else if(/^Digit[890]$/.test(code))startGrid(({Digit8:9,Digit9:10,Digit0:11})[code]);
+    else if(code.startsWith("Arrow"))moveGrid(code.slice(5).toLowerCase(),shift?4:1);
   }
-  function pan(x,z,dt){moveCamera(x*dt*rig.radius*.56,z*dt*rig.radius*.56);}
-  function cancel(){drag=null;engine.clearPreview();}
-  return {reset,refresh,action,pan,key,cancel,commit,view:()=>({rig:currentRig(),gridHeight:plane})};
+  function pan(x,z,dt){
+    if(cursor&&!drawn)gridStatus();
+    moveCamera(x*dt*rig.radius*.56,z*dt*rig.radius*.56);
+  }
+  function cancel(){drag=null;drawn=false;engine.clearPreview();}
+  return {reset,refresh,action,pan,key,cancel,commit,controller,view:()=>({rig:currentRig(),gridHeight:plane})};
 }

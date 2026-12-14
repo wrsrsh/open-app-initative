@@ -83,6 +83,12 @@ In Settings, enable **Glide after a tap** to unfold your wings automatically aft
 
 Every yard has a start and a finish. The editor preserves both endpoints. It checks collisions, including shuttle travel, and can flag gaps that look too wide. Test the full route to check timing. Flag order can be changed in the inspector. Test flights leave personal bests unchanged.
 
+### Place and edit without a pointer
+
+On the keyboard, choose a piece with 1 through 0 or press J for a hoop. A green preview can be placed. A red preview includes a reason. Move it with the arrows, or hold Shift to move four grid cells. Press Enter to place. Page Up and Page Down cycle the existing pieces. The bracket keys adjust width. Hold Shift with them to adjust depth. Q and E change height, R rotates, and Escape cancels a preview.
+
+On a standard controller, press A to open the current brush and A again to place. Choose a brush with the shoulders, move a cell with the direction pad or left stick and turn the camera with the right stick. X rotates and the triggers adjust height. Press either stick to cycle existing pieces. Use B to leave the selection or cancel placement, View to undo and Menu to open world options. Y starts a test flight.
+
 ## Save and share
 
 Edits save to **My worlds** in this browser’s storage. The folder in the editor downloads a `.kite` file with the whole editable course. Import it into another browser from **My worlds**. There is no online service or multiplayer synchronization. Scores, settings and replay traces remain local. A replay stores up to five minutes of positions. Large collections can exceed the browser quota, so keep file backups of important courses. The checksum, structural validation and size bounds protect the active document against damaged imports.
@@ -101,6 +107,7 @@ make playtest PYTHON=.venv/bin/python
 .venv/bin/python tests/inspector.py --record
 .venv/bin/python tests/school.py --record
 .venv/bin/python tests/controller.py --record
+.venv/bin/python tests/grid.py --record
 .venv/bin/python tests/routes.py --record
 .venv/bin/python tests/awards.py --record
 .venv/bin/python tests/wind_tour.py --record
@@ -109,6 +116,8 @@ make playtest PYTHON=.venv/bin/python
 Native tests run the actual 120 Hz simulation. A directional controller finishes every course in both tours, collects all ribbons and avoids resets. Other tests cover hold-to-glide timing, moving platforms, checkpoint order, editor history, file validation and seeded worlds. The Playwright test starts a temporary loopback server, uses a controlled browser clock and dispatches desktop and touch actions to the shipped game. It places three platforms, checks rejected overlap, undo and redo, adds a ribbon, pauses with W held, verifies input release, flies the new course and checks storage and file recovery.
 
 `tests/school.py` completes a lesson on the keyboard and with two simultaneous touch contacts. The first jump starts and ends between two rendered frames. The second keeps the movement stick and jump held together through the landing. Both runs check the flag, ribbon, glide and return to a normal Sunfish Pier race.
+
+`tests/grid.py` places and revises pieces via the keyboard and a synthetic gamepad, verifies a rejected overlap leaves the revision unchanged, then checks camera movement, history and switching to test flight.
 
 `tests/controller.py` simulates a standard gamepad in the second browser slot. It finishes Flight school at desktop and phone sizes, changes the camera, checks release after a pause, disconnects and returns to the checkpoint. After reloading it tests one-tap glide, folding, high contrast and keyboard navigation. This test does not cover physical controllers or device drivers.
 
