@@ -4,6 +4,7 @@ struct Campus: View {
     @ObservedObject var academy: Academy
     @State private var menu = false
     @State private var pick: MiniUnit?
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var learner: Learner { academy.learner }
     private var unit: MiniUnit { learner.units[learner.track.unlocked] }
     private var completed: Bool { learner.track.completed.count == learner.units.count }
@@ -47,19 +48,33 @@ struct Campus: View {
             }.presentationDetents([.medium, .large])
         }
         .sheet(item: $pick) { lesson in
-            VStack(alignment: .leading, spacing: 14) {
-                Text("LESSON \(lesson.id + 1)").font(.caption.bold()).foregroundStyle(Color.forest)
-                Text(lesson.title).font(.title.bold()).accessibilityIdentifier("unit.title")
-                Text(lesson.subtitle).foregroundStyle(.secondary)
-                Text(lesson.phrases.prefix(5).map(\.symbol).joined(separator: "   ")).font(.title)
-                Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: 12) {
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("LESSON \(lesson.id + 1)").font(.caption.bold()).foregroundStyle(Color.forest)
+                        Text(lesson.title).font(.title.bold()).accessibilityIdentifier("unit.title")
+                        Text(lesson.subtitle).foregroundStyle(.secondary)
+                        HStack(spacing: 7) {
+                            ForEach(lesson.phrases.prefix(5)) { phrase in
+                                VocabularyArt(phraseID: phrase.id).frame(maxHeight: 59)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 52)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel("Words in this lesson")
+                        .accessibilityValue(lesson.phrases.prefix(5).map(\.english).joined(separator: ", "))
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 7)
+                }
                 let saved = resumable(lesson.id)
                 Button(saved ? "Resume" : learner.track.completed.contains(lesson.id) ? "Practice again" : "Start lesson") {
                     pick = nil
                     academy.show(lesson.id)
                 }.buttonStyle(PushStyle()).accessibilityIdentifier("begin")
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(21)
-                .presentationDetents([.height(309), .medium]).presentationDragIndicator(.visible)
+            }
+            .padding(21)
+            .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.height(326), .medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .fullScreenCover(item: $academy.activity) { extra in
             PracticePlay(academy: academy, mode: extra)
@@ -87,10 +102,11 @@ struct Campus: View {
             }.accessibilityLabel(learner.language.rawValue).accessibilityIdentifier("courses")
             Spacer()
             Button { academy.tab = 3 } label: {
-                Label("\(learner.streak())", systemImage: "flame.fill").foregroundStyle(.orange)
-            }.accessibilityLabel("\(learner.streak()) day streak").accessibilityIdentifier("streak")
+                Label("\(learner.streak(now: academy.now))", systemImage: "flame.fill").foregroundStyle(.orange)
+            }.accessibilityLabel("\(learner.streak(now: academy.now)) day streak").accessibilityIdentifier("streak")
             Spacer()
-            Label("\(learner.score)", systemImage: "bolt.fill").foregroundStyle(Color.pool).accessibilityIdentifier("xp")
+            Label("\(learner.score)", systemImage: "bolt.fill").foregroundStyle(Color.pool)
+                .accessibilityLabel("Total XP").accessibilityValue(String(learner.score)).accessibilityIdentifier("xp")
             Spacer()
             Button {
                 academy.learner.classicMap.toggle()
@@ -189,13 +205,25 @@ struct Campus: View {
     private var review: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 18) {
-                Text("Your practice").font(.largeTitle.bold())
+                HStack(spacing: 9) {
+                    Text("Your practice").font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+                    Spacer()
+                    Button { menu = true } label: {
+                        Text(learner.language.flag).font(.title).frame(width: 48, height: 48)
+                    }
+                    .accessibilityLabel("Change course, " + learner.language.rawValue)
+                    .accessibilityIdentifier("review.courses")
+                }
+                if !learner.track.words.isEmpty {
+                    WordbookPanel(academy: academy)
+                    Text("Mistakes").font(.title3.bold()).accessibilityAddTraits(.isHeader)
+                }
                 let missed = learner.track.missed
                 let pending = learner.track.practice?.mode == .review || learner.round?.mode == .review
                 VStack(alignment: .leading, spacing: 11) {
                     Image(systemName: "arrow.triangle.2.circlepath").font(.largeTitle).foregroundStyle(.purple)
                     Text(missed.isEmpty && !pending ? "All caught up" : "\(missed.count) to review").font(.title2.bold())
-                    Text(missed.isEmpty && !pending ? "Missed prompts will appear here as you learn." : "Get a prompt right during review to move it off the list.")
+                    Text(missed.isEmpty && !pending ? "Missed lesson prompts will appear here as you learn." : "Get a prompt right during mistake review to move it off this list.")
                     if !missed.isEmpty || pending {
                         Button(pending ? "Resume practice" : "Review mistakes") {
                             if academy.learner.beginReview() { academy.showingLesson = true }
@@ -212,14 +240,14 @@ struct Campus: View {
                 ForEach(missed.sorted(), id: \.self) { n in
                     let f = learner.units[n/10].phrases[n%10]
                     HStack {
-                        Text(f.symbol).font(.title)
+                        VocabularyArt(phraseID: f.id).frame(width: 46, height: 40)
                         VStack(alignment: .leading) {
                             Text(f.display).bold()
                             Text(f.english).font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer()
                         Button { academy.speak(f.local) } label: {
-                            Image(systemName: "speaker.wave.2.fill").foregroundStyle(Color.pool).padding(10)
+                            Image(systemName: "speaker.wave.2.fill").foregroundStyle(Color.pool).frame(width: 46, height: 46)
                         }.accessibilityLabel("Hear " + f.display)
                     }
                     Divider()
@@ -289,13 +317,13 @@ struct ProfileView: View {
                     Pip(bright: true).frame(width: 76)
                 }
                 HStack {
-                    progress("\(learner.streak())", "Day streak", .orange)
+                    progress("\(learner.streak(now: academy.now))", "Day streak", .orange)
                     progress("\(learner.score)", "Total XP", .pool)
                     progress("\(learner.track.completed.count)/6", "Lessons", .forest)
                 }
-                let minutes = learner.seconds(on: Date()) / 60
+                let minutes = learner.seconds(on: academy.now) / 60
                 Text("Today’s practice").font(.title3.bold())
-                Segments(fraction: min(1, Double(learner.seconds(on: Date())) / Double(learner.goal * 60)))
+                Segments(fraction: min(1, Double(learner.seconds(on: academy.now)) / Double(learner.goal * 60)))
                 HStack {
                     Text("\(minutes) of \(learner.goal) min").font(.headline).accessibilityIdentifier("goal.current")
                     Spacer()

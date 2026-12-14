@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A read-only reference. Opening an explanation never checks a prompt,
+/// Opening an explanation or saving a bookmark never checks a prompt,
 /// changes the learner's answer or spends a review.
 struct PhraseGuide: View {
     @ObservedObject var academy: Academy
@@ -26,16 +26,30 @@ struct PhraseGuide: View {
                     .multilineTextAlignment(.center)
                     .padding(.vertical, 17).padding(.horizontal, 12)
                     .background(Color.shallows, in: RoundedRectangle(cornerRadius: 24))
+                    if unavailable {
+                        Label(academy.learner.muted ?
+                              "Speech is off in Profile. The word and example are available in writing." :
+                              "A voice for this course is unavailable. You can still read the word and example.",
+                              systemImage: "speaker.slash.fill")
+                            .font(.callout).foregroundStyle(.secondary)
+                            .accessibilityElement(children: .combine)
+                            .accessibilityIdentifier("guide.silent")
+                    }
                     if let note = LessonNote(language: language, phraseID: phrase.id) {
                         example(note)
                     }
-                    if unavailable {
-                        Label(academy.learner.muted ?
-                              "Speech is off in Profile. You can read the example above." :
-                              "No voice available for this course. The text is shown above.",
-                              systemImage: "speaker.slash.fill")
-                            .font(.callout).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("guide.silent")
+                    if let record = academy.learner.track.words[phrase.id] {
+                        let due = record.daysToReview(on: academy.now)
+                        let card = WordCard(phrase: phrase, record: record, days: due)
+                        VStack(alignment: .leading, spacing: 7) {
+                            Label(card.dueText, systemImage: "calendar").font(.headline)
+                                .accessibilityIdentifier("guide.due")
+                            if record.attempts > 0 {
+                                Text("Correct on \(record.correct) of \(record.attempts) attempts")
+                                    .font(.callout).foregroundStyle(.secondary)
+                                    .accessibilityIdentifier("guide.history")
+                            }
+                        }
                     }
                 }
                 .padding(.horizontal, 19).padding(.vertical, 14)
@@ -44,6 +58,11 @@ struct PhraseGuide: View {
             .navigationTitle(language.rawValue)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                if academy.learner.track.words[phrase.id] != nil {
+                    ToolbarItem(placement: .topBarLeading) {
+                        SaveWordButton(academy: academy, phrase: phrase, identifier: "guide.save")
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }.accessibilityIdentifier("guide.close")
                 }
