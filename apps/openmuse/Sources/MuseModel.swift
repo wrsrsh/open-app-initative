@@ -280,6 +280,11 @@ struct MuseHistory {
         workspace = future
     }
 
+    mutating func navigate(to id: UUID) {
+        guard workspace.boards[id] != nil else { return }
+        workspace.lastBoard = id
+    }
+
     /// A received share is external input. Never let Undo discard that delivery.
     mutating func receive(_ card: MuseCard) {
         guard workspace.cards[card.id] == nil else { return }

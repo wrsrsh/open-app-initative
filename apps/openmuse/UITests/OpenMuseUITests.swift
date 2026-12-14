@@ -1,0 +1,138 @@
+import XCTest
+
+final class OpenMuseUITests: XCTestCase {
+    private var app: XCUIApplication!
+    override func setUpWithError() throws {
+        continueAfterFailure = false
+        app = XCUIApplication()
+    }
+
+    private func launch(fresh: Bool = true) {
+        app.launchArguments = ["-checkpoints","-outbox","-AppleLanguages","(en)","-AppleLocale","en_US"]
+        if fresh { app.launchArguments.append("-fresh") }
+        app.launch()
+        XCTAssertTrue(element("outbox-add").waitForExistence(timeout:20))
+    }
+
+    private func element(_ name: String) -> XCUIElement { app.descendants(matching:.any)[name].firstMatch }
+
+    @discardableResult
+    private func tap(_ name: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        let item = element(name)
+        XCTAssertTrue(item.waitForExistence(timeout:8),"Missing \(name)",file:file,line:line)
+        item.tap()
+        return item
+    }
+
+    private func shot(_ name: String) {
+        Thread.sleep(forTimeInterval:0.5)
+        let attachment = XCTAttachment(screenshot:XCUIScreen.main.screenshot())
+        attachment.name = "muse-\(name)--at-\(Int64(Date().timeIntervalSince1970*1000))"
+        attachment.lifetime = .keepAlways
+        add(attachment)
+    }
+
+    func testQuickSendToInbox() {
+        launch()
+        XCTAssertTrue(element("outbox-Finches of the coast").waitForExistence(timeout:8))
+        shot("001-outbox")
+        tap("outbox-add")
+        XCTAssertTrue(element("capture-Scan Doc").waitForExistence(timeout:6))
+        shot("003-quick-send")
+        tap("capture-Text")
+        let note = "Compare the shape of each bill."
+        tap("outbox-draft").typeText(note)
+        shot("004-writing")
+        tap("outbox-send")
+        XCTAssertTrue(element("outbox-"+note).waitForExistence(timeout:8))
+        shot("005-delivered")
+        tap("muse-boards")
+        tap("board-Inbox")
+        XCTAssertTrue(element("result-"+note).waitForExistence(timeout:6))
+        shot("006-inbox")
+        tap("result-"+note)
+        XCTAssertTrue(element("card-"+note).waitForExistence(timeout:7))
+        shot("007-placed-card")
+        app.terminate()
+        launch(fresh:false)
+        tap("muse-boards")
+        tap("board-Search")
+        let query = app.searchFields.firstMatch
+        XCTAssertTrue(query.waitForExistence(timeout:7))
+        query.tap()
+        query.typeText("Compare the shape")
+        tap("result-"+note)
+        let editor = element("muse-editor")
+        XCTAssertTrue(editor.waitForExistence(timeout:7))
+        XCTAssertTrue((editor.value as? String)?.contains("each bill") == true)
+        shot("008-linked-text")
+    }
+
+    func testNestedBoardsInkAndExport() {
+        launch()
+        tap("muse-boards")
+        XCTAssertTrue(element("card-Beaks & seeds").waitForExistence(timeout:8))
+        shot("009-home")
+        tap("card-Beaks & seeds")
+        XCTAssertTrue(element("crumb-Beaks & seeds").waitForExistence(timeout:6))
+        shot("010-nested")
+        tap("board-New board")
+        tap("board-name").typeText("Cove visit")
+        tap("board-save")
+        XCTAssertTrue(element("crumb-Cove visit").waitForExistence(timeout:8))
+        tap("board-Text")
+        tap("muse-editor").typeText("Return before sunrise")
+        tap("editor-done")
+        XCTAssertTrue(element("card-Return before sunrise").waitForExistence(timeout:8))
+        shot("011-note")
+        tap("board-Pen")
+        let surface = element("board-ink")
+        XCTAssertTrue(surface.waitForExistence(timeout:6))
+        let a = surface.coordinate(withNormalizedOffset:CGVector(dx:0.25,dy:0.43))
+        let b = surface.coordinate(withNormalizedOffset:CGVector(dx:0.7,dy:0.53))
+        a.press(forDuration:0.1,thenDragTo:b)
+        shot("012-ink")
+        tap("board-Undo")
+        XCTAssertTrue(element("board-Redo").isEnabled)
+        tap("board-Redo")
+        tap("board-Pen")
+        tap("board-options")
+        tap("Export")
+        XCTAssertTrue(element("board-share").waitForExistence(timeout:9))
+        shot("013-export")
+        tap("PNG")
+        XCTAssertTrue(element("board-share").waitForExistence(timeout:8))
+        tap("board-export-done")
+        tap("board-Back")
+        XCTAssertTrue(element("card-Cove visit").waitForExistence(timeout:8))
+        shot("014-parent")
+        app.terminate()
+        launch(fresh:false)
+        tap("muse-boards")
+        tap("board-Workspace")
+        tap("result-Cove visit")
+        XCTAssertTrue(element("card-Return before sunrise").waitForExistence(timeout:10))
+        shot("015-relaunch")
+    }
+
+    func testReadAndPrivacyControls() {
+        launch()
+        tap("outbox-Finches of the coast")
+        XCTAssertTrue(element("reader-done").waitForExistence(timeout:7))
+        shot("016-plate")
+        tap("reader-done")
+        tap("outbox-add")
+        tap("capture-Audio Recording")
+        XCTAssertTrue(element("memo-record").waitForExistence(timeout:6))
+        shot("017-before-permission")
+        tap("memo-cancel")
+        tap("muse-settings")
+        tap("muse-dark")
+        tap("muse-grid")
+        shot("018-appearance")
+        tap("settings-done")
+        tap("muse-boards")
+        XCTAssertTrue(element("board-Text").waitForExistence(timeout:6))
+        shot("019-night-board")
+    }
+}

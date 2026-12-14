@@ -107,7 +107,7 @@ struct MuseCaptureMenu: View {
     }
 }
 
-@MainActor private final class NoteLocator: NSObject, CLLocationManagerDelegate {
+@MainActor private final class NoteLocator: NSObject, @MainActor CLLocationManagerDelegate {
     private let manager = CLLocationManager()
     private var pending: ((Result<CLLocationCoordinate2D,Error>) -> Void)?
 
@@ -216,7 +216,7 @@ private struct ScanController: UIViewControllerRepresentable {
     }
 
     @MainActor final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate,
-                                        VNDocumentCameraViewControllerDelegate, DataScannerViewControllerDelegate {
+                                        @MainActor VNDocumentCameraViewControllerDelegate, DataScannerViewControllerDelegate {
         let parent: ScanController
         init(_ parent: ScanController) { self.parent = parent }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.finish(nil) }

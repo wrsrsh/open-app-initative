@@ -58,7 +58,8 @@ final class MuseLibrary {
         history = MuseHistory(data)
         path = data.path(to:data.lastBoard ?? data.root)
         page = UIDevice.current.userInterfaceIdiom == .pad ? .board : .outbox
-        if args.contains("-outbox") { page = .outbox }
+        if testing && args.contains("-fresh") { UserDefaults.standard.removeObject(forKey:"MuseCaptureOrder-Test") }
+        if testing && args.contains("-outbox") { page = .outbox }
         if let failure { canSave = false; notice = failure }
     }
 
@@ -119,6 +120,8 @@ final class MuseLibrary {
 
     private func resetView() {
         fitRequest += 1
+        history.navigate(to:boardID)
+        persist()
         anchor = nil
         selected = nil
         focus = nil

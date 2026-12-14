@@ -30,6 +30,8 @@ struct MuseChecks {
         let ink = BoardInk(color:"mint",width:5,points:[.zero,CGPoint(x:300,y:200)])
         precondition(ink.near(CGPoint(x:150,y:101),radius:4) && !ink.near(CGPoint(x:150,y:130),radius:5))
         var history = MuseHistory(work)
+        history.navigate(to:child)
+        precondition(history.workspace.lastBoard == child && !history.canUndo)
         history.edit { $0.boards[child]?.ink.append(ink) }
         let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at:temp) }
