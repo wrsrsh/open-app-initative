@@ -57,6 +57,7 @@ final class LinearDesk: ObservableObject {
     @Published var tab = LinearTab.inbox
     @Published var modal: LinearModal?
     @Published private var entry = WorkspaceEntry.workspace
+    @Published private(set) var savedSetup: WorkspaceSetupDraft?
     var onboarding: Bool { entry != .workspace }
     @Published var error: String?
     private var disk: LinearDisk?
@@ -82,7 +83,11 @@ final class LinearDesk: ObservableObject {
             else if sample && !args.contains("--intro") {
                 if args.contains("--dark") { workspace.theme = "Dark" }
                 try disk.save(workspace)
-            } else { entry = .setup }
+            } else {
+                entry = .setup
+                do { savedSetup = try disk.readSetup() }
+                catch { self.error = "The setup draft couldn’t be read. It was preserved. You can still create a new workspace." }
+            }
             self.disk = disk
         } catch { self.error = "Couldn’t open this workspace. Its original file was preserved. " + error.localizedDescription }
     }
@@ -99,9 +104,25 @@ final class LinearDesk: ObservableObject {
         } catch { self.error = error.localizedDescription; return false }
     }
 
+    func saveSetup(_ value: WorkspaceSetupDraft, replacing id: UUID?) throws {
+        guard entry == .setup, let disk else { throw CocoaError(.fileWriteUnknown) }
+        savedSetup = try disk.saveSetup(value, replacing: id)
+    }
+
+    func discardSetup(_ id: UUID) {
+        guard entry == .setup, let disk else { return }
+        do {
+            try disk.discardSetup(id)
+            savedSetup = nil
+        } catch { self.error = "The saved setup couldn’t be removed. Reopen the app and try again." }
+    }
+
     func acceptSetup(_ value: LinearWorkspace) throws {
         guard let disk else { throw CocoaError(.fileWriteUnknown) }
-        if let saved = try entry.accept(value, on: disk) { workspace = saved }
+        if let saved = try entry.accept(value, on: disk) {
+            workspace = saved
+            savedSetup = nil
+        }
     }
 
     // Close and an interactive sheet dismissal have the same meaning. Before

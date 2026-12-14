@@ -2,7 +2,59 @@ import SwiftUI
 
 struct WorkspaceSetup: View {
     @EnvironmentObject private var desk: LinearDesk
-    @State private var sheet = false
+    private struct Presentation: Identifiable {
+        let id = UUID()
+        let checkpoint: WorkspaceSetupDraft?
+    }
+
+    @State private var presentation: Presentation?
+    @State private var confirmDiscard = false
+
+    private func resume(_ draft: WorkspaceSetupDraft) -> some View {
+        ScrollView {
+            VStack(spacing: 24) {
+                LinearMark(size: 82)
+                    .shadow(color: .black.opacity(0.15), radius: 28, y: 12)
+                VStack(spacing: 7) {
+                    Text("Continue setup").font(.title2.weight(.semibold))
+                    Text("Your draft is saved on this iPhone. You can still change any choice before opening your workspace.")
+                        .font(.subheadline).foregroundStyle(.secondary)
+                }.multilineTextAlignment(.center)
+                VStack(alignment: .leading, spacing: 16) {
+                    Label(draft.identity.name, systemImage: "square.grid.2x2")
+                        .font(.headline).accessibilityIdentifier("intro.savedName")
+                    Divider()
+                    Label(draft.step.resumeTitle ?? "Workspace details", systemImage: "bookmark")
+                        .accessibilityIdentifier("intro.savedStep")
+                    Label((draft.identity.issuePrefix ?? draft.identity.suggested) + "-1", systemImage: "number")
+                        .accessibilityIdentifier("intro.savedPrefix")
+                    Label(draft.region, systemImage: "calendar")
+                        .accessibilityIdentifier("intro.savedRegion")
+                    Label(draft.theme, systemImage: "circle.lefthalf.filled")
+                        .accessibilityIdentifier("intro.savedTheme")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading).font(.subheadline)
+                .padding(20).background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                .overlay { RoundedRectangle(cornerRadius: 14).stroke(LinearColor.separator) }
+                VStack(spacing: 6) {
+                    Button { presentation = Presentation(checkpoint: draft) } label: {
+                        Text("Resume setup").font(.headline).frame(maxWidth: .infinity, minHeight: 42)
+                    }
+                    .buttonStyle(.borderedProminent).accessibilityIdentifier("intro.resume")
+                    Button("Discard saved setup", role: .destructive) { confirmDiscard = true }
+                        .frame(minHeight: 44).accessibilityIdentifier("intro.discard")
+                }
+            }
+            .frame(maxWidth: 420).padding(.horizontal, 24).padding(.vertical, 34)
+            .frame(maxWidth: .infinity)
+        }
+        .alert("Discard saved setup?", isPresented: $confirmDiscard) {
+            Button("Cancel", role: .cancel) {}
+            Button("Discard draft", role: .destructive) { desk.discardSetup(draft.id) }
+        } message: {
+            Text("This removes your setup choices for \(draft.identity.name) from this iPhone.")
+        }
+    }
 
     var body: some View {
         ZStack {
@@ -14,25 +66,33 @@ struct WorkspaceSetup: View {
                     }
                 }
             }.ignoresSafeArea()
-            VStack(spacing: 0) {
-                Spacer()
-                LinearMark(size: 210)
-                    .shadow(color: .black.opacity(0.21), radius: 40, y: 11)
-                Text("Welcome to").font(.system(size: 17)).foregroundStyle(.secondary).padding(.top, 62)
-                Text("OpenLinear").font(.system(size: 24, weight: .medium)).padding(.top, 5)
-                Spacer()
-                Button { sheet = true } label: {
-                    Text("Get started").font(.headline).foregroundStyle(.primary)
-                        .frame(maxWidth: .infinity, minHeight: 55)
-                }
-                .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
-                .foregroundStyle(.primary)
-                .accessibilityIdentifier("intro.begin")
-            }.padding(.horizontal, 20).padding(.bottom, 12)
+            if let draft = desk.savedSetup {
+                resume(draft)
+            } else {
+                welcome
+            }
         }
-        .sheet(isPresented: $sheet, onDismiss: { desk.finishSetup() }) {
-            SetupFlow().environmentObject(desk)
+        .sheet(item: $presentation, onDismiss: { desk.finishSetup() }) { item in
+            SetupFlow(resuming: item.checkpoint).environmentObject(desk)
         }
+    }
+
+    private var welcome: some View {
+        VStack(spacing: 0) {
+            Spacer()
+            LinearMark(size: 210)
+                .shadow(color: .black.opacity(0.21), radius: 40, y: 11)
+            Text("Welcome to").font(.system(size: 17)).foregroundStyle(.secondary).padding(.top, 62)
+            Text("OpenLinear").font(.system(size: 24, weight: .medium)).padding(.top, 5)
+            Spacer()
+            Button { presentation = Presentation(checkpoint: nil) } label: {
+                Text("Get started").font(.headline).foregroundStyle(.primary)
+                    .frame(maxWidth: .infinity, minHeight: 55)
+            }
+            .glassEffect(.regular.interactive(), in: RoundedRectangle(cornerRadius: 18))
+            .foregroundStyle(.primary)
+            .accessibilityIdentifier("intro.begin")
+        }.padding(.horizontal, 20).padding(.bottom, 12)
     }
 }
 
@@ -62,9 +122,7 @@ private struct LinearMark: View {
 }
 
 private struct SetupFlow: View {
-    private enum Step: Int {
-        case choice, demo, workspace, tour, theme, commands, tools, team, updates, finish, issues
-    }
+    private typealias Step = WorkspaceSetupStage
 
     @EnvironmentObject private var desk: LinearDesk
     @Environment(\.dismiss) private var dismiss
@@ -83,6 +141,39 @@ private struct SetupFlow: View {
     @State private var issuePrefix = ""
     @FocusState private var naming: Bool
     @FocusState private var editingPrefix: Bool
+
+    private let revision: UUID?
+    @State private var saveFailed = false
+
+    init(resuming draft: WorkspaceSetupDraft?) {
+        revision = draft?.id
+        guard let draft else { return }
+        _step = State(initialValue: draft.step)
+        _localName = State(initialValue: draft.name)
+        _personal = State(initialValue: draft.personal)
+        _region = State(initialValue: draft.region)
+        _theme = State(initialValue: draft.theme)
+        _teammates = State(initialValue: draft.teammates)
+        _lesson = State(initialValue: draft.lesson)
+        _preferences = State(initialValue: draft.preferences)
+        _issuePrefix = State(initialValue: draft.prefix)
+    }
+
+    private var checkpoint: WorkspaceSetupDraft {
+        WorkspaceSetupDraft(step: step, name: localName, prefix: issuePrefix, personal: personal,
+                            region: region, theme: theme, teammates: teammates, lesson: lesson,
+                            preferences: preferences)
+    }
+
+    private func saveForLater() {
+        do {
+            try desk.saveSetup(checkpoint, replacing: revision)
+            dismiss()
+        } catch {
+            saveFailed = true
+        }
+    }
+
     private var identity: WorkspaceIdentity { WorkspaceIdentity(name: localName, customPrefix: issuePrefix) }
     private var clean: String { identity.name }
     private var prefix: String { identity.issuePrefix ?? identity.suggested }
@@ -132,10 +223,24 @@ private struct SetupFlow: View {
                     Button { dismiss() } label: { Image(systemName: "xmark") }
                         .accessibilityLabel("Close").accessibilityIdentifier("intro.close")
                 }
+                if step.resumeTitle != nil {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button(action: saveForLater) { Image(systemName: "bookmark") }
+                            .disabled(!identity.canCreate)
+                            .accessibilityLabel("Save for later")
+                            .accessibilityHint("Keep these choices on this iPhone and return to the welcome screen.")
+                            .accessibilityIdentifier("intro.pause")
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { setupInfo = true } label: { Image(systemName: "info.circle") }
                         .accessibilityLabel("About local setup").accessibilityIdentifier("intro.info")
                 }
+            }
+            .alert("Couldn’t save setup", isPresented: $saveFailed) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Your choices are still here. Check this device’s storage and try again. A newer or unreadable draft won’t be overwritten.")
             }
             .alert("Couldn’t open the workspace", isPresented: $writeFailed) {
                 Button("OK", role: .cancel) {}
@@ -145,7 +250,7 @@ private struct SetupFlow: View {
             .alert("On this iPhone", isPresented: $setupInfo) {
                 Button("OK", role: .cancel) {}
             } message: {
-                Text("Workspace data is stored here. The region only changes date formatting. No account is created, and no invitations are sent.")
+                Text("Use the bookmark to save a named workspace for later. Close leaves your last saved draft unchanged. The region only changes date formatting. No account is created, and no invitations are sent.")
             }
             .safeAreaInset(edge: .bottom) {
                 if step.rawValue >= Step.tour.rawValue && step != .issues {
@@ -189,6 +294,7 @@ private struct SetupFlow: View {
         editingPrefix = false
         openCommands = false
         if step == .workspace {
+            if revision != nil { dismiss(); return }
             practice.cancel()
             step = .choice
         }
@@ -488,8 +594,14 @@ private struct SetupFlow: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay { RoundedRectangle(cornerRadius: 8).stroke(LinearColor.separator) }
-            primary("Open workspace", id: "intro.open") { accept(tutorial, showStarter: true) }
-            Text("Opening saves your workspace on this iPhone. Close to leave setup without saving.")
+            primary("Open workspace", id: "intro.open") {
+                guard let workspace = checkpoint.makeWorkspace() else { writeFailed = true; return }
+                accept(workspace, showStarter: true)
+            }
+            Button("Save for later", systemImage: "bookmark", action: saveForLater)
+                .frame(minHeight: 44).accessibilityIdentifier("intro.saveReview")
+            Text(revision == nil ? "Opening saves your workspace on this iPhone. Close to leave setup without saving."
+                                 : "Opening replaces your draft with this workspace. Close to keep your last saved draft.")
                 .font(.footnote).foregroundStyle(.secondary).multilineTextAlignment(.center)
                 .accessibilityIdentifier("intro.saveInfo")
         }
@@ -503,16 +615,6 @@ private struct SetupFlow: View {
         }
         .padding(.horizontal, 20).padding(.vertical, 22)
         .accessibilityElement(children: .combine).accessibilityIdentifier("intro.summary." + key)
-    }
-
-    private var tutorial: LinearWorkspace {
-        var data = LinearWorkspace.local(name: clean, team: clean, prefix: prefix,
-                                         user: profile, theme: theme)
-        PracticeTeammate.add(teammates, to: &data)
-        lesson.apply(to: &data)
-        preferences.apply(to: &data)
-        data.regionalDates = region
-        return data
     }
 
     private func intro(_ title: String, _ body: String) -> some View {
