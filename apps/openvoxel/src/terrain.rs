@@ -162,7 +162,7 @@ impl World {
         for (a, b) in SITES {
             h = h.max(17.0 - (dist(a as f32, b as f32) - 4.).max(0.) * 0.63 + rough * 0.35);
         }
-        let plateau = 17. + ((z - 110.) * 0.51).clamp(-10., 1.);
+        let plateau = 17. + ((z - 110.) * 0.51).clamp(-10., 0.);
         let w = smooth((19. - dist(72., 110.)) / 11.);
         mix(h, plateau, w)
     }

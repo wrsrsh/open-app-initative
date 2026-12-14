@@ -3,7 +3,8 @@
 use crate::{game::Game, material::*, math::*, player::blocked, terrain::*};
 use std::collections::BTreeSet;
 
-const MAGIC: &[u8] = b"DUSK\x01";
+const MAGIC: &[u8] = b"DUSK";
+const VERSION: u8 = 2;
 pub const LIMIT: usize = VOLUME * 5 + 256;
 
 fn checksum(bytes: &[u8]) -> u32 {
@@ -34,6 +35,7 @@ impl Reader<'_> {
 impl Game {
     pub fn save(&self) -> Vec<u8> {
         let mut bytes = MAGIC.to_vec();
+        bytes.push(VERSION);
         for n in [self.world.seed, self.day, self.mined, self.built] {
             bytes.extend(n.to_le_bytes());
         }
@@ -43,6 +45,7 @@ impl Game {
             self.selected,
             self.signals,
         ]);
+        bytes.extend(self.belt);
         let Vec3(x, y, z) = self.player.feet;
         for f in [x, y, z, self.player.yaw, self.player.pitch, self.hour] {
             bytes.extend(f.to_le_bytes());
@@ -71,6 +74,10 @@ impl Game {
             return None;
         }
         let mut r = Reader(body.strip_prefix(MAGIC)?);
+        let version = r.byte()?;
+        if !(1..=VERSION).contains(&version) {
+            return None;
+        }
         let seed = r.u32()?;
         let day = r.u32()?;
         let mined = r.u32()?;
@@ -87,6 +94,20 @@ impl Game {
         {
             return None;
         }
+        let belt = if version >= 2 {
+            let slots = r.read::<7>()?;
+            if !slots.contains(&selected)
+                || slots
+                    .iter()
+                    .enumerate()
+                    .any(|(i, b)| !(1..ROOT).contains(b) || slots[..i].contains(b))
+            {
+                return None;
+            }
+            Some(slots)
+        } else {
+            None
+        };
         let feet = Vec3(r.float()?, r.float()?, r.float()?);
         let yaw = r.float()?;
         let pitch = r.float()?;
@@ -103,6 +124,11 @@ impl Game {
         }
         let mut game = Game::new(seed, creative != 0);
         game.inventory = inventory;
+        if let Some(belt) = belt {
+            game.belt = belt;
+        } else if !game.belt.contains(&selected) {
+            game.belt[6] = selected;
+        }
         game.selected = selected;
         game.signals = signals;
         game.day = day;

@@ -1,0 +1,239 @@
+//! Browser ABI. Typed arrays are borrowed only until the next Wasm call that
+//! allocates. JavaScript copies snapshots and hands mesh bytes straight to GL.
+use crate::{game::*, material::*, math::*, mesh::Mesh, player::*, save::LIMIT, terrain::*};
+use std::cell::RefCell;
+
+const LIGHTS: usize = 12;
+struct Session {
+    game: Game,
+    snapshot: [f32; 128],
+    mesh: Mesh,
+    transfer: Vec<u8>,
+    survey: Vec<u8>,
+}
+
+thread_local! {
+    static SESSION: RefCell<Option<Session>> = const {RefCell::new(None)};
+}
+
+fn with<R>(run: impl FnOnce(&mut Session) -> R) -> R {
+    SESSION.with_borrow_mut(|s| run(s.as_mut().expect("Start a world first")))
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn start(seed: u32, creative: u32) {
+    let game = Game::new(seed, creative != 0);
+    SESSION.with_borrow_mut(|s| {
+        *s = Some(Session {
+            game,
+            snapshot: [0.; 128],
+            mesh: Mesh::default(),
+            transfer: Vec::new(),
+            survey: Vec::new(),
+        })
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn tick(dt: f32, forward: f32, right: f32, buttons: u32, yaw: f32, pitch: f32) {
+    with(|session| {
+        let g = &mut session.game;
+        g.player.look(yaw, pitch);
+        g.tick(
+            dt,
+            Input {
+                forward,
+                right,
+                jump: buttons & 1 != 0,
+                descend: buttons & 2 != 0,
+                sprint: buttons & 4 != 0,
+                mine: buttons & 8 != 0,
+            },
+        );
+    });
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn command(op: u32, value: u32) {
+    with(|session| {
+        let g = &mut session.game;
+        match op {
+            0 => g.cancel(),
+            1 => g.place(),
+            2 => g.craft(value as usize),
+            3 => g.relight(),
+            4 => g.visit(value as usize),
+            5 => g.rest(),
+            6 if g.creative => g.player.flying = !g.player.flying,
+            7 if (value as usize) < g.belt.len() => g.selected = g.belt[value as usize],
+            9 if value < ROOT as u32 => g.equip(value as u8),
+            8 => g.world.dirty.fill(true),
+            _ => {}
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn snapshot() -> *const f32 {
+    with(|s| {
+        let g = &mut s.game;
+        let p = &g.player;
+        let eye = p.eye();
+        let hit = g.focus();
+        let at = hit.map_or(Vec3(-1., -1., -1.), |h| h.cell.base());
+        let a = &mut s.snapshot;
+        a[..28].copy_from_slice(&[
+            eye.0,
+            eye.1,
+            eye.2,
+            p.yaw,
+            p.pitch,
+            g.hour,
+            g.day as f32,
+            g.creative as u8 as f32,
+            p.flying as u8 as f32,
+            g.selected as f32,
+            g.progress,
+            g.nearest_site().map_or(-1., |v| v as f32),
+            at.0,
+            at.1,
+            at.2,
+            hit.map_or(0., |h| h.block as f32),
+            g.signals as f32,
+            g.mined as f32,
+            g.built as f32,
+            g.revision as f32,
+            g.event as u8 as f32,
+            g.resource as f32,
+            g.changed.0 as f32,
+            g.changed.1 as f32,
+            g.changed.2 as f32,
+            (g.world.get(eye.cell()) == WATER && eye.1 < SEA as f32 - 0.1) as u8 as f32,
+            p.grounded as u8 as f32,
+            p.swimming as u8 as f32,
+        ]);
+        g.event = Event::Quiet;
+        for (i, &b) in g.belt.iter().enumerate() {
+            a[108 + i] = b as f32;
+        }
+        for (i, &v) in g.inventory.iter().enumerate() {
+            a[28 + i] = v as f32;
+        }
+        for (i, p) in g.world.sites.iter().enumerate() {
+            a[50 + i * 3..53 + i * 3].copy_from_slice(&p.center().array());
+        }
+        // Insertion into a fixed nearest-light list avoids heap churn and
+        // fits within mobile fragment uniform limits even for large builds.
+        let mut nearest = [(f32::INFINITY, Vec3::default(), 0.); LIGHTS];
+        let mut consider = |c: Cell, energy: f32| {
+            let point = c.center();
+            let d = (point - eye).length_sq();
+            if d >= nearest[LIGHTS - 1].0 {
+                return;
+            }
+            let idx = nearest.partition_point(|v| v.0 <= d);
+            nearest.copy_within(idx..LIGHTS - 1, idx + 1);
+            nearest[idx] = (d, point, energy);
+        };
+        for &c in &g.world.lights {
+            consider(c, 1.);
+        }
+        for (i, &c) in g.world.sites.iter().enumerate() {
+            if g.signals & (1 << i) != 0 {
+                consider(c, 1.65);
+            }
+        }
+        for (i, (_, p, e)) in nearest.into_iter().enumerate() {
+            a[60 + i * 4..64 + i * 4].copy_from_slice(&[p.0, p.1, p.2, e]);
+        }
+        a.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn seed() -> u32 {
+    with(|s| s.game.world.seed)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn next_chunk() -> i32 {
+    with(|s| {
+        if let Some(i) = s.game.world.dirty.iter().position(|&v| v) {
+            s.mesh.build(&s.game.world, i);
+            s.game.world.dirty[i] = false;
+            i as i32
+        } else {
+            -1
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn faces(layer: u32) -> *const u8 {
+    with(|s| {
+        if layer == 0 {
+            s.mesh.solid.as_ptr().cast()
+        } else {
+            s.mesh.translucent.as_ptr().cast()
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn count(layer: u32) -> usize {
+    with(|s| {
+        if layer == 0 {
+            s.mesh.solid.len()
+        } else {
+            s.mesh.translucent.len()
+        }
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn survey() -> *const u8 {
+    with(|s| {
+        s.survey.clear();
+        let world = &s.game.world;
+        for z in 0..WIDTH {
+            for x in 0..WIDTH {
+                let y = world.top(x, z).max(SEA - 1);
+                s.survey.extend([world.get(Cell(x, y, z)), y as u8]);
+            }
+        }
+        s.survey.as_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn save() -> usize {
+    with(|s| {
+        s.transfer = s.game.save();
+        s.transfer.len()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn buffer(size: usize) -> *mut u8 {
+    with(|s| {
+        if size > LIMIT {
+            return std::ptr::null_mut();
+        }
+        if size > 0 {
+            s.transfer.resize(size, 0);
+        }
+        s.transfer.as_mut_ptr()
+    })
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn restore() -> u32 {
+    with(|s| {
+        if let Some(g) = Game::load(&s.transfer) {
+            s.game = g;
+            1
+        } else {
+            0
+        }
+    })
+}

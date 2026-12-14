@@ -1,0 +1,102 @@
+import { names, sites } from "./engine.js";
+import { icon } from "./icons.js";
+import { beltHTML } from "./journal.js";
+
+const $ = id => document.getElementById(id);
+const compass = $("dial");
+const headings = ["N","NE","E","SE","S","SW","W","NW"];
+const ticks = [];
+for (let i = 0; i < 40; i++) {
+  const marker = document.createElement("span");
+  marker.textContent = i%5 === 0 ? headings[i/5] : "·";
+  if (i%5) marker.className = "tick";
+  compass.append(marker);
+  ticks.push(marker);
+}
+const signals = sites.map(site => {
+  const marker = document.createElement("span");
+  marker.title = site;
+  marker.className = "beacon";
+  compass.append(marker);
+  return marker;
+});
+
+function dial(node, angle) {
+  const offset = Math.atan2(Math.sin(angle),Math.cos(angle)) / Math.PI * 145;
+  node.hidden = Math.abs(offset) > 54;
+  if (!node.hidden) node.style.left = offset.toFixed(2) + "%";
+}
+
+function setText(id, text) {
+  const node = $(id);
+  if (node.textContent !== text) node.textContent = text;
+}
+
+const cached = {};
+function setHTML(id, html) {
+  if (cached[id] !== html) {
+    $(id).innerHTML = html;
+    cached[id] = html;
+  }
+}
+
+let lastBelt = "";
+export function updateHud(state, name, belt) {
+  const daylight = state.hour >= 6 && state.hour < 18;
+  const minutes = Math.floor(state.hour * 60);
+  const time = String(Math.floor(minutes/60)).padStart(2,"0") + ":" + String(minutes%60).padStart(2,"0");
+  setHTML("clockicon",icon(daylight ? "sun" : "moon"));
+  setText("clock", "Day " + state.day + " · " + time + (state.flying ? " · Flying" : ""));
+  setText("location", state.near < 0 ? name : sites[state.near]);
+  ticks.forEach((node,i) => dial(node,i*Math.PI/20-state.yaw));
+  let marks = "";
+  state.sites.forEach(([x,,z],i) => {
+    const node = signals[i];
+    const mark = state.signals & (1 << i) ? "◆" : "◇";
+    marks += mark;
+    if (node.textContent !== mark) node.textContent = mark;
+    dial(node, Math.atan2(x-state.eye[0],state.eye[2]-z)-state.yaw);
+  });
+  setHTML("quest", "<span>" + marks + "</span>" + (state.signals === 7 ? "All towers lit" :
+    state.creative ? "Free build" : state.items[21] ? "Reach a tower" :
+    state.items[10] < 2 ? "Gather amber" : state.items[6] < 2 ? "Gather sand" : "Make a lens"));
+  const beltState = [state.selected,state.revision,state.creative,...belt,...state.items].join(",");
+  if (lastBelt !== beltState) {
+    $("belt").innerHTML = beltHTML(state,belt);
+    lastBelt = beltState;
+  }
+  $("gather").style.strokeDashoffset = 1-state.progress;
+  const nearby = state.near >= 0 && !(state.signals & (1 << state.near));
+  const ready = state.items[21] || state.creative;
+  setHTML("interact", nearby ? '<button data-action="' + (ready ? "relight" : "craft") +
+    '">' + (ready ? "Set sun lens" : "Craft sun lens") + '</button>' : "");
+  setText("inspect", state.target ? names[state.target] + " · " + (state.target >= 16 ? "Protected" : "Gather") : names[state.selected]);
+  $("fly").hidden = !state.creative;
+}
+
+let timer = 0;
+export function toast(text, duration = 2600) {
+  clearTimeout(timer);
+  if ($("book").open) {
+    $("warning").textContent = text;
+    return;
+  }
+  setText("toast",text);
+  $("toast").classList.add("shown");
+  timer = setTimeout(() => $("toast").classList.remove("shown"),duration);
+}
+
+export function tell(state, sounds) {
+  const id = state.event;
+  if (!id) return;
+  sounds.cue(id,state.material);
+  const line = [
+    "", state.creative ? "" : "+1 " + names[state.material], "",
+    "Made " + names[state.material], "Tower lit · travel unlocked",
+    "All three towers shine. The valley is yours.", "Arrived at " + (sites[state.near] || "camp"),
+    "Rested six hours", "Move closer", "Choose an open space", "No blocks left · open the satchel",
+    "Part of an old foundation", "Satchel full", "Craft a sun lens at the workshop",
+    "Gather the missing materials", "Light this tower to unlock travel"
+  ][id];
+  if (line) toast(line,id === 1 ? 900 : id === 5 ? 6000 : 2600);
+}

@@ -212,6 +212,21 @@ fn protected_landmarks_and_invalid_values_cannot_be_imported() {
 }
 
 #[test]
+fn backups_keep_tool_order_and_reject_invalid_equipment() {
+    let mut g = Game::new(7031, false);
+    g.equip(SHALE);
+    assert_eq!(g.belt[..2], [SHALE, PLANK]);
+    g.selected = GRASS;
+    g.equip(AMBER);
+    assert_eq!(g.belt[6], AMBER);
+    let restored = Game::load(&g.save()).unwrap();
+    assert_eq!(restored.belt, g.belt);
+    assert_eq!(restored.selected, AMBER);
+    g.belt[5] = AMBER;
+    assert!(Game::load(&g.save()).is_none());
+}
+
+#[test]
 fn recipes_are_atomic_and_time_wraps_at_midnight() {
     let mut g = Game::new(987, false);
     let initial = g.inventory;
@@ -222,8 +237,9 @@ fn recipes_are_atomic_and_time_wraps_at_midnight() {
     let before = g.inventory;
     g.craft(1);
     assert_eq!(before, g.inventory);
+    let expected = (g.hour + 12.) % 24.;
     g.rest();
     g.rest();
     assert_eq!(g.day, 2);
-    assert!((g.hour - 4.15).abs() < 0.01);
+    assert!((g.hour - expected).abs() < 0.01);
 }

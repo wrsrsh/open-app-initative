@@ -26,6 +26,7 @@ pub struct Game {
     pub player: Player,
     pub inventory: Inventory,
     pub selected: Block,
+    pub belt: [Block; 7],
     pub creative: bool,
     pub signals: u8,
     pub hour: f32,
@@ -47,9 +48,10 @@ impl Game {
             player: Player::default(),
             inventory: initial_inventory(),
             selected: PLANK,
+            belt: [PLANK, SHALE, FIR, TILES, GLASS, LANTERN, GRASS],
             creative,
             signals: 0,
-            hour: 16.15,
+            hour: 16.45,
             day: 1,
             mined: 0,
             built: 0,
@@ -143,6 +145,24 @@ impl Game {
         self.mined = self.mined.saturating_add(1);
         self.event = Event::Gather;
     }
+    /// Changing to an already equipped material swaps the two slots.
+    pub fn equip(&mut self, material: Block) {
+        if !(1..ROOT).contains(&material) {
+            return;
+        }
+        let index = self
+            .belt
+            .iter()
+            .position(|&m| m == self.selected)
+            .unwrap_or(0);
+        if let Some(other) = self.belt.iter().position(|&m| m == material) {
+            self.belt.swap(index, other);
+        } else {
+            self.belt[index] = material;
+        }
+        self.selected = material;
+    }
+
     pub fn place(&mut self) {
         self.cancel();
         let Some(hit) = self.focus() else {

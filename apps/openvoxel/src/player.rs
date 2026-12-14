@@ -44,7 +44,7 @@ impl Default for Player {
             feet: HOME,
             speed: Vec3::default(),
             yaw: -0.07,
-            pitch: -0.18,
+            pitch: -0.108,
             grounded: false,
             swimming: false,
             flying: false,

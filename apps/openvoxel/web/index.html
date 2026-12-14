@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#17251f">
+  <link rel="icon" type="image/svg+xml" href="./crest.svg">
+  <title>Duskvale</title>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body data-screen="loading">
+  <canvas id="valley" aria-label="First-person view of Duskvale" tabindex="-1"></canvas>
+  <div id="edges"></div>
+
+  <section id="loading" class="cover">
+    <img src="./crest.svg" alt="" width="96" height="96">
+    <p id="status">Finding the shoreline…</p>
+  </section>
+
+  <main id="title" class="cover">
+    <div class="titlebar">
+      <button class="round" data-action="sound" aria-label="Sound" title="Sound"></button>
+      <button class="round" data-action="settings" aria-label="Settings" title="Settings" data-icon="settings"></button>
+    </div>
+    <div class="titlecopy">
+      <img src="./crest.svg" alt="" width="108" height="108">
+      <h1>Duskvale</h1>
+      <p id="tagline">Find sunlit amber, build a home by the lake and bring three old towers back to life.</p>
+      <div class="titleactions">
+        <button id="enter" class="gold" data-action="enter"><span>Begin journey</span><i data-icon="arrow"></i></button>
+        <button class="ghost" data-action="worlds"><i data-icon="world"></i>Worlds</button>
+      </div>
+      <button class="quiet" data-action="guide"><i data-icon="guide"></i>How to play</button>
+    </div>
+  </main>
+
+  <section id="hud" class="cover" aria-label="Expedition">
+    <div class="field">
+      <button data-action="map" title="Valley map (M)" aria-label="Open valley map">
+        <span id="clockicon"></span>
+        <span><b id="location"></b><small id="clock"></small></span>
+      </button>
+      <button id="quest" data-action="guide"></button>
+    </div>
+    <div id="compass"><div id="dial"></div><div id="needle"></div></div>
+    <div class="titlebar">
+      <button data-action="bag" class="round" aria-label="Satchel (B)" title="Satchel (B)" data-icon="bag"></button>
+      <button data-action="pause" class="round" aria-label="Pause" title="Pause (Esc)" data-icon="pause"></button>
+    </div>
+
+    <div id="reticle">
+      <svg viewBox="0 0 38 38">
+        <circle cx="19" cy="19" r="14" id="gather" pathLength="1"></circle>
+        <path d="M12 19h4m6 0h4M19 12v4m0 6v4"></path>
+      </svg>
+    </div>
+    <div id="interact"></div>
+    <div id="tools">
+      <div id="inspect"></div>
+      <div id="belt" class="belt"></div>
+      <div id="hints"><span><kbd>LMB</kbd> Gather</span><span><kbd>RMB</kbd> Place</span><span><kbd>C</kbd> Craft</span><span><kbd>M</kbd> Map</span></div>
+    </div>
+    <div id="touch">
+      <div id="stick" role="application" aria-label="Move"><div></div></div>
+      <div id="touch-buttons">
+        <button class="round" id="fly" data-action="flight" aria-label="Toggle flight" data-icon="wing"></button>
+        <button class="round" data-hold="descend" aria-label="Dive or descend" data-icon="down"></button>
+        <button class="round" data-hold="jump" aria-label="Jump or swim up" data-icon="up"></button>
+        <button class="round" data-hold="mine" aria-label="Gather" data-icon="hand"></button>
+        <button class="round" data-action="place" aria-label="Place" data-icon="cube"></button>
+      </div>
+    </div>
+    <button id="focus-button" class="ghost" data-action="capture">Click to look around</button>
+  </section>
+
+  <dialog id="book">
+    <div class="sheet">
+      <header><h2 id="heading"></h2><button class="close" data-action="close" data-icon="close" aria-label="Close"></button></header>
+      <nav id="tabs" aria-label="Field journal"></nav>
+      <div id="page"></div>
+    </div>
+  </dialog>
+  <input hidden id="import" type="file" accept=".dusk,application/octet-stream">
+  <div id="toast" role="status"></div>
+  <script type="module" src="./game.js"></script>
+</body>
+</html>

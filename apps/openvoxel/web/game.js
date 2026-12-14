@@ -1,0 +1,334 @@
+import { createEngine } from "./engine.js";
+import { renderView } from "./view.js";
+import { icon } from "./icons.js";
+import { preferences, worlds, write, pack, unpack, download, soundscape } from "./device.js";
+import { journal, paintMap } from "./journal.js";
+import { updateHud, tell, toast } from "./hud.js";
+import { bindControls } from "./controls.js";
+
+const $ = name => document.getElementById(name);
+const canvas = $("valley"), book = $("book");
+const options = preferences();
+const slots = worlds();
+const sounds = soundscape();
+let engine, render, controls, state, belt;
+let slot = -1, name = "Briarwater", playing = false, page = "", saved = false, photo = false;
+let lastSave = 0, lastFrame = 0, lastPaint = 0, flash = 0, time = 0, cameraY = 0, running = true;
+let repaint = true;
+const active = () => playing && !page;
+
+function latest() {
+  let best = -1;
+  for (let i = 0; i < slots.length; i++) {
+    if (slots[i] && (best === -1 || slots[i].updated > slots[best].updated)) best = i;
+  }
+  return best;
+}
+
+function refreshOptions() {
+  document.body.classList.toggle("touch",options.touchEnabled);
+  for (const b of document.querySelectorAll('[data-action="sound"]')) {
+    b.innerHTML = icon(options.audio ? "sound" : "muted");
+    b.setAttribute("aria-pressed",String(options.audio));
+  }
+  repaint = true;
+}
+
+function persist() {
+  if (!playing || slot < 0) return;
+  const record = pack(engine,state,name);
+  slots[slot] = record;
+  const wasSaved = saved;
+  saved = write("save" + slot,record);
+  if (!saved && (wasSaved || !lastSave)) toast("Storage unavailable. Use Save file in the pause menu.",6500);
+  lastSave = performance.now();
+}
+
+function sync() {
+  state = engine.state();
+  belt = state.belt;
+  tell(state,sounds);
+  if (state.event === 4 || state.event === 5) flash = .35;
+  if (playing) updateHud(state,name,belt);
+  repaint = true;
+}
+
+function issue(command, value = 0) {
+  engine.command(command,value);
+  sync();
+}
+
+function resize() {
+  const ratio = [ .70, .90, 1.35 ][options.quality];
+  const cap = [800,1280,2048][options.quality];
+  const scale = Math.min(devicePixelRatio, ratio, cap / Math.max(innerWidth,innerHeight));
+  const w = Math.max(1,Math.round(innerWidth*scale)), h = Math.max(1,Math.round(innerHeight*scale));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w; canvas.height = h;
+    repaint = true;
+  }
+}
+
+function show(next) {
+  const previous = page;
+  page = next;
+  if (playing) {
+    controls.release();
+    issue(0);
+    persist();
+  }
+  const oldY = book.scrollTop;
+  journal(page,{options,state,name,belt,slot,slots,saved,playing});
+  if (next === "map") paintMap(state,engine.survey(),$("map"));
+  book.scrollTop = previous === next ? oldY : 0;
+}
+
+function dismiss() {
+  if (book.open) book.close();
+  page = "";
+  lastFrame = performance.now();
+  if (playing) {
+    sounds.enable(options.audio);
+    controls.capture();
+  }
+}
+
+function closePage() {
+  if (page === "new") return show("worlds");
+  if (page === "settings" && playing) return show("pause");
+  dismiss();
+}
+
+function title() {
+  persist();
+  playing = false;
+  photo = false;
+  $("hud").style.visibility = "";
+  controls.release();
+  dismiss();
+  engine.start(7031,0);
+  sync();
+  const record = slots[latest()];
+  $("enter").firstElementChild.textContent = record ? "Continue" : "Begin journey";
+  $("tagline").textContent = record ?
+    record.name + " · Day " + record.day + (record.creative ? " · Free build" : " · Expedition") :
+    "Find sunlit amber, build a home by the lake and bring three old towers back to life.";
+  document.body.dataset.screen = "title";
+  repaint = true;
+}
+
+function enter(index, worldName) {
+  slot = index;
+  name = worldName;
+  state = engine.state();
+  belt = state.belt;
+  playing = true;
+  cameraY = state.eye[1];
+  document.body.dataset.screen = "play";
+  dismiss();
+  updateHud(state,name,belt);
+  lastSave = 0;
+  persist();
+  sounds.cue(6,0);
+  repaint = true;
+}
+
+function open(index) {
+  const record = slots[index];
+  if (!record) return;
+  if (!unpack(engine,record)) {
+    toast("This file could not be read. You can still open your other worlds.",5600);
+    return;
+  }
+  enter(index,record.name);
+}
+
+function equip(index) {
+  if (index < 0 || index >= belt.length) return;
+  issue(7,index);
+  if (page === "bag") show("bag");
+}
+
+function choose(type) {
+  if (!(type > 0 && type <= 15)) return;
+  issue(9,type);
+  if (page === "bag") show("bag");
+}
+
+function action(id, value = 0) {
+  if (["bag","guide","craft","map","pause","settings","worlds"].includes(id)) {
+    if (id === page && id !== "pause") return closePage();
+    return show(id);
+  }
+  switch (id) {
+    case "close": closePage(); break;
+    case "title": title(); break;
+    case "enter": {
+      const recent = latest();
+      if (recent >= 0) return open(recent);
+      enter(0,"Briarwater");
+      break;
+    }
+    case "open": open(value); break;
+    case "new": slot = value; show("new"); break;
+    case "capture": controls.capture(); break;
+    case "slot": equip(value); break;
+    case "cycle": equip((belt.indexOf(state.selected)+value+belt.length)%belt.length); break;
+    case "equip": choose(value); break;
+    case "pick": choose(state.target); break;
+    case "place": issue(1); break;
+    case "make": {
+      engine.command(2,value);
+      state = engine.state();
+      const crafted = state.event === 3;
+      const material = state.material;
+      sounds.cue(state.event,material);
+      show("craft");
+      toast(crafted ? "Added to your satchel" : "Check the required materials");
+      break;
+    }
+    case "relight":
+      if (state.near < 0) toast("Step into a tower to set a lens");
+      else if (state.creative || state.items[21] || state.signals & (1 << state.near)) issue(3);
+      else show("craft");
+      break;
+    case "travel":
+      if (page) dismiss();
+      issue(4,value);
+      cameraY = state.eye[1];
+      break;
+    case "rest": dismiss(); issue(5); break;
+    case "flight":
+      if (!state.creative) return toast("Flight is available in free build");
+      issue(6);
+      toast(state.flying ? "Flight · hold jump to rise" : "Back on foot");
+      break;
+    case "photo":
+      photo = !photo;
+      $("hud").style.visibility = photo ? "hidden" : "";
+      break;
+    case "sound":
+      options.audio = !options.audio;
+      refreshOptions();
+      write("settings",options);
+      sounds.enable(options.audio);
+      break;
+    case "export":
+      download(engine,name);
+      break;
+    case "import":
+      if (!document.querySelector('[name="replace"]') || document.querySelector('[name="replace"]').checked) {
+        $("import").click();
+      } else toast("Confirm which saved world to replace first.");
+      break;
+  }
+}
+
+function connect() {
+  for (const node of document.querySelectorAll("[data-icon]")) node.innerHTML = icon(node.dataset.icon);
+  refreshOptions();
+  controls = bindControls(canvas,options,active,action);
+  document.addEventListener("click", event => {
+    const button = event.target.closest("[data-action]");
+    if (button && !button.disabled) action(button.dataset.action,Number(button.dataset.value || 0));
+  });
+  book.addEventListener("cancel", e => { e.preventDefault(); closePage(); });
+  book.addEventListener("click", e => { if (e.target === book) closePage(); });
+  book.addEventListener("change", e => {
+    const id = e.target.id;
+    if (!(id in options)) return;
+    options[id] = e.target.type === "checkbox" ? e.target.checked : Number(e.target.value);
+    if (id === "audio") sounds.enable(options.audio);
+    write("settings",options);
+    refreshOptions();
+  });
+  book.addEventListener("submit", e => {
+    e.preventDefault();
+    if (e.target.id !== "create") return;
+    const form = new FormData(e.target);
+    const title = String(form.get("name")).trim();
+    if (!title) return toast("Give your world a name.");
+    engine.start(Number(form.get("seed")),Number(form.get("mode") === "Free build"));
+    enter(slot,title);
+  });
+  $("import").addEventListener("change", async e => {
+    const file = e.target.files[0];
+    e.target.value = "";
+    if (!file || page !== "new") return;
+    try {
+      const data = file.size <= 6000000 && new Uint8Array(await file.arrayBuffer());
+      if (page !== "new") return;
+      if (data && engine.restore(data)) enter(slot,file.name.replace(/\.dusk$/i,"").slice(0,28) || "Restored valley");
+      else toast("Invalid Duskvale save. Your world is unchanged.");
+    } catch { toast("Unable to read that file."); }
+  });
+  addEventListener("resize",() => { repaint = true; });
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden && active()) show("pause");
+    if (document.hidden) sounds.enable(false);
+    lastFrame = performance.now();
+  });
+  addEventListener("pagehide",persist);
+  canvas.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    running = false;
+    if (active()) show("pause");
+    toast("Waiting for graphics to recover…");
+  });
+  canvas.addEventListener("webglcontextrestored", () => {
+    render = renderView(canvas,engine);
+    issue(8);
+    running = true;
+    requestAnimationFrame(frame);
+  });
+}
+
+function frame(now) {
+  if (!running) return;
+  try {
+    const dt = Math.min(.2, Math.max(0,(now - lastFrame)/1000));
+    lastFrame = now;
+    if (active()) {
+      engine.tick(...controls.sample(dt));
+      sync();
+      if (now - lastSave > 12000) persist();
+      if (options.audio) sounds.ambient(state.hour);
+    }
+    resize();
+    if (repaint || (!playing && !page && now - lastPaint > 65 && !matchMedia("(prefers-reduced-motion: reduce)").matches)) {
+      time += Math.min(.16,(now-lastPaint)*.001);
+      lastPaint = now;
+      if (playing) {
+        const vertical = state.eye[1]-cameraY;
+        if (vertical > 0 && vertical < 1.25 && state.grounded) cameraY += vertical*(1-Math.exp(-18*dt));
+        else cameraY = state.eye[1];
+        const eye = [state.eye[0],cameraY,state.eye[2]];
+        render({...state,eye},time,{...options,hideAim:photo});
+        flash = Math.max(0, flash - dt);
+        $("edges").style.boxShadow = flash ? "inset 0 0 220px 60px rgba(255,217,125," + flash + ")" : "";
+      } else {
+        const portrait = canvas.width < canvas.height;
+        const view = { ...state, eye: [70.5,21,103], pitch: portrait ? -.19 : -.143, yaw: portrait ? -.25 : -.58 };
+        render(view,time,{ quality: options.quality, hideAim: true, fov: portrait ? 76 : 64 });
+      }
+      repaint = false;
+    }
+    requestAnimationFrame(frame);
+  } catch (error) { failed(error); }
+}
+
+function failed(error) {
+  running = false;
+  if (book.open) book.close();
+  document.body.dataset.screen = "loading";
+  $("status").textContent = error.message || "Duskvale could not load.";
+  console.error(error);
+}
+
+try {
+  engine = await createEngine();
+  render = renderView(canvas,engine);
+  connect();
+  title();
+  frame(performance.now());
+} catch (error) { failed(error); }
