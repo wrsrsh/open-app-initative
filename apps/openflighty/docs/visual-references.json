@@ -1,0 +1,66 @@
+{
+  "flighty-010-tracking": {
+    "reason": "An earlier phone has a shorter display. Compare the arrangement of fields by eye.",
+    "reference": "official/extra/travelcodex-10.jpg"
+  },
+  "flighty-020-friends": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-13.webp"
+  },
+  "flighty-022-history": {
+    "reason": "The published image has a different viewport. A full-screen resize would distort the map and sheet.",
+    "reference": "official/extra/thrifty-07.jpeg"
+  },
+  "flighty-024-statistics": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-17.png"
+  },
+  "flighty-025-weekdays": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-18.webp"
+  },
+  "flighty-123-pacific-globe": {
+    "reason": "The published image has a different viewport. A full-screen resize would distort the map and sheet.",
+    "reference": "official/extra/thrifty-08.jpeg"
+  },
+  "flighty-133-monthly-passport": {
+    "reason": "The publisher selected a whole year. The recording shows one month.",
+    "reference": "official/media/photo-04.webp"
+  },
+  "flighty-136-monthly-overview": {
+    "reason": "The publisher selected all flights. The recording limits its totals to one month.",
+    "reference": "official/extra/points-29.jpg"
+  },
+  "flighty-143-jl2-24-hour": {
+    "reason": "An earlier phone has a shorter display. Compare the arrangement of fields by eye.",
+    "reference": "official/extra/travelcodex-10.jpg"
+  },
+  "flighty-144-jl2-12-hour": {
+    "reason": "An earlier phone has a shorter display. Compare the arrangement of fields by eye.",
+    "reference": "official/extra/travelcodex-10.jpg"
+  },
+  "flighty-147-cancelled": {
+    "reason": "The published image has a different viewport. A full-screen resize would distort the map and sheet.",
+    "reference": "official/extra/thrifty-16.jpeg"
+  },
+  "flighty-160-jfk-lhr": {
+    "reason": "An earlier phone has a shorter display. Compare the arrangement of fields by eye.",
+    "reference": "official/extra/travelcodex-01.png"
+  },
+  "flighty-176-friend-list": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-13.webp"
+  },
+  "flighty-202-unassigned": {
+    "reason": "The published aircraft has a registration. The recording documents the unassigned state.",
+    "reference": "official/extra/points-32.jpg"
+  },
+  "flighty-215-july-count": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-17.png"
+  },
+  "flighty-217-sundays": {
+    "reason": "The publisher shows the screen inside a device frame with surrounding artwork.",
+    "reference": "official/media/photo-18.webp"
+  }
+}

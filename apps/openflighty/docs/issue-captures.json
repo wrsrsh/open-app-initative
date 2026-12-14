@@ -1,7 +1,8 @@
 {
   "Check the empty library and first-flight offer": [
     "flighty-001-welcome",
-    "flighty-002-map"
+    "flighty-002-map",
+    "flighty-214-no-flights-after-relaunch"
   ],
   "Align the itinerary panel and the route map": [
     "flighty-009-home",
@@ -58,7 +59,16 @@
     "flighty-033-manual",
     "flighty-034-pick",
     "flighty-035-saved",
-    "flighty-036-delete"
+    "flighty-036-delete",
+    "flighty-206-same-airport",
+    "flighty-207-reversed-times",
+    "flighty-208-over-limit",
+    "flighty-209-local-interval",
+    "flighty-210-edited-arrival",
+    "flighty-211-reopened-correction",
+    "flighty-212-remove-review",
+    "flighty-213-removal-cancelled",
+    "flighty-214-no-flights-after-relaunch"
   ],
   "Verify the airborne card and local clocks": [
     "flighty-009-home",
@@ -211,7 +221,13 @@
   ],
   "Check trends by departure date and weekday": [
     "flighty-024-statistics",
-    "flighty-025-weekdays"
+    "flighty-025-weekdays",
+    "flighty-215-july-count",
+    "flighty-216-july-flights",
+    "flighty-217-sundays",
+    "flighty-218-sunday-list",
+    "flighty-219-zero-wednesdays",
+    "flighty-220-annual-count"
   ],
   "Compare report navigation, aircraft and delays": [
     "flighty-024-statistics",
