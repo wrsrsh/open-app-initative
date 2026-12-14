@@ -21,6 +21,13 @@
     "roam-009-nested-blocks",
     "roam-010-folded"
   ],
+  "Zoom into a block and return along the breadcrumb": [
+    "roam-027-deep-outline",
+    "roam-028-focused-leaf",
+    "roam-029-parent",
+    "roam-030-root",
+    "roam-031-whole-day"
+  ],
   "Toggle tasks and reopen the unfinished list": [
     "roam-009-nested-blocks",
     "roam-011-completed",
@@ -32,6 +39,15 @@
     "roam-007-backlinks",
     "roam-015-field-notes",
     "roam-016-reading-group"
+  ],
+  "Follow a stable block reference and handle deletion": [
+    "roam-032-copied-reference",
+    "roam-033-linked-passage",
+    "roam-034-edited-source",
+    "roam-035-updated-reference",
+    "roam-036-dangling-reference",
+    "roam-037-recovery",
+    "roam-038-recovered-source"
   ],
   "Export a graph and reopen a safe copy": [
     "roam-023-original-graph",
