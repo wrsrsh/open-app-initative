@@ -30,6 +30,75 @@ targetTemplates:
     type: bundle.ui-testing
     platform: iOS
 targets:
+  OpenThings:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription: "Show your calendar events alongside your to-dos in Today and Upcoming."
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    sources:
+      - path: apps/openthings/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenThingsUITests
+  OpenThingsUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openthings/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenThings
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenThings
+  OpenIAWriter:
+    templates: [iPhone]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    sources:
+      - path: apps/openiawriter/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenIAWriterUITests
+  OpenIAWriterUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openiawriter/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenIAWriter
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenIAWriter
+  OpenProcreate:
+    templates: [iPhone]
+    settings:
+      base:
+        INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: "Save your artwork to Photos when you choose to export a copy."
+        TARGETED_DEVICE_FAMILY: "1,2"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+    sources:
+      - path: apps/openprocreate/Sources
+        type: syncedFolder
+    scheme:
+      testTargets:
+        - OpenProcreateUITests
+  OpenProcreateUITests:
+    templates: [ui]
+    sources:
+      - path: apps/openprocreate/UITests
+        type: syncedFolder
+    dependencies:
+      - target: OpenProcreate
+    settings:
+      base:
+        TEST_TARGET_NAME: OpenProcreate
   OpenFlighty:
     templates: [iPhone]
     settings:
