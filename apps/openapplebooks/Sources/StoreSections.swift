@@ -1,34 +1,64 @@
 import SwiftUI
 
 struct EditionGrid: View {
-    @Environment(Bookshelf.self) private var shelf
     let books: [Book]
 
     var body: some View {
-        LazyVGrid(columns: [.init(.flexible(), alignment: .top), .init(.flexible(), alignment: .top)], spacing: 24) {
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 16, alignment: .topLeading), count: 2),
+                  alignment: .leading, spacing: 19) {
             ForEach(books) { book in
-                VStack(alignment: .leading, spacing: 4) {
-                    NavigationLink(value: Destination.details(book)) {
-                        VStack(alignment: .leading, spacing: 4) {
-                            Cover(book: book, width: 137)
-                            Text(book.title).font(.subheadline.bold()).lineLimit(2).padding(.top, 5)
-                            Text(book.narrator.map { "Read by \($0)" } ?? book.author)
-                                .font(.caption).foregroundStyle(.secondary).lineLimit(2)
-                        }.multilineTextAlignment(.leading)
-                    }.buttonStyle(.plain).accessibilityIdentifier("editorial.book.\(book.id)")
-                    Button {
-                        if shelf.owns(book) { shelf.open(book) }
-                        else { shelf.acquire(book) }
-                    } label: {
-                        Text(shelf.owns(book) ? book.button.uppercased() : "GET")
-                            .font(.caption.bold()).padding(.horizontal, 14).padding(.vertical, 5)
-                            .overlay(Capsule().stroke(.tertiary)).frame(minHeight: 44)
-                    }.buttonStyle(.plain)
-                        .accessibilityLabel("\(shelf.owns(book) ? book.button : "Get") \(book.title)")
-                        .accessibilityIdentifier("editorial.get.\(book.id)")
-                }.contextMenu { BookMenu(book: book) }
+                EditionTile(book: book)
             }
-        }.padding(.horizontal, 23)
+        }
+        .padding(.horizontal, 30)
+    }
+}
+
+/// A square listen and a tall printed edition use the same title and action
+/// baselines. Let each jacket use its column instead of fixing the image size.
+struct EditionTile: View {
+    @Environment(Bookshelf.self) private var shelf
+    let book: Book
+    var namespace = "editorial"
+
+    private var ratio: CGFloat {
+        if book.kind == .audio { return 1 }
+        return book.id == "frankenstein" ? 1 / 1.56 : 1 / 1.48
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            NavigationLink(value: Destination.details(book)) {
+                VStack(alignment: .leading, spacing: 0) {
+                    GeometryReader { bounds in
+                        Cover(book: book, width: max(1, bounds.size.width))
+                    }
+                    .aspectRatio(ratio, contentMode: .fit)
+                    Text(book.title).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        .padding(.top, 11)
+                    Text(book.narrator.map { "Read by \($0)" } ?? book.author)
+                        .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(book.credit)
+            .accessibilityIdentifier("\(namespace).book.\(book.id)")
+            Button {
+                if shelf.owns(book) { shelf.open(book) }
+                else { shelf.acquire(book) }
+            } label: {
+                Text(shelf.owns(book) ? book.button.uppercased() : "GET")
+                    .font(.caption2.bold()).padding(.horizontal, 10).padding(.vertical, 2)
+                    .overlay(Capsule().stroke(.tertiary))
+                    .frame(minWidth: 44, minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("\(shelf.owns(book) ? book.button : "Get") \(book.title)")
+            .accessibilityIdentifier("\(namespace).get.\(book.id)")
+        }
+        .contextMenu { BookMenu(book: book) }
     }
 }
 
@@ -63,16 +93,64 @@ struct StoreGenrePage: View {
     }
     private var subcategory: String { audio ? "Short Listens" : "Book Club Picks" }
 
+    private var starters: [Book] {
+        if audio || genre != "Fiction & Literature" { return books }
+        return books + related.filter { !books.contains($0) }
+    }
+
+    private var discovery: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(genre).font(.system(.largeTitle, design: .serif, weight: .bold))
+                .padding(.horizontal, 30).padding(.top, 18)
+                .accessibilityAddTraits(.isHeader)
+            sectionLink("Start Here", .grid(genre, starters))
+                .padding(.horizontal, 30).padding(.top, 26)
+                .accessibilityIdentifier("shelf.Start Here")
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 15) {
+                    if let lead = starters.first { coverLink(lead, width: 155) }
+                    ForEach(Array(stride(from: 1, to: starters.count, by: 2)), id: \.self) { index in
+                        VStack(spacing: 13) {
+                            coverLink(starters[index], width: 73)
+                            if starters.indices.contains(index + 1) {
+                                coverLink(starters[index + 1], width: 73)
+                            }
+                        }
+                    }
+                }
+                .scrollTargetLayout()
+                .padding(.top, 26).padding(.bottom, 37)
+            }
+            .contentMargins(.horizontal, 30, for: .scrollContent)
+            .scrollTargetBehavior(.viewAligned)
+            .scrollIndicators(.hidden)
+        }
+        .background(LinearGradient(colors: [Color(.systemBackground), Color(.secondarySystemBackground)],
+                                   startPoint: .top, endPoint: .bottom))
+    }
+
+    private func coverLink(_ book: Book, width: CGFloat) -> some View {
+        NavigationLink(value: Destination.details(book)) {
+            Cover(book: book, width: width)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(book.credit)
+        .accessibilityIdentifier("cover." + book.id)
+        .contextMenu { BookMenu(book: book) }
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
                 if books.isEmpty {
                     ContentUnavailableView("No Titles", systemImage: "books.vertical")
                 } else {
-                    CoverShelf(title: "Start Here", books: books, destination: .grid(genre, books),
-                               jacketWidth: audio ? 134 : 118)
+                    if audio {
+                        CoverShelf(title: "Start Here", books: books, destination: .grid(genre, books),
+                                   jacketWidth: 134)
+                    } else { discovery }
                     StoreRibbon(title: "Reader Favorites", note: "A selection from the free catalog.",
-                                books: Array(books.reversed()), background: 0x98253D)
+                                books: Array(books.reversed()), background: 0x792345)
                     VStack(alignment: .leading, spacing: 10) {
                         sectionLink("Top \(genre)", .grid(genre, books))
                             .accessibilityIdentifier("genre.top")
@@ -97,7 +175,10 @@ struct StoreGenrePage: View {
                                destination: .grid("Nineteenth-Century Novels", early), jacketWidth: 78)
                 }
             }
-        }.navigationTitle(genre)
+        }
+        .navigationTitle(audio ? genre : "")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
     }
 }
 
@@ -117,7 +198,7 @@ struct StoreRibbon: View {
                     HStack(spacing: 16) {
                         ForEach(books) { item in
                             NavigationLink(value: Destination.details(item)) {
-                                Cover(book: item, width: item.kind == .audio ? 170 : 142)
+                                Cover(book: item, width: item.kind == .audio ? 164 : 156)
                             }.buttonStyle(.plain).accessibilityLabel(item.credit)
                         }
                     }.padding(.top, 18).padding(.bottom, 12).scrollTargetLayout()

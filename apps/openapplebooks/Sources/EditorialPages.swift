@@ -22,7 +22,7 @@ struct FeaturePage: View {
                         .font(.system(.largeTitle, design: .serif, weight: .bold))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityIdentifier("editorial.heading")
-                    Text(feature.introduction).lineSpacing(2)
+                    Text(feature.introduction).font(.body).lineSpacing(1)
                         .accessibilityIdentifier("editorial.introduction")
                 }.padding(.horizontal, 28).padding(.top, 20).padding(.bottom, 18)
                 switch feature {
@@ -67,7 +67,7 @@ struct FeaturePage: View {
                     .tracking(-2).lineSpacing(-7).foregroundStyle(Color(rgb: 0xFECFDF))
                     .shadow(color: Color(rgb: 0x294878), radius: 0, x: 4, y: 2)
                     .minimumScaleFactor(0.65).lineLimit(2).padding(25)
-            }.frame(maxWidth: .infinity).frame(height: 248).clipped().accessibilityHidden(true)
+            }.frame(maxWidth: .infinity).frame(height: 232).clipped().accessibilityHidden(true)
         case .club:
             Color(rgb: 0xF5EBD5)
                 .overlay {
@@ -87,12 +87,44 @@ struct FeaturePage: View {
     }
 
     @ViewBuilder private var monthlyIssue: some View {
-        CoverShelf(title: "Staff Picks", books: Feature.staff.books,
-                   destination: .feature(.staff), jacketWidth: 140)
-        CoverShelf(title: "Mysteries & Thrillers", books: shelf.visibleBooks(["styles", "holmes", "dorian", "dracula"]))
+        monthlyShelf("Staff Picks", heading: "Staff Picks for \(month)", books: Feature.staff.books,
+                     destination: .feature(.staff))
+        let mysteries = shelf.visibleBooks(["styles", "holmes", "dorian", "dracula"])
+        monthlyShelf("Mysteries & Thrillers", heading: "Mysteries & Thrillers", books: mysteries,
+                     destination: .grid("Mysteries & Thrillers", mysteries))
         if shelf.data.displayAudio { CoverShelf(title: "Listen This Month", books: shelf.audio, destination: .feature(.listen)) }
         Text("New to the Rotation").bookHeading().padding(.horizontal, 28).padding(.vertical, 24)
         grid(feature.books)
+    }
+
+    @ViewBuilder private func monthlyShelf(_ title: String, heading: String, books: [Book],
+                                           destination: Destination) -> some View {
+        let visible = books.filter { shelf.state($0).hidden != true }
+        if !visible.isEmpty {
+            Divider().padding(.horizontal, 30)
+            NavigationLink(value: destination) {
+                HStack(spacing: 4) {
+                    Text(heading).font(.system(.headline, design: .serif, weight: .bold))
+                    Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(.tertiary)
+                }
+                .contentShape(Rectangle())
+                .frame(minHeight: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("shelf." + title)
+            .accessibilityAddTraits(.isHeader)
+            .padding(.horizontal, 30).padding(.top, 8)
+            ScrollView(.horizontal) {
+                HStack(alignment: .top, spacing: 16) {
+                    ForEach(visible) { book in
+                        EditionTile(book: book, namespace: "month." + title).frame(width: 156)
+                    }
+                }.scrollTargetLayout().padding(.top, 9).padding(.bottom, 17)
+            }
+            .contentMargins(.horizontal, 30, for: .scrollContent)
+            .scrollIndicators(.hidden)
+            .scrollTargetBehavior(.viewAligned)
+        }
     }
 
     @ViewBuilder private var staffIssue: some View {

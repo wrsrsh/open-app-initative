@@ -28,7 +28,7 @@ enum Feature: String, CaseIterable, Hashable {
     var introduction: String {
         switch self {
         case .month:
-            "Our monthly shelf brings together five very different worlds. Start with a moment of quiet, a stranger at the door or the discovery of a long-kept secret. Each month a different set of books comes to the front of the shelf."
+            "Try one of five new picks this month. Start with a quiet walk, an unexpected visitor or a secret that changes a family."
         case .firsts:
             "How do you introduce a character the world will remember? Mary Shelley gives us a series of letters. Agatha Christie invites us into a country house. Read the openings together, then follow the questions below."
         case .staff:

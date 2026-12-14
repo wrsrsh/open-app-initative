@@ -36,7 +36,7 @@ extension OpenAppleBooksUITests {
         snap(232, "reader-favorites", "genre.top")
         position("ribbon.Our Favorite Fiction", near: 0.52)
         snap(233, "fiction-rail")
-        position("genre.more", near: 0.21)
+        position("genre.more", near: 0.14)
         snap(234, "fiction-categories", "shelf.Book Club Picks")
         tap("shelf.Book Club Picks")
         snap(235, "club-grid", "editorial.book.pride")
