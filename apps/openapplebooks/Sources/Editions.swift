@@ -54,7 +54,8 @@ struct BookDetail: View {
                 if book.id == "prideAudio" { ListenersNote() }
                 publisherPreview
                 reviews
-                if let linked = book.accompanyingEdition, !classics, shelf.owns(linked), shelf.state(linked).hidden != true {
+                if let linked = book.accompanyingEdition, audio || (!classics && shelf.owns(linked)),
+                   shelf.state(linked).hidden != true {
                     companion(linked)
                         .foregroundStyle(.white).buttonStyle(.plain)
                         .background(paper, in: .rect(cornerRadius: 20))
@@ -84,7 +85,7 @@ struct BookDetail: View {
         }
         .ignoresSafeArea(.container, edges: .top)
         .onScrollGeometryChange(for: Bool.self) { geometry in
-            geometry.contentOffset.y + geometry.contentInsets.top > 360
+            geometry.contentOffset.y + geometry.contentInsets.top > (classics ? 414 : 360)
         } action: { _, compact in compactTitle = compact }
         .toolbarBackground(compactTitle ? .visible : .hidden, for: .navigationBar)
         .navigationBarBackButtonHidden()
@@ -149,8 +150,9 @@ struct BookDetail: View {
 
     private var hero: some View {
         VStack(spacing: 0) {
-            Cover(book: book, width: audio ? 237 : 185, classics: classics)
-                .padding(.top, 71).padding(.bottom, 28)
+            Cover(book: book, width: audio ? 246 : classics ? 193 : 185, classics: classics)
+                .padding(.top, audio ? 114 : classics ? 133 : 71)
+                .padding(.bottom, 28)
             if book.imported == nil {
                 NavigationLink(value: Destination.series(audio)) {
                     HStack(spacing: 3) {
@@ -201,7 +203,8 @@ struct BookDetail: View {
             }
             .padding(16).background(.white.opacity(0.14), in: .rect(cornerRadius: 20))
             .padding(.top, 12)
-            if let linked = book.accompanyingEdition, classics || !shelf.owns(linked), shelf.state(linked).hidden != true {
+            if !audio, let linked = book.accompanyingEdition, classics || !shelf.owns(linked),
+               shelf.state(linked).hidden != true {
                 companion(linked)
             }
         }

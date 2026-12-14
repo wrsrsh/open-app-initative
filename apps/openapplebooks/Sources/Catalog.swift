@@ -4,11 +4,16 @@ struct HomeView: View {
     @Environment(Bookshelf.self) private var shelf
     @State private var terms = false
 
+    private var startingLibrary: Bool {
+        shelf.library.isEmpty && shelf.recent.isEmpty && shelf.wants.isEmpty
+    }
+
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: 0) {
-                if shelf.library.isEmpty && shelf.recent.isEmpty && shelf.wants.isEmpty {
+                if startingLibrary {
                     FirstLibraryGallery()
+                    GoalsSummary(compact: true).padding(.top, 22).padding(.bottom, 28)
                 }
                 if !shelf.recent.isEmpty {
                     Text("Continue").bookHeading().padding(.horizontal, 32).padding(.top, 18)
@@ -83,7 +88,7 @@ struct HomeView: View {
                 CoverShelf(title: "Love & Friendship", books: shelf.visibleBooks(["pride", "gatsby", "dalloway", "garden", "dorian"]),
                            subtitle: "First impressions, old friends and second chances.", jacketWidth: 71)
                 CoverShelf(title: "Lives & Letters", books: shelf.visibleBooks(["douglass", "walden", "meditations"]), jacketWidth: 89)
-                GoalsSummary(compact: true).padding(.vertical, 32)
+                if !startingLibrary { GoalsSummary(compact: true).padding(.vertical, 32) }
                 Button { terms = true } label: {
                     Label("Terms & Conditions", systemImage: "chevron.right")
                         .labelStyle(.titleOnly)
@@ -129,7 +134,8 @@ private struct FirstLibraryGallery: View {
             }
             .padding(.horizontal, 31).padding(.bottom, 31)
             .background(shelfGradient)
-            CoverShelf(title: "All-Time Bestsellers", books: shelf.visibleBooks(["meditations", "pride", "holmes", "garden", "gatsby"]))
+            CoverShelf(title: "All-Time Bestsellers", books: shelf.visibleBooks(["meditations", "pride", "holmes", "garden", "gatsby"]),
+                       jacketWidth: 156)
         }
     }
 
