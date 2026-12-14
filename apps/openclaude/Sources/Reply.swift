@@ -188,7 +188,10 @@ struct ArtifactPanel: View {
         NavigationStack {
             if let item = artifact {
                 VStack(alignment: .leading, spacing: 9) {
-                    if let message { Text(message).font(.footnote).foregroundStyle(Clay.quiet).padding(.horizontal) }
+                    if let message {
+                        Text(message).font(.footnote).foregroundStyle(Clay.quiet).padding(.horizontal)
+                            .accessibilityIdentifier("artifact.status")
+                    }
                     if editing {
                         TextEditor(text: $draft).font(.system(size: 16, design: .monospaced)).autocorrectionDisabled()
                             .textInputAutocapitalization(.never).padding(.horizontal, 12).accessibilityIdentifier("artifact.editor")
@@ -265,6 +268,15 @@ struct ArtifactPanel: View {
             Spacer()
             Button { UIPasteboard.general.string = visibleText; message = "Copied" } label: { Image(systemName: "doc.on.doc") }
                 .accessibilityLabel("Copy artifact")
+            if desk.book.active?.temporary == false {
+                Button {
+                    do {
+                        let name = try desk.workspaceDisk().saveCopy(title: item.title, text: visibleText)
+                        message = "Saved \(name) in Settings → Local exports."
+                    } catch { message = error.localizedDescription }
+                } label: { Image(systemName: "square.and.arrow.down") }
+                    .accessibilityLabel("Save local copy").accessibilityIdentifier("artifact.local")
+            }
             Button { exporting = true } label: { Image(systemName: "square.and.arrow.up") }
                 .accessibilityLabel("Export artifact").accessibilityIdentifier("artifact.export")
         }.font(.system(size: 16, weight: .medium)).padding(.horizontal, 20).padding(.vertical, 11)

@@ -58,7 +58,7 @@ struct ConversationLibrary: View {
                                     VStack(alignment: .leading, spacing: 4) {
                                         Text(thread.title).font(.system(size: 18)).lineLimit(1)
                                         HStack(spacing: 6) {
-                                            Text(thread.modified, style: .relative)
+                                            Text(thread.modified.formatted(.relative(presentation: .numeric, unitsStyle: .wide)))
                                             if let name = thread.project { Text("·  " + name).lineLimit(1) }
                                             if thread.streaming { ProgressView().controlSize(.mini) }
                                         }.font(.system(size: 14)).foregroundStyle(Clay.quiet)
@@ -66,7 +66,7 @@ struct ConversationLibrary: View {
                                     Spacer()
                                     if thread.starred { Image(systemName: "star.fill").foregroundStyle(Clay.coral) }
                                     Image(systemName: "chevron.right").foregroundStyle(Clay.quiet)
-                                }.frame(minHeight: 68).contentShape(Rectangle())
+                                }.frame(minHeight: 65).contentShape(Rectangle())
                             }.accessibilityIdentifier("thread." + thread.title)
                             .contextMenu {
                                 Button(thread.starred ? "Unstar" : "Star", systemImage: "star") {
@@ -79,7 +79,7 @@ struct ConversationLibrary: View {
                                 Button("Delete", systemImage: "trash", role: .destructive) { deleting = thread.id }
                             }
                         }
-                    }.padding(.horizontal, 20)
+                    }.padding(.horizontal, 18)
                 }.scrollDismissesKeyboard(.interactively)
             }
             HStack {
@@ -164,6 +164,13 @@ struct LocalPreferences: View {
                     LabeledContent("Saved chats", value: String(desk.book.list().count))
                     LabeledContent("Archived", value: String(desk.book.list(.archived).count))
                 } header: { Text("Local profile") }
+                Section {
+                    NavigationLink {
+                        WorkspaceExports()
+                    } label: {
+                        Label("Local exports", systemImage: "tray.full")
+                    }.accessibilityIdentifier("settings.exports")
+                } footer: { Text("Independent copies saved from artifacts on this device.") }
                 Section("Offline workspace") {
                     Text("Local Studio and Local Brief use text tools on this device. You can choose Apple’s on-device model on supported devices.")
                     Text("Temporary chats are cleared when you open another conversation. Attachments stay in this workspace until their chat is deleted.")

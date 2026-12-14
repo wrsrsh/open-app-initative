@@ -81,6 +81,11 @@ final class ChatDesk: ObservableObject {
         } catch { problem = error.localizedDescription }
     }
 
+    func workspaceDisk() throws -> ChatDisk {
+        guard let disk else { throw ChatError.missing }
+        return disk
+    }
+
     func start(examples: Bool) {
         guard disk != nil else { problem = ChatError.corrupted.localizedDescription; return }
         book = examples ? DemoChats.library() : ChatLibrary(started: true, name: "Personal")
@@ -104,7 +109,11 @@ final class ChatDesk: ObservableObject {
 
     func edit(_ change: (inout ChatThread) -> Void, immediate: Bool = true) {
         guard let id = book.selected else { return }
-        book.change(id, change)
+        book.change(id) { thread in
+            let before = thread.draft
+            change(&thread)
+            if before != thread.draft { thread.modified = Date() }
+        }
         if immediate { flush() }
         else {
             scheduledWrite?.cancel()
@@ -267,7 +276,7 @@ final class ChatDesk: ObservableObject {
         toast?.cancel()
         notice = message
         toast = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .seconds(5))
             if !Task.isCancelled { self?.notice = nil }
         }
     }
