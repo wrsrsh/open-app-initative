@@ -304,8 +304,15 @@ final class OpenProcreateUITests: XCTestCase {
         tap("hex-apply")
         XCTAssertTrue(hex.waitForExistence(timeout: 5))
         XCTAssertEqual(hex.label, "#" + replacement)
+        // Nearby targets can map to the same thumb position on a small
+        // display. Use the exact percentage menu and verify both controls.
+        let levels = element("fill-threshold-presets")
+        XCTAssertTrue(levels.waitForExistence(timeout: 5))
         let previousThreshold = threshold.value as? String
-        threshold.adjust(toNormalizedSliderPosition: 0.22)
+        let target = levels.label == "Fill threshold 20%" ? 30 : 20
+        levels.tap()
+        tap("\(target)%")
+        XCTAssertTrue(levels.wait(for: \.label, toEqual: "Fill threshold \(target)%", timeout: 5))
         XCTAssertNotEqual(threshold.value as? String, previousThreshold)
         tap("color-drop")
         verifyCanvas("0 strokes, drop")
@@ -584,11 +591,14 @@ final class OpenProcreateUITests: XCTestCase {
     }
 
     private func setCanvasWidth(_ digits: String) {
-        let width = tap("canvas-width")
-        tap("canvas-width-clear")
+        let clear = tap("canvas-width-clear")
+        XCTAssertFalse(clear.isEnabled)
+        let width = app.textFields["canvas-width"].firstMatch
+        XCTAssertTrue(width.waitForExistence(timeout: 5))
         width.tap()
         width.typeText(digits)
-        XCTAssertEqual(width.value as? String,digits)
+        XCTAssertEqual(width.value as? String, digits)
+        XCTAssertTrue(clear.isEnabled)
     }
 
     func testCustomCanvasSizePresetAndGalleryOrder() {
