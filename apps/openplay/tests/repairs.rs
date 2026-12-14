@@ -38,21 +38,35 @@ fn fly(course: &Course, dt: f32) -> Run {
         let id = targets.last().unwrap().1;
         let f = run.flyer;
         let piece = course.pads[id];
-        let mut destination = piece.anchor();
+        let lead = if f.grounded.is_some() { 0.7 } else { 0.12 };
+        let mut destination = piece.center(run.seconds + lead);
         if piece.kind == Kind::Hoop {
             destination += piece.heading() * 4.;
         }
         let diff = (destination - f.feet).flat();
         let dir = diff.unit();
-        let movement = dir * (diff.length() * 0.46).min(1.);
+        let mut movement = dir * (diff.length() * 0.46).min(1.);
         let jump = if let Some(on) = f.grounded {
             let base = course.pads[on];
             let near_edge = !base.spans(
                 f.feet + dir * (dt * 8.25 + 0.18).max(0.70),
-                base.anchor(),
+                base.center(run.seconds),
                 0.,
             );
-            !held && on != id && (near_edge || diff.length() < 5.9)
+            if base.kind == Kind::Tide {
+                // Jump in the gold zone. Otherwise ease back to the middle
+                // of the deck, including when waiting through a full cycle.
+                let y = base.center(run.seconds).1;
+                let rising = base.center(run.seconds + 0.05).1 > y;
+                if !held && rising && y > base.top() + 0.46 {
+                    true
+                } else {
+                    movement = (base.anchor() - f.feet).flat() * 0.46;
+                    false
+                }
+            } else {
+                !held && on != id && (near_edge || diff.length() < 5.9)
+            }
         } else {
             true
         };
@@ -101,7 +115,7 @@ fn each_order_accepts_more_than_one_physical_solution() {
                 assert!(j.certified(c, &run));
                 assert_eq!(run.falls, 0);
                 assert_eq!(run.count, c.ribbons());
-                assert_eq!(run.passed, 1);
+                assert_eq!(run.passed, c.flags().len());
                 assert_eq!(j.used(c, &run), j.kit.len());
                 assert!(!j.certified(c, &Run::new(c)));
             }
@@ -176,6 +190,60 @@ fn the_hint_keeps_a_selected_part_including_the_second_slot() {
     assert_eq!(hint(&s, Kind::Paper), paper);
     s.apply(Edit::Append(paper)).unwrap();
     assert!(s.job().unwrap().suggestion(s.course(), None).is_none());
+}
+
+#[test]
+fn installing_the_two_lifts_in_reverse_keeps_the_low_hint() {
+    let mut s = draft(6);
+    let j = s.job().unwrap();
+    let low = j.kit[0].suggested;
+    let mut high = j.kit[1].suggested;
+    high.x += 1;
+    s.apply(Edit::Append(high)).unwrap();
+    assert_eq!(s.job().unwrap().remaining(s.course()), Ok(1));
+    assert_eq!(
+        s.job().unwrap().suggestion(s.course(), Some(Kind::Tide)),
+        Some(low)
+    );
+    s.apply(Edit::Append(low)).unwrap();
+    assert_eq!(s.job().unwrap().remaining(s.course()), Ok(0));
+    s.undo().unwrap();
+    assert_eq!(s.job().unwrap().remaining(s.course()), Ok(1));
+    s.redo().unwrap();
+    let data = s.course().encode();
+    let restored =
+        Studio::repair(Job::open(6).unwrap(), Some(Course::decode(&data).unwrap())).unwrap();
+    let c = restored.course();
+    assert!(restored.job().unwrap().certified(c, &fly(c, 0.135)));
+    assert!(Studio::repair(Job::open(4).unwrap(), Some(c.clone())).is_err());
+}
+
+#[test]
+fn three_part_freight_accepts_all_six_installation_orders() {
+    for order in [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ] {
+        let mut s = draft(7);
+        for id in order {
+            let part = s.job().unwrap().kit[id].suggested;
+            assert_eq!(
+                s.job().unwrap().suggestion(s.course(), Some(part.kind)),
+                Some(part)
+            );
+            s.apply(Edit::Append(part)).unwrap();
+        }
+        let job = s.job().unwrap();
+        let c = s.course();
+        assert!(job.certified(c, &fly(c, 0.135)));
+        let mut untouched = Run::new(c);
+        untouched.complete = true;
+        assert!(!job.certified(c, &untouched));
+    }
 }
 
 #[test]

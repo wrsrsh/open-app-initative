@@ -2,7 +2,7 @@
 use crate::{math::*, mesh::*, pose::Pose};
 use std::f32::consts::PI;
 
-pub const LIVERIES: [(Color, Color); 10] = [
+pub const LIVERIES: [(Color, Color); 11] = [
     (0xff5c49, 0xffc42e),
     (0x10bdae, 0x99f266),
     (0x8053e6, 0xff81ac),
@@ -13,6 +13,7 @@ pub const LIVERIES: [(Color, Color); 10] = [
     (0x13a6b9, 0xffb42c),
     (0x622789, 0xff9591),
     (0x9f3924, 0xffd34b),
+    (0x12517a, 0xff705b),
 ];
 
 // Each arm unfolds a four-panel kite. Match the frame and cloth to the
@@ -136,6 +137,24 @@ fn cap_marker(m: &mut Mesh, outfit: usize, color: Color, clock: f32) {
             m.taper(-Z * 0.041, Z * 0.041, 0.084, 0.084, INK, 16);
         });
         m.pole(center - Z * 0.049, center + Z * 0.049, 0.041, WHITE);
+    } else if outfit == 10 {
+        // A striped harbor light with a rotating pair of gold reflectors.
+        m.group(Transform::shift(center), |m| {
+            m.taper(-Y * 0.18, -Y * 0.12, 0.155, 0.14, INK, 12);
+            m.taper(-Y * 0.12, Y * 0.091, 0.126, 0.086, WHITE, 12);
+            m.taper(-Y * 0.052, Y * 0.019, 0.12, 0.106, color, 12);
+            m.taper(Y * 0.089, Y * 0.12, 0.139, 0.139, INK, 12);
+            m.taper(Y * 0.12, Y * 0.21, 0.081, 0.081, BUTTER, 10);
+            m.taper(Y * 0.21, Y * 0.302, 0.13, 0.012, color, 12);
+            m.at(Y * 0.164, clock * 2.85, |m| {
+                m.style = 1;
+                for side in [-1., 1.] {
+                    let axis = X * side;
+                    m.taper(axis * 0.077, axis * 0.19, 0.025, 0.043, 0xffe782, 8);
+                    crate::pads::diamond(m, axis * 0.234, 0.047, WHITE);
+                }
+            });
+        });
     } else if outfit == 6 {
         // A five-pointed star with a ridge on each side.
         m.group(
