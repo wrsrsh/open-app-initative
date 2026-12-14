@@ -109,6 +109,7 @@ struct FlightDetails:View {
         .sheet(isPresented:$timeline){Chronology(trip:t)}
         .sheet(item: $transfer) { ConnectionPanel(inbound: t, next: $0, open: select) }
         .sheet(isPresented:$aircraft){AircraftPage(trip:t)}
+        .onDisappear { revealBooking = false }
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
     private var scheduled: some View {
@@ -284,11 +285,12 @@ struct FlightDetails:View {
                 Button("Edit"){open(.edit(t))}.accessibilityIdentifier("edit-booking")
             }
             if t.isFriend {LabeledContent("Traveler",value:t.friend)}
-            LabeledContent("Seat",value:t.seat.isEmpty ? "Add seat" : t.seat)
+            LabeledContent("Seat",value:t.seat.isEmpty ? "Add seat" : t.seat).accessibilityIdentifier("booking.seat")
             if !t.cabin.isEmpty { LabeledContent("Cabin",value:t.cabin) }
             if !t.booking.isEmpty {
                 LabeledContent("Confirmation") {
                     Button(revealBooking ? t.booking : "••••••"){revealBooking.toggle()}
+                        .accessibilityIdentifier("booking.reveal")
                 }
             }
             if !t.note.isEmpty { Divider();Text(t.note).textSelection(.enabled) }
@@ -338,57 +340,105 @@ struct FlightDetails:View {
     }
 }
 
-struct Chronology:View {
+struct Chronology: View {
     @Environment(\.dismiss) var dismiss
-    let trip:Trip
-    var body:some View {
+    let trip: Trip
+
+    var body: some View {
         NavigationStack {
-            List {
-                Section(trip.flight) {
-                    step("Planned departure",trip.from,trip.departure,"calendar")
-                    if trip.delay != 0 { step("Updated departure",trip.from,trip.takeoff,"airplane.departure") }
-                    if let last=trip.refreshed {step("Status received",trip.from,last,"arrow.clockwise")}
-                    step("Planned arrival",trip.to,trip.arrival,"airplane.arrival")
-                    if trip.arrivalDelay != 0 {step("Updated arrival",trip.to,trip.touchdown,"clock.badge")}
-                    if !trip.baggage.isEmpty {LabeledContent("Baggage claim",value:trip.baggage)}
-                }
-            }.navigationTitle("Flight timeline").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){dismiss()}}}
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    Label(trip.flight + "  ·  " + trip.compact, systemImage: "airplane")
+                        .font(.headline)
+                    FlightTimetable(trip: trip)
+                    Text("Taxi, takeoff and landing times are omitted when the itinerary only supplies gate times.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }.padding(18)
+            }
+            .background(Color.flightBackground.ignoresSafeArea())
+            .navigationTitle("Flight timeline").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
-    }
-    func step(_ name:String,_ airport:Airport,_ time:Date,_ symbol:String)->some View {
-        Label {
-            VStack(alignment:.leading,spacing:4) {
-                Text(name).font(.headline)
-                Text(airport.time(time,pattern:"MMM d, yyyy · h:mm a z")).foregroundStyle(.secondary)
-            }.padding(.vertical,6)
-        } icon:{Image(systemName:symbol)}
     }
 }
-struct AircraftPage:View {
+
+struct AircraftPage: View {
     @Environment(\.dismiss) var dismiss
-    @EnvironmentObject var library:FlightLibrary
-    var trip:Trip
-    var body:some View {
+    @EnvironmentObject var library: FlightLibrary
+    let trip: Trip
+
+    private var matches: [Trip] {
+        guard !trip.tail.isEmpty else { return [] }
+        return library.sorted.filter {
+            $0.id != trip.id && $0.tail.caseInsensitiveCompare(trip.tail) == .orderedSame
+        }.reversed()
+    }
+
+    var body: some View {
         NavigationStack {
-            List {
-                Section {
-                    VStack(spacing:3) {
-                        Image(systemName:"airplane").font(.system(size:93)).foregroundStyle(.white)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 17) {
+                    VStack(alignment: .leading, spacing: 11) {
                         Text(trip.aircraft.isEmpty ? "Aircraft unknown" : trip.aircraft)
-                            .font(.title.bold()).foregroundStyle(.white)
-                        Text(trip.tail).foregroundStyle(.white.opacity(0.85))
-                    }.frame(maxWidth:.infinity).padding(23)
-                }.listRowBackground(LinearGradient(colors:[Color.flightBlue,.indigo],startPoint:.topLeading,endPoint:.bottomTrailing))
-                if !trip.tail.isEmpty {
-                    Section("Same registration in your library"){
-                        ForEach(library.sorted.filter{$0.tail==trip.tail}) { leg in
-                            LabeledContent(leg.compact,value:leg.from.time(leg.takeoff,pattern:"d MMM yyyy"))
+                            .font(.title2.weight(.bold)).accessibilityIdentifier("aircraft.model")
+                        AirframeIllustration()
+                        HStack {
+                            field("Registration", value: trip.tail.isEmpty ? "Unavailable" : trip.tail)
+                            Spacer()
+                            field("Service", value: trip.flight)
+                            Spacer()
+                            field("Source", value: source)
                         }
-                    }
-                }
-                Text("The inbound flight and its delay can only be confirmed with a matching aircraft record. Registration changes may alter this list.")
-                    .font(.footnote).foregroundStyle(.secondary)
-            }.navigationTitle("Where’s my plane?").toolbar{ToolbarItem(placement:.confirmationAction){Button("Done"){dismiss()}}}
+                    }.padding(18).background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Where’s My Plane?").font(.title3.bold())
+                        if trip.tail.isEmpty {
+                            Text("No registration has been assigned in this itinerary.").foregroundStyle(.secondary)
+                        } else if matches.isEmpty {
+                            Text("No other flights in your library have this registration.")
+                                .foregroundStyle(.secondary).accessibilityIdentifier("aircraft.none")
+                        } else {
+                            Text("Other flights with this registration in your library").foregroundStyle(.secondary)
+                            ForEach(matches) { item in
+                                Divider()
+                                HStack(spacing: 11) {
+                                    Image(systemName: "circle.circle").font(.subheadline).foregroundStyle(.secondary)
+                                    VStack(alignment: .leading, spacing: 5) {
+                                        Text(item.route).font(.subheadline.weight(.semibold))
+                                        Text(item.flight + "  ·  " + item.compact)
+                                            .font(.caption).foregroundStyle(.secondary)
+                                    }
+                                    Spacer()
+                                    Text(item.from.time(item.departure, pattern: "d MMM yyyy")).font(.caption)
+                                }.accessibilityIdentifier("aircraft.match." + item.flight)
+                            }
+                        }
+                        Text("Registration matches do not confirm an inbound flight or its delay. Assignments can change.")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }.font(.subheadline).padding(18).frame(maxWidth: .infinity, alignment: .leading)
+                        .background(Color.surface, in: RoundedRectangle(cornerRadius: 20))
+                    FlightTimetable(trip: trip)
+                }.padding(18)
+            }
+            .background(Color.flightBackground.ignoresSafeArea())
+            .navigationTitle(trip.compact).navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } } }
         }
+    }
+
+    private var source: String {
+        switch trip.source {
+        case .manual: "Manual"
+        case .example: "Sample"
+        case .calendar: "Calendar"
+        case .provider: "Provider"
+        }
+    }
+
+    private func field(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.caption).foregroundStyle(.secondary)
+            Text(value).font(.subheadline.weight(.medium))
+        }.lineLimit(1).minimumScaleFactor(0.72)
     }
 }
