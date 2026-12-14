@@ -1,0 +1,278 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import CoreText
+
+struct WriterPreview: View {
+    @Binding var file: Manuscript
+    let template: WriterTemplate
+    var follow: (String) -> Void
+    private var design: Font.Design {
+        switch template {
+        case .classic: .serif
+        case .modern: .default
+        case .manuscript: .monospaced
+        }
+    }
+
+    var body: some View {
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                ForEach(Markdown.blocks(file.text)) { block in
+                    row(block)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .font(.system(size: 19, design: design))
+            .lineSpacing(5).padding(.horizontal, 25).padding(.vertical, 27)
+            .textSelection(.enabled)
+        }.accessibilityIdentifier("writer.previewBody")
+    }
+
+    @ViewBuilder private func row(_ block: MarkdownBlock) -> some View {
+        switch block.kind {
+        case .title(let n):
+            Text(inline(block.value))
+                .font(.system(size: max(19, 36 - CGFloat(n - 1) * 6), weight: .bold, design: design))
+                .tracking(-0.7).padding(.top, n == 1 ? 2 : 14)
+                .accessibilityAddTraits(.isHeader)
+        case .separator: Divider().padding(.vertical)
+        case .code:
+            Text(block.value).font(.system(size: 15, design: .monospaced)).padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Color(uiColor: .tertiarySystemFill), in: RoundedRectangle(cornerRadius: 6))
+        case .quote:
+            Text(inline(block.value)).italic().foregroundStyle(.secondary).padding(.leading, 15)
+                .overlay(alignment: .leading) { Rectangle().fill(.tertiary).frame(width: 3) }
+        case .bullet:
+            HStack(alignment: .firstTextBaseline) { Text("•"); Text(inline(block.value)) }
+        case .ordered(let value):
+            HStack(alignment: .firstTextBaseline) { Text(value); Text(inline(block.value)) }
+        case .task(let checked):
+            Button {
+                let line = (file.text as NSString).substring(with: block.range)
+                let marker = (line as NSString).range(of: checked ? "[x]" : "[ ]", options: .caseInsensitive)
+                guard marker.location != NSNotFound else { return }
+                file.replace(NSRange(location: block.range.location + marker.location, length: 3),
+                             with: checked ? "[ ]" : "[x]")
+            } label: {
+                HStack(alignment: .firstTextBaseline) {
+                    Image(systemName: checked ? "checkmark.square.fill" : "square")
+                    Text(inline(block.value)).strikethrough(checked).foregroundStyle(.primary)
+                }
+            }.accessibilityIdentifier("writer.task." + block.value)
+        case .paragraph:
+            if let name = Markdown.links(block.value).first, block.value == "[[\(name)]]" {
+                Button(name) { follow(name) }.accessibilityIdentifier("writer.link." + name)
+            } else {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(inline(block.value))
+                    ForEach(Array(Set(Markdown.links(block.value))).sorted(), id: \.self) { name in
+                        Button(name, systemImage: "link") { follow(name) }.font(.subheadline)
+                    }
+                }
+            }
+        }
+    }
+
+    private func inline(_ source: String) -> AttributedString {
+        (try? AttributedString(markdown: source, options: .init(interpretedSyntax: .inlineOnlyPreservingWhitespace)))
+            ?? AttributedString(source)
+    }
+}
+
+struct StatisticsPane: View {
+    let file: Manuscript
+
+    var body: some View {
+        let stats = WriterStats(file.text)
+        Form {
+            Section {
+                LabeledContent("Words", value: "\(stats.words)")
+                LabeledContent("Characters", value: "\(stats.characters)")
+                LabeledContent("Sentences", value: "\(stats.sentences)")
+                LabeledContent("Paragraphs", value: "\(stats.paragraphs)")
+                LabeledContent("Tasks", value: "\(stats.checked) of \(stats.tasks)")
+            }
+            Section {
+                LabeledContent("Reading Time", value: "\(stats.reading) min")
+                LabeledContent("Speaking Time", value: "\(stats.speaking) min")
+            }
+            Section("Authorship") {
+                ForEach(WriterAuthor.allCases, id: \.self) { author in
+                    LabeledContent(author.rawValue, value: percent(author))
+                }
+            }
+        }
+    }
+
+    private func percent(_ author: WriterAuthor) -> String {
+        guard !file.text.isEmpty else { return "0%" }
+        let length = file.text.utf16.count
+        let attributed = file.sources.filter { author == .human || $0.author == author }
+            .reduce(0) { $0 + $1.range.length }
+        let share = author == .human ? length - attributed : attributed
+        return (Double(share) / Double(length)).formatted(.percent.precision(.fractionLength(0)))
+    }
+}
+
+struct WriterControls: View {
+    @EnvironmentObject private var store: WriterStore
+    var body: some View {
+        Form {
+            Section("Focus Mode") {
+                Picker("Scope", selection: store.setting(\.focus)) {
+                    ForEach(WriterFocus.allCases, id: \.self) { value in Text(value.rawValue).tag(value) }
+                }.pickerStyle(.inline).labelsHidden()
+            }
+            Section("Editor") {
+                Toggle("Syntax", isOn: store.setting(\.syntax)).accessibilityIdentifier("writer.syntax")
+                Toggle("Style Check", isOn: store.setting(\.style)).accessibilityIdentifier("writer.style")
+                Toggle("Authors", isOn: store.setting(\.authors)).accessibilityIdentifier("writer.authors")
+                if store.library.options.style {
+                    TextField("Custom patterns, separated by commas", text: store.setting(\.patterns))
+                }
+            }
+            Section("Typography") {
+                Picker("Typeface", selection: store.setting(\.typeface)) {
+                    ForEach(WriterTypeface.allCases, id: \.self) { value in Text(value.rawValue).tag(value) }
+                }
+                Stepper("Text Size  \(Int(store.library.options.fontSize))",
+                        value: store.setting(\.fontSize), in: 12...30, step: 1)
+            }
+            Section("Preview") {
+                Picker("Template", selection: store.setting(\.template)) {
+                    ForEach(WriterTemplate.allCases, id: \.self) { value in Text(value.rawValue).tag(value) }
+                }
+            }
+        }
+    }
+}
+
+struct WriterSettings: View {
+    @EnvironmentObject private var store: WriterStore
+    @Environment(\.dismiss) private var dismiss
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("Appearance") {
+                    Picker("Appearance", selection: store.setting(\.appearance)) {
+                        ForEach(["System", "Light", "Dark"], id: \.self) { value in Text(value).tag(value) }
+                    }.pickerStyle(.segmented)
+                }
+                Section("Library") {
+                    Toggle("Show File Extensions", isOn: store.setting(\.extensions))
+                    Toggle("Show Text Excerpts", isOn: store.setting(\.excerpts))
+                    Picker("Sort By", selection: store.setting(\.sort)) {
+                        ForEach(WriterSort.allCases, id: \.self) { value in Text(value.rawValue).tag(value) }
+                    }
+                }
+                NavigationLink("Editor and Preview") {
+                    WriterControls().navigationTitle("Editor and Preview").navigationBarTitleDisplayMode(.inline)
+                }
+                Section {
+                    LabeledContent("Documents", value: "\(store.library.files.filter { $0.deleted == nil }.count)")
+                    LabeledContent("Folders", value: "\(store.library.folders.count)")
+                } footer: { Text("Your writing and revision history stay on this iPhone.") }
+            }
+            .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .toolbar { Button("Done") { dismiss() } }
+        }
+    }
+}
+
+private struct ExportFile: FileDocument {
+    static var readableContentTypes: [UTType] { [.plainText, .html, .pdf, .data] }
+    var data: Data
+    init(_ data: Data) { self.data = data }
+    init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
+    func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
+}
+
+struct ExportPane: View {
+    let file: Manuscript
+    @State private var ready = false
+    @State private var document: ExportFile?
+    @State private var type: UTType = .plainText
+    @State private var name = ""
+    @State private var message = ""
+
+    var body: some View {
+        List {
+            Section("Save to Files") {
+                Button("Markdown", systemImage: "doc.plaintext") {
+                    prepare(Data(file.text.utf8), type: UTType(filenameExtension: "md") ?? .plainText, ext: "md")
+                }
+                Button("Plain Text", systemImage: "text.alignleft") {
+                    prepare(Data(file.text.utf8), type: .plainText, ext: "txt")
+                }
+                Button("HTML", systemImage: "chevron.left.forwardslash.chevron.right") {
+                    prepare(Data(Markdown.html(file).utf8), type: .html, ext: "html")
+                }
+                Button("PDF", systemImage: "doc.richtext") { prepare(renderPDF(), type: .pdf, ext: "pdf") }
+            }
+            Section {
+                ShareLink(item: file.text) { Label("Share Text", systemImage: "square.and.arrow.up") }
+                Button("Copy Markdown", systemImage: "doc.on.doc") {
+                    UIPasteboard.general.string = file.text
+                    message = "Markdown copied"
+                }
+            }
+            if !message.isEmpty { Text(message).foregroundStyle(.secondary) }
+        }
+        .fileExporter(isPresented: $ready, document: document, contentType: type, defaultFilename: name) { result in
+            switch result {
+            case .success(let url): message = "Saved " + url.lastPathComponent
+            case .failure(let error): message = error.localizedDescription
+            }
+        }
+    }
+
+    private func prepare(_ data: Data, type: UTType, ext: String) {
+        document = ExportFile(data)
+        name = file.stem + "." + ext
+        self.type = type
+        ready = true
+    }
+
+    private func renderPDF() -> Data {
+        let page = CGRect(x: 0, y: 0, width: 612, height: 792)
+        let frame = page.insetBy(dx: 60, dy: 62)
+        let output = NSMutableAttributedString(string: "")
+        for block in Markdown.blocks(file.text) {
+            let pointSize: CGFloat
+            var value = block.value
+            var fontName = "Georgia"
+            switch block.kind {
+            case .title(let level): pointSize = level == 1 ? 25 : 18; fontName = "Georgia-Bold"
+            case .code: pointSize = 11; fontName = "Courier"
+            case .task(let checked): pointSize = 13; value = (checked ? "☑  " : "☐  ") + value
+            case .quote: pointSize = 13; fontName = "Georgia-Italic"
+            case .bullet: pointSize = 13; value = "•  " + value
+            case .ordered(let marker): pointSize = 13; value = marker + value
+            default: pointSize = 13
+            }
+            let font = UIFont(name: fontName, size: pointSize) ?? UIFont.systemFont(ofSize: pointSize)
+            let visible = (try? AttributedString(markdown: value, options: .init(interpretedSyntax: .inlineOnly)))
+            let text = visible.map { String($0.characters) } ?? value
+            output.append(NSAttributedString(string: text + "\n\n", attributes: [.font: font, .foregroundColor: UIColor.black]))
+        }
+        let typesetter = CTFramesetterCreateWithAttributedString(output)
+        return UIGraphicsPDFRenderer(bounds: page).pdfData { context in
+            var start = 0
+            repeat {
+                context.beginPage()
+                let graphics = context.cgContext
+                graphics.saveGState()
+                graphics.translateBy(x: 0, y: page.height)
+                graphics.scaleBy(x: 1, y: -1)
+                let layout = CTFramesetterCreateFrame(typesetter, CFRange(location: start, length: 0),
+                                                      CGPath(rect: frame, transform: nil), nil)
+                CTFrameDraw(layout, graphics)
+                graphics.restoreGState()
+                let count = CTFrameGetVisibleStringRange(layout).length
+                if count == 0 { break }
+                start += count
+            } while start < output.length
+        }
+    }
+}

@@ -1,0 +1,336 @@
+import SwiftUI
+
+enum WriterPanel: String, Identifiable {
+    case outline = "Quick Search", stats = "Statistics", settings = "Settings", focus = "Focus"
+    case commands = "Command Palette", history = "Versions", links = "Wikilinks", find = "Find and Replace"
+    case export = "Export", author = "Mark As"
+    var id: String { rawValue }
+}
+
+struct DraftEditor: View {
+    @EnvironmentObject private var store: WriterStore
+    @Environment(\.scenePhase) private var phase
+    @State var draft: Manuscript
+    @StateObject private var selection = WriterSelection()
+    @State private var preview = false
+    @State private var panel: WriterPanel?
+    @State private var editingName = false
+    @State private var name = ""
+    @State private var baseline: WriterRevision?
+    @State private var pending: Task<Void, Never>?
+    @State private var dirty = false
+    @State private var exportURL: URL?
+    @State private var query = ""
+    @State private var replacement = ""
+    @State private var selectedRange = NSRange(location: 0, length: 0)
+    private var options: WriterOptions { store.library.options }
+    private var stats: WriterStats { WriterStats(draft.text) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if preview {
+                WriterPreview(file: $draft, template: options.template, follow: follow)
+            } else {
+                WriterTextView(file: $draft, options: options, selection: selection,
+                               focusOnOpen: draft.text.isEmpty)
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if selection.editing && !preview { keyboardBar }
+            else { bottomBar }
+        }
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Button {
+                    show(.outline)
+                } label: {
+                    Text(draft.stem).font(.system(size: 16, weight: .medium))
+                        .foregroundStyle(.primary).lineLimit(1)
+                }.accessibilityIdentifier("writer.outline")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button("Rename", systemImage: "pencil") { name = draft.name; editingName = true }
+                    Button(draft.starred ? "Remove Favorite" : "Favorite", systemImage: "star") { draft.starred.toggle() }
+                    Button("Quick Search", systemImage: "magnifyingglass") { show(.outline) }
+                    Button("Find and Replace", systemImage: "text.magnifyingglass") { show(.find) }
+                        .keyboardShortcut("f", modifiers: .command)
+                    Button("Command Palette", systemImage: "bolt") { show(.commands) }
+                    Button("Versions", systemImage: "clock.arrow.circlepath") { show(.history) }
+                    Button("Settings", systemImage: "gearshape") { show(.settings) }
+                    Button("Export", systemImage: "square.and.arrow.up") { show(.export) }
+                } label: { Image(systemName: "ellipsis") }
+                    .accessibilityLabel("Document Options").accessibilityIdentifier("writer.more")
+            }
+        }
+        .alert("Rename", isPresented: $editingName) {
+            TextField("Filename", text: $name)
+            Button("Save") {
+                draft.name = store.library.uniqueName(name, in: draft.parent, except: draft.id)
+            }.disabled(name.isEmpty)
+            Button("Cancel", role: .cancel) {}
+        }
+        .sheet(item: $panel) { value in
+            if value == .settings { WriterSettings() }
+            else {
+                NavigationStack {
+                    contents(value)
+                        .navigationTitle(value.rawValue)
+                        .navigationBarTitleDisplayMode(.inline)
+                        .toolbar {
+                            ToolbarItem(placement: .confirmationAction) {
+                                Button("Done") { panel = nil }.accessibilityIdentifier("writer.panelDone")
+                            }
+                        }
+                }
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
+            }
+        }
+        .onAppear {
+            if !dirty, let item = store.library.file(draft.id) {
+                if draft != item { draft = item }
+                baseline = item.revision
+            }
+        }
+        .onChange(of: draft) { _, _ in queueSave() }
+        .onChange(of: phase) { _, updated in if updated != .active { save() } }
+        .onDisappear { save() }
+    }
+
+    private var bottomBar: some View {
+        HStack {
+            Button { show(.focus) } label: {
+                Text("AA").font(.system(size: 17, weight: .medium))
+                    .foregroundStyle(options.focus == .off ? Color.primary : Color.accentColor)
+            }.accessibilityLabel("Focus and Formatting").accessibilityIdentifier("writer.focus")
+            Spacer()
+            Button { show(.stats) } label: {
+                Text("\(stats.words) words").font(.subheadline).foregroundStyle(.secondary)
+            }.accessibilityIdentifier("writer.stats")
+            Spacer()
+            Button {
+                selection.view?.resignFirstResponder()
+                preview.toggle()
+            } label: {
+                Image(systemName: preview ? "pencil" : "eye").font(.system(size: 20, weight: .regular))
+            }
+            .accessibilityLabel(preview ? "Editor" : "Preview")
+            .accessibilityIdentifier("writer.preview").keyboardShortcut("r", modifiers: .command)
+            Button { show(.export) } label: { Image(systemName: "square.and.arrow.up") }
+                .padding(.leading, 18).accessibilityLabel("Export").accessibilityIdentifier("writer.export")
+        }.padding(.horizontal, 24).frame(height: 50).background(.bar)
+    }
+
+    private var keyboardBar: some View {
+        HStack(spacing: 10) {
+            Button { show(.commands) } label: {
+                Image(systemName: "bolt.fill").foregroundStyle(.white).frame(width: 34, height: 34)
+                    .background(Color.accentColor, in: Circle())
+            }.accessibilityLabel("Command Palette").accessibilityIdentifier("writer.commands")
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 21) {
+                    Button { selection.prefix("# ") } label: { Image(systemName: "number") }
+                        .accessibilityLabel("Heading").accessibilityIdentifier("writer.heading")
+                    Button { selection.insert("**", closing: "**") } label: { Image(systemName: "bold") }
+                        .accessibilityLabel("Bold")
+                    Button { selection.insert("*", closing: "*") } label: { Image(systemName: "italic") }
+                        .accessibilityLabel("Italic")
+                    Button { selection.prefix("- ") } label: { Image(systemName: "list.bullet") }
+                        .accessibilityLabel("Bullet List")
+                    Button { selection.prefix("- [ ] ") } label: { Image(systemName: "checklist") }
+                        .accessibilityLabel("Task")
+                    Button { show(.links) } label: { Image(systemName: "link") }.accessibilityLabel("Wikilink")
+                    Button { selection.prefix("> ") } label: { Image(systemName: "text.quote") }
+                        .accessibilityLabel("Quote")
+                    Button { show(.focus) } label: { Text("AA") }.accessibilityLabel("Focus")
+                }.font(.system(size: 17)).foregroundStyle(.primary).frame(height: 42)
+            }
+            Button { selection.view?.resignFirstResponder() } label: {
+                Image(systemName: "keyboard.chevron.compact.down")
+            }.accessibilityLabel("Hide Keyboard").accessibilityIdentifier("writer.hideKeyboard")
+        }.frame(height: 47).padding(.horizontal, 12).background(.bar)
+    }
+
+    @ViewBuilder private func contents(_ value: WriterPanel) -> some View {
+        switch value {
+        case .focus: WriterControls()
+        case .stats: StatisticsPane(file: draft)
+        case .history: history
+        case .links: links
+        case .commands: commands
+        case .outline: outline
+        case .find: finder
+        case .author: authors
+        case .export: ExportPane(file: draft)
+        case .settings: EmptyView()
+        }
+    }
+
+    private var commands: some View {
+        List {
+            Section("Format") {
+                action("Heading", "number") { selection.prefix("# ") }
+                action("Bold", "bold") { selection.insert("**", closing: "**") }
+                action("Italic", "italic") { selection.insert("*", closing: "*") }
+                action("Highlight", "highlighter") { selection.insert("==", closing: "==") }
+                action("Code", "chevron.left.forwardslash.chevron.right") { selection.insert("\u{60}", closing: "\u{60}") }
+                action("Task", "checklist") { selection.prefix("- [ ] ") }
+                action("Ordered List", "list.number") { selection.prefix("1. ") }
+                action("Block Quote", "text.quote") { selection.prefix("> ") }
+                action("Horizontal Rule", "minus") { selection.insert("\n\n---\n\n") }
+            }
+            Section {
+                Button("Wikilink", systemImage: "link") { panel = .links }
+                Button("Mark As", systemImage: "person.2") { panel = .author }
+                Button("Find and Replace", systemImage: "magnifyingglass") { panel = .find }
+                Button("Focus", systemImage: "scope") { panel = .focus }
+            }
+        }
+    }
+
+    private func action(_ title: String, _ glyph: String, run: @escaping () -> Void) -> some View {
+        Button(title, systemImage: glyph) {
+            panel = nil
+            selection.reveal(selectedRange, focus: false)
+            run()
+        }.disabled(preview)
+    }
+
+    private var outline: some View {
+        List {
+            TextField("Search Documents and Headings", text: $query).accessibilityIdentifier("writer.search")
+            Section("Document Outline") {
+                ForEach(Markdown.blocks(draft.text).filter { item in
+                    if case .title = item.kind { return query.isEmpty || item.value.localizedCaseInsensitiveContains(query) }
+                    return false
+                }) { item in
+                    Button(item.value) { go(to: item.range) }
+                        .accessibilityIdentifier("writer.outline." + item.value)
+                }
+            }
+            if !query.isEmpty {
+                Section("In This Document") {
+                    let matches = Markdown.ranges("(?i)" + NSRegularExpression.escapedPattern(for: query), in: draft.text)
+                    ForEach(Array(matches.prefix(50)), id: \.location) { span in
+                        let range = (draft.text as NSString).lineRange(for: span)
+                        Button((draft.text as NSString).substring(with: range)) { go(to: span) }
+                    }
+                }
+            }
+            Section("Documents") {
+                ForEach(store.library.files.filter { $0.id != draft.id && $0.deleted == nil && $0.matches(query) }) { file in
+                    Button(file.name) { panel = nil; save(); store.open(file.id) }
+                }
+            }
+        }.listStyle(.plain)
+    }
+
+    private var history: some View {
+        List {
+            Button("Save Current Version", systemImage: "plus") { draft.snapshot() }
+            ForEach(draft.versions) { item in
+                VStack(alignment: .leading, spacing: 7) {
+                    Text(item.created.formatted()).font(.subheadline.bold())
+                    Text(item.text).lineLimit(5).foregroundStyle(.secondary)
+                    Button("Restore") { draft.restore(item); panel = nil }
+                        .buttonStyle(.bordered)
+                }
+            }
+        }
+    }
+
+    private var links: some View {
+        List {
+            TextField("Search or Create a Link", text: $query)
+            if !query.isEmpty { Button("Insert [[\(query)]]") { insertLink(query) } }
+            ForEach(store.library.files.filter { $0.deleted == nil && $0.id != draft.id && $0.matches(query) }) { file in
+                Button(file.stem, systemImage: "doc") { insertLink(file.stem) }
+            }
+        }
+    }
+
+    private var authors: some View {
+        List {
+            Section(selectedRange.length == 0 ? "Mark Entire Document" : "Mark Selection") {
+                ForEach(WriterAuthor.allCases, id: \.self) { author in
+                    Button(author.rawValue) {
+                        let range = selectedRange.length > 0 ? selectedRange : NSRange(location: 0, length: draft.text.utf16.count)
+                        draft.annotate(range, as: author)
+                        store.edit { $0.options.authors = true }
+                        panel = nil
+                    }
+                }
+            }
+        }
+    }
+
+    private var finder: some View {
+        Form {
+            TextField("Find", text: $query).accessibilityIdentifier("writer.find")
+            TextField("Replace With", text: $replacement).accessibilityIdentifier("writer.replace")
+            let count = query.isEmpty ? 0 : Markdown.ranges("(?i)" + NSRegularExpression.escapedPattern(for: query), in: draft.text).count
+            Text("\(count) matches").foregroundStyle(.secondary)
+            Button("Find Next") {
+                panel = nil
+                preview = false
+                let value = query
+                Task { @MainActor in
+                    await Task.yield()
+                    selection.find(value, after: selectedRange)
+                }
+            }.disabled(count == 0)
+            Button("Replace All") {
+                let matches = Markdown.ranges("(?i)" + NSRegularExpression.escapedPattern(for: query), in: draft.text)
+                var changed = draft
+                for range in matches.reversed() { changed.replace(range, with: replacement) }
+                draft = changed
+                panel = nil
+            }.disabled(count == 0).accessibilityIdentifier("writer.replaceAll")
+        }
+    }
+
+    private func show(_ panel: WriterPanel) {
+        selectedRange = selection.range
+        if panel != .find { query = "" }
+        self.panel = panel
+    }
+
+    private func insertLink(_ name: String) {
+        panel = nil
+        selection.insert("[[" + name + "]]", replacing: selectedRange)
+    }
+
+    private func follow(_ name: String) { save(); store.follow(name, from: draft) }
+
+    private func go(to range: NSRange) {
+        panel = nil
+        preview = false
+        Task { @MainActor in
+            await Task.yield()
+            selection.reveal(range)
+        }
+    }
+
+    private func queueSave() {
+        dirty = true
+        pending?.cancel()
+        pending = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(250))
+            if !Task.isCancelled { save() }
+        }
+    }
+
+    private func save() {
+        pending?.cancel()
+        guard dirty || store.library.file(draft.id) != draft else { return }
+        var value = draft
+        if let baseline, baseline.text != draft.text, !baseline.text.isEmpty,
+           value.versions.first?.text != baseline.text {
+            value.versions.insert(baseline, at: 0)
+            value.versions = Array(value.versions.prefix(12))
+        }
+        if store.edit({ $0.put(value) }) { dirty = false }
+    }
+}
