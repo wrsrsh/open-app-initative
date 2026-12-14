@@ -18,6 +18,21 @@ enum RoamDate {
         return "\(name) \(day)\(suffix), \(calendar.component(.year, from: date))"
     }
 
+    /// Draft keys contain published daily-note titles. Interpret the calendar
+    /// day locally even if the device's clock has since changed time zones.
+    static func date(named name: String, calendar: Calendar = .current) -> Date? {
+        var calendar = calendar
+        calendar.locale = Locale(identifier: "en_US_POSIX")
+        let parts = name.split(separator: " ")
+        guard parts.count == 3,
+              let month = calendar.monthSymbols.firstIndex(of: String(parts[0])),
+              let day = Int(parts[1].prefix(while: \.isNumber)), (1...31).contains(day),
+              let year = Int(parts[2]), (1...9999).contains(year),
+              let stamp = calendar.date(from: DateComponents(year: year, month: month + 1, day: day, hour: 12)),
+              title(stamp, calendar: calendar) == name else { return nil }
+        return calendar.startOfDay(for: stamp)
+    }
+
     static func time(_ date: Date, calendar: Calendar = .current) -> String {
         String(format: "%02d:%02d", calendar.component(.hour, from: date), calendar.component(.minute, from: date))
     }
@@ -370,6 +385,14 @@ enum CaptureDestination: Codable, Equatable {
     }
 }
 
+struct CaptureDraft: Identifiable, Equatable {
+    let id: String
+    let title: String
+    let text: String
+    let target: CaptureDestination?
+    let active: Bool
+}
+
 struct CaptureEntry: Identifiable, Codable, Equatable {
     var id = UUID()
     var page: UUID
@@ -386,6 +409,8 @@ struct NoteGraph: Identifiable, Codable, Equatable {
     var visited = Date()
     var drafts: [String: String] = [:]
     var captureDestination: CaptureDestination?
+    // Optional for compatibility with saved graphs from before day anchoring.
+    var captureDayName: String?
 
     var available: [OutlinePage] { pages.filter { $0.trashed == nil } }
     func page(_ id: UUID) -> OutlinePage? { pages.first { $0.id == id } }
@@ -504,11 +529,61 @@ struct NoteGraph: Identifiable, Codable, Equatable {
         for i in captures.indices where ids.contains(captures[i].block) { captures[i].page = target }
     }
 
-    var captureTarget: CaptureDestination { captureDestination ?? .today }
+    func captureTarget(in calendar: Calendar) -> CaptureDestination {
+        let stored = captureDestination ?? .today
+        guard case .day(let date) = stored, let anchor = captureDayName,
+              RoamDate.title(date, calendar: calendar) != anchor,
+              let local = RoamDate.date(named: anchor, calendar: calendar) else { return stored }
+        return .day(local)
+    }
+
+    var captureTarget: CaptureDestination { captureTarget(in: .current) }
+
+    var savedCaptureDrafts: [CaptureDraft] {
+        let activeKey = captureTarget.key
+        let pagesByID = Dictionary(pages.map { ($0.id.uuidString, $0) }, uniquingKeysWith: { first, _ in first })
+        return drafts.compactMap { key, text -> CaptureDraft? in
+            guard !text.isEmpty else { return nil }
+            let title: String
+            let destination: CaptureDestination?
+            if key == "today" {
+                title = "Today"
+                destination = .today
+            } else if key.hasPrefix("daily."), let date = RoamDate.date(named: String(key.dropFirst(6))) {
+                title = RoamDate.title(date)
+                destination = .day(date)
+            } else if let page = pagesByID[key] {
+                title = page.trashed == nil ? page.title : page.title + " (Trash)"
+                destination = page.trashed == nil ? .page(page.id) : nil
+            } else {
+                title = "Unavailable page"
+                destination = nil
+            }
+            return CaptureDraft(id: key, title: title, text: text, target: destination, active: activeKey == key)
+        }.sorted {
+            if $0.active != $1.active { return $0.active }
+            if $0.title == $1.title { return $0.id < $1.id }
+            return $0.title.localizedStandardCompare($1.title) == .orderedAscending
+        }
+    }
+
+    /// Switching from the draft list never carries text between destinations.
+    /// An inaccessible draft can be moved to Today only by explicit request.
+    @discardableResult
+    mutating func resumeCapture(_ key: String, recoverToToday: Bool = false) -> Bool {
+        guard let item = savedCaptureDrafts.first(where: { $0.id == key }) else { return false }
+        if let target = item.target { return selectCapture(target, carryDraft: false) }
+        guard recoverToToday, drafts["today", default: ""].isEmpty else { return false }
+        drafts[key] = nil
+        drafts["today"] = item.text
+        return selectCapture(.today, carryDraft: false)
+    }
+
     var captureDraft: String { drafts[captureTarget.key] ?? "" }
 
     mutating func setCaptureDraft(_ text: String, for target: CaptureDestination) {
         guard captureTarget == target else { return }
+        if case .day(let date) = target { captureDayName = RoamDate.title(date) }
         drafts[target.key] = text.isEmpty ? nil : text
     }
 
@@ -524,6 +599,8 @@ struct NoteGraph: Identifiable, Codable, Equatable {
             drafts[previous] = nil
         }
         captureDestination = target
+        if case .day(let date) = target { captureDayName = RoamDate.title(date) }
+        else { captureDayName = nil }
         return true
     }
 

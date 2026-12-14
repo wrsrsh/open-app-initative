@@ -17,6 +17,24 @@ struct CaptureChecks {
         let archived = try JSONEncoder().encode(graph)
         graph = try JSONDecoder().decode(NoteGraph.self, from: archived)
         precondition(graph.captureTarget == target)
+        let anchored = RoamDate.title(tomorrow)
+        precondition(graph.captureDayName == anchored)
+        precondition(graph.savedCaptureDrafts.first?.title == anchored)
+        for zone in ["Pacific/Kiritimati", "America/New_York", "Pacific/Pago_Pago"] {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(identifier: zone)!
+            guard case .day(let local) = graph.captureTarget(in: calendar) else {
+                fatalError("A pinned day must remain a pinned day")
+            }
+            precondition(RoamDate.title(local, calendar: calendar) == anchored)
+            precondition(RoamDate.date(named: "February 29th, 2027", calendar: calendar) == nil)
+            precondition(RoamDate.date(named: "February 29th, 2028", calendar: calendar) != nil)
+            precondition(RoamDate.date(named: "April 12st, 2028", calendar: calendar) == nil)
+        }
+        var legacy = graph
+        legacy.captureDayName = nil
+        let decoded = try JSONDecoder().decode(NoteGraph.self, from: JSONEncoder().encode(legacy))
+        precondition(decoded.captureTarget == target && decoded.captureDraft == note)
         let first = graph.sendCapture(note, to: target, at: now)
         precondition(first != nil)
         let sent = graph
@@ -42,6 +60,24 @@ struct CaptureChecks {
         graph.update(destination) { $0.trashed = now }
         precondition(graph.sendCapture("second", to: other, at: now) == nil)
         precondition(graph.captureDraft == "second")
+        let blocked = graph
+        precondition(graph.savedCaptureDrafts.count == 2 && graph.savedCaptureDrafts.first?.active == true)
+        precondition(!graph.resumeCapture(other.key) && graph == blocked)
+        precondition(graph.resumeCapture(other.key, recoverToToday: true))
+        precondition(graph.captureTarget == .today && graph.captureDraft == "second")
+        precondition(graph.resumeCapture(target.key) && graph.captureDraft == "first")
+        graph.drafts[other.key] = "third"
+        let protected = graph
+        precondition(!graph.resumeCapture(other.key, recoverToToday: true) && graph == protected)
+        precondition(!graph.resumeCapture("unknown") && graph == protected)
+        precondition(graph.resumeCapture("today") && graph.captureDraft == "second")
+        precondition(graph.sendCapture("second", to: .today, at: tomorrow) != nil)
+        precondition(graph.resumeCapture(other.key, recoverToToday: true))
+        precondition(graph.captureDraft == "third" && graph.savedCaptureDrafts.count == 2)
+        precondition(graph.resumeCapture(target.key))
+        precondition(graph.captureDraft == "first")
+        let roundTrip = try JSONDecoder().decode(NoteGraph.self, from: JSONEncoder().encode(graph))
+        precondition(roundTrip.savedCaptureDrafts == graph.savedCaptureDrafts)
         var library = RoamLibrary(graph: graph)
         precondition(library.create("Private") != nil)
         library.mutate { otherGraph in
@@ -50,6 +86,6 @@ struct CaptureChecks {
             precondition(otherGraph.captureDraft.isEmpty && otherGraph.captures.isEmpty)
         }
         precondition(library.graphs.first == graph)
-        print("Capture checks passed across year rollover, nesting, double send, drafts, deletion and graph boundaries")
+        print("Captures passed across time zones, year rollover, nesting, double send, draft recovery and graph boundaries")
     }
 }
