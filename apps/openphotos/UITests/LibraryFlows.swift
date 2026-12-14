@@ -70,25 +70,69 @@ extension OpenPhotosUITests {
         tap("sortFilterButton");tap("Remove Filter")
         point(0.025,0.85).tap()
         require(pier)
-        tap("sortFilterButton");tap("View Options")
+    }
+
+    /// A fresh library with three subjects and 15 tall screenshot studies.
+    /// The separate favorite-filter journey retains its three-item library.
+    func testPhotoGridZoomAndScreenshots() {
+        open(portrait: true, grid: true)
+        require("photo.Study18")
+        app.swipeDown()
+        let portrait = require("photo.Portrait")
+        XCTAssertTrue(portrait.isHittable)
+        let initial = portrait.frame.width
+        let position = portrait.frame.midY
+
+        func showOptions() {
+            if !element("Zoom In").exists {
+                if !element("View Options").exists { tap("sortFilterButton") }
+                tap("View Options")
+            }
+        }
+        func closeOptions() {
+            if element("Zoom In").exists || element("View Options").exists { point(0.025,0.84).tap() }
+        }
+
+        showOptions()
         snap(80,"grid-options","Zoom In")
         tap("Zoom In")
-        if element("Zoom In").exists {tap("Zoom In")}
-        point(0.025,0.84).tap()
-        snap(81,"zoom-in")
-        tap("sortFilterButton");tap("View Options");tap("Zoom Out")
-        if element("Zoom Out").exists {tap("Zoom Out")}
-        point(0.025,0.84).tap()
-        snap(82,"zoom-out")
-        tap("sortFilterButton");tap("View Options")
-        if !element("Aspect Ratio Grid").exists {tap("Grid")}
+        showOptions()
+        tap("Zoom In")
+        closeOptions()
+        snap(81,"zoom-in","photo.Portrait")
+        XCTAssertTrue(portrait.isHittable)
+        XCTAssertGreaterThan(portrait.frame.width,initial * 2.8)
+        XCTAssertGreaterThan(portrait.frame.midY,position)
+        for _ in 0..<3 { showOptions(); tap("Zoom Out") }
+        closeOptions()
+        snap(82,"zoom-out","photo.Study18")
+        XCTAssertLessThan(portrait.frame.width,initial * 0.7)
+        XCTAssertTrue(portrait.isHittable)
+        showOptions()
+        tap("Zoom In")
+        showOptions()
+        if !element("Aspect Ratio Grid").exists { tap("Grid") }
         tap("Aspect Ratio Grid")
-        point(0.025,0.84).tap()
-        snap(83,"fit-grid")
-        tap("sortFilterButton");tap("View Options");tap("Screenshots")
-        point(0.025,0.84).tap()
-        snap(84,"show-screenshots-off")
+        closeOptions()
+        snap(83,"fit-grid","photo.Study04")
+        XCTAssertEqual(portrait.frame.width,initial,accuracy:2)
+        showOptions()
+        tap("Screenshots")
+        closeOptions()
+        snap(84,"show-screenshots-off","photo.Portrait")
+        for original in ["Portrait","Ribbon","Noon"] { XCTAssertTrue(require("photo."+original).isHittable) }
+        for index in 4...18 { XCTAssertFalse(element(String(format:"photo.Study%02d",index)).exists) }
+        app.terminate()
+        open(reset: false)
+        require("photo.Noon")
+        XCTAssertFalse(element("photo.Study04").exists)
+        showOptions()
+        tap("Screenshots")
+        closeOptions()
+        _ = scrollTo("photo.Study18")
+        XCTAssertTrue(element("photo.Study18").isHittable)
     }
+
     func createPortraitAlbum(){
         tap("viewer.more");tap("Add to Album");tap("album.first")
         let name=require("album.name")

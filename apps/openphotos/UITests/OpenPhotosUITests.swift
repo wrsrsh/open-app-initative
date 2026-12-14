@@ -14,12 +14,13 @@ final class OpenPhotosUITests: XCTestCase {
     func open(reset: Bool = true, welcome: Bool = false, empty: Bool = false,
               sampleUnlock: Bool = false, portrait: Bool = false, small: Bool = false,
               audible: Bool = false, memory: Bool = false, studio: Bool = false, flash: Bool = false,
-              film: Bool = false) {
+              film: Bool = false, grid: Bool = false) {
         app.launchArguments = ["-fixture-library", "-AppleLanguages", "(en)", "-AppleLocale", "en_US"]
         if audible { app.launchArguments.append("-audible-example") }
         if memory { app.launchArguments.append("-memory-fixtures") }
         if film { app.launchArguments.append("-memory-film-example") }
         if studio { app.launchArguments.append("-selection-fixtures") }
+        if grid { app.launchArguments.append("-grid-fixtures") }
         if flash { app.launchArguments.append("-reflection-example") }
         if sampleUnlock { app.launchArguments.append("-confirm-example-albums") }
         if portrait { app.launchArguments.append("-portrait-fixtures") }
@@ -185,7 +186,7 @@ final class OpenPhotosUITests: XCTestCase {
 
         open()
         require(pier)
-        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.77),
+        point(0.5, 0.28).press(forDuration: 0.04, thenDragTo: point(0.5, 0.83),
                                 withVelocity: .slow, thenHoldForDuration: 0.12)
         require("Years")
         record("calendar")
@@ -195,6 +196,28 @@ final class OpenPhotosUITests: XCTestCase {
         tap("Months")
         require("period.grid")
         record("months", settle: 0.85)
+        let november = require("period.month.1.2024.11")
+        XCTAssertTrue(november.isHittable)
+        november.tap()
+        let dinner = require("photo.IMG_6365")
+        XCTAssertTrue(dinner.wait(for: \.isHittable, toEqual: true, timeout: 6))
+        dinner.tap()
+        require("viewer.back")
+    }
+
+    private func setCopiedSection(_ section: String, enabled: Bool,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+        let control = app.switches["copyEdits." + section].firstMatch
+        XCTAssertTrue(control.waitForExistence(timeout:6),file:file,line:line)
+        let expected = enabled ? "1" : "0"
+        // SwiftUI can expose the switch as the entire List row. Press the
+        // trailing control, and wait for its state before reading the toolbar.
+        let x = control.frame.width > 90 ? 1 - 27 / control.frame.width : 0.5
+        control.coordinate(withNormalizedOffset:CGVector(dx:x,dy:0.5)).tap()
+        let value = NSPredicate(format:"value == %@",expected)
+        let changed = XCTNSPredicateExpectation(predicate:value,object:control)
+        XCTAssertEqual(XCTWaiter.wait(for:[changed],timeout:4),.completed,
+                       "Expected \(section) switch \(expected)",file:file,line:line)
     }
 
     func testCheckpointTour3MetadataAndEditing() {
@@ -235,10 +258,12 @@ final class OpenPhotosUITests: XCTestCase {
         tap("Copy Edits")
         require("copyEdits.Filter")
         record("copy-settings")
-        tap("copyEdits.Filter")
-        XCTAssertFalse(require("copyEdits.confirm").isEnabled)
-        tap("copyEdits.Filter")
-        XCTAssertTrue(require("copyEdits.confirm").isEnabled)
+        XCTAssertFalse(element("copyEdits.Crop").exists)
+        XCTAssertFalse(element("copyEdits.Adjustments").exists)
+        setCopiedSection("Filter", enabled: false)
+        XCTAssertTrue(require("copyEdits.confirm").wait(for: \.isEnabled, toEqual: false, timeout: 4))
+        setCopiedSection("Filter", enabled: true)
+        XCTAssertTrue(require("copyEdits.confirm").wait(for: \.isEnabled, toEqual: true, timeout: 4))
         tap("copyEdits.confirm")
         record("settings-copied")
         tap("edit.more")
@@ -501,7 +526,7 @@ final class OpenPhotosUITests: XCTestCase {
         tap("filter.Vivid")
         tap("edit.more")
         tap("Copy Edits")
-        tap("copyEdits.Crop")
+        setCopiedSection("Crop", enabled: false)
         XCTAssertTrue(require("copyEdits.confirm").isEnabled)
         tap("copyEdits.confirm")
         tap("edit.cancel")
