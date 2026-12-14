@@ -115,12 +115,12 @@ struct BookDetail: View {
         .onChange(of: shelf.all) { _, items in
             if !items.contains(book) { dismiss() }
         }
-        .sheet(isPresented: $information) { EditionInformation(book: book) }
+        .sheet(isPresented: $information) { EditionInformation(book: book, classics: classics) }
         .sheet(isPresented: $acquiring, onDismiss: { builder.beginIfConfirmed() }) {
             AcquireEdition(book: book, restoring: removed, confirm: builder.confirm)
         }
         .task(id: builder.request) { await builder.prepare(book, in: shelf) }
-        .sheet(isPresented: $publisher) { PublisherSheet(book: book) }
+        .sheet(isPresented: $publisher) { PublisherSheet(book: book, classics: classics) }
         .sheet(isPresented: $terms) { CatalogTerms() }
     }
 
@@ -150,7 +150,7 @@ struct BookDetail: View {
 
     private var hero: some View {
         VStack(spacing: 0) {
-            Cover(book: book, width: audio ? 246 : classics ? 193 : 185, classics: classics)
+            Cover(book: book, width: audio ? 246 : classics ? 193 : 185, classics: classics, describedAs: "books.heroCover")
                 .padding(.top, audio ? 114 : classics ? 133 : 71)
                 .padding(.bottom, 28)
             if book.imported == nil {
@@ -283,6 +283,7 @@ struct BookDetail: View {
 
 struct PublisherSheet: View {
     let book: Book
+    let classics: Bool
     var body: some View {
         NavigationStack {
             ScrollView {
@@ -293,7 +294,7 @@ struct PublisherSheet: View {
                         .lineSpacing(5).frame(maxWidth: .infinity, alignment: .leading)
                         .accessibilityIdentifier("books.publisherText")
                     HStack(spacing: 13) {
-                        Cover(book: book, width: 40)
+                        Cover(book: book, width: 40, classics: classics, describedAs: "books.publisherCover")
                         VStack(alignment: .leading, spacing: 3) {
                             Text(book.title).font(.subheadline.bold())
                             Text(book.publisher).font(.caption).foregroundStyle(.secondary)
@@ -311,13 +312,14 @@ struct PublisherSheet: View {
 
 struct EditionInformation: View {
     let book: Book
+    let classics: Bool
     @State private var expanded = false
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 19) {
                     HStack(spacing: 14) {
-                        Cover(book: book, width: 36)
+                        Cover(book: book, width: 36, classics: classics, describedAs: "books.informationCover")
                         VStack(alignment: .leading) {
                             Text("Edition Details").font(.title3.bold())
                             Text(book.kind.rawValue).font(.subheadline).foregroundStyle(.secondary)

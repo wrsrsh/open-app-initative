@@ -259,24 +259,45 @@ struct Cover: View {
     var width: CGFloat
     var shadow = true
     var classics = false
+    var describedAs: String?
     var square: Bool { book.kind == .audio }
     var height: CGFloat { width * (square ? 1 : book.id == "frankenstein" ? 1.56 : 1.48) }
     @State private var artwork: UIImage?
     @MainActor private static let cache = NSCache<NSString, UIImage>()
 
+    private var art: JacketArt {
+        JacketArt(id: book.id, title: book.title, audio: square, imported: book.imported != nil,
+                  poem: book.poemLength != nil, classics: classics)
+    }
+
     var body: some View {
+        if let describedAs, let description = art.artworkDescription {
+            jacket.accessibilityElement(children: .ignore)
+                .accessibilityAddTraits(.isImage)
+                .accessibilityLabel(description)
+                .accessibilityIdentifier(describedAs)
+        } else {
+            jacket.accessibilityHidden(true)
+        }
+    }
+
+    private var jacket: some View {
         ZStack {
             Rectangle().fill(book.tint.gradient)
-            if book.id.hasPrefix("pride") { AustenJacket(width: width, audio: square, classics: classics) }
-            else if square && book.poemLength != nil { PoetryCover(book: book, width: width) }
-            else if square { AudioArt(book: book, width: width) }
-            else if book.id == "frankenstein" && classics { AlpineJacket(width: width) }
-            else if book.id == "frankenstein" { ModernCover(book: book, width: width) }
-            else if ["gulliver", "meditations"].contains(book.id) { typographic }
-            else if let artwork {
-                Image(uiImage: artwork).resizable().scaledToFill()
-                    .frame(width: width, height: height).clipped()
-            } else { typographic }
+            switch art {
+            case .austen(let green): AustenJacket(width: width, audio: square, classics: green)
+            case .alpine: AlpineJacket(width: width)
+            case .eye: ModernCover(book: book, width: width)
+            case .poem: PoetryCover(book: book, width: width)
+            case .story: AudioArt(book: book, width: width)
+            case .recording(let title): RecordingJacket(title: title, tint: book.tint, width: width)
+            case .lettering: typographic
+            case .publication:
+                if let artwork {
+                    Image(uiImage: artwork).resizable().scaledToFill()
+                        .frame(width: width, height: height).clipped()
+                } else { typographic }
+            }
             if !square {
                 LinearGradient(stops: [
                     .init(color: .black.opacity(0.33), location: 0),
@@ -291,9 +312,8 @@ struct Cover: View {
         .clipShape(.rect(cornerRadius: square ? width * 0.035 : max(1, width * 0.012)))
         .shadow(color: .black.opacity(shadow ? 0.21 : 0), radius: width * 0.055, y: width * 0.063)
         .shadow(color: .black.opacity(shadow ? 0.11 : 0), radius: 1.6, y: 1)
-        .accessibilityHidden(true)
         .task(id: book.id) {
-            guard !square, !["frankenstein", "gulliver", "meditations", "pride"].contains(book.id) else { return }
+            guard art == .publication else { return }
             let key = book.id as NSString
             if let cached = Self.cache.object(forKey: key) { artwork = cached; return }
             artwork = nil
@@ -364,12 +384,57 @@ private struct ModernCover: View {
     }
 }
 
+private struct RecordingJacket: View {
+    let title: String
+    let tint: Color
+    let width: CGFloat
+
+    // A decorative sound wave. Rendering a thumbnail never decodes the recording.
+    private static let peaks: [CGFloat] = [
+        3, 6, 4, 10, 15, 9, 20, 14, 8, 4, 6, 10, 5, 8, 17, 24, 14, 20, 10,
+        8, 5, 9, 13, 4, 6, 3, 8, 10, 14, 20, 14, 8, 12, 6, 4, 2
+    ]
+
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [tint, Color(rgb: 0x272650), Color(rgb: 0x111334)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: width * 0.025) {
+                    Image(systemName: "headphones")
+                    Text("AUDIOBOOK").tracking(width * 0.008)
+                }
+                .font(.system(size: width * 0.046, weight: .bold))
+                .foregroundStyle(Color(rgb: 0xD2D9FF))
+                Spacer(minLength: width * 0.045)
+                Text(title)
+                    .font(.system(size: width * 0.122, weight: .semibold, design: .serif))
+                    .lineLimit(3).minimumScaleFactor(0.54).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer(minLength: width * 0.05)
+                Canvas { context, size in
+                    let step = size.width / CGFloat(Self.peaks.count)
+                    for (index, peak) in Self.peaks.enumerated() {
+                        let height = size.height * peak / 24
+                        let x = (CGFloat(index) + 0.5) * step
+                        var bar = Path()
+                        bar.move(to: CGPoint(x: x, y: (size.height - height) / 2))
+                        bar.addLine(to: CGPoint(x: x, y: (size.height + height) / 2))
+                        let ink = Color(rgb: index < 16 ? 0xA2F1E8 : 0xB3A9FF)
+                        context.stroke(bar, with: .color(ink), style: StrokeStyle(lineWidth: step * 0.58, lineCap: .round))
+                    }
+                }.frame(height: width * 0.215)
+            }.padding(width * 0.09)
+        }.frame(width: width, height: width)
+    }
+}
+
 private struct AudioArt: View {
     let book: Book
     let width: CGFloat
     var body: some View {
         let daylight = book.id == "magi"
-        let title = daylight ? "THE GIFT OF THE MAGI" : book.id == "heart" ? "THE TELL-TALE HEART" : "THE BLACK CAT"
+        let title = book.title.uppercased()
         ZStack {
             VerseScene(id: book.id)
             VStack(spacing: 0) {

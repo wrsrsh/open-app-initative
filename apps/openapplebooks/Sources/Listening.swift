@@ -356,7 +356,7 @@ struct PlayerView: View {
                     Capsule().fill(.white.opacity(0.57)).frame(width: 38, height: 5)
                         .frame(width: 100, height: 36).contentShape(Rectangle())
                 }.accessibilityLabel("Minimize").accessibilityIdentifier("audio.minimize")
-                Cover(book: book, width: width)
+                Cover(book: book, width: width, describedAs: "audio.cover")
                     .overlay { if player.loading { ProgressView().controlSize(.large).padding().background(.ultraThinMaterial, in: Circle()) } }
                     .shadow(color: .black.opacity(0.26), radius: 16, y: 12)
                     .padding(.bottom, 23)
