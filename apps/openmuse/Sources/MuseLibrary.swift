@@ -1,0 +1,264 @@
+import SwiftUI
+import UniformTypeIdentifiers
+
+enum MuseSheet: Hashable, Identifiable {
+    case capture, text(UUID?), title(UUID?), search, inbox, settings, export, record(Bool)
+    case scan(ScanMode), reader(UUID), transfer(UUID), comment(UUID), shelf, links
+    var id: Self { self }
+}
+
+enum ScanMode: String, Hashable { case photo, document, code, text }
+enum MusePage { case outbox, board }
+enum BoardTool { case pan, pen, highlight, erase, connection }
+
+@MainActor @Observable
+final class MuseLibrary {
+    private(set) var history: MuseHistory
+    let archive: MuseArchive
+    private let queue: MuseShareQueue?
+    private var canSave = true
+    var page: MusePage
+    var sheet: MuseSheet?
+    var path: [UUID]
+    var notice: String?
+    var tool: BoardTool = .pan
+    var inkColor = "violet"
+    var penWidth = 3.0
+    var anchor: UUID?
+    var focus: UUID?
+    var selected: UUID?
+    var fitRequest = 0
+    var wantsPhoto = false
+    var wantsFile = false
+    var lastCenter: CGPoint?
+    var composing = false
+    var draft = ""
+    var workspace: MuseWorkspace { history.workspace }
+    var boardID: UUID { path.last ?? workspace.root }
+    var board: MuseBoard { workspace.boards[boardID] ?? MuseBoard(id:boardID) }
+    var displayTitle: String { workspace.cards[boardID]?.title ?? "Board" }
+
+    init() {
+        let args = ProcessInfo.processInfo.arguments
+        let testing = args.contains("-checkpoints")
+        let folder = URL.applicationSupportDirectory.appendingPathComponent(testing ? "Muse-Checkpoints" : "Muse")
+        let storage = MuseArchive(folder:folder)
+        archive = storage
+        queue = testing ? MuseShareQueue(folder:folder.appendingPathComponent("Incoming")) : .shared
+        if testing && args.contains("-fresh") { try? FileManager.default.removeItem(at:folder) }
+        let data: MuseWorkspace
+        var failure: String?
+        do {
+            data = try storage.load()
+            try? storage.cleanAssets(data)
+        } catch {
+            data = MuseWorkspace()
+            failure = "Your workspace couldn’t be read. Its files have been preserved. \(error.localizedDescription)"
+        }
+        history = MuseHistory(data)
+        path = data.path(to:data.lastBoard ?? data.root)
+        page = UIDevice.current.userInterfaceIdiom == .pad ? .board : .outbox
+        if args.contains("-outbox") { page = .outbox }
+        if let failure { canSave = false; notice = failure }
+    }
+
+    func receive() {
+        guard let queue, canSave else { return }
+        do { try archive.importQueued(queue,history:&history) }
+        catch { notice = "Couldn’t open a shared item. \(error.localizedDescription)" }
+    }
+
+    private func persist() {
+        guard canSave else { notice = "Saving is unavailable. Your original workspace is intact."; return }
+        do { try archive.save(workspace) }
+        catch { notice = "Couldn’t save your change. \(error.localizedDescription)" }
+    }
+
+    func edit(_ mutate: (inout MuseWorkspace) -> Void) {
+        history.edit(mutate)
+        persist()
+    }
+
+    func editBoard(_ mutate: (inout MuseBoard) -> Void) {
+        let id = boardID
+        edit { data in
+            guard var board = data.boards[id] else { return }
+            mutate(&board)
+            data.boards[id] = board
+        }
+    }
+
+    func undo() { history.undo(); repairPath(); persist() }
+    func redo() { history.redo(); repairPath(); persist() }
+
+    private func repairPath() {
+        while let end = path.last, workspace.boards[end] == nil { path.removeLast() }
+        if path.isEmpty { path = [workspace.root] }
+        selected = nil
+        anchor = nil
+    }
+
+    func openBoard(_ id: UUID, linked: Bool = false) {
+        guard workspace.boards[id] != nil else { return }
+        if linked && !path.contains(id) { path.append(id) }
+        else { path = workspace.path(to:id) }
+        page = .board
+        sheet = nil
+        resetView()
+    }
+
+    func back() {
+        if path.count > 1 { path.removeLast(); resetView() }
+        else { page = .outbox }
+    }
+
+    func crumb(_ index: Int) {
+        path = Array(path.prefix(index+1))
+        resetView()
+    }
+
+    private func resetView() {
+        fitRequest += 1
+        anchor = nil
+        selected = nil
+        focus = nil
+        lastCenter = nil
+        tool = .pan
+    }
+
+    func openCard(_ id: UUID, spot: UUID? = nil) {
+        guard let card = workspace.cards[id] else { return }
+        if tool == .connection, let spot {
+            if let anchor {
+                editBoard { $0.connect(anchor,spot) }
+                self.anchor = nil
+                tool = .pan
+            } else { anchor = spot }
+            return
+        }
+        if card.kind == .board { openBoard(id,linked:spot != nil) }
+        else if card.kind == .text { sheet = .text(id) }
+        else { sheet = .reader(id) }
+    }
+
+    func add(_ card: MuseCard) {
+        let dest = page, parent = boardID, center = lastCenter
+        var newSpot: UUID?
+        edit { data in
+            let id = data.store(card,capture:dest == .outbox)
+            if dest == .board { newSpot = data.place(id,on:parent,center:center) }
+        }
+        if let newSpot { focus = newSpot; selected = newSpot }
+        sheet = nil
+        tool = .pan
+    }
+
+    func submitText(_ text: String, to id: UUID? = nil, tone: PaperTone = .paper) {
+        let value = text.trimmingCharacters(in:.whitespacesAndNewlines)
+        guard !value.isEmpty else { return }
+        if let id {
+            edit {
+                $0.cards[id]?.text = value
+                $0.cards[id]?.title = String(value.prefix(51))
+                $0.cards[id]?.tone = tone
+            }
+            sheet = nil
+        } else {
+            let url = URL(string:value)
+            let web = ["http","https"].contains(url?.scheme?.lowercased() ?? "") && url?.host != nil && !value.contains(" ")
+            let title = web ? url?.host ?? String(value.prefix(51)) : String(value.prefix(51))
+            add(MuseCard(web ? .link : .text,title,text:value,tone:tone))
+        }
+        composing = false
+        draft = ""
+    }
+
+    func accept(_ delivery: MuseDelivery) {
+        do {
+            try archive.saveBytes(delivery)
+            add(MuseCard(delivery:delivery))
+        } catch { notice = "The attachment couldn’t be saved. \(error.localizedDescription)" }
+    }
+
+    func acceptFile(_ url: URL) {
+        let access = url.startAccessingSecurityScopedResource()
+        defer { if access { url.stopAccessingSecurityScopedResource() } }
+        do {
+            let metadata = try url.resourceValues(forKeys:[.fileSizeKey,.contentTypeKey])
+            guard (metadata.fileSize ?? 0) <= 64_000_000 else { throw CocoaError(.fileReadTooLarge) }
+            let type = metadata.contentType ?? UTType.data
+            let data = try Data(contentsOf:url)
+            if type.conforms(to:.plainText), let text = String(data:data,encoding:.utf8) {
+                submitText(text)
+                return
+            }
+            let kind: MuseDelivery.Kind
+            if type.conforms(to:.image) { kind = .image }
+            else if type.conforms(to:.pdf) { kind = .pdf }
+            else if type.conforms(to:.audio) { kind = .audio }
+            else { kind = .file }
+            accept(MuseDelivery(kind:kind,name:url.lastPathComponent,type:type.identifier,bytes:data))
+        } catch { notice = "Couldn’t open that file. \(error.localizedDescription)" }
+    }
+
+    func bytes(_ card: MuseCard) -> Data? {
+        guard let ref = card.asset else { return nil }
+        return try? Data(contentsOf:archive.file(for:ref),options:.mappedIfSafe)
+    }
+
+    func remove(_ spot: UUID, toInbox: Bool = false) {
+        let id = boardID
+        edit { $0.detach(spot,from:id,toInbox:toInbox) }
+        if selected == spot { selected = nil }
+        if anchor == spot { anchor = nil }
+    }
+
+    func link(_ id: UUID, to destination: UUID, moveSpot: UUID? = nil, fromInbox: Bool = false) {
+        let current = boardID
+        guard workspace.canPlace(id,on:destination) else { notice = "A board can’t be nested inside itself."; return }
+        var spot: UUID?
+        edit {
+            spot = $0.place(id,on:destination,fromInbox:fromInbox)
+            if let moveSpot, spot != nil { $0.detach(moveSpot,from:current,toInbox:false) }
+        }
+        sheet = nil
+        if page != .board || current != destination { openBoard(destination) }
+        focus = spot
+        selected = spot
+    }
+
+    func toggleTool(_ value: BoardTool) {
+        tool = tool == value ? .pan : value
+        anchor = nil
+        selected = nil
+    }
+}
+
+extension Color {
+    static let musePurple = Color(red:0.40,green:0.20,blue:0.69)
+    static let museLilac = Color(red:0.73,green:0.59,blue:1)
+    static func museAccent(_ dark: Bool) -> Color { dark ? .museLilac : .musePurple }
+    static func museCanvas(_ dark: Bool) -> Color {
+        dark ? Color(red:0.128,green:0.121,blue:0.138) : Color(red:0.887,green:0.878,blue:0.866)
+    }
+    static func museCard(_ dark: Bool, _ tone: PaperTone) -> Color {
+        switch tone {
+        case .paper: dark ? Color(white:0.20) : Color(red:0.944,green:0.941,blue:0.93)
+        case .lemon: dark ? Color(red:0.31,green:0.25,blue:0.10) : Color(red:1,green:0.941,blue:0.69)
+        case .rose: dark ? Color(red:0.37,green:0.17,blue:0.22) : Color(red:1,green:0.82,blue:0.82)
+        case .mint: dark ? Color(red:0.11,green:0.28,blue:0.24) : Color(red:0.81,green:0.937,blue:0.838)
+        case .periwinkle: dark ? Color(red:0.19,green:0.20,blue:0.39) : Color(red:0.833,green:0.863,blue:1)
+        }
+    }
+    static func ink(_ name: String) -> Color {
+        switch name {
+        case "mint": .green
+        case "forest": Color(red:0.16,green:0.52,blue:0.27)
+        case "lemon": .yellow
+        case "brick": .red
+        case "blue": .blue
+        case "graphite": .primary
+        default: .musePurple
+        }
+    }
+}
