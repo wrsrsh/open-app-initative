@@ -28,7 +28,9 @@
     "procreate-030-saved-swatch",
     "procreate-031-enclosed-color",
     "procreate-032-sampled-inside",
-    "procreate-033-restore-boundary"
+    "procreate-033-restore-boundary",
+    "procreate-038-direct-fill",
+    "procreate-039-undo-drop"
   ],
   "Smudge and erase with the selected tip": [
     "procreate-013-erase",
@@ -45,7 +47,11 @@
     "procreate-009-adjustment",
     "procreate-019-selection",
     "procreate-020-transform",
-    "procreate-021-copied-selection"
+    "procreate-021-copied-selection",
+    "procreate-040-rotate-handle",
+    "procreate-041-cancel-turn",
+    "procreate-042-corner-scale",
+    "procreate-043-commit-resize"
   ],
   "Reopen layered work and share a flattened copy": [
     "procreate-010-relaunch",

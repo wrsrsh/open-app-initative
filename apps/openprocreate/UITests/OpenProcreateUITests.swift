@@ -232,6 +232,79 @@ final class OpenProcreateUITests: XCTestCase {
         shot("037-recalled-eraser")
     }
 
+    func testDirectDropAndUndo() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Square")
+        verifyCanvas("0 strokes, brush")
+        stroke(CGVector(dx:0.28,dy:0.53),CGVector(dx:0.72,dy:0.47))
+        verifyCanvas("1 strokes, brush")
+        tap("desk-colors")
+        tap("swatch-FBD384")
+        tap("color-done")
+        let swatch = element("desk-colors").coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.5))
+        let page = element("paint-canvas")
+        let ratio = page.frame.width/page.frame.height
+        // A drop in the work area outside the page is a cancellation.
+        if ratio < 0.77 || ratio > 1.3 {
+            let outside = ratio < 0.77 ? CGVector(dx:0.53,dy:0.06) : CGVector(dx:0.94,dy:0.43)
+            swatch.press(forDuration:0.07,thenDragTo:page.coordinate(withNormalizedOffset:outside))
+            verifyCanvas("1 strokes, brush")
+        }
+        let inside = page.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:0.56))
+        swatch.press(forDuration:0.065,thenDragTo:inside,withVelocity:.default,thenHoldForDuration:0.77)
+        verifyCanvas("0 strokes, brush")
+        shot("038-direct-fill")
+        tap("rail-undo")
+        verifyCanvas("1 strokes, brush")
+        shot("039-undo-drop")
+    }
+
+    func testTransformHandlesCancelAndApply() {
+        launch()
+        tap("gallery-add")
+        tap("preset-Square")
+        verifyCanvas("0 strokes, brush")
+        stroke(CGVector(dx:0.31,dy:0.55),CGVector(dx:0.68,dy:0.45))
+        verifyCanvas("1 strokes, brush")
+        let canvas = element("paint-canvas")
+        func start() {
+            tap("desk-selection")
+            verifyCanvas("1 strokes, select")
+            stroke(CGVector(dx:0.25,dy:0.42),CGVector(dx:0.75,dy:0.58))
+            tap("desk-transform")
+            verifyCanvas("1 strokes, transform")
+        }
+
+        start()
+        let rotation = element("studio-slider-Rotate")
+        XCTAssertTrue(rotation.waitForExistence(timeout:4))
+        let before = rotation.value as? String
+        let stem = 33/canvas.frame.height
+        stroke(CGVector(dx:0.5,dy:0.42-stem),CGVector(dx:0.69,dy:0.44))
+        XCTAssertNotEqual(rotation.value as? String,before)
+        shot("040-rotate-handle")
+        tap("Cancel")
+        verifyCanvas("1 strokes, brush")
+        shot("041-cancel-turn")
+
+        start()
+        let size = element("studio-slider-Size")
+        XCTAssertTrue(size.waitForExistence(timeout:4))
+        let full = size.value as? String
+        stroke(CGVector(dx:0.75,dy:0.58),CGVector(dx:0.61,dy:0.54))
+        XCTAssertNotEqual(size.value as? String,full)
+        tap("Flip H")
+        shot("042-corner-scale")
+        tap("Apply")
+        verifyCanvas("0 strokes, brush")
+        tap("rail-undo")
+        verifyCanvas("1 strokes, brush")
+        tap("rail-redo")
+        verifyCanvas("0 strokes, brush")
+        shot("043-commit-resize")
+    }
+
     func testGalleryPaintAndLayers() {
         launch()
         XCTAssertTrue(element("art-Golden hour").waitForExistence(timeout:10))
