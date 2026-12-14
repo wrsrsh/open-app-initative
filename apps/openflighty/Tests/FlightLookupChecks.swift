@@ -4,6 +4,9 @@ import Foundation
     static func main() {
         let jfk = Airport.byCode["JFK"]!
         let lhr = Airport.byCode["LHR"]!
+        precondition(Airport.matches("SEA").first?.code == "SEA")
+        precondition(Airport.matches(" sea ").first?.code == "SEA")
+        precondition(Airport.matches("Seattle").contains { $0.code == "SEA" })
         let instant = Date(timeIntervalSince1970: 1_797_159_600)
         let shown = FlightLookup.dayOfFlight(instant, at: jfk)
         let compact = RouteExample.search("BA178", day: shown)
