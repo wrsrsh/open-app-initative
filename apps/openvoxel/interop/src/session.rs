@@ -383,11 +383,47 @@ fn check_echo(version: i32, data: &[u8]) -> io::Result<()> {
     Ok(())
 }
 
+/// A checkpoint emitted after a successful state change or control reply.
+/// No server data is retained beyond the displayed numeric report.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Event {
+    Join,
+    Position,
+    KeepAlive,
+    Configuration,
+    Disconnect,
+}
+
+impl Event {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Join => "join",
+            Self::Position => "position",
+            Self::KeepAlive => "keepalive",
+            Self::Configuration => "configuration",
+            Self::Disconnect => "disconnect",
+        }
+    }
+}
+
 pub fn join(
     endpoint: Endpoint,
     protocol: &Protocol,
     name: &str,
     until: Until,
+) -> io::Result<Report> {
+    observe(endpoint, protocol, name, until, |_, _, _| Ok(()))
+}
+
+/// Runs one session. The callback is synchronous, never runs on another thread
+/// and may return an error to end the session. Callers must consume records
+/// promptly. The transport deadline continues to run while observers work.
+pub fn observe(
+    endpoint: Endpoint,
+    protocol: &Protocol,
+    name: &str,
+    until: Until,
+    mut notify: impl FnMut(Event, &Report, bool) -> io::Result<()>,
 ) -> io::Result<Report> {
     let start = Instant::now();
     let number = protocol.number;
@@ -424,15 +460,14 @@ pub fn join(
                 continue;
             }
         }
-        if id == protocol.disconnect {
+        let event = if id == protocol.disconnect {
             verify_reason(packet.data, number)?;
             if !stats.joined || until != Until::Disconnect {
                 return Err(bad("server disconnected before the requested checkpoint"));
             }
             stats.disconnected = true;
-            break;
-        }
-        if id == protocol.join {
+            Event::Disconnect
+        } else if id == protocol.join {
             let entry = crate::play_entry::parse(number, packet.data)?;
             stats.entity = Some(entry.entity);
             stats.entry = Some(entry);
@@ -442,23 +477,21 @@ pub fn join(
             if number < 764 {
                 writer.send(protocol.settings, &settings(number))?;
             }
-            if until == Until::Join {
-                break;
-            }
+            Event::Join
         } else if id == protocol.keep_alive {
             check_echo(number, packet.data)?;
             writer.send(protocol.send_keep_alive, packet.data)?;
-            if stats.joined {
-                stats.keepalives += 1;
-                if until == Until::KeepAlive {
-                    break;
-                }
+            if !stats.joined {
+                continue;
             }
+            stats.keepalives += 1;
+            Event::KeepAlive
         } else if Some(id) == protocol.ping {
             writer.send(
                 protocol.pong.ok_or_else(|| bad("missing pong mapping"))?,
                 exact(packet.data, 4)?,
             )?;
+            continue;
         } else if id == protocol.position {
             if !stats.joined {
                 return Err(bad("received position before play entry"));
@@ -490,6 +523,7 @@ pub fn join(
             }
             stats.position = next;
             stats.teleports += 1;
+            Event::Position
         } else if Some(id) == protocol.chunk_batch_finished {
             let mut f = Fields(packet.data);
             f.length(1_000_000)?;
@@ -498,6 +532,7 @@ pub fn join(
                 .chunk_batch_received
                 .ok_or_else(|| bad("missing chunk feedback mapping"))?;
             writer.send(ack, &8.0f32.to_be_bytes())?;
+            continue;
         } else if Some(id) == protocol.start_configuration {
             exact(packet.data, 0)?;
             writer.send(
@@ -510,15 +545,31 @@ pub fn join(
             stats.configurations += 1;
             stats.joined = false;
             stats.entry = None;
+            stats.entity = None;
             stats.position = Pose::default();
             pending_loaded = false;
+            if stats.joins == 0 {
+                continue;
+            }
+            Event::Configuration
+        } else {
+            continue;
+        };
+        let finished = matches!(
+            (until, event),
+            (Until::Join, Event::Join)
+                | (Until::KeepAlive, Event::KeepAlive)
+                | (Until::Disconnect, Event::Disconnect)
+        );
+        stats.frames_in = reader.decoder.frames;
+        stats.frames_out = writer.sent;
+        stats.decoded_bytes = reader.decoder.body_bytes;
+        stats.elapsed = start.elapsed();
+        notify(event, &stats, finished)?;
+        if finished {
+            return Ok(stats);
         }
     }
-    stats.frames_in = reader.decoder.frames;
-    stats.frames_out = writer.sent;
-    stats.decoded_bytes = reader.decoder.body_bytes;
-    stats.elapsed = start.elapsed();
-    Ok(stats)
 }
 
 #[cfg(test)]
