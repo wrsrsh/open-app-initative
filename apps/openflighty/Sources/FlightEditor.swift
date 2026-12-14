@@ -42,7 +42,7 @@ struct FlightEditor: View {
                     taggedField("Seat",text:$trip.seat)
                     Picker("Cabin",selection:$trip.cabin) {
                         ForEach(["","Economy","Premium Economy","Business","First","Private"],id:\.self){ c in Text(c.isEmpty ? "Unknown" : c).tag(c) }
-                    }
+                    }.accessibilityIdentifier("entry-cabin")
                     taggedField("Booking code",text:$trip.booking)
                     TextField("Private notes",text:$trip.note,axis:.vertical).lineLimit(2...8).accessibilityIdentifier("note")
                 }
@@ -61,7 +61,7 @@ struct FlightEditor: View {
                     Section("Status") {
                         Picker("Status",selection:$editableStatus) {
                             ForEach(["Automatic",FlightPhase.cancelled.rawValue,FlightPhase.diverted.rawValue,FlightPhase.landed.rawValue],id:\.self){Text($0)}
-                        }
+                        }.accessibilityIdentifier("entry-status")
                         Stepper("Departure  \(trip.delay.formatted()) min",value:$trip.delay,in:-120...1440,step:5)
                         Stepper("Arrival  \(trip.arrivalDelay.formatted()) min",value:$trip.arrivalDelay,in:-120...1440,step:5)
                     }
@@ -77,7 +77,7 @@ struct FlightEditor: View {
             .navigationTitle(isSaved ? "Edit Flight" : "Add Flight")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement:.cancellationAction){Button("Cancel"){dismiss()}}
+                ToolbarItem(placement:.cancellationAction){Button("Cancel"){dismiss()}.accessibilityIdentifier("cancel-edit")}
                 ToolbarItem(placement:.confirmationAction){
                     Button("Save"){ save() }.disabled(!trip.isValid || trip.flight.trimmingCharacters(in:.whitespacesAndNewlines).isEmpty)
                         .accessibilityIdentifier("save-edit")
@@ -98,9 +98,17 @@ struct FlightEditor: View {
     }
     func taggedField(_ title:String,text:Binding<String>)->some View {
         LabeledContent(title) {
-            TextField("Optional",text:text).multilineTextAlignment(.trailing)
-                .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                .accessibilityLabel(title).accessibilityIdentifier("entry-"+title)
+            HStack(spacing: 6) {
+                TextField("Optional",text:text).multilineTextAlignment(.trailing)
+                    .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                    .accessibilityLabel(title).accessibilityIdentifier("entry-"+title)
+                if !text.wrappedValue.isEmpty {
+                    Button { text.wrappedValue = "" } label: {
+                        Image(systemName: "xmark.circle.fill").font(.footnote).foregroundStyle(.tertiary)
+                            .frame(width: 27, height: 32)
+                    }.buttonStyle(.plain).accessibilityLabel("Clear " + title).accessibilityIdentifier("clear." + title)
+                }
+            }
         }
     }
     func times(_ label:String,airport:Airport,instant:Binding<Date>)->some View {

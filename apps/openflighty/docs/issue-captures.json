@@ -52,7 +52,12 @@
   "Preserve passenger details through edits and sharing": [
     "flighty-013-expanded",
     "flighty-014-editor",
-    "flighty-015-journey"
+    "flighty-015-journey",
+    "flighty-102-passenger-edit",
+    "flighty-103-saved-seat",
+    "flighty-104-booking-visible",
+    "flighty-105-booking-hidden",
+    "flighty-106-safe-preview"
   ],
   "Inspect aircraft assignment and timetable uncertainty": [
     "flighty-015-journey",
@@ -94,7 +99,13 @@
   "Verify reminder tiers, denial and cleanup": [
     "flighty-010-tracking",
     "flighty-011-actions",
-    "flighty-012-alerts"
+    "flighty-012-alerts",
+    "flighty-096-basics-preview",
+    "flighty-097-denied-preview",
+    "flighty-098-off-preview",
+    "flighty-099-all-preview",
+    "flighty-100-replaced-preview",
+    "flighty-101-cleared-preview"
   ],
   "Verify glanceable flight progress on system surfaces": [
     "flighty-065-widget-preview",
