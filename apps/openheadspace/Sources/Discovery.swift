@@ -141,8 +141,7 @@ struct TodayView: View {
                 .accessibilityIdentifier("today-" + item.id)
                 .buttonStyle(.plain)
                 .overlay(alignment: .topTrailing) {
-                    ItemMenu(item: item).scaleEffect(0.85).background(.white.opacity(0.75), in: Circle())
-                        .scaleEffect(0.67).padding(5)
+                    DailyActions(item: item)
                 }
             } else {
                 Button { withAnimation(.easeInOut(duration: 0.2)) { selected = item.id } } label: {
