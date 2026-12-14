@@ -57,5 +57,17 @@
       "sha256": "fafd39eaac96d28257512ce239d8d25ff607bc525ccf372f35e93678930ce048",
       "reason": "The journal assistant is still covering the period feed on dismissal. Use the unobstructed screenshots from other test paths for this state."
     }
+  },
+  "flo-09": {
+    "flo-146-held-category": {
+      "reference": "146",
+      "sha256": "235b1a66eb34ec59ebc33076a6680a5dc17552690676e257b1f03a1193b087ac",
+      "reason": "The drag opened a gap, but the recording does not show the moving category. The retest in flo-10 shows the held row."
+    },
+    "flo-147-reordered": {
+      "reference": "147",
+      "sha256": "996de170552108a61b006e307fd1f1f587601add7fe8b2d93a76b3fb42ccda15",
+      "reason": "The category returned to its original position after release. The expected order appears in flo-10."
+    }
   }
 }
