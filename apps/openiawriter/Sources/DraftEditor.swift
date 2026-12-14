@@ -176,7 +176,7 @@ struct DraftEditor: View {
 
     @ViewBuilder private func contents(_ value: WriterPanel) -> some View {
         switch value {
-        case .focus: WriterControls()
+        case .focus: WriterControls(source: draft.text, reveal: go)
         case .stats: StatisticsPane(file: built)
         case .history: history
         case .links: links

@@ -341,6 +341,61 @@ final class OpenIAWriterUITests: XCTestCase {
         capture("047-search-cleared")
     }
 
+    func testSyntaxCategoriesAndWarnings() {
+        let app = launch()
+        workingDraft(app)
+        let editor = visible(app.textViews["writer.editor"])
+        editor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.73)).tap()
+        editor.typeText("\n\nThe train train stopped.")
+        tap(app, "writer.hideKeyboard")
+        let original = editor.value as? String ?? ""
+        XCTAssertTrue(original.contains("train train"))
+        capture("048-repeated-word")
+        tap(app, "writer.focus")
+        turnOn("writer.style", in: app)
+        let configure = app.buttons["writer.writingTools"]
+        if !configure.isHittable { app.swipeUp() }
+        visible(configure).tap()
+        tap(app, "writing.none")
+        turnOn("writing.part.Nouns", in: app)
+        turnOn("writing.part.Verbs", in: app)
+        XCTAssertEqual(visible(app.staticTexts["writing.parts-count"]).label, "2 selected")
+        capture("049-two-categories")
+        func language(_ code: String, title: String) {
+            tap(app, "writing.language")
+            let entry = app.buttons["writing.language." + code]
+            if entry.waitForExistence(timeout: 2) { entry.tap() }
+            else { tap(app, title) }
+        }
+        language("eo", title: "Esperanto")
+        XCTAssertTrue(visible(app.staticTexts["writing.availability"]).label.contains("No phrase list"))
+        capture("050-language-unavailable")
+        language("en", title: "English")
+        XCTAssertTrue(visible(app.staticTexts["writing.availability"]).label.contains("Local phrase list"))
+        app.swipeUp()
+        let warning = visible(app.staticTexts["writing.repetitions"])
+        XCTAssertEqual(warning.label, "1 repeated word")
+        capture("051-style-summary")
+        let finding = app.buttons["writing.finding.0"]
+        if !finding.isHittable { app.swipeUp() }
+        visible(finding).tap()
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("052-review-in-editor")
+        if app.buttons["writer.hideKeyboard"].exists { tap(app, "writer.hideKeyboard") }
+        tap(app, "writer.focus")
+        let style = visible(app.switches["writer.style"])
+        style.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
+        XCTAssertEqual(style.value as? String, "0")
+        tap(app, "writer.panelDone")
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("053-style-hidden")
+        app.terminate()
+        app.launch()
+        workingDraft(app)
+        XCTAssertEqual(visible(editor).value as? String, original)
+        capture("054-plain-text-preserved")
+    }
+
     func testDarkAppearance() {
         let app = launch()
         tap(app, "writer.settings")

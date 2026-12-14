@@ -30,7 +30,14 @@
   ],
   "Inspect style and syntax highlights": [
     "iawriter-013-syntax",
-    "iawriter-014-style-authorship"
+    "iawriter-014-style-authorship",
+    "iawriter-048-repeated-word",
+    "iawriter-049-two-categories",
+    "iawriter-050-language-unavailable",
+    "iawriter-051-style-summary",
+    "iawriter-052-review-in-editor",
+    "iawriter-053-style-hidden",
+    "iawriter-054-plain-text-preserved"
   ],
   "Read and follow a document link": [
     "iawriter-005-preview",

@@ -152,6 +152,8 @@ struct StatisticsPane: View {
 
 struct WriterControls: View {
     @EnvironmentObject private var store: WriterStore
+    var source = ""
+    var reveal: ((NSRange) -> Void)? = nil
     var body: some View {
         Form {
             Section("Focus Mode") {
@@ -172,12 +174,24 @@ struct WriterControls: View {
                 }
             }
             Section("Editor") {
-                Toggle("Syntax", isOn: store.setting(\.syntax)).accessibilityIdentifier("writer.syntax")
-                Toggle("Style Check", isOn: store.setting(\.style)).accessibilityIdentifier("writer.style")
+                Toggle("Syntax", isOn: Binding(get: { store.library.options.syntax }, set: { on in
+                    store.edit {
+                        $0.options.syntax = on
+                        if on && $0.options.parts.isEmpty { $0.options.parts = Set(WriterPart.allCases) }
+                    }
+                })).accessibilityIdentifier("writer.syntax")
+                Toggle("Style Check", isOn: Binding(get: { store.library.options.style }, set: { on in
+                    store.edit {
+                        $0.options.style = on
+                        if on && $0.options.checks.isEmpty { $0.options.checks = Set(WriterWarning.allCases) }
+                    }
+                })).accessibilityIdentifier("writer.style")
                 Toggle("Authors", isOn: store.setting(\.authors)).accessibilityIdentifier("writer.authors")
-                if store.library.options.style {
-                    TextField("Custom patterns, separated by commas", text: store.setting(\.patterns))
-                }
+                NavigationLink {
+                    WritingTools(source: source, reveal: reveal)
+                } label: {
+                    Label("Syntax and Style", systemImage: "text.magnifyingglass")
+                }.accessibilityIdentifier("writer.writingTools")
             }
             Section("Typography") {
                 Picker("Typeface", selection: store.setting(\.typeface)) {
