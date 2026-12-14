@@ -79,7 +79,8 @@ private struct ConversationPage: View {
             Button("Cancel", role: .cancel) {}
             Button("Save") { desk.edit { $0.title = title.trimmed } }.disabled(title.trimmed.isEmpty)
         }
-        .confirmationDialog("Delete this chat?", isPresented: $deleting, titleVisibility: .visible) {
+        .alert("Delete this chat?", isPresented: $deleting) {
+            Button("Cancel", role: .cancel) {}
             Button("Delete chat", role: .destructive) { desk.delete(thread.id) }
         } message: { Text("Its messages, attachments and artifact versions will be removed from this device.") }
     }
@@ -136,7 +137,7 @@ private struct ConversationPage: View {
                 Text(thread.engine.rawValue)
                 Image(systemName: "chevron.down").font(.system(size: 12, weight: .medium))
             }.contentShape(Rectangle())
-        }.accessibilityIdentifier("chat.model")
+        }.accessibilityLabel(thread.engine.rawValue).accessibilityIdentifier("chat.model")
     }
 
     private var greeting: some View {

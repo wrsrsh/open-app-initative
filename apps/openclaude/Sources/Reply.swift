@@ -174,6 +174,7 @@ struct ArtifactPanel: View {
     let messageID: UUID
     @State private var draft = ""
     @State private var editing = false
+    @FocusState private var editorFocused: Bool
     @State private var exporting = false
     @State private var version = 0
     @State private var concise = false
@@ -195,6 +196,7 @@ struct ArtifactPanel: View {
                     if editing {
                         TextEditor(text: $draft).font(.system(size: 16, design: .monospaced)).autocorrectionDisabled()
                             .textInputAutocapitalization(.never).padding(.horizontal, 12).accessibilityIdentifier("artifact.editor")
+                            .focused($editorFocused).onAppear { editorFocused = true }
                     } else {
                         actions(item)
                         ScrollView {
@@ -221,6 +223,7 @@ struct ArtifactPanel: View {
                         Button(editing ? "Cancel" : "Close") {
                             if editing {
                                 draft = item.revisions.indices.contains(version) ? item.revisions[version] : item.content
+                                editorFocused = false
                                 editing = false
                             } else { dismiss() }
                         }.accessibilityIdentifier("artifact.close")
@@ -228,6 +231,7 @@ struct ArtifactPanel: View {
                     ToolbarItem(placement: .confirmationAction) {
                         Button(editing ? "Save" : "Edit") {
                             if editing {
+                                editorFocused = false
                                 save(draft)
                             } else {
                                 draft = visibleText

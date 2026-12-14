@@ -104,11 +104,12 @@ struct ConversationLibrary: View {
                 .shadow(color: .black.opacity(0.07), radius: 18, y: 4)
                 .padding(.horizontal, 22).padding(.bottom, 9)
         }.frame(maxWidth: 820)
-        .confirmationDialog("Delete this chat?", isPresented: Binding(get: { deleting != nil },
-            set: { if !$0 { deleting = nil } }), titleVisibility: .visible) {
-            Button("Delete chat", role: .destructive) {
-                if let id = deleting { desk.delete(id) }
-            }
+        .alert("Delete this chat?", isPresented: Binding(get: { deleting != nil },
+            set: { if !$0 { deleting = nil } }), presenting: deleting) { id in
+            Button("Cancel", role: .cancel) {}
+            Button("Delete chat", role: .destructive) { desk.delete(id) }
+        } message: { _ in
+            Text("Its messages, attachments and artifact versions will be removed from this device.")
         }
     }
 
