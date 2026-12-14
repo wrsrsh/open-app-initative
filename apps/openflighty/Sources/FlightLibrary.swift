@@ -189,22 +189,7 @@ final class FlightLibrary: ObservableObject {
         } catch { self.error="Some reminders could not be scheduled. Check notification permission." }
     }
 
-    func exportCSV() throws -> URL {
-        let output=FileManager.default.temporaryDirectory.appending(path:"OpenFlighty.csv")
-        let iso=ISO8601DateFormatter()
-        let header="Flight,Airline,From,To,DepartureUTC,ArrivalUTC,Seat,Cabin,Aircraft,Friend,Source\r\n"
-        func escaped(_ raw:String)->String {
-            let protect=raw.first.map{ "=+-@\t\r".contains($0) } ?? false
-            return "\"" + (protect ? "'" : "") + raw.replacingOccurrences(of:"\"",with:"\"\"") + "\""
-        }
-        let lines=sorted.map { t in
-            [t.flight,t.airline,t.origin,t.destination,iso.string(from:t.departure),iso.string(from:t.arrival),
-             t.seat,t.cabin,t.aircraft,t.friend,t.source.rawValue].map(escaped).joined(separator:",")
-        }
-        let csv=header+lines.joined(separator:"\r\n")
-        try Data(csv.utf8).write(to:output,options:[.atomic,.completeFileProtection])
-        return output
-    }
+
 }
 
 enum FlightAlerts {

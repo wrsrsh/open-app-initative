@@ -178,7 +178,6 @@ struct WeatherPanel:View {
 struct FlightSettings:View {
     @EnvironmentObject var library:FlightLibrary
     @Environment(\.dismiss) var dismiss
-    @State private var csv:URL?
     @State private var delete=false
     @State private var clearSample=false
     @State private var alertInfo=""
@@ -232,13 +231,11 @@ struct FlightSettings:View {
                     } else {
                         Button("Try sample flights"){library.appendSamples();dismiss()}
                     }
-                    if let csv {
-                        ShareLink(item:csv){Label("Share flight CSV",systemImage:"square.and.arrow.up")}
-                    } else {
-                        Button("Prepare flight CSV",systemImage:"tablecells") {
-                            do {csv=try library.exportCSV()} catch {alertInfo="Unable to prepare the export."}
-                        }
-                    }
+                    NavigationLink {
+                        FlightTransfer()
+                    } label: {
+                        Label("Import and export CSV", systemImage: "tablecells")
+                    }.accessibilityIdentifier("archive.csv")
                     Button("Clear recent searches"){library.preferences.recent=[]}
                     Button("Erase all flight data",role:.destructive){delete=true}
                 }
@@ -264,7 +261,6 @@ struct FlightSettings:View {
             .confirmationDialog("Remove example itineraries?",isPresented:$clearSample){
                 Button("Remove examples",role:.destructive){library.clear(examplesOnly:true)}
             }
-            .onDisappear {if let csv {try? FileManager.default.removeItem(at:csv);self.csv=nil}}
         }
     }
 }
