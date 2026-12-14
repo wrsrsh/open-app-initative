@@ -1,6 +1,6 @@
 # Legacy loopback checks
 
-[legacy.rs](../src/legacy.rs) covers server-list status for 20 stable Java Edition labels before 1.7. It also provides a short offline login check for seven stable labels from 1.0.0 through 1.2.5. A status result reports the counts the peer provided. A login result confirms receipt of a complete login packet. Neither check establishes a playable session.
+[legacy.rs](../src/legacy.rs) covers server-list status for 20 stable Java Edition labels before 1.7. It also provides a short offline login check for seven stable labels from 1.0.0 through 1.2.5. A status result reports the counts the peer provided. A login result confirms receipt of a complete login packet. For 13 other labels it can observe the first challenge or disconnect without answering. No check establishes a playable session.
 
 ## Select the wire family first
 
@@ -36,6 +36,20 @@ The three requests follow the [archived server-list ping format](https://c4k3.gi
 
 All three replies start with `FF` and one signed-short-length UTF-16BE string. The decoder reads exactly the declared size, capped at 32,767 code units. It rejects invalid surrogate sequences, a missing field, overflowing counts and control characters in the version label. It discards the message. Simple replies have `None` in both optional fields. An extended reply preserves the peer's advertised version and number even if they differ from the request. Treat those values as peer reports, never as a negotiated version. Elapsed time includes the connection.
 
+## First reply on 1.3.1 through 1.6.4
+
+For each of the nine mapped protocol IDs from 39 through 78, the `legacy-greeting` operation sends one greeting. Use a disposable 1–16 character local name and an isolated numeric loopback listener. The example assumes an already running test peer. The command never starts a listener.
+
+```sh
+target/release/voxel-link legacy-greeting 127.0.0.1:25565 --protocol 1.6.4 --name LabVisitor --timeout-ms 1800 --json
+```
+
+The command recognizes a complete challenge or disconnect. In both cases the result has `ok: true`, a `reply` value of `challenge` or `disconnect`, and `login`, `play` and `response_sent` set to false. Success here measures the envelope only. No reply from this command can establish a login. No other packet is sent. Empty and dash server IDs follow the same stop rule. The request is never retried with a different protocol. All reads and writes share one monotonic deadline.
+
+The historical [protocol 39 table](https://wikivg.booky.dev/index.php?oldid=678&title=Protocol) and [later pre-Netty table](https://wikivg.booky.dev/index.php?oldid=795&title=Protocol) describe the initial greeting and the two reply types. The [history](https://wikivg.booky.dev/Protocol_History#2012-08-01) places this change at 39. The request carries the selected byte, the label, the numeric host and a big-endian 32-bit port. Strings are prefixed by a signed 16-bit count of big-endian UTF-16 code units. IPv6 uses the host alone without square brackets.
+
+The reader applies conservative local limits. The server ID permits up to 20 printable ASCII characters. The key is an opaque field of 1–4,096 bytes, read in blocks of at most 256 bytes. The expected challenge field is four bytes. Disconnect text can have up to 256 UTF-16 units. These limits describe the diagnostic and may exclude other historical implementations. No cryptographic interpretation, account request or key response occurs. Peer strings and bytes are absent from the result. Malformed lengths, invalid text, truncation, deadline expiry and other packet types produce nonzero exits. A reply is counted at the end of the first envelope only.
+
 ## Offline login and immediate keep-alive
 
 `legacy::login(address, protocol, username, timeout)` accepts 22, 23, 28 and 29. Use a disposable local label of 1–16 ASCII letters, digits or underscores. Handshake packet `02` carries the label alone on 22 and 23. On 28 and 29 it also carries the loopback endpoint. Only an exact `-` response permits the login request. A `+`, an empty or padded marker, any other challenge, a key exchange or a rejection ends the check before login. No challenge response, credentials, account service, encryption, game content or persistent session is involved.
@@ -67,7 +81,7 @@ From `apps/openvoxel/interop`, run the two suites with the Rust toolchain and al
 
 ```sh
 cargo test --locked --offline --lib legacy::
-cargo test --locked --offline --test legacy
+cargo test --locked --offline --test legacy --test early_cli
 ```
 
 The [loopback tests](../tests/legacy.rs) bind short-lived IPv4 loopback listeners on ephemeral ports. They check all three request formats, fragmented and malformed responses, one shared timeout budget, login refusal, truncated fields and signed keep-alive echoes. For 22 and 23 the fixtures compare complete request bytes, check every proper prefix of each sample reply, and verify zero further client bytes after a refused marker. The IPv6 address encoding has a separate byte-level unit check.

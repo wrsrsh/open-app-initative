@@ -24,6 +24,7 @@ target/release/examples/local_peer --listen 26.4
 | --- | --- | --- |
 | `versions` | The compiled release catalog | A catalog entry alone verifies no server. |
 | `legacy-status` | A well-formed earlier server-list response | Specify a legacy release explicitly. |
+| `legacy-greeting` | One complete challenge or disconnect for a mapped 1.3–1.6 label | Closes without a response. No credentials or login. |
 | `legacy-login` | An explicit offline exchange and a complete login response | An immediate signed echo is optional. No Play claim. |
 | `status` | Player counts, the reported version and an exact ping echo | A display name can disagree with a protocol number. |
 | `join --until join` | A full decoded Play entry, including configuration where required | This does not load a world. |
@@ -53,6 +54,7 @@ Seven overlapping paced connections on the same executable verified 14,707 posit
 - [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
 - [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
 - [Second implementation for protocols 776–778](harness/secondary/README.md) and [paced concurrent sessions](harness/endurance/README.md)
+- [Per-release provenance](harness/provenance/README.md) with exact label disagreements and packet layout checks
 - [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)
 - [Coverage validation](harness/report/README.md) for the private inputs to the public summary
 

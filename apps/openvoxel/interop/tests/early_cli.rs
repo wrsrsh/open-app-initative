@@ -115,6 +115,74 @@ fn with_listener(
 }
 
 #[test]
+fn greeting_observes_one_reply_per_legacy_label_without_leaking_peer_data() {
+    for p in PROTOCOLS.iter().filter(|p| p.number >= 39) {
+        for &release in p.releases {
+            for response in ["challenge", "disconnect"] {
+                let n = p.number;
+                let doc = with_listener("legacy-greeting", release, move |stream| {
+                    let mut request = vec![0x02, n as u8];
+                    request.extend(u16_text("LabVisitor"));
+                    request.extend(u16_text("127.0.0.1"));
+                    request.extend(i32::from(stream.local_addr().unwrap().port()).to_be_bytes());
+                    let mut received = vec![0; request.len()];
+                    stream.read_exact(&mut received).unwrap();
+                    assert_eq!(received, request);
+
+                    let mut payload = Vec::new();
+                    if response == "challenge" {
+                        payload.push(0xfd);
+                        payload.extend(u16_text("-"));
+                        payload.extend(257_i16.to_be_bytes());
+                        payload.extend([0x9a; 257]);
+                        payload.extend(4_i16.to_be_bytes());
+                        payload.extend(b"test");
+                    } else {
+                        payload.push(0xff);
+                        payload.extend(u16_text("Private example 🌲"));
+                    }
+                    for fragment in payload.chunks(3) {
+                        stream.write_all(fragment).unwrap();
+                    }
+                    // Even a "-" server ID must never produce a key response.
+                    assert_eq!(stream.read(&mut [0; 1]).unwrap(), 0);
+                });
+                assert!(doc["elapsed_us"].is_u64());
+                assert_eq!(
+                    doc,
+                    serde_json::json!({
+                        "kind":"legacy-greeting", "requested_protocol":n,
+                        "reply":response, "elapsed_us":doc["elapsed_us"],
+                        "ok":true, "response_sent":false,"login":false,"play":false
+                    })
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn greeting_cannot_fall_back_to_a_different_login_or_modern_protocol() {
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+    listener.set_nonblocking(true).unwrap();
+    let addr = listener.local_addr().unwrap().to_string();
+    for (release, kind) in [
+        ("1.0.0", "Unsupported"),
+        ("29", "Unsupported"),
+        ("1.8.8", "InvalidInput"),
+        ("46", "InvalidInput"),
+        ("auto", "InvalidInput"),
+    ] {
+        let report = cli(&["legacy-greeting", &addr, "--protocol", release], false);
+        assert_eq!(report["kind"], kind);
+    }
+    assert_eq!(
+        listener.accept().unwrap_err().kind(),
+        std::io::ErrorKind::WouldBlock
+    );
+}
+
+#[test]
 fn every_legacy_release_selects_the_expected_wire_format() {
     for p in PROTOCOLS {
         for &release in p.releases {

@@ -12,6 +12,7 @@ use voxel_link::{
 const USAGE: &str = "\
 voxel-link versions [--json]
 voxel-link legacy-status HOST:PORT --protocol NUMBER|RELEASE [--timeout-ms N] [--json]
+voxel-link legacy-greeting HOST:PORT --protocol NUMBER|RELEASE [--name PROFILE] [--timeout-ms N] [--json]
 voxel-link legacy-login HOST:PORT --protocol 22|23|28|29|RELEASE [--name PROFILE] [--timeout-ms N] [--json]
 voxel-link status HOST:PORT [--protocol auto|NUMBER|RELEASE] [--timeout-ms N] [--json]
 voxel-link join HOST:PORT [--name PROFILE] [--protocol auto|NUMBER|RELEASE]
@@ -22,7 +23,8 @@ The default join detects the protocol by status, waits for a play entry and
 answers a keepalive. Authentication, transfers and game rendering are out
 of scope for this isolated test client. The legacy commands have a separate
 number space. Legacy login stops at the login response or the first immediate
-keepalive. It never claims Play entry.
+keepalive. It never claims Play entry. For mapped protocols 39 through 78,
+legacy-greeting reads a challenge or disconnect and sends no reply.
 With --stream, join sends cumulative newline-delimited JSON snapshots to
 stdout. Only the last successful record has final=true. Check the exit code.";
 
@@ -108,10 +110,13 @@ fn run(args: &[String]) -> io::Result<Value> {
             .collect();
         return Ok(json!({"ok":true, "kind":"versions", "versions": rows, "legacy":earlier}));
     }
-    let old = matches!(operation, "legacy-login" | "legacy-status");
+    let old = matches!(
+        operation,
+        "legacy-login" | "legacy-status" | "legacy-greeting"
+    );
     let joining = match operation {
         "status" | "legacy-status" => false,
-        "join" | "legacy-login" => true,
+        "join" | "legacy-login" | "legacy-greeting" => true,
         _ => return Err(invalid("unknown operation")),
     };
     let addr: SocketAddr = args
@@ -183,6 +188,18 @@ fn run(args: &[String]) -> io::Result<Value> {
     if old {
         let number =
             protocol.ok_or_else(|| invalid("choose a legacy release or protocol explicitly"))?;
+        if operation == "legacy-greeting" {
+            let result = legacy::greeting(addr, number, name, timeout)?;
+            let reply = match result.reply {
+                legacy::GreetingReply::Challenge => "challenge",
+                legacy::GreetingReply::Disconnect => "disconnect",
+            };
+            return Ok(json!({
+                "ok":true,"kind":"legacy-greeting","requested_protocol":number,
+                "reply":reply,"login":false,"play":false,"response_sent":false,
+                "elapsed_us":result.elapsed.as_micros() as u64
+            }));
+        }
         if joining {
             let result = legacy::login(addr, number, name, timeout)?;
             return Ok(

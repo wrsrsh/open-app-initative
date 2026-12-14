@@ -295,6 +295,97 @@ pub fn status(address: SocketAddr, protocol: i32, timeout: Duration) -> io::Resu
     parse_status(&text, exchange.elapsed()?)
 }
 
+fn validate_username(username: &str) -> io::Result<()> {
+    if !(1..=16).contains(&username.len())
+        || !username
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
+    {
+        return Err(io::Error::new(
+            ErrorKind::InvalidInput,
+            "use a 1–16 character local name with ASCII letters, digits or underscores",
+        ));
+    }
+    Ok(())
+}
+
+/// A complete first reply. No key exchange or account login is attempted.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub enum GreetingReply {
+    Challenge,
+    Disconnect,
+}
+
+/// An observation of the first packet only. No peer text or key bytes escape.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub struct LegacyGreeting {
+    pub reply: GreetingReply,
+    pub elapsed: Duration,
+}
+
+fn read_greeting(exchange: &mut Exchange) -> io::Result<GreetingReply> {
+    match exchange.read_bytes::<1>()?[0] {
+        0xfd => {
+            // Treat every ID, including the empty string and "-", identically.
+            // The size limits are local parser policy, not a key validation.
+            let id = exchange.read_text(20)?;
+            if !id.bytes().all(|b| matches!(b, b' '..=b'~')) {
+                return Err(invalid("invalid legacy server identifier"));
+            }
+            let size = i16::from_be_bytes(exchange.read_bytes()?);
+            if !(1..=4096).contains(&size) {
+                return Err(invalid("invalid legacy key length"));
+            }
+            // Consume the declared bytes without retaining or interpreting the key.
+            let mut scratch = [0; 256];
+            let mut left = size as usize;
+            while left != 0 {
+                let n = left.min(scratch.len());
+                exchange.read_exact(&mut scratch[..n])?;
+                left -= n;
+            }
+            if i16::from_be_bytes(exchange.read_bytes()?) != 4 {
+                return Err(invalid("unexpected legacy challenge length"));
+            }
+            exchange.read_bytes::<4>()?;
+            Ok(GreetingReply::Challenge)
+        }
+        0xff => {
+            exchange.read_text(256)?;
+            Ok(GreetingReply::Disconnect)
+        }
+        _ => Err(invalid("unexpected legacy greeting packet")),
+    }
+}
+
+/// Send one pre-Netty greeting to an isolated local listener. Success means
+/// one bounded envelope was read. It never means the peer accepted a login.
+pub fn greeting(
+    address: SocketAddr,
+    protocol: i32,
+    username: &str,
+    timeout: Duration,
+) -> io::Result<LegacyGreeting> {
+    if !matches!(protocol, 39 | 47 | 49 | 51 | 60 | 61 | 73 | 74 | 78) {
+        return Err(io::Error::new(
+            ErrorKind::Unsupported,
+            "choose a mapped legacy protocol from 39 through 78",
+        ));
+    }
+    validate_username(username)?;
+    let mut request = vec![0x02, protocol as u8];
+    put_text(&mut request, username)?;
+    put_text(&mut request, &address.ip().to_string())?;
+    request.extend(i32::from(address.port()).to_be_bytes());
+    let mut exchange = Exchange::connect(address, timeout)?;
+    exchange.write_all(&request)?;
+    let reply = read_greeting(&mut exchange)?;
+    Ok(LegacyGreeting {
+        reply,
+        elapsed: exchange.elapsed()?,
+    })
+}
+
 /// Evidence for a single pre-encryption, offline-only login exchange.
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct LegacyLogin {
@@ -339,16 +430,7 @@ pub fn login(
             "legacy login requires protocol 22, 23, 28 or 29",
         ));
     }
-    if !(1..=16).contains(&username.len())
-        || !username
-            .bytes()
-            .all(|b| b.is_ascii_alphanumeric() || b == b'_')
-    {
-        return Err(io::Error::new(
-            ErrorKind::InvalidInput,
-            "use a 1–16 character local name with ASCII letters, digits or underscores",
-        ));
-    }
+    validate_username(username)?;
     let mut handshake = vec![0x02];
     if seeded {
         // The endpoint suffix first appears in the 1.2 series.
