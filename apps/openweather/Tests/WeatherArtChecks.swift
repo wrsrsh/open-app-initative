@@ -11,6 +11,20 @@ extension WeatherSculpture {
             if skin == .chroma {
                 let changed = zip(glyphs[0].rgba,glyphs[1].rgba).filter { $0.0 != $0.1 }.count
                 precondition(changed > 1_000)
+                for glyph in glyphs {
+                    var cool = 0, warm = 0, shadow = 0
+                    for column in 0..<glyph.width {
+                        for row in 0..<glyph.height {
+                            let index = (row * glyph.width + column) * 4
+                            if glyph.rgba[index+3] == 0 { continue }
+                            let red = Int(glyph.rgba[index]),blue = Int(glyph.rgba[index+2])
+                            if row < 125, blue > red + 48 { cool += 1 }
+                            if row > 240, red > blue + 48 { warm += 1 }
+                            if (135...215).contains(row), red < 40 && blue < 70 { shadow += 1 }
+                        }
+                    }
+                    precondition(cool > 600 && warm > 420 && shadow > 1_200)
+                }
             }
             for object in [cloud]+glyphs {
                 let coverage = stride(from:3,to:object.rgba.count,by:4).filter { object.rgba[$0] == 255 }.count

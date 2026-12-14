@@ -357,27 +357,54 @@ private extension WeatherSculpture {
             triangle(c,d,a)
         }
 
-        // Rear fold and the thin edge behind the stem.
-        panel((15,57,0x73BDE0),(37,22,0xCCEF80),(68,19,0x130C33),(34,60,0x061435))
-        triangle((15,57,0xFF6B21),(34,60,0x1649B0),(31,64,0x04091C))
-        panel((45,32,0xFF8B3D),(54,22,0x405689),(54,333,0xFFAB40),(46,324,0x113477))
-        triangle((46,324,0x070414),(52,150,0x121124),(54,333,0xFFBE43))
-        // Light rolls across three broad faces. The distant face carries a
-        // second reflection when two ones sit next to one another.
-        let cool = alternate ? 0x71CEFD : 0x7DD4A7
-        let hot = alternate ? 0xFFA51C : 0xF17F2E
-        panel((53,22,0xA3D785),(88,4,cool),(88,144,0x071024),(53,181,0x03081C))
-        triangle((53,22,0x37B7DD),(88,4,cool),(56,103,0x083C9B))
-        panel((53,181,0x03081C),(88,144,0x071024),(88,310,0x3A1329),(53,334,hot))
-        triangle((53,177,0x02071D),(78,305,0xC83F17),(53,334,0xFFB52F))
-        triangle((53,334,0xFFEA49),(88,310,0x1176C9),(78,305,0xFF6D28))
-        // A sharp highlight on the front edge.
-        panel((86,6,0xFFAE3E),(88,4,0xFAFEB4),(88,310,0xFF694C),(86,311,0x2728AD))
+        // Fold the top edge toward the viewer, then shade the continuous
+        // face with two separate bands of reflected light.
+        if !alternate {
+            panel((10,51,0x0B4884),(30,19,0x39AEC7),(53,17,0xFFBD54),(24,55,0x031249))
+            triangle((13,51,0x10133C),(21,55,0x0A52EC),(27,58,0x040517))
+            triangle((30,20,0x4ABDD8),(54,17,0x07102E),(25,53,0x00105C))
+        }
+        let left = alternate ? 58.0 : 47.0
+        let right = alternate ? 92.0 : 85.0
+        func amount(_ value: Double) -> Double { max(0,min(1,value)) }
+        func mix(_ a: Int, _ b: Int, weight: Double) -> RGB {
+            let v = amount(weight)
+            return tint(a) * (1-v) + tint(b) * v
+        }
+        for y in 0..<height {
+            let v = (Double(y)+0.5)/scale
+            let illuminant = amount((v-176)/133)
+            let cool = mix(0x69DFC9,0x095AF0,weight:(v-9)/59)
+            let reflection = mix(0xEA4817,0xFFCF4A,weight:(v-286)/40)
+            let upper = exp(-pow(max(0,v-7)/88,2))
+            let lower = pow(illuminant,2.4)
+            for x in Int((left-2)*scale)..<min(width,Int((right+1)*scale)) {
+                let u = ((Double(x)+0.5)/scale - left) / (right-left)
+                guard u >= 0 && u <= 1, v >= 21-18*u, v <= 336-22*u else { continue }
+                let angle = alternate ? 1-u : u
+                let falloff = 0.11+0.89*pow(1-angle,1.63)
+                let blue = cool * (upper * (0.29 + falloff * 0.76))
+                let tinting = reflection * (lower * (0.07 + falloff * 0.88))
+                let edge = 0.18+0.67*pow(1-angle,7)
+                var sample = tint(0x010108) + blue + tinting
+                sample += tint(0x0B20E1) * (edge * exp(-pow((v-97)/84,2)))
+                if u < 0.026 || u > 0.982 {
+                    let rim = mix(0x1456EA,0xFD832A,weight:(v-153)/149)
+                    sample += rim * (u < 0.026 ? 0.49 : 0.21)
+                }
+                image.put(y*width+x,sample)
+            }
+        }
         if alternate {
-            triangle((33,21,0xFF731F),(68,20,0xC0EE78),(44,87,0x167EE2))
-            triangle((44,87,0x0F5CAB),(68,20,0x99EBD2),(54,175,0x110823))
-            panel((72,271,0x352B93),(109,242,0x1C101F),(116,249,0xFEB74B),(83,285,0x234CCC))
-            triangle((53,334,0x20AECE),(83,285,0xFA6926),(88,310,0xF7CB39))
+            // A second fold catches the red edge of the adjacent panel.
+            triangle((33,18,0xFC7B28),(76,19,0x48C9CF),(44,85,0x0D5ADB))
+            triangle((35,22,0xFDAC2B),(72,20,0x4BC8D3),(39,52,0x79D49C))
+            triangle((31,23,0xD3612B),(34,27,0x11153F),(21,290,0x37111A))
+            panel((77,290,0x0F1457),(119,239,0x171224),(126,241,0xF8CE74),(89,302,0x1B3C8B))
+            triangle((58,336,0x72C8D2),(77,290,0xF54619),(92,314,0xF8B624))
+        } else {
+            panel((46,22,0x60231D),(47,21,0x506642),(47,334,0xFF8A1E),(45,331,0x0E3572))
+            triangle((47,336,0xFFDF45),(85,314,0x07071E),(56,326,0x261724))
         }
         return image
     }
