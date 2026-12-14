@@ -382,6 +382,45 @@ targets:
     scheme:
       testTargets:
         - OpenFlightyUITests
+    dependencies:
+      - target: OpenFlightyWidget
+        embed: true
+    entitlements:
+      path: apps/openflighty/OpenFlighty.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenFlighty]
+    info:
+      path: apps/openflighty/Info.plist
+      properties:
+        NSSupportsLiveActivities: true
+        CFBundleURLTypes:
+          - CFBundleURLName: org.openapps.OpenFlighty
+            CFBundleURLSchemes: [openflighty]
+  OpenFlightyWidget:
+    type: app-extension
+    platform: iOS
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.openapps.OpenFlighty.Widget
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: apps/openflighty/Widgets/OpenFlightyWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.org.openapps.OpenFlighty]
+    info:
+      path: apps/openflighty/Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: OpenFlighty
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    sources:
+      - path: apps/openflighty/Widgets
+        excludes:
+          - Info.plist
+          - "*.entitlements"
+      - path: apps/openflighty/Sources/FlightGlance.swift
   OpenFlightyUITests:
     templates: [ui]
     sources:
