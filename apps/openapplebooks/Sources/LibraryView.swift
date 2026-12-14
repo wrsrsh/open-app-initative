@@ -50,41 +50,15 @@ struct LibraryView: View {
                     }
                     Button("Import File") { importing = true }
                 }.foregroundStyle(.secondary).frame(maxWidth: .infinity).padding(.top, 95)
-            } else if shelf.data.list {
-                LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(books) { book in
-                        if selecting {
-                            Button { toggle(book) } label: {
-                                HStack(spacing: 12) {
-                                    selection(book)
-                                    Cover(book: book, width: 46)
-                                    Text(book.title).multilineTextAlignment(.leading)
-                                    Spacer()
-                                }.contentShape(Rectangle()).padding(.vertical, 8)
-                            }.buttonStyle(.plain)
-                        } else { BookRow(book: book, openOnTap: true) }
-                        Divider()
-                    }
-                }
             } else {
-                if shelf.data.sort == .author {
-                    LazyVStack(alignment: .leading, spacing: 15) {
-                        ForEach(Array(Set(books.map(\.author))).sorted(), id: \.self) { author in
-                            Text(author.uppercased()).font(.caption.bold()).tracking(1.2)
-                                .foregroundStyle(.secondary).padding(.leading, 6).padding(.top, 16)
-                                .accessibilityAddTraits(.isHeader)
-                            jacketGrid(books.filter { $0.author == author })
-                        }
-                    }
-                } else { jacketGrid(books) }
-            }
-            if !books.isEmpty {
-                Text("\(books.count) \(books.count == 1 ? "Item" : "Items")").font(.footnote)
-                    .foregroundStyle(.secondary).padding(.vertical, 22)
+                inventory
+                Text(summary).font(.footnote).foregroundStyle(.secondary)
+                    .padding(.vertical, 22).accessibilityIdentifier("library.summary")
             }
         }
         .contentMargins(.horizontal, 26, for: .scrollContent)
         .navigationTitle("Library").toolbarTitleDisplayMode(.inlineLarge)
+        .toolbar(selecting ? .hidden : .automatic, for: .tabBar)
         .navigationDestination(item: $selectedShelf) { section in ShelfView(section: section) }
         .navigationDestination(item: $selectedCollection) { id in ShelfView(customID: id) }
         .sheet(isPresented: $collections) {
@@ -102,7 +76,8 @@ struct LibraryView: View {
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 if selecting {
-                    Button("Done") { finish() }.fontWeight(.semibold)
+                    Button("Done", systemImage: "checkmark") { finish() }
+                        .fontWeight(.semibold).accessibilityIdentifier("library.done")
                 } else {
                     Button("Collections", systemImage: "text.alignleft") { collections = true }
                         .accessibilityIdentifier("books.collections")
@@ -118,6 +93,7 @@ struct LibraryView: View {
                         Button("Select", systemImage: "checkmark.circle") { selecting = true }.disabled(books.isEmpty)
                             .accessibilityIdentifier("library.select")
                         Button("Import File", systemImage: "plus") { importing = true }.accessibilityIdentifier("library.import")
+                        Divider()
                         Picker("Layout", selection: $shelf.data.list) {
                             Label("Grid", systemImage: "square.grid.2x2").tag(false)
                             Label("List", systemImage: "list.bullet").tag(true)
@@ -127,6 +103,11 @@ struct LibraryView: View {
                                 ForEach(BookSort.allCases, id: \.self) { Text($0.rawValue) }
                             }
                         }
+                        Toggle("Group Series", systemImage: "square.stack.3d.up", isOn: Binding(
+                            get: { shelf.data.groupSeries == true },
+                            set: { shelf.data.groupSeries = $0 }
+                        )).accessibilityIdentifier("library.group")
+                        DownloadPolicyMenu()
                     } label: { Image(systemName: "ellipsis") }
                     .accessibilityLabel("Library Options").accessibilityIdentifier("books.options")
                 }
@@ -147,11 +128,21 @@ struct LibraryView: View {
             }
         }
         .overlay { if working { ProgressView("Importing…").padding(24).background(.regularMaterial, in: .rect(cornerRadius: 18)) } }
-        .confirmationDialog("Remove \(selected.count) selected items and their notes?", isPresented: $deleting, titleVisibility: .visible) {
+        .confirmationDialog(selected.count == 1 ? "Delete this item from this device?" : "Delete \(selected.count) items from this device?",
+                            isPresented: $deleting, titleVisibility: .visible) {
+            if books.contains(where: { selected.contains($0.id) && shelf.hasCopy($0) }) {
+                Button("Remove Reading Copies") {
+                    for book in shelf.books(Array(selected)) where shelf.hasCopy(book) { shelf.offload(book) }
+                    finish()
+                }.accessibilityIdentifier("library.offload")
+            }
             Button("Delete from Library", role: .destructive) {
                 for book in shelf.books(Array(selected)) { shelf.remove(book) }
                 finish()
-            }
+            }.accessibilityIdentifier("library.confirmDelete")
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Deleting from Library also removes this device’s reading history, highlights and notes for the selection.")
         }
         .sheet(isPresented: $choosing, onDismiss: finish) {
             CollectionChooser(book: nil, batch: shelf.books(Array(selected)))
@@ -173,59 +164,55 @@ struct LibraryView: View {
         }
     }
 
-    private func jacketGrid(_ group: [Book]) -> some View {
-        LazyVGrid(columns: [.init(.flexible(), alignment: .bottom), .init(.flexible(), alignment: .bottom)], alignment: .center, spacing: 21) {
-            ForEach(group) { book in
-                VStack(spacing: 9) {
-                    Button {
-                        if selecting { toggle(book) } else { shelf.open(book) }
-                    } label: {
-                        GeometryReader { frame in
-                            let width = max(1, frame.size.width - 6)
-                            Cover(book: book, width: width)
-                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                        }.aspectRatio(1 / 1.54, contentMode: .fit)
+    private var entries: [LibraryItem] { LibraryItem.items(books, in: shelf) }
+    private var summary: String {
+        let grouped = entries.contains { $0.grouped }
+        let singles = entries.count - (grouped ? 1 : 0)
+        let count = "\(singles) \(singles == 1 ? "book" : "books")"
+        if grouped { return singles == 0 ? "1 series" : count + ", 1 series" }
+        return "\(books.count) \(books.count == 1 ? "Item" : "Items")"
+    }
+
+    @ViewBuilder private var inventory: some View {
+        let titles = entries
+        if shelf.data.list {
+            LazyVStack(alignment: .leading, spacing: 0) {
+                ForEach(titles) { item in
+                    LibraryLine(item: item, selecting: selecting, active: item.members.isSubset(of: selected)) {
+                        toggle(item)
                     }
-                    .accessibilityLabel(book.credit)
-                    .accessibilityIdentifier("library.\(book.id)")
-                    .buttonStyle(.plain)
-                    .contextMenu { if !selecting { BookMenu(book: book) } }
-                    .draggable(book.id)
-                    .dropDestination(for: String.self) { ids, _ in
-                        guard let first = ids.first, first != book.id, shelf.data.library.contains(first),
-                              shelf.owns(book) else { return false }
-                        var order = shelf.data.library.filter { $0 != first }
-                        order.insert(first, at: order.firstIndex(of: book.id) ?? order.endIndex)
-                        shelf.data.library = order
-                        shelf.data.sort = .manual
-                        return true
-                    }
-                    HStack(spacing: 3) {
-                        if book.kind == .audio { Image(systemName: "headphones").font(.caption) }
-                        if shelf.isSample(book) {
-                            Text("SAMPLE").font(.caption2.bold()).padding(.horizontal, 6).padding(.vertical, 2)
-                                .foregroundStyle(.white).background(.red, in: Capsule())
-                        } else { Text(shelf.status(book)).font(.subheadline).lineLimit(1).minimumScaleFactor(0.8) }
-                        Spacer(minLength: 0)
-                        if selecting { Button { toggle(book) } label: { selection(book) } }
-                        else { MoreButton(book: book) }
-                    }
-                    .padding(.leading, 4)
-                    .foregroundStyle(.secondary)
-                    .frame(height: 28)
-                }.padding(.horizontal, 3)
+                    Divider()
+                }
+            }
+        } else if shelf.data.sort == .author {
+            LazyVStack(alignment: .leading, spacing: 15) {
+                ForEach(Array(Set(titles.map(\.author))).sorted(), id: \.self) { author in
+                    Text(author.uppercased()).font(.caption.bold()).tracking(1.2)
+                        .foregroundStyle(.secondary).padding(.leading, 6).padding(.top, 16)
+                        .accessibilityAddTraits(.isHeader)
+                    jacketGrid(titles.filter { $0.author == author })
+                }
+            }
+        } else {
+            jacketGrid(titles)
+        }
+    }
+
+    private func jacketGrid(_ group: [LibraryItem]) -> some View {
+        LazyVGrid(columns: [.init(.flexible(), alignment: .bottom), .init(.flexible(), alignment: .bottom)],
+                  alignment: .center, spacing: 21) {
+            ForEach(group) { item in
+                LibraryJacket(item: item, selecting: selecting, active: item.members.isSubset(of: selected)) {
+                    toggle(item)
+                }
             }
         }
     }
 
-    private func selection(_ book: Book) -> some View {
-        let active = selected.contains(book.id)
-        return Image(systemName: active ? "checkmark.circle.fill" : "circle")
-            .font(.title2).foregroundStyle(active ? Color.blue : Color.secondary)
-            .accessibilityLabel(active ? "Selected" : "Select")
-    }
-    private func toggle(_ book: Book) {
-        if !selected.insert(book.id).inserted { selected.remove(book.id) }
+    private func toggle(_ item: LibraryItem) {
+        let ids = item.members
+        if ids.isSubset(of: selected) { selected.subtract(ids) }
+        else { selected.formUnion(ids) }
     }
     private func finish() { selecting = false; selected = [] }
 }
@@ -375,7 +362,9 @@ struct CollectionChooser: View {
                         guard let index = shelf.data.collections.firstIndex(where: { $0.id == item.id }) else { return }
                         if contained { shelf.data.collections[index].members.removeAll { ids.contains($0) } }
                         else { shelf.data.collections[index].members += ids.filter { !item.members.contains($0) } }
-                        shelf.notification = ShelfNotice(title: contained ? "Removed from \(item.name)" : "Added to \(item.name)")
+                        let subject = ids.count == 1 ? "This book was" : "These \(ids.count) books were"
+                        shelf.notification = ShelfNotice(title: contained ? "Removed" : "Added", symbol: "checklist.checked",
+                                                         detail: "\(subject) \(contained ? "removed from" : "added to") \(item.name).")
                         dismiss()
                     } label: {
                         HStack {
@@ -383,7 +372,7 @@ struct CollectionChooser: View {
                             Spacer()
                             if contained { Image(systemName: "checkmark").foregroundStyle(.blue) }
                         }
-                    }
+                    }.accessibilityIdentifier("choose.\(item.name)")
                 }
                     Button("New Collection…", systemImage: "plus") { naming = true }
                 }

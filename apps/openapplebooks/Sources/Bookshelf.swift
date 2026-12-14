@@ -159,6 +159,8 @@ struct LibraryData: Codable {
     var historicalGoals: [String: Int]?
     var shareReadingWidget: Bool?
     var dismissedReadingHint: Bool?
+    var groupSeries: Bool?
+    var removeFinishedDownloads: Bool?
 }
 
 enum BookSort: String, CaseIterable, Codable {
@@ -252,6 +254,14 @@ final class Bookshelf {
                 initial.recent = ["prideAudio", "gatsby"]
                 initial.want = ["pride", "holmes", "dorian", "treasure"]
                 initial.reads["gatsby"] = ReadingState(fraction: 0.01)
+                if arguments.contains("-SeriesShelf") {
+                    initial.library = ["pride", "frankenstein", "dorian", "treasure"]
+                    initial.samples = ["gatsby", "garden"]
+                    initial.recent = initial.samples
+                    initial.reads["gatsby"] = ReadingState(position: 0, completed: Date(timeIntervalSince1970: 1_740_000_000))
+                    initial.collections = [CollectionItem(name: "2024 Reads", members: ["garden"])]
+                    initial.groupSeries = true
+                }
             }
             #endif
             data = initial
@@ -384,6 +394,13 @@ final class Bookshelf {
         if owns(book) || isSample(book) {
             data.recent = [book.id] + data.recent.filter { $0 != book.id }
         }
+        releaseFinishedCopy(book)
+    }
+
+    func releaseFinishedCopy(_ book: Book) {
+        guard data.removeFinishedDownloads == true, state(book).completed != nil,
+              reader != book, hasCopy(book) else { return }
+        offload(book)
     }
 
     func setHidden(_ book: Book, _ hidden: Bool) {
