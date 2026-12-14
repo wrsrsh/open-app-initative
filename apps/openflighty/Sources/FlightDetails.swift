@@ -16,8 +16,9 @@ struct DetailTitle:View {
             Button(action:close){
                 Image(systemName:"xmark").font(.system(size:14,weight:.bold)).frame(width:35,height:35)
                     .background(Color.flightBackground,in:Circle())
+                    .frame(width: 44, height: 44).contentShape(Rectangle())
             }.accessibilityLabel("Close flight").accessibilityIdentifier("detail-close")
-        }.foregroundStyle(.primary).padding(.top,22).padding(.horizontal,19).padding(.bottom,12)
+        }.foregroundStyle(.primary).padding(.top,17).padding(.horizontal,16).padding(.bottom,8)
     }
 }
 extension FlightPhase {
@@ -52,7 +53,7 @@ struct FlightDetails:View {
     var body:some View {
         VStack(spacing:0){
             if phase.actionsAboveClocks {
-                quickFlightActions.padding(.horizontal, 14).padding(.bottom, 6)
+                quickFlightActions.padding(.horizontal, 12).padding(.bottom, 6)
             }
             ScrollView {
                 VStack(alignment:.leading,spacing:17){
@@ -96,7 +97,7 @@ struct FlightDetails:View {
                     }.accessibilityIdentifier("timeline")
                     Text("Check gate, boarding and connection details with the airline. Time-based progress is an estimate.")
                         .foregroundStyle(.secondary).font(.footnote)
-                }.padding(.horizontal,18).padding(.top,4).padding(.bottom,15)
+                }.padding(.horizontal,18).padding(.top,4).padding(.bottom, phase.actionsAboveClocks ? 34 : 15)
             }
             if !phase.actionsAboveClocks { toolbar }
         }
@@ -118,24 +119,36 @@ struct FlightDetails:View {
     }
     private var canPlan: Bool { [.scheduled, .late, .boarding].contains(phase) && !t.isFriend }
     private var quickFlightActions: some View {
-        HStack(spacing: 5) {
+        GeometryReader { proxy in
+            let layout = FlightActionLayout(available: proxy.size.width)
+            if layout.width > proxy.size.width {
+                ScrollView(.horizontal, showsIndicators: false) { actions(layout) }
+            } else {
+                actions(layout)
+            }
+        }
+        .frame(height: FlightActionLayout.target)
+        .font(.system(size: 13, weight: .semibold))
+        .foregroundStyle(Color.primary)
+        .buttonStyle(.plain)
+    }
+
+    private func actions(_ layout: FlightActionLayout) -> some View {
+        HStack(spacing: FlightActionLayout.gap) {
             Button { showBrief() } label: {
-                HStack(spacing: 5) {
-                    Image(systemName: "square.and.arrow.up")
-                    Text("Share")
-                }.padding(.horizontal, 10).frame(height: 35)
-                    .foregroundStyle(.white).background(Color.flightBlue, in: Capsule())
+                pill("Share", icon: "square.and.arrow.up",
+                     width: phase == .scheduled ? layout.share : 82, primary: true)
             }
             .accessibilityIdentifier("flight.share")
+            .accessibilityLabel("Share")
             .accessibilityHint("Preview a snapshot of the route and times. Booking details stay private.")
-            .fixedSize()
             if phase == .scheduled {
                 Button { open(.move(t)) } label: {
-                    pill(t.isFriend ? t.travelerLabel : "My Flight", icon: "person.fill")
+                    pill(t.isFriend ? t.travelerLabel : "My Flight", icon: "person.fill", width: layout.traveler)
                 }
                 .accessibilityIdentifier("flight.traveler").accessibilityLabel(t.travelerLabel)
                 Button { open(.alternatives(t)) } label: {
-                    pill("Alternatives", icon: "arrow.triangle.branch")
+                    pill("Alternatives", icon: "arrow.triangle.branch", width: layout.alternatives)
                 }
                 .accessibilityLabel("Alternatives").accessibilityIdentifier("alternatives")
                 reminders
@@ -146,22 +159,25 @@ struct FlightDetails:View {
                 reminders
             }
         }
-        .font(.system(size: 13, weight: .semibold))
-        .foregroundStyle(Color.primary)
-        .frame(minHeight: 42)
-        .buttonStyle(.plain)
+        .frame(width: layout.width, height: FlightActionLayout.target)
     }
 
-    private func pill(_ title: String, icon: String) -> some View {
-        HStack(spacing: 4) {
-            Image(systemName: icon).font(.system(size: 11, weight: .semibold))
-            Text(title).lineLimit(1).minimumScaleFactor(0.78)
+    private func pill(_ title: String, icon: String, width: CGFloat, primary: Bool = false) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 12, weight: .semibold))
+                Text(title)
+            }.fixedSize()
+            Text(title).fixedSize()
+            Image(systemName: icon).font(.system(size: 15, weight: .semibold))
         }
         .padding(.horizontal, 6)
-        .frame(maxWidth: .infinity, minHeight: 35)
-        .background(Color.flightBackground.opacity(0.38), in: Capsule())
-        .overlay(Capsule().stroke(Color.secondary.opacity(0.18), lineWidth: 0.7))
-        .contentShape(Capsule())
+        .frame(width: width, height: 35)
+        .foregroundStyle(primary ? Color.white : .primary)
+        .background(primary ? Color.flightBlue : Color.flightBackground.opacity(0.38), in: Capsule())
+        .overlay(Capsule().stroke(Color.secondary.opacity(primary ? 0 : 0.18), lineWidth: 0.7))
+        .frame(height: FlightActionLayout.target)
+        .contentShape(Rectangle())
     }
 
     private var progress:some View {
@@ -279,6 +295,7 @@ struct FlightDetails:View {
                 Label("More", systemImage: "ellipsis").padding(.horizontal, 12).frame(height: 35)
                     .background(Color.flightBackground.opacity(0.45), in: Capsule())
                     .overlay(Capsule().stroke(Color.secondary.opacity(0.18), lineWidth: 0.7))
+                    .frame(height: FlightActionLayout.target).contentShape(Rectangle())
             } else {
                 menuIcon("ellipsis")
             }
@@ -291,7 +308,7 @@ struct FlightDetails:View {
         return Image(systemName: symbol)
             .frame(width: side, height: side)
             .background(Color.flightBackground, in: Circle())
-            .frame(height: 42).contentShape(Rectangle())
+            .frame(width: FlightActionLayout.target, height: FlightActionLayout.target).contentShape(Rectangle())
     }
 
     private var reminders: some View {
@@ -320,7 +337,7 @@ struct FlightDetails:View {
             Button { showBrief() } label: {Label("Share",systemImage:"square.and.arrow.up").fontWeight(.semibold)}
                 .accessibilityIdentifier("flight.share")
                 .buttonStyle(.borderedProminent).controlSize(.large)
-        }.foregroundStyle(.primary).padding(.horizontal,17).padding(.vertical,12).padding(.bottom,3)
+        }.foregroundStyle(.primary).padding(.horizontal,17).padding(.vertical,12).padding(.bottom,12)
             .background(.ultraThinMaterial)
     }
 }

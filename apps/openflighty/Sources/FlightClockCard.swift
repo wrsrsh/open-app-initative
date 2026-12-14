@@ -5,6 +5,7 @@ struct FlightClockCard: View {
     let trip: Trip
     let openStation: (Airport) -> Void
 
+    @State private var comparison: FlightDay.Event?
     private var phase: FlightPhase { trip.phase(at: library.now) }
     private var hour24: Bool { library.preferences.hour24 }
     private var alarm: Bool { phase == .cancelled || phase == .diverted }
@@ -27,6 +28,7 @@ struct FlightClockCard: View {
                     .lineLimit(1).minimumScaleFactor(0.65).layoutPriority(1)
                 Rectangle().fill(Color.secondary.opacity(0.24)).frame(height: 0.6)
             }.padding(.leading, 19)
+                .padding(.vertical, quietStatus ? 10 : 2)
                 .background(alignment: .leading) { connectionLine.padding(.vertical, -12) }
             stop(day.arrival, departing: false)
         }
@@ -38,6 +40,9 @@ struct FlightClockCard: View {
             }
         }
         .padding(.bottom, phase == .cancelled ? 22 : 0)
+        .sheet(item: $comparison) { event in
+            FlightClockComparison(trip: trip, event: event)
+        }
     }
 
     private var connectionLine: some View {
@@ -140,7 +145,7 @@ struct FlightClockCard: View {
     }
 
     private func clock(_ item: FlightDay.Stop) -> Text {
-        let value = item.clock(hour24: hour24)
+        let value = item.clock(hour24: hour24, original: alarm)
         guard !hour24, let delimiter = value.lastIndex(of: " ") else { return Text(value) }
         let digits = String(value[..<delimiter])
         let period = Text(String(value[value.index(after: delimiter)...])).font(.system(size: 23, weight: .medium))
@@ -149,14 +154,15 @@ struct FlightClockCard: View {
 
     private func stop(_ item: FlightDay.Stop, departing: Bool) -> some View {
         let place = item.airport
-        let invalid = phase == .cancelled || (phase == .diverted && !departing)
+        let invalid = alarm
         let changed = item.change != 0 && !invalid
+        let interruption = phase == .cancelled ? "Cancelled" : departing ? "Original" : "Diverted"
         let key = departing ? "departure" : "arrival"
         let color = invalid ? Color.secondary : changed && item.change > 0 ? Color.red : Color.flightGreen
         let symbol = departing ? "arrow.up.right.circle.fill" : "arrow.down.right.circle.fill"
         let relative = invalid || phase == .landed ? nil : item.countdown(at: library.now)
         return VStack(alignment: .leading, spacing: 4) {
-            HStack(alignment: .firstTextBaseline, spacing: 7) {
+            HStack(alignment: .center, spacing: 7) {
                 Button { openStation(place) } label: {
                     HStack(alignment: .center, spacing: 12) {
                         Image(systemName: invalid ? "xmark.circle.fill" : symbol)
@@ -164,22 +170,33 @@ struct FlightClockCard: View {
                             .foregroundStyle(invalid ? Color.red : phase == .landed ? .secondary : .flightGreen)
                         Text(place.code).font(.system(size: 33, weight: .bold))
                             .foregroundStyle(Color.primary)
-                    }.contentShape(Rectangle())
+                    }.frame(minHeight: 44).contentShape(Rectangle())
                 }.buttonStyle(.plain)
                     .accessibilityLabel("\(place.city), \(place.code), airport details")
                     .accessibilityIdentifier("airport-" + place.code)
                 Spacer(minLength: 2)
-                clock(item)
-                    .font(.system(size: 31, weight: .medium))
-                    .monospacedDigit().foregroundStyle(phase == .landed ? Color.primary : color)
-                    .lineLimit(1).minimumScaleFactor(0.66)
-                    .strikethrough(invalid, color: .red)
-                    .accessibilityLabel((invalid ? "Original time, " : "") + item.spoken(hour24: hour24) + ", " + item.dateAndZone)
+                Button { comparison = departing ? .departure : .arrival } label: {
+                    HStack(spacing: 5) {
+                        Image(systemName: "globe").font(.caption2.weight(.medium)).foregroundStyle(.tertiary)
+                        clock(item)
+                            .font(.system(size: 31, weight: .medium))
+                            .monospacedDigit().foregroundStyle(phase == .landed ? Color.primary : color)
+                            .lineLimit(1).minimumScaleFactor(0.66)
+                            .strikethrough(phase == .cancelled || (phase == .diverted && !departing), color: .red)
+                    }.frame(minHeight: 44).contentShape(Rectangle())
+                }.buttonStyle(.plain)
+                    .accessibilityLabel(invalid ? item.originalSpoken(hour24: hour24)
+                                                : item.spoken(hour24: hour24) + ", " + item.dateAndZone)
+                    .accessibilityHint("Compare this time in both cities, device time and UTC")
                     .accessibilityIdentifier("day." + key)
             }
             HStack(alignment: .top, spacing: 6) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(place.name).lineLimit(1)
+                    ViewThatFits(in: .horizontal) {
+                        Text(place.name).fixedSize()
+                        Text(item.shortName).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .accessibilityLabel(place.name)
                     if !invalid && !item.place.isEmpty {
                         Text(item.place).fontWeight(.medium).lineLimit(2)
                     }
@@ -194,11 +211,11 @@ struct FlightClockCard: View {
                             Text(item.clock(hour24: hour24, original: true)).strikethrough()
                                 .accessibilityIdentifier("day." + key + ".original")
                         }
-                        Text(invalid ? (phase == .cancelled ? "Cancelled" : "Diverted") : item.changeText)
+                        Text(invalid ? interruption : item.changeText)
                             .fontWeight(.semibold).foregroundStyle(invalid ? Color.red : color)
                             .accessibilityIdentifier("day." + key + ".change")
                     }
-                    Text(relative ?? item.dateAndZone)
+                    Text(invalid ? item.scheduledDateAndZone : (relative ?? item.dateAndZone))
                         .accessibilityIdentifier("day." + key + ".context")
                 }
                 .layoutPriority(1)

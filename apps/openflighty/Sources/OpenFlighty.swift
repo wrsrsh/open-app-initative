@@ -147,6 +147,10 @@ struct FlightHome: View {
         GeometryReader { geo in
             let h=geo.size.height
             let height=min(h*0.92,max(130,h*snap+displacement))
+            let inset: CGFloat = selected != nil && geo.size.width < 620 ? 0 : 8
+            let radius: CGFloat = inset == 0 ? 24 : 36
+            let panel = UnevenRoundedRectangle(topLeadingRadius: radius, bottomLeadingRadius: inset == 0 ? 0 : radius,
+                                               bottomTrailingRadius: inset == 0 ? 0 : radius, topTrailingRadius: radius)
             ZStack(alignment:.bottom) {
                 let exposed=max(140,h-height)
                 let base = library.preferences.atlas.placement(for: selected, at: library.now, framing: framing)
@@ -194,11 +198,11 @@ struct FlightHome: View {
                         board(restingHeight: h * 0.575)
                     }
                 }
-                .frame(width:geo.size.width-16,height:height-8,alignment:.top)
-                .background(Color(uiColor:.systemBackground),in:.rect(cornerRadius:36,style:.continuous))
-                .clipShape(.rect(cornerRadius:36,style:.continuous))
+                .frame(width: geo.size.width - 2 * inset, height: height - inset, alignment: .top)
+                .background(Color(uiColor: .systemBackground), in: panel)
+                .clipShape(panel)
                 .shadow(color:.black.opacity(0.13),radius:13,y:3)
-                .padding(.bottom,8)
+                .padding(.bottom, inset)
                 .overlay(alignment:.top) {
                     Capsule().fill(Color.secondary.opacity(0.28)).frame(width:38,height:4)
                         .padding(.top,7).frame(width:130,height:22,alignment:.top)
@@ -230,9 +234,9 @@ struct FlightHome: View {
                         library.preferences.dismissedShareTip = true
                     }
                     .frame(maxWidth: 455)
-                    .padding(.leading, 20)
-                    .padding(.trailing, exposed < 350 ? 72 : 20)
-                    .padding(.bottom, height + 32)
+                    .padding(.leading, 16)
+                    .padding(.trailing, exposed < 350 ? 72 : 16)
+                    .padding(.bottom, height + 12)
                 }
             }
         }
