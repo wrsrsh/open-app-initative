@@ -27,10 +27,11 @@ struct WriterExchange {
     }
 
     enum Issue: LocalizedError {
-        case notText, unavailable
+        case notText, unavailable, notPDF
         var errorDescription: String? {
             switch self {
             case .notText: "Choose a UTF-8 Markdown or plain text file."
+            case .notPDF: "The PDF is incomplete. Generate a new copy and try again."
             case .unavailable: "This file isn’t available. Refresh the folder and try again."
             }
         }
@@ -58,12 +59,18 @@ struct WriterExchange {
     }
 
     func items() throws -> [Item] {
+        try contents(["md", "markdown", "txt", "text"])
+    }
+
+    func printCopies() throws -> [Item] { try contents(["pdf"]) }
+
+    private func contents(_ extensions: Set<String>) throws -> [Item] {
         try ensureDirectory()
         let keys: Set<URLResourceKey> = [.isRegularFileKey, .isSymbolicLinkKey, .fileSizeKey, .contentModificationDateKey]
         return try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys),
                                                             options: .skipsHiddenFiles)
             .compactMap { url -> Item? in
-                guard ["md", "markdown", "txt", "text"].contains(url.pathExtension.lowercased()),
+                guard extensions.contains(url.pathExtension.lowercased()),
                       let values = try? url.resourceValues(forKeys: keys),
                       values.isRegularFile == true, values.isSymbolicLink != true else { return nil }
                 return .init(url: url, size: values.fileSize ?? 0, modified: values.contentModificationDate ?? .distantPast)
@@ -81,19 +88,28 @@ struct WriterExchange {
     }
 
     func save(name: String, text: String) throws -> URL {
+        try write(name: name, data: Data(text.utf8))
+    }
+
+    func savePDF(name: String, data: Data) throws -> URL {
+        guard data.starts(with: "%PDF-".utf8),
+              data.suffix(1024).range(of: Data("%%EOF".utf8)) != nil else { throw Issue.notPDF }
+        return try write(name: name, data: data, fileExtension: "pdf")
+    }
+
+    private func write(name: String, data: Data, fileExtension: String? = nil) throws -> URL {
         try ensureDirectory()
         let normalized = WriterLibrary().uniqueName(name, in: nil)
         var stem = (normalized as NSString).deletingPathExtension
         if stem.hasPrefix(".") { stem = "Document " + stem }
-        let ext = (normalized as NSString).pathExtension.lowercased()
+        let ext = fileExtension ?? (normalized as NSString).pathExtension.lowercased()
         while stem.utf8.count > 205 { stem.removeLast() }
-        let bytes = Data(text.utf8)
         var attempt = 1
         while true {
             let suffix = attempt == 1 ? "" : " \(attempt)"
             let destination = folder.appendingPathComponent(stem + suffix + "." + ext)
             do {
-                try bytes.write(to: destination, options: .withoutOverwriting)
+                try data.write(to: destination, options: .withoutOverwriting)
                 return destination
             } catch CocoaError.fileWriteFileExists { attempt += 1 }
         }

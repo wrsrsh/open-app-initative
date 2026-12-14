@@ -42,6 +42,7 @@ struct WriterOptions: Codable, Equatable {
     var excerpts = true
     var appearance = "System"
     var template = WriterTemplate.classic
+    var printOptions: WriterPrintOptions?
     var sort = WriterSort.modified
     var ascending = false
     var patterns = ""
@@ -343,6 +344,56 @@ struct WriterLibrary: Codable, Equatable {
 
         [[01. Into the Rabbit Hole]]
         """, in: folder.id)
+        book.add("Walking the river.md", text: """
+        # Walking the river
+
+        A field notebook for a slow afternoon, from the market steps to the old signal box.
+
+        ## The first bridge
+
+        Start where the road gives up its pavement to the river. A small square of brass in the last stone step marks an older waterline. Trace it with a finger. The scratches in its surface are shallow at the centre and deep near the corners. Take out the notebook and draw the shape before you attempt to read the date.
+
+        > Let the place set the pace. A walk that takes twice as long as you expected may be going very well.
+
+        The [river archive](https://example.org/archive/river) has a photograph of this bank when the warehouses still had their original roofs. Today the windows catch the sky. The view is easiest to draw in three bands, one for the walls, one for the reflections and one for the current.
+
+        ### What to carry
+
+        - A soft pencil and a small sharpener
+        - Two paper clips for holding the page open in the wind
+        - A folded copy of the **old town map**
+        - A clear envelope for a ticket or leaf
+
+        ## The market
+
+        Follow the row of blue shutters. On a market day, listen for the crates tipping one by one onto the kerb. Between the stalls there is a gap no wider than a bicycle. Through it you can see the clock on the far side of the river.
+
+        1. Write down the time by the face of the clock.
+        2. Sketch the hands in the corner of the page.
+        3. Look away for a minute and draw the outline of the tower from memory.
+
+        You may find that you have given the roof a different slope. Leave both versions in the notebook. The gap between them is worth recording.
+
+        ## The reed beds
+
+        Past the small workshops the towpath bends. Every few metres the reeds show you a new patch of water. Count the number of distinct sounds you can hear before naming a single one.
+
+        - [x] Record the weather at the bend
+        - [ ] Find a word for the sound of a wet rope
+        - [ ] Mark the point where the bells are no longer audible
+
+        The best drawing here is often the simplest. A line for the water, a few dark strokes for the reeds, the lifted white of the paper for the wings of a passing gull. If you brought colour, keep it for the last page.
+
+        ## The signal box
+
+        At the end of the cut stands a little brick signal box, now used for storing the rowing club’s oars. Its windows face the wrong way for the present river. Look at the map again and you will see the faint curve of the original channel.
+
+        > Write the detail you will forget first.
+
+        Close the notebook before you turn back. On the way home choose one of the earlier views and look at it again without trying to improve your sketch. Add the date and one short sentence at the bottom of the page.
+
+        For another route, see the [walking index](https://example.org/archive/walks).
+        """)
         book.add("Field Notes.md", text: """
         # Field Notes
 

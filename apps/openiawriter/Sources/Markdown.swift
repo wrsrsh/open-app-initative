@@ -10,6 +10,109 @@ struct MarkdownBlock: Identifiable, Equatable {
     var id: Int { range.location }
 }
 
+struct WriterRun: Equatable {
+    var text: String
+    var bold = false
+    var italic = false
+    var code = false
+    var struck = false
+    var destination: URL?
+
+    private static let pattern = try? NSRegularExpression(pattern:
+        #"\\([\\*_~\x60\[\]])|\x60([^\x60]*)\x60|!?\[([^\]\n]+)\]\(((?:[^\s()]+|\([^\s()]*\))+)(?:\s+"[^"]*")?\)|\*\*(.+?)\*\*|(?<!\w)__(.+?)__(?!\w)|~~(.+?)~~|\*([^*\n]+)\*|(?<!\w)_([^_\n]+)_(?!\w)"#
+    )
+
+    private static func link(_ input: String) -> URL? {
+        guard let url = URL(string: input), let scheme = url.scheme?.lowercased(),
+              url.user == nil, url.password == nil else { return nil }
+        switch scheme {
+        case "https", "http": return url.host?.isEmpty == false ? url : nil
+        case "mailto": return url.path.contains("@") ? url : nil
+        default: return nil
+        }
+    }
+
+    static func inline(_ source: String) -> [WriterRun] {
+        parse(Markdown.displayingLinks(source), depth: 0)
+    }
+
+    private static func parse(_ source: String, depth: Int) -> [WriterRun] {
+        guard !source.isEmpty else { return [] }
+        let string = source as NSString
+        guard depth < 6, let regex = pattern else { return [.init(text: source)] }
+        let results = regex.matches(in: source, range: NSRange(location: 0, length: string.length))
+        var runs: [WriterRun] = []
+        var cursor = 0
+        for match in results {
+            let lead = match.range.location
+            if lead > cursor {
+                runs.append(.init(text: string.substring(with: NSRange(location: cursor, length: lead - cursor))))
+            }
+            cursor = NSMaxRange(match.range)
+            guard let group = (1..<match.numberOfRanges).first(where: { match.range(at: $0).location != NSNotFound }) else {
+                runs.append(.init(text: string.substring(with: match.range)))
+                continue
+            }
+            let value = string.substring(with: match.range(at: group))
+            if group == 1 || group == 2 {
+                runs.append(.init(text: value, code: group == 2))
+                continue
+            }
+            let destination = group == 3 ? link(string.substring(with: match.range(at: 4))) : nil
+            for var run in parse(value, depth: depth + 1) {
+                switch group {
+                case 3: run.destination = destination
+                case 5, 6: run.bold = true
+                case 7: run.struck = true
+                case 8, 9: run.italic = true
+                default: break
+                }
+                runs.append(run)
+            }
+        }
+        if cursor < string.length { runs.append(.init(text: string.substring(from: cursor))) }
+        return runs
+    }
+}
+
+extension MarkdownBlock {
+    var printRuns: [WriterRun] {
+        if kind == .code { return [WriterRun(text: value, code: true)] }
+        return WriterRun.inline(value)
+    }
+
+    var visibleText: String { printRuns.map(\.text).joined() }
+}
+
+struct WriterPrintOptions: Codable, Equatable {
+    enum Paper: String, Codable, CaseIterable {
+        case a4 = "A4", letter = "US Letter", a5 = "A5"
+        var width: Double {
+            switch self { case .a4: 595; case .letter: 612; case .a5: 420 }
+        }
+        var height: Double {
+            switch self { case .a4: 842; case .letter: 792; case .a5: 595 }
+        }
+    }
+    var paper = Paper.letter
+    var titlePage = false
+    var header = false
+    var pageNumbers = true
+    var centerHeadings = false
+    var numberHeadings = false
+}
+
+struct HeadingNumbers {
+    private var levels = [Int](repeating: 0, count: 6)
+
+    mutating func next(level: Int) -> String {
+        let index = min(max(level, 1), levels.count) - 1
+        levels[index] += 1
+        for i in (index + 1)..<levels.count { levels[i] = 0 }
+        return levels[...index].filter { $0 > 0 }.map(String.init).joined(separator: ".")
+    }
+}
+
 struct WriterStats: Equatable {
     let words: Int
     let characters: Int
@@ -20,11 +123,12 @@ struct WriterStats: Equatable {
     var reading: Int { Int(ceil(Double(words) / 220)) }
     var speaking: Int { Int(ceil(Double(words) / 140)) }
 
-    init(_ text: String) {
+    init(_ source: String, rendered: Bool = false) {
+        let blocks = Markdown.blocks(source)
+        let text = rendered ? blocks.map(\.visibleText).joined(separator: "\n") : source
         words = Markdown.ranges(#"[\p{L}\p{N}]+(?:['’\-][\p{L}\p{N}]+)*"#, in: text).count
         characters = text.count
         sentences = Markdown.ranges(#"[.!?]+(?=\s|$)"#, in: text).count
-        let blocks = Markdown.blocks(text)
         paragraphs = blocks.filter { $0.kind == .paragraph }.count
         checked = blocks.filter { $0.kind == .task(true) }.count
         tasks = blocks.filter { $0.kind == .task(true) || $0.kind == .task(false) }.count
@@ -156,10 +260,17 @@ enum Markdown {
                 .replacingOccurrences(of: "\"", with: "&quot;")
         }
         func inline(_ text: String) -> String {
-            escape(displayingLinks(text))
-                .replacingOccurrences(of: #"\*\*([^*]+)\*\*"#, with: "<strong>$1</strong>", options: .regularExpression)
-                .replacingOccurrences(of: #"\*([^*]+)\*"#, with: "<em>$1</em>", options: .regularExpression)
-                .replacingOccurrences(of: #"\[([^\]]+)\]\((https?://[^() ]+)\)"#, with: #"<a href="$2">$1</a>"#, options: .regularExpression)
+            WriterRun.inline(text).map { run in
+                var value = escape(run.text)
+                if run.code { value = "<code>\(value)</code>" }
+                if run.bold { value = "<strong>\(value)</strong>" }
+                if run.italic { value = "<em>\(value)</em>" }
+                if run.struck { value = "<del>\(value)</del>" }
+                if let destination = run.destination {
+                    value = "<a href=\"\(escape(destination.absoluteString))\">\(value)</a>"
+                }
+                return value
+            }.joined()
         }
         var body = "<!doctype html><html><head><meta charset=\"utf-8\"><title>\(escape(file.stem))</title></head><body>\n"
         for item in blocks(file.text) {
