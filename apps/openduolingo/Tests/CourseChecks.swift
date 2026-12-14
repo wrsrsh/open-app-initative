@@ -6,6 +6,7 @@ struct CourseChecks {
         ContentChecks.check()
         PictureChecks.check()
         try TeachingChecks.run()
+        try RecallChecks.run()
         BonusChecks.check()
         var transition = Learner()
         transition.language = .french

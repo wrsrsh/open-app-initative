@@ -45,7 +45,7 @@ extension Phrase {
 }
 
 struct Round: Identifiable, Codable, Equatable {
-    enum Mode: String, Codable { case path, replay, placement, review }
+    enum Mode: String, Codable { case path, replay, placement, review, recall }
     var id = UUID()
     var mode: Mode
     var unit: Int
@@ -57,6 +57,11 @@ struct Round: Identifiable, Codable, Equatable {
     var showText = false
     var usingLetters: Bool?
     var hintShown: Bool?
+    // A resumed recall must use its initial direction, even if a different
+    // activity has since updated this phrase's spacing.
+    var recallTasks: [Int: Challenge]?
+    var recallEligible: Set<Int>?
+    var recallCredit: Int?
     var mistakes = Set<Int>()
     var correct = 0
     var activeSeconds = 0
@@ -99,6 +104,8 @@ struct CourseTrack: Codable, Equatable {
     var practice: Round?
     var placementAttempt: Round?
     var hasPlaced = false
+    var notebook: [Int: RecallRecord]?
+    var savedRecall: Round?
 }
 
 /// SwiftUI may finish laying out a disappearing answer after the course advances.
@@ -165,6 +172,7 @@ struct Learner: Codable, Equatable {
         guard let round else { return }
         if round.mode == .path || round.mode == .replay { track.pending[round.unit] = round }
         else if round.mode == .placement { track.placementAttempt = round }
+        else if round.mode == .recall { track.savedRecall = round }
         else { track.practice = round }
         track.attempt = nil
     }
@@ -216,11 +224,11 @@ struct Learner: Codable, Equatable {
     }
     var expected: String {
         guard let phrase else { return "" }
-        return phrase.kind == .translate ? phrase.english : phrase.local
+        return task == .translate ? phrase.english : phrase.local
     }
     var canCheck: Bool {
         guard let round, !round.nextAvailable, let phrase else { return false }
-        if [.arrange, .hearAndArrange].contains(phrase.kind) { return round.tiles.count == phrase.tiles.count }
+        if [.arrange, .hearAndArrange].contains(round.recallTasks?[phrase.id] ?? phrase.kind) { return round.tiles.count == phrase.tiles.count }
         return !round.selection.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
@@ -231,22 +239,25 @@ struct Learner: Codable, Equatable {
 
     mutating func toggleTile(_ index: Int) {
         guard let phrase, var round, !round.nextAvailable, bank.indices.contains(index),
-              [.arrange, .hearAndArrange].contains(phrase.kind) else { return }
+              [.arrange, .hearAndArrange].contains(round.recallTasks?[phrase.id] ?? phrase.kind) else { return }
         if let i = round.tiles.firstIndex(of: index) { round.tiles.remove(at: i) }
         else if round.tiles.count < phrase.tiles.count { round.tiles.append(index) }
         round.selection = round.tiles.map { bank[$0] }.joined(separator: " ")
         track.attempt = round
     }
 
-    @discardableResult mutating func check() -> Bool? {
+    @discardableResult mutating func check(date: Date = Date(), calendar: Calendar = .current) -> Bool? {
         guard canCheck, var round else { return nil }
         let result = language.grade(round.selection, expected: expected)
         round.checked = result
+        observe(&round, correct: result, on: date, calendar: calendar)
         if result {
             round.correct += 1
             if round.mode == .review { track.missed.remove(round.current) }
         } else {
-            track.missed.insert(round.current)
+            // A scheduled retry is local to this recall session. The
+            // separate mistake list is repaired only in its own review.
+            if round.mode != .recall { track.missed.insert(round.current) }
             round.mistakes.insert(round.current)
             if round.mode != .placement { round.queue.append(round.current) }
         }
@@ -281,8 +292,11 @@ struct Learner: Codable, Equatable {
             points = 10 + (round.mistakes.isEmpty ? 5 : 0)
         case .replay: points = 5
         case .review: points = 3 * round.correct
+        case .recall: points = round.recallCredit ?? 0
         }
-        if points > 0 { activeDays.insert(calendar.startOfDay(for: date)) }
+        if points > 0 || (round.mode == .recall && round.correct > 0) {
+            activeDays.insert(calendar.startOfDay(for: date))
+        }
         track.points += points
         track.receipt = LessonReceipt(id: round.id, mode: round.mode, unit: round.unit,
                                       points: points, correct: round.correct, total: round.recorded,

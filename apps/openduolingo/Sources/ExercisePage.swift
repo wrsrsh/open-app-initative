@@ -15,7 +15,7 @@ struct ExercisePage: View {
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduce
     private var learner: Learner { academy.learner }
-    private var kind: Challenge { phrase.kind }
+    private var kind: Challenge { round.recallTasks?[phrase.id] ?? phrase.kind }
     private var listening: Bool { kind == .listen || kind == .hearAndArrange }
     private var tiles: Bool { kind == .arrange || kind == .hearAndArrange }
     private var instruction: String {
@@ -62,7 +62,8 @@ struct ExercisePage: View {
                     guard samePrompt else { return }
                     editing = false
                     academy.quiet()
-                    _ = academy.learner.check()
+                    let date = academy.now
+                    _ = academy.learner.check(date: date)
                 }.buttonStyle(PushStyle()).disabled(!learner.canCheck).accessibilityIdentifier("check")
                     .padding(.horizontal, 18).padding(.bottom, 11).padding(.top, 8)
             }
@@ -80,7 +81,10 @@ struct ExercisePage: View {
             if listening && !round.showText && !round.nextAvailable { academy.speak(phrase.display) }
             while !Task.isCancelled {
                 do { try await Task.sleep(for: .seconds(1)) } catch { break }
-                if phase == .active && !pause && !showGuide && samePrompt { academy.learner.tick() }
+                if phase == .active && !pause && !showGuide && samePrompt {
+                    let date = academy.now
+                    academy.learner.tick(date: date)
+                }
             }
         }
         .onDisappear { academy.quiet() }
@@ -88,6 +92,11 @@ struct ExercisePage: View {
 
     private var question: some View {
         VStack(alignment: .leading, spacing: 20) {
+            if round.mode == .recall {
+                Label("WORD REVIEW", systemImage: "rectangle.stack.fill")
+                    .font(.caption.bold()).foregroundStyle(Color(red: 0.04, green: 0.36, blue: 0.62))
+                    .accessibilityIdentifier("recall.prompt")
+            }
             if round.retry {
                 Label("TRY AGAIN", systemImage: "arrow.clockwise")
                     .font(.caption.bold()).foregroundStyle(.orange)
@@ -373,7 +382,10 @@ struct ExercisePage: View {
     private func next(_ right: Bool) -> some View {
         Button(right ? "Continue" : "Got it") {
             academy.quiet()
-            if samePrompt { _ = academy.learner.advance() }
+            if samePrompt {
+                let date = academy.now
+                _ = academy.learner.advance(date: date)
+            }
         }
         .buttonStyle(PushStyle(color: right ? .grass : .coral, dark: right ? .forest : .red))
         .accessibilityIdentifier("continue.answer")
@@ -427,36 +439,52 @@ struct ResultPage: View {
         switch receipt.mode {
         case .placement: "Start with lesson \(receipt.unlocked + 1)!"
         case .review: "Practice complete!"
+        case .recall: "Recall complete!"
         case .path: "Lesson complete!"
         case .replay: "Lesson refreshed!"
         }
     }
+    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
-        VStack(spacing: 20) {
-            Spacer()
-            Pip(bright: true).frame(maxWidth: 176)
-            Text(title).font(.system(.largeTitle, design: .rounded, weight: .black))
-                .multilineTextAlignment(.center).foregroundStyle(Color.orange)
-                .accessibilityIdentifier("finished")
-            HStack {
-                stat("Total XP", "+\(receipt.points)", .gold)
-                stat("Time", String(format: "%d:%02d", receipt.time / 60, receipt.time % 60), .pool)
-                stat("Right", "\(receipt.correct)/\(receipt.total)", .grass)
+        VStack(spacing: 15) {
+            GeometryReader { size in
+                ScrollView {
+                    VStack(spacing: 19) {
+                        Pip(bright: true).frame(width: 157, height: 157)
+                        Text(title).font(.system(.largeTitle, design: .rounded, weight: .black))
+                            .multilineTextAlignment(.center).foregroundStyle(Color.orange)
+                            .accessibilityIdentifier("finished")
+                        let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 9)) : AnyLayout(HStackLayout(spacing: 9))
+                        layout {
+                            stat("Total XP", "+\(receipt.points)", .gold, "xp")
+                            stat("Time", String(format: "%d:%02d", receipt.time / 60, receipt.time % 60), .pool, "time")
+                            stat("Right", "\(receipt.correct)/\(receipt.total)", .grass, "right")
+                        }
+                        if receipt.mode == .recall {
+                            Text("Scheduled cards earn 2 XP on the first try. Early practice counts toward your time goal and streak.")
+                                .font(.callout).multilineTextAlignment(.center).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("recall.explanation")
+                        }
+                        Label("\(academy.learner.streak(now: academy.now)) day streak", systemImage: "flame.fill")
+                            .font(.title2.bold()).foregroundStyle(.orange)
+                            .accessibilityIdentifier("result.streak")
+                    }
+                    .frame(maxWidth: .infinity, minHeight: size.size.height, alignment: .center)
+                }
             }
-            Label("\(academy.learner.streak()) day streak", systemImage: "flame.fill")
-                .font(.title2.bold()).foregroundStyle(.orange)
-            Spacer()
             Button("Continue") {
                 academy.learner.claim()
+                if receipt.mode == .recall { academy.tab = 1 }
                 academy.exit()
             }.buttonStyle(PushStyle()).accessibilityIdentifier("claim")
         }.padding(18)
     }
-    private func stat(_ title: String, _ number: String, _ color: Color) -> some View {
+    private func stat(_ title: String, _ number: String, _ color: Color, _ id: String) -> some View {
         VStack {
-            Text(title.uppercased()).font(.caption.bold()).foregroundStyle(.white).padding(.top, 5)
+            Text(title.uppercased()).font(.caption.bold()).foregroundStyle(Color.pencil).padding(.top, 5)
             Text(number).font(.title3.bold()).foregroundStyle(Color.pencil).padding(.vertical, 17)
                 .frame(maxWidth: .infinity).background(.white, in: RoundedRectangle(cornerRadius: 11))
-        }.padding(3).frame(maxWidth: .infinity).background(color, in: RoundedRectangle(cornerRadius: 14))
+                .accessibilityIdentifier("result." + id)
+        }.padding(3).frame(maxWidth: .infinity).background(color.opacity(0.64), in: RoundedRectangle(cornerRadius: 14))
     }
 }

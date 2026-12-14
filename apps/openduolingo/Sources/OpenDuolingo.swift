@@ -19,6 +19,8 @@ final class Academy: ObservableObject {
     @Published var tab = 0
     @Published var activity: ExtraMode?
     let study: Bool
+    private let studyDay: Date?
+    var now: Date { studyDay ?? Date() }
     private let defaults: UserDefaults
     private let speaker = AVSpeechSynthesizer()
     private let reminder = "openapps.language.practice"
@@ -27,6 +29,7 @@ final class Academy: ObservableObject {
         let flags = ProcessInfo.processInfo.arguments
         let testing = flags.contains("-study")
         study = testing
+        studyDay = StudyDay.sample(flags)
         let store = testing ? UserDefaults(suiteName: "OpenDuolingo.Practice")! : .standard
         defaults = store
         if testing && flags.contains("-reset") { store.removeObject(forKey: "profile") }
@@ -48,6 +51,11 @@ final class Academy: ObservableObject {
             notice = "Complete lesson \(learner.track.unlocked + 1) to unlock the next step."
             return
         }
+        showingLesson = true
+    }
+    func startRecall(_ scope: WordScope, query: String = "") {
+        let date = now
+        guard learner.beginRecall(scope, query: query, on: date) else { return }
         showingLesson = true
     }
     func exit() {

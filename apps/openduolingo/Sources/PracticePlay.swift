@@ -96,7 +96,7 @@ struct PracticePlay: View {
                 }
                 Button("Continue") {
                     piano.silence()
-                    if let earned = drill.next() { academy.learner.completeActivity(mode.rawValue, correct: earned) }
+                    if let earned = drill.next() { academy.learner.completeActivity(mode.rawValue, correct: earned, date: academy.now) }
                 }.buttonStyle(PushStyle()).disabled(drill.selected == nil).accessibilityIdentifier("next.extra")
             }
         }.padding(18).foregroundStyle(Color.pencil)
