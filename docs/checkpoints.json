@@ -44,7 +44,13 @@
       "02723f5": "Exercise gate changes, displayed times and scrolling below the action row.",
       "efa1cd6": "Calculate the shortest and longest flight and remove private details from shared aircraft summaries.",
       "bbe70b2": "Show aircraft details by time period and rank types by frequency, duration or distance.",
-      "e21a97f": "Test December flight counts and return to the all-time view."
+      "e21a97f": "Test December flight counts and return to the all-time view.",
+      "ddf4429": "Frame the original destination after a diversion and select either terminal independently.",
+      "36b7c00": "Switch between the entire route and terminal views as local clocks and flight states change.",
+      "42233d1": "Label cancelled and diverted flights and keep the original schedule in a snapshot.",
+      "f79d7a9": "Open a single-flight sharing preview from the departure map. Revealed booking codes stay private.",
+      "49c2654": "Compute each stage of the day with local flight times and connections.",
+      "4666ccf": "Show a compact countdown and add spoken labels to the live itinerary."
     }
   },
   "openphotos": {
@@ -128,7 +134,9 @@
       "5ba96b2": "Reproduce the library and memory model tests from a clean temporary build.",
       "9162c17": "Compare the native Core Image crop output pixel by pixel with a 120-pixel test pattern.",
       "c7110d0": "Check 19,440 pan and pinch combinations around the selected crop point.",
-      "5a99ae0": "Fit grid badges to the edited image and remember the chosen layout."
+      "5a99ae0": "Fit grid badges to the edited image and remember the chosen layout.",
+      "4bff387": "Tap the Library heading to expose the first row. Keep it in view while selecting or deleting items and announce the selection count.",
+      "9e07feb": "Exercise linked edits and exported proofs after removal. Studio examples use original graphics and a licensed portrait, with no archival screenshots inside the app."
     }
   },
   "openapplebooks": {
@@ -270,11 +278,12 @@
   },
   "openthings": {
     "issue": "HUG-311",
-    "status": "The latest recording completed all eleven public preview states in order and passed eleven tests. The test returning from a deferred project stopped one level short of Home.",
+    "status": "15 of 17 tests passed and 80 states were captured. The 11 public preview screens appeared in order and averaged 87.04. Heading moves and Quick Find require another test.",
     "runs": {
       "things-01": "The introduction, Move panel and quick-entry relaunch failed. Three other tests passed.",
       "things-02": "All six earlier cases passed. The additional Today widget preview was the only failure.",
-      "things-03": "The widget preview passed. Five screenshots were retained as stills without reliable timestamps, including the repeated tutorial and an expanded task. Seven feature issues have continuous excerpts."
+      "things-03": "The widget preview passed. Five screenshots were retained as stills without reliable timestamps, including the repeated tutorial and an expanded task. Seven feature issues have continuous excerpts.",
+      "things-04": "The guided planning lists, schedule picker, recurring work, Logbook, shortcuts and dark settings are recorded. The heading drag did not reach its destination and two Inbox results prevented a unique selection. Eight feature tickets have excerpts. The remaining heading ticket has a still."
     },
     "commits": {
       "2ea49cc": "Expose project start dates and deferred items from the project and list views.",
@@ -293,16 +302,21 @@
       "f97e6a4": "Reveal a moved task under a collapsed heading and clarify the current selection.",
       "74a199c": "Test moving to a heading, finding its parent and restoring the task.",
       "635f87d": "Wait for navigation after closing the editor and check the restored checklist text.",
-      "183efe3": "Keep the active checklist and move controls visible when expanding a to-do."
+      "183efe3": "Keep the active checklist and move controls visible when expanding a to-do.",
+      "c68417d": "Give a drag its own handle and a visible destination. Verify the updated counts for both headings.",
+      "5ef6745": "Keep search targets distinct from list controls and check that the search closes.",
+      "b45de90": "Keep the note and checklist when an inline title is temporarily empty.",
+      "161d58f": "Clear the toolbar for an expanded task, then bring back list navigation."
     }
   },
   "openiawriter": {
     "issue": "HUG-321",
-    "status": "The third walkthrough passed all eleven tests, including local file transfer, syntax warnings, links and reopening edited text. Publisher images include partial device mockups and remain unscored.",
+    "status": "16 of 17 tests passed, with 96 states captured. The remaining check concerns the exact reading of two simultaneous content warnings.",
     "runs": {
       "iawriter-01": "Library and editing checks passed. The focus, style and sources test stopped early.",
       "iawriter-02": "The focus switches did not reach the requested state. The two misleading captures remain excluded.",
-      "iawriter-03": "The full Writer run captured 54 states. File export, focus, reopening a saved edit, syntax review and the other seven cases passed."
+      "iawriter-03": "The full Writer run captured 54 states. File export, focus, reopening a saved edit, syntax review and the other seven cases passed.",
+      "iawriter-04": "The accessory bar, image assembly, links, focus settings, rotation and long PDF passed. The missing-content message could be found by its identifier but the label did not match. There is no matching set of publisher screenshots."
     },
     "commits": {
       "f490cd9": "Check the focus setting itself and show copy confirmation in the export view.",
@@ -327,7 +341,10 @@
       "4aa50a1": "Check local image paths and isolate copies by library.",
       "5d9b9db": "Preview images and captions from a document.",
       "699d243": "Keep an image with its caption when printing.",
-      "82812a5": "Test PDF and manuscript assembly with an embedded photo."
+      "82812a5": "Test PDF and manuscript assembly with an embedded photo.",
+      "af74458": "Give each warning its own label and check that both undo steps restore the right chapter.",
+      "4e7b977": "Report highlighted words, style suggestions and selected passages to VoiceOver.",
+      "fa40cd2": "Retry syntax analysis when the first lookup is empty and the text has not changed."
     }
   },
   "openroam": {
@@ -368,9 +385,10 @@
   },
   "openclaude": {
     "issue": "HUG-376",
-    "status": "The example workspace uses local replies and sample files. Three of five public captures have comparable states in the first recording.",
+    "status": "13 of 15 tests passed. The three available comparisons averaged 82.56. Two tests stopped during editing and reply recovery.",
     "runs": {
-      "claude-01": "Eight tests passed. Artifact editing stopped before the text was accepted and deletion stopped at confirmation. The latter issue has only one screenshot in this run."
+      "claude-01": "Eight tests passed. Artifact editing stopped before the text was accepted and deletion stopped at confirmation. The latter issue has only one screenshot in this run.",
+      "claude-02": "80 captures include a CSV analysis, document excerpts, flashcards, private chats, search and a locally restored draft. Tapping near the top of the editor closed it before typing. The earlier interrupted reply was also visible beside the new retry."
     },
     "commits": {
       "3285b2a": "Focus the artifact editor, then offer an explicit Cancel control for chat deletion.",
@@ -381,7 +399,11 @@
       "4b70ae8": "Preserve unrelated drafts and verify artifact revisions, interruptions and deletion.",
       "55f4e56": "Improve contrast in the chat composer and make the copied-text confirmation legible.",
       "d85b2ed": "Search for text within local chats while excluding private conversations.",
-      "fc02879": "Show the matched excerpt and test copying a reply, reactions and moving chats."
+      "fc02879": "Show the matched excerpt and test copying a reply, reactions and moving chats.",
+      "f3c7885": "Group answer attempts so an earlier retry does not become an additional answer in the next request.",
+      "d697330": "Let the reader switch between alternative replies and return to the new one.",
+      "179b6a3": "Use explicit editing controls for appending text and inspect both saved versions.",
+      "5e05923": "Adjust the end of the transcript and the placement of the history filter."
     }
   },
   "openchantlings": {
@@ -419,9 +441,11 @@
   },
   "openprocreate": {
     "issue": "HUG-401",
-    "status": "The first three drawing tests passed. The captures cover finger input and sample artwork. Physical stylus pressure and latency remain unmeasured.",
+    "status": "All three phone retests passed. Across the original suite and the retest, each of 14 phone journeys has a passing recording. A full rerun and a separate landscape tablet test remain outstanding. No matching reference screens were available.",
     "runs": {
-      "procreate-01": "The gallery, paint, layer, undo, export, selection and fill tests produced 21 original captures."
+      "procreate-01": "The gallery, paint, layer, undo, export, selection and fill tests produced 21 original captures.",
+      "procreate-02": "Layer locking, opacity, repositioning, compare and undo, transparent export and camera gestures passed. The practice sheet missed two drags, canvas setup hid Clear, and two threshold gestures selected the same value. No comparable publisher screen was available.",
+      "procreate-03": "19 captured states cover drawing in the practice pane, saving and reopening a custom canvas, sorting the gallery and repeating a fill with a different threshold. All three UI tests passed. These recordings predate the revised color disc."
     },
     "commits": {
       "985845a": "Reorder artwork in the gallery and refine brush response and connected fills.",
@@ -448,14 +472,21 @@
       "52dea39": "Test invalid color input and the pixel outside a fill after undo.",
       "5d5a0e7": "Give the brush practice pad its own drawing surface and add controls for the tablet.",
       "ebba164": "Verify each practice stroke separately from marks on the artwork.",
-      "1ed1705": "Keep the dimensions and clear buttons accessible throughout canvas setup."
+      "1ed1705": "Keep the dimensions and clear buttons accessible throughout canvas setup.",
+      "660a3b4": "Test 13,440 palette positions to keep the drag handle reachable.",
+      "4e9faa3": "Float the color panel on iPad and offer precise fill thresholds.",
+      "551fde8": "Check the direct canvas controls and verify a different threshold for the second fill.",
+      "a79e189": "Paint a landscape with an undocked iPad palette and reopen the layers.",
+      "f4bf3c2": "Make even corner colors reachable on a round control and test harmonic palettes across the hue range.",
+      "f0b21c2": "Expand the disc or build a palette of related colors from the new harmony wheel."
     }
   },
   "openpinterest": {
     "issue": "HUG-410",
-    "status": "The first recording covered 14 public frames. Some account and permission steps are intentionally local. The collage issue had no usable recording on the first pass.",
+    "status": "Nine of 11 tests passed. 17 of 23 preview screens have matches. Two collage checks still need a successful retest.",
     "runs": {
-      "pinterest-01": "The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips."
+      "pinterest-01": "The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips.",
+      "pinterest-02": "75 stills include 17 paired screens averaging 65.79. The missing steps in onboarding are 004, 005, 006, 007, 010 and 017. Only the reliable video timestamps are linked. The template tap and the saved collage tap did not open their editors."
     },
     "commits": {
       "04ceb8d": "Expose individual filter and collage controls and wait for the earlier sheet to close.",
@@ -471,15 +502,19 @@
       "0df9897": "Check playback timing and 18,432 display meter samples.",
       "981f46f": "Use distinct welcome photos and match interest images to their topic.",
       "5f22bf4": "Play an original animated poster and scrub its progress in Watch.",
-      "480220e": "Exercise the paused playback position after dragging the scrubber."
+      "480220e": "Exercise the paused playback position after dragging the scrubber.",
+      "c16240e": "Make the full card a tap target and isolate the preview from drawing gestures.",
+      "ef5c849": "Test invalid example addresses, an unwritable destination and recovery after a restart.",
+      "e93ce64": "Show progress during local saves. The recording uses a slow disk test setting so that this transient state can be inspected."
     }
   },
   "openmuse": {
     "issue": "HUG-419",
-    "status": "All three checks passed on both tested phone sizes. The capture and sharing paths use a local example collection. There is no paired reference archive for a visual score.",
+    "status": "Five of eight selected tests passed. Three taps near the top bar failed with content partly outside the visible board. The latest change clips the hit area to the board. A retest is pending.",
     "runs": {
       "muse-01": "Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures.",
-      "muse-02": "Eighteen screenshots cover nested boards, ink, export, relaunched state, incoming cards and privacy controls on the compact phone. The two recorder clock jumps are excluded from contiguous excerpts."
+      "muse-02": "Eighteen screenshots cover nested boards, ink, export, relaunched state, incoming cards and privacy controls on the compact phone. The two recorder clock jumps are excluded from contiguous excerpts.",
+      "muse-03": "40 captures include the audio draft surviving a permission denial and a relaunch. Ink export, nested boards, moving a card and restoring the zoom level passed. The board menu, workspace and search controls failed when a card extended beyond the canvas."
     },
     "commits": {
       "d6953d5": "Exercise board navigation, editing and restoration across launches.",
@@ -494,7 +529,19 @@
       "ffdaccb": "Test the two-page PDF, cancelled import, page selection and a saved link after relaunch.",
       "f386c21": "Check 96,000 synthesized audio samples, the edited note and its saved waveform.",
       "91c5177": "Play and seek within draft and saved audio.",
-      "e192c4b": "Keep the last readable voice note after an interruption or denied recording request."
+      "e192c4b": "Keep the last readable voice note after an interruption or denied recording request.",
+      "6c3ca82": "Keep the original draft and board when an image import fails.",
+      "568c3b3": "Send a photo or a field illustration to the inbox or chosen board with a date and caption.",
+      "c8dfaf9": "Check caption recovery and closing an empty photo draft.",
+      "75f8c70": "Check speech support and preserve the edited text while a recording is open.",
+      "13a37d3": "Keep canvas hits inside the visible board and place navigation above it.",
+      "67616d0": "Select a recording from Files or the workspace and offer on-device transcription when available.",
+      "c124c83": "Check cancellation and retention of a nonverbal sample. The sample cannot establish speech recognition quality.",
+      "f527bd3": "Draw the field guide bird with washes and individually testable pen strokes.",
+      "0e61cca": "Show four original bird profiles in the notes and reading view.",
+      "795993c": "Resolve quoted passages to their source through repeated excerpts.",
+      "ebf8717": "Read and enlarge two pages with an original measurement diagram.",
+      "dfab999": "Place a page on the board and return to its source in a new test."
     }
   },
   "openmercury": {
@@ -514,10 +561,11 @@
   },
   "openlinear": {
     "issue": "HUG-437",
-    "status": "The recorded demo workspace passed nine of ten tests. Opening a pinned view worked, but its Display action was unavailable. A follow-up moves Display beside the filters and checks the board heading. Thirteen public preview states have direct comparisons.",
+    "status": "All 14 tests passed with 97 states captured. The 13 paired previews average 81.73. Twelve previews remain unmatched. Work stays in a local example workspace.",
     "runs": {
       "linear-01": "Three tests passed. Project navigation and the combined issue, comment and filter case stopped early.",
-      "linear-02": "All 66 screenshots aligned and all eight feature tickets have excerpts. The board check stopped after reopening the saved project view. The twelve missing reference states include account and onboarding screens."
+      "linear-02": "All 66 screenshots aligned and all eight feature tickets have excerpts. The board check stopped after reopening the saved project view. The twelve missing reference states include account and onboarding screens.",
+      "linear-03": "The pinned view now opens Display and shows the board. Restoring drafts, previewing project updates, managing dependencies and customizing tabs also passed. Nine feature tickets have recordings and stills."
     },
     "commits": {
       "0d7845e": "Pin grouped issue views and reopen them on other navigation surfaces.",
@@ -533,7 +581,8 @@
       "45d2675": "Edit, assign and order local starter issues from the active list.",
       "e94783c": "Check cancellation, filters, assignment and the reopened first issue.",
       "c1ae619": "Validate automatic and custom issue prefixes independently of workspace names.",
-      "5ced600": "Preview dates for the chosen region and preserve custom prefixes through workspace setup."
+      "5ced600": "Preview dates for the chosen region and preserve custom prefixes through workspace setup.",
+      "78e16e1": "Retain issue order and the active assignment filter across compatible statuses."
     }
   },
   "openduolingo": {
