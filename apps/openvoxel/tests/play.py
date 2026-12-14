@@ -19,6 +19,12 @@ class Quiet(SimpleHTTPRequestHandler):
         pass
 
 
+def host():
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=APP / "dist"))
+    Thread(target=server.serve_forever, daemon=True).start()
+    return server
+
+
 class Walkthrough:
     def __init__(self, browser, url, output, mobile, record):
         self.output = output
@@ -199,8 +205,7 @@ def main():
     out.mkdir(exist_ok=True, parents=True)
     if not (APP / "dist" / "duskvale.wasm").is_file():
         raise SystemExit("Run make build first.")
-    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory=APP / "dist"))
-    Thread(target=server.serve_forever, daemon=True).start()
+    server = host()
     try:
         with sync_playwright() as playwright:
             browser = playwright.chromium.launch(args=["--enable-unsafe-swiftshader"])

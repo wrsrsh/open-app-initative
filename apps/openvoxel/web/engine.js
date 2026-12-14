@@ -26,6 +26,7 @@ export async function createEngine() {
   wasm.start(7031, 0);
   const bytes = (ptr, length) => new Uint8Array(wasm.memory.buffer, ptr, length);
   return {
+    memoryBytes: () => wasm.memory.buffer.byteLength,
     start: wasm.start,
     command: wasm.command,
     tick: wasm.tick,
