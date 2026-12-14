@@ -9,6 +9,7 @@ build:
 	mkdir -p dist
 	cp $(WASM) dist/
 	cp -R web/. dist/
+	cp ../../scripts/games/gamepad.js dist/
 
 serve: build
 	$(PYTHON) -m http.server $(PORT) --bind 127.0.0.1 --directory dist

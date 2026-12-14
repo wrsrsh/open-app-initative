@@ -43,7 +43,8 @@ def assemble(web, entry, binary, wasm_name):
         if filename in loading:
             raise ValueError(f"Import cycle at {filename}")
         loading.add(filename)
-        source = (web / filename).read_text(encoding="utf-8")
+        module_root = HERE if filename == "gamepad.js" else web
+        source = (module_root / filename).read_text(encoding="utf-8")
 
         def dependency(match):
             names, target = match.groups()
