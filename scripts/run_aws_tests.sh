@@ -9,7 +9,7 @@ test -n "$OPENAPPS_INSTANCE_ID"
 test -n "$OPENAPPS_UDID"
 if ! [[ "$OPENAPPS_RUN" =~ ^[a-z0-9][a-z0-9-]{1,54}$ ]]; then exit 67; fi
 case "$1" in
-    OpenThings|OpenIAWriter|OpenProcreate|OpenRoam|OpenMuse|OpenLinear|OpenChantlings|OpenWeather|OpenMercury|OpenClaude|OpenAppleBooks|OpenPhotos|OpenHeadspace|OpenFlighty|OpenFlo) scheme=$1 ;;
+    OpenThings|OpenIAWriter|OpenProcreate|OpenRoam|OpenMuse|OpenLinear|OpenChantlings|OpenWeather|OpenMercury|OpenClaude|OpenTolan|OpenPinterest|OpenAppleBooks|OpenPhotos|OpenHeadspace|OpenFlighty|OpenFlo) scheme=$1 ;;
     *) echo 'Invalid app' >&2; exit 64 ;;
 esac
 shift
