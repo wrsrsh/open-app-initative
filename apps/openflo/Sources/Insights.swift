@@ -236,6 +236,8 @@ struct ReadingRoom:View {
     let articleID:String
     var matchedSection: Int? = nil
     @AccessibilityFocusState private var focusedSection: Int?
+    @State private var measuredMatch: Int?
+    @State private var positionedMatch = false
     @State private var focusIndex:Int?
     @State private var compactTitle = false
     private var planning: Bool { articleID == "plans" }
@@ -266,9 +268,13 @@ struct ReadingRoom:View {
                 journal.book.profile.read.insert("article-" + articleID)
                 guard let section = matchedSection, content.sections.indices.contains(section) else { return }
                 if topic { focusIndex = section }
-                await Task.yield()
-                guard !Task.isCancelled else { return }
-                reader.scrollTo("reading-section-\(section)", anchor: .top)
+            }
+            .onChange(of: loading ? nil : measuredMatch) { _, section in
+                // Opening an answer adds its content to the scroll view. Only navigate
+                // once the marker in that content has a real, laid-out frame.
+                guard !positionedMatch, let section, section == matchedSection else { return }
+                positionedMatch = true
+                reader.scrollTo("reading-match-\(section)", anchor: UnitPoint(x: 0.5, y: 0.18))
                 focusedSection = section
             }
         }
@@ -440,7 +446,6 @@ struct ReadingRoom:View {
                 } label: {
                     Text(content.sections[i].0).font(.body.weight(.medium)).padding(.vertical, 7)
                 }.tint(.primary).accessibilityIdentifier("question-\(i)")
-                    .id("reading-section-\(i)")
             }
         }
         .onChange(of: query) { _, _ in
@@ -472,6 +477,12 @@ struct ReadingRoom:View {
                 .background(Color.journalBlue.opacity(0.12), in: Capsule())
                 .accessibilityFocused($focusedSection, equals: index)
                 .accessibilityIdentifier("reading-match-\(index)")
+                .id("reading-match-\(index)")
+                .onGeometryChange(for: Bool.self) { proxy in
+                    proxy.size.width > 0 && proxy.size.height > 0
+                } action: { ready in
+                    if ready { measuredMatch = index }
+                }
         }
     }
 
@@ -481,7 +492,6 @@ struct ReadingRoom:View {
                 matchIndicator(i)
                 Text(content.sections[i].0).floHeading(21).accessibilityAddTraits(.isHeader)
             }
-            .id("reading-section-\(i)")
             Text(content.sections[i].1).lineSpacing(5)
         }
     }
