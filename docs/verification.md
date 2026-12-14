@@ -43,7 +43,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenPhotos · Builds and verification
 
-The last full library recording passed 36 tests. Newer focused checks cover glare removal and movie export. The playback and share controls still need another run after a selection fix.
+Three of five recent movie checks passed. Two stopped at the display of 1,280 pixels in the export report. Pixel labels now use plain digits. A fresh recording is needed to verify saving a rendered movie and closing the silent preview.
 
 [Watch the recordings and download rankings on HUG-176](https://linear.app/taicu/issue/HUG-176) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openphotos)
 
@@ -66,9 +66,11 @@ The last full library recording passed 36 tests. Newer focused checks cover glar
 | photos-13 | 36/36 | 196/258 | 74.06 | 126/128 | 51/52 |
 | photos-14 · retest | 1/1 | 11/12 | 47.82 | 11/128 | 6/52 |
 | photos-15 · retest | 1/4 | 0/0 | — | — | — |
+| photos-16 · retest | 3/5 | 11/11 | 63.15 | 11/128 | 6/52 |
 
 ### What changed
 
+- **photos-16** The memory player, audio timing and reopening an edited memory passed. The two export assertions failed on the thousands separator. All 11 screenshots aligned with the recording.
 - **photos-15** Red-eye correction passed. Two movie checks stopped at the selected slide and the silent check stopped at Share. This focused diagnostic has video and no named screenshots.
 - **photos-14** The Loop menu was visible in both states on screens 071 and 072. This run records the slideshow only. The light and dark surfaces and selected looks still differ appreciably from the reference.
 - **photos-13** The library, calendar, privacy, trim and export tests passed together. The review keeps the two mistimed menu frames visible while excluding them from the ranking. Compare HUG-176 with the shorter HUG-169 recording for the corrected interaction. Apple Photos runtime 80.22 over 34 · Mobbin 72.76 over 162.
@@ -87,6 +89,7 @@ The last full library recording passed 36 tests. Newer focused checks cover glar
 
 ### Source milestones
 
+- [99def52](https://github.com/wrsrsh/open-app-initative/commit/99def52) Use identical, ungrouped pixel dimensions in the movie report and the photo viewer.
 - [ab7eb5d](https://github.com/wrsrsh/open-app-initative/commit/ab7eb5d) Preserve slide identity after reordering and make the slideshow controls independently addressable.
 - [120ad5e](https://github.com/wrsrsh/open-app-initative/commit/120ad5e) Render rotated clips, stills, source audio and a repeating soundtrack into an MP4 file.
 - [959e240](https://github.com/wrsrsh/open-app-initative/commit/959e240) Import local audio tracks for a memory.
@@ -239,6 +242,7 @@ All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 c
 
 ### Source milestones
 
+- [f73b442](https://github.com/wrsrsh/open-app-initative/commit/f73b442) Show the date before confirming a cancellation. Let the user close the reflection warning and keep the original text. Confirm that the calendar file remains on the device.
 - [e3f1642](https://github.com/wrsrsh/open-app-initative/commit/e3f1642) Check whether the controls are already visible before polling. Wait for disabled controls to become active.
 - [c4224f2](https://github.com/wrsrsh/open-app-initative/commit/c4224f2) Revised the Care invitation and breathing player. Check saving and unsaving the exercise and skipping in both directions.
 - [eb25d08](https://github.com/wrsrsh/open-app-initative/commit/eb25d08) Highlight mute, editing and the options menu during the voice introduction. Explain when speech remains on-device and verify previous and next actions without starting the microphone.
@@ -343,6 +347,11 @@ The latest recording completed all eleven public preview states in order and pas
 
 ### Source milestones
 
+- [0347fa9](https://github.com/wrsrsh/open-app-initative/commit/0347fa9) Cover heading moves, filtering and restoring tasks from the trash in UI tests.
+- [609121a](https://github.com/wrsrsh/open-app-initative/commit/609121a) Filter by tag and handle copied links to deleted tasks.
+- [fe5831b](https://github.com/wrsrsh/open-app-initative/commit/fe5831b) Move tasks between headings and fold completed sections.
+- [c31511e](https://github.com/wrsrsh/open-app-initative/commit/c31511e) Preserve grouping and tags in Today when moving several tasks.
+- [223bc0e](https://github.com/wrsrsh/open-app-initative/commit/223bc0e) Keep project headings and tags when scheduling tasks together.
 - [300eae6](https://github.com/wrsrsh/open-app-initative/commit/300eae6) Verify the project disappears from Upcoming before navigating back to Home.
 - [6de3f90](https://github.com/wrsrsh/open-app-initative/commit/6de3f90) Check repeated tutorial visits, checklist progress and cancellation.
 - [1bc9a81](https://github.com/wrsrsh/open-app-initative/commit/1bc9a81) Mark the current destination and search deferred projects when moving tasks.
@@ -356,7 +365,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenIAWriter · Builds and verification
 
-The recorded exercises use an isolated local library. The app has no verified matching screen archive for visual scoring.
+The third walkthrough passed all eleven tests, including local file transfer, syntax warnings, links and reopening edited text. Publisher images include partial device mockups and remain unscored.
 
 [Watch the recordings and download rankings on HUG-321](https://linear.app/taicu/issue/HUG-321) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openiawriter)
 
@@ -366,14 +375,23 @@ The recorded exercises use an isolated local library. The app has no verified ma
 | --- | --- | --- | --- | --- | --- |
 | iawriter-01 | 4/5 | 0/15 | — | Unpaired | Unmeasured |
 | iawriter-02 | 5/6 | 0/23 | — | Unpaired | Unmeasured |
+| iawriter-03 | 11/11 | 0/54 | — | Unpaired | Unmeasured |
 
 ### What changed
 
+- **iawriter-03** The full Writer run captured 54 states. File export, focus, reopening a saved edit, syntax review and the other seven cases passed.
 - **iawriter-02** The focus switches did not reach the requested state. The two misleading captures remain excluded.
 - **iawriter-01** Library and editing checks passed. The focus, style and sources test stopped early.
 
 ### Source milestones
 
+- [edd8636](https://github.com/wrsrsh/open-app-initative/commit/edd8636) Verify embedded links and reopening without changing the source document.
+- [bf9b9b1](https://github.com/wrsrsh/open-app-initative/commit/bf9b9b1) Preview a paginated PDF, change paper settings and save it to the local Files library.
+- [0637256](https://github.com/wrsrsh/open-app-initative/commit/0637256) Render paginated PDF files and inspect link annotations and printed pages.
+- [7dc4595](https://github.com/wrsrsh/open-app-initative/commit/7dc4595) Keep inline link destinations when publishing and report counts for the visible text.
+- [de61cb1](https://github.com/wrsrsh/open-app-initative/commit/de61cb1) Jump from the list of writing suggestions into the editor.
+- [a5ed392](https://github.com/wrsrsh/open-app-initative/commit/a5ed392) Highlight grammar and style using local language support.
+- [d5d5445](https://github.com/wrsrsh/open-app-initative/commit/d5d5445) Scan for repeated words and phrases using the selected writing language.
 - [8116b79](https://github.com/wrsrsh/open-app-initative/commit/8116b79) Exercise the destination chooser and follow a renamed target.
 - [ee3d86e](https://github.com/wrsrsh/open-app-initative/commit/ee3d86e) Maintain local links after title changes and resolve relative paths.
 - [0266515](https://github.com/wrsrsh/open-app-initative/commit/0266515) Transfer a local copy through Files and export a versioned document.
@@ -537,6 +555,14 @@ The first three drawing tests passed. The captures cover finger input and sample
 
 ### Source milestones
 
+- [24eba84](https://github.com/wrsrsh/open-app-initative/commit/24eba84) Drag the active swatch onto artwork and adjust the preview before committing a fill.
+- [202efd9](https://github.com/wrsrsh/open-app-initative/commit/202efd9) Preview connected paint areas while adjusting the fill threshold.
+- [6ad4131](https://github.com/wrsrsh/open-app-initative/commit/6ad4131) Preview a shape correction and support Pencil gestures.
+- [954b6dd](https://github.com/wrsrsh/open-app-initative/commit/954b6dd) Model pressure and tilt and remember tool settings.
+- [1fc80ed](https://github.com/wrsrsh/open-app-initative/commit/1fc80ed) Fit freehand strokes to simple shapes and preserve stroke pressure.
+- [c79fe1c](https://github.com/wrsrsh/open-app-initative/commit/c79fe1c) Use two fingers for zoom and rotation while leaving one-finger painting available.
+- [19fdb54](https://github.com/wrsrsh/open-app-initative/commit/19fdb54) Translate touches to painted coordinates after rotating or moving the canvas.
+- [3881778](https://github.com/wrsrsh/open-app-initative/commit/3881778) Add coverage for sampling, shape fitting and separate eraser settings.
 - [985845a](https://github.com/wrsrsh/open-app-initative/commit/985845a) Reorder artwork in the gallery and refine brush response and connected fills.
 
 ### How to read these results
@@ -652,7 +678,7 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenDuolingo · Builds and verification
 
-The first walkthrough covered 63 of the 64 public reference frames. Two of three onboarding sequences completed in order. The second system notification prompt did not appear after the earlier permission decision. Local exercises use original example content.
+The two exercise retests reproduced a crash when a sentence was replaced by a shorter exercise. The transition has been fixed in code and passed model and SDK checks. The next iOS test will check both routes again.
 
 [Watch the recordings and download rankings on HUG-367](https://linear.app/taicu/issue/HUG-367) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openduolingo)
 
@@ -661,13 +687,16 @@ The first walkthrough covered 63 of the 64 public reference frames. Two of three
 | AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | duolingo-01 | 5/7 | 63/86 | 78.93 | 63/64 | 2/3 |
+| duolingo-02 · retest | 0/2 | 0/10 | — | — | — |
 
 ### What changed
 
+- **duolingo-02** Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews.
 - **duolingo-01** Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips.
 
 ### Source milestones
 
+- [dba63fd](https://github.com/wrsrsh/open-app-initative/commit/dba63fd) Keep the labels of outgoing word tiles with the correct question and ignore taps on retired exercises.
 - [95adc66](https://github.com/wrsrsh/open-app-initative/commit/95adc66) Check that an incomplete sentence keeps the Check button disabled and wait for feedback.
 - [96e5026](https://github.com/wrsrsh/open-app-initative/commit/96e5026) Keep selected words independently accessible in the sentence builder.
 

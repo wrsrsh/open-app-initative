@@ -22,7 +22,7 @@
   },
   "openphotos": {
     "issue": "HUG-176",
-    "status": "The last full library recording passed 36 tests. Newer focused checks cover glare removal and movie export. The playback and share controls still need another run after a selection fix.",
+    "status": "Three of five recent movie checks passed. Two stopped at the display of 1,280 pixels in the export report. Pixel labels now use plain digits. A fresh recording is needed to verify saving a rendered movie and closing the silent preview.",
     "runs": {
       "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
       "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
@@ -38,7 +38,8 @@
       "photos-12": "Both remaining checks passed. The automatic cover survived relaunch. A hidden movie and its extracted frame remained private after backgrounding and reopening the app. See HUG-155 and HUG-172 for the recordings.",
       "photos-13": "The library, calendar, privacy, trim and export tests passed together. The review keeps the two mistimed menu frames visible while excluding them from the ranking. Compare HUG-176 with the shorter HUG-169 recording for the corrected interaction.",
       "photos-14": "The Loop menu was visible in both states on screens 071 and 072. This run records the slideshow only. The light and dark surfaces and selected looks still differ appreciably from the reference.",
-      "photos-15": "Red-eye correction passed. Two movie checks stopped at the selected slide and the silent check stopped at Share. This focused diagnostic has video and no named screenshots."
+      "photos-15": "Red-eye correction passed. Two movie checks stopped at the selected slide and the silent check stopped at Share. This focused diagnostic has video and no named screenshots.",
+      "photos-16": "The memory player, audio timing and reopening an edited memory passed. The two export assertions failed on the thousands separator. All 11 screenshots aligned with the recording."
     },
     "commits": {
       "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.",
@@ -82,7 +83,8 @@
       "7be1741": "Verify a generated flash reflection can be repaired without altering the surrounding image.",
       "959e240": "Import local audio tracks for a memory.",
       "120ad5e": "Render rotated clips, stills, source audio and a repeating soundtrack into an MP4 file.",
-      "ab7eb5d": "Preserve slide identity after reordering and make the slideshow controls independently addressable."
+      "ab7eb5d": "Preserve slide identity after reordering and make the slideshow controls independently addressable.",
+      "99def52": "Use identical, ungrouped pixel dimensions in the movie report and the photo viewer."
     }
   },
   "openapplebooks": {
@@ -163,7 +165,8 @@
       "34b5ee5": "Hold only the two launch screens in the debug capture test until each has been observed. A separate launch test verifies the automatic path.",
       "eb25d08": "Highlight mute, editing and the options menu during the voice introduction. Explain when speech remains on-device and verify previous and next actions without starting the microphone.",
       "c4224f2": "Revised the Care invitation and breathing player. Check saving and unsaving the exercise and skipping in both directions.",
-      "e3f1642": "Check whether the controls are already visible before polling. Wait for disabled controls to become active."
+      "e3f1642": "Check whether the controls are already visible before polling. Wait for disabled controls to become active.",
+      "f73b442": "Show the date before confirming a cancellation. Let the user close the reflection warning and keep the original text. Confirm that the calendar file remains on the device."
     }
   },
   "openflo": {
@@ -215,21 +218,34 @@
       "2ea49cc": "Expose project start dates and deferred items from the project and list views.",
       "1bc9a81": "Mark the current destination and search deferred projects when moving tasks.",
       "6de3f90": "Check repeated tutorial visits, checklist progress and cancellation.",
-      "300eae6": "Verify the project disappears from Upcoming before navigating back to Home."
+      "300eae6": "Verify the project disappears from Upcoming before navigating back to Home.",
+      "223bc0e": "Keep project headings and tags when scheduling tasks together.",
+      "c31511e": "Preserve grouping and tags in Today when moving several tasks.",
+      "fe5831b": "Move tasks between headings and fold completed sections.",
+      "609121a": "Filter by tag and handle copied links to deleted tasks.",
+      "0347fa9": "Cover heading moves, filtering and restoring tasks from the trash in UI tests."
     }
   },
   "openiawriter": {
     "issue": "HUG-321",
-    "status": "The recorded exercises use an isolated local library. The app has no verified matching screen archive for visual scoring.",
+    "status": "The third walkthrough passed all eleven tests, including local file transfer, syntax warnings, links and reopening edited text. Publisher images include partial device mockups and remain unscored.",
     "runs": {
       "iawriter-01": "Library and editing checks passed. The focus, style and sources test stopped early.",
-      "iawriter-02": "The focus switches did not reach the requested state. The two misleading captures remain excluded."
+      "iawriter-02": "The focus switches did not reach the requested state. The two misleading captures remain excluded.",
+      "iawriter-03": "The full Writer run captured 54 states. File export, focus, reopening a saved edit, syntax review and the other seven cases passed."
     },
     "commits": {
       "f490cd9": "Check the focus setting itself and show copy confirmation in the export view.",
       "0266515": "Transfer a local copy through Files and export a versioned document.",
       "ee3d86e": "Maintain local links after title changes and resolve relative paths.",
-      "8116b79": "Exercise the destination chooser and follow a renamed target."
+      "8116b79": "Exercise the destination chooser and follow a renamed target.",
+      "d5d5445": "Scan for repeated words and phrases using the selected writing language.",
+      "a5ed392": "Highlight grammar and style using local language support.",
+      "de61cb1": "Jump from the list of writing suggestions into the editor.",
+      "7dc4595": "Keep inline link destinations when publishing and report counts for the visible text.",
+      "0637256": "Render paginated PDF files and inspect link annotations and printed pages.",
+      "bf9b9b1": "Preview a paginated PDF, change paper settings and save it to the local Files library.",
+      "edd8636": "Verify embedded links and reopening without changing the source document."
     }
   },
   "openroam": {
@@ -293,7 +309,15 @@
       "procreate-01": "The gallery, paint, layer, undo, export, selection and fill tests produced 21 original captures."
     },
     "commits": {
-      "985845a": "Reorder artwork in the gallery and refine brush response and connected fills."
+      "985845a": "Reorder artwork in the gallery and refine brush response and connected fills.",
+      "3881778": "Add coverage for sampling, shape fitting and separate eraser settings.",
+      "19fdb54": "Translate touches to painted coordinates after rotating or moving the canvas.",
+      "c79fe1c": "Use two fingers for zoom and rotation while leaving one-finger painting available.",
+      "1fc80ed": "Fit freehand strokes to simple shapes and preserve stroke pressure.",
+      "954b6dd": "Model pressure and tilt and remember tool settings.",
+      "6ad4131": "Preview a shape correction and support Pencil gestures.",
+      "202efd9": "Preview connected paint areas while adjusting the fill threshold.",
+      "24eba84": "Drag the active swatch onto artwork and adjust the preview before committing a fill."
     }
   },
   "openpinterest": {
@@ -339,13 +363,15 @@
   },
   "openduolingo": {
     "issue": "HUG-367",
-    "status": "The first walkthrough covered 63 of the 64 public reference frames. Two of three onboarding sequences completed in order. The second system notification prompt did not appear after the earlier permission decision. Local exercises use original example content.",
+    "status": "The two exercise retests reproduced a crash when a sentence was replaced by a shorter exercise. The transition has been fixed in code and passed model and SDK checks. The next iOS test will check both routes again.",
     "runs": {
-      "duolingo-01": "Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips."
+      "duolingo-01": "Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips.",
+      "duolingo-02": "Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews."
     },
     "commits": {
       "96e5026": "Keep selected words independently accessible in the sentence builder.",
-      "95adc66": "Check that an incomplete sentence keeps the Check button disabled and wait for feedback."
+      "95adc66": "Check that an incomplete sentence keeps the Check button disabled and wait for feedback.",
+      "dba63fd": "Keep the labels of outgoing word tiles with the correct question and ignore taps on retired exercises."
     }
   }
 }
