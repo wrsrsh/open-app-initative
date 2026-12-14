@@ -16,7 +16,7 @@ extension AnnotationMark {
         return path(size).boundingRect
     }
     func contains(_ point:CGPoint,in size:CGSize)->Bool {
-        if [.pen,.marker,.signature,.arrow].contains(kind) {
+        if [.pen,.pencil,.marker,.signature,.arrow].contains(kind) {
             let hit=path(size).cgPath.copy(strokingWithWidth:max(22,lineWidth(size)),lineCap:.round,lineJoin:.round,miterLimit:2)
             return hit.contains(point)
         }
@@ -63,7 +63,7 @@ extension AnnotationMark {
                 glass.clip(to:shape)
                 glass.draw(Image(uiImage:base),in:magnifiedImageRect(size))
             }
-            if solid == true {context.fill(shape,with:.color(color))}
+            if solid == true { context.fill(shape, with: .color(Color(uiColor: fillInk))) }
             context.stroke(shape,with:.color(color),style:StrokeStyle(lineWidth:lineWidth(size),lineCap:.round,lineJoin:.round))
         }
     }

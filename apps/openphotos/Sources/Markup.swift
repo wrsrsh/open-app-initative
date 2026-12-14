@@ -2,12 +2,13 @@ import SwiftUI
 
 struct AnnotationMark: Codable, Hashable, Sendable, Identifiable {
     enum Kind: String, Codable, Hashable, CaseIterable, Identifiable, Sendable {
-        case pen = "Pen", marker = "Highlighter", rectangle = "Rectangle", oval = "Ellipse", arrow = "Arrow"
+        case pen = "Pen", pencil = "Pencil", marker = "Highlighter", rectangle = "Rectangle", oval = "Ellipse", arrow = "Arrow"
         case text = "Text", sticker = "Sticker", signature = "Signature", loupe = "Loupe"
         var id: Self { self }
         var symbol: String {
             switch self {
             case .pen: "pencil.tip"
+            case .pencil: "pencil"
             case .marker: "highlighter"
             case .rectangle: "rectangle"
             case .oval: "oval"
@@ -35,6 +36,11 @@ struct AnnotationMark: Codable, Hashable, Sendable, Identifiable {
     var points: [Point]
     var picture: Data?
     var solid: Bool?
+    var fill: [Double]?
+    var fillInk: UIColor {
+        guard let fill, fill.count == 4 else { return tint }
+        return UIColor(red: fill[0], green: fill[1], blue: fill[2], alpha: fill[3])
+    }
     var breaks: Set<Int>?
     var tint: UIColor {
         let opacity = values.count > 3 ? values[3] : 1
@@ -61,11 +67,16 @@ struct AnnotationMark: Codable, Hashable, Sendable, Identifiable {
                 result.move(to: end)
                 result.addLine(to: CGPoint(x: end.x - length * cos(angle + delta), y: end.y - length * sin(angle + delta)))
             }
-        case .pen, .marker, .signature:
+        case .pen, .pencil, .marker, .signature:
             result.move(to: start)
             for (index,point) in points.enumerated().dropFirst() {
                 if breaks?.contains(index) == true {result.move(to:point.pixel(in:size))}
-                else {result.addLine(to:point.pixel(in:size))}
+                else if kind != .signature && points.count > 2 && index < points.count - 1 {
+                    let here = point.pixel(in: size)
+                    let next = points[index + 1].pixel(in: size)
+                    result.addQuadCurve(to: CGPoint(x: (here.x + next.x) / 2, y: (here.y + next.y) / 2),
+                                        control: here)
+                } else { result.addLine(to: point.pixel(in: size)) }
             }
             if points.count < 2 { result.addLine(to: .init(x: start.x + 0.1, y: start.y + 0.1)) }
         case .text, .sticker: break
@@ -113,7 +124,7 @@ struct AnnotationMark: Codable, Hashable, Sendable, Identifiable {
                     context.setLineWidth(mark.lineWidth(size))
                     context.setStrokeColor(mark.tint.cgColor)
                     if mark.solid == true {
-                        context.setFillColor(mark.tint.cgColor)
+                        context.setFillColor(mark.fillInk.cgColor)
                         context.addPath(mark.path(size).cgPath)
                         context.fillPath()
                     }
@@ -142,6 +153,17 @@ struct MarkupScreen: View {
     @State private var beforeDrag:[Mark]?
     @State private var draggingHandle=false
     @State private var base:UIImage?
+    private struct InkProfile {
+        var color: Color
+        var width: Double
+    }
+    @State private var profiles: [Mark.Kind: InkProfile] = [
+        .pen: InkProfile(color: .black, width: 2),
+        .pencil: InkProfile(color: .black.opacity(0.67), width: 1),
+        .marker: InkProfile(color: Color(red: 254.0/255, green: 208.0/255, blue: 48.0/255, opacity: 0.8), width: 2),
+        .loupe: InkProfile(color: .black, width: 3)
+    ]
+    @State private var editingText: UUID?
     @State private var kind=Mark.Kind.pen
     @State private var color=Color.black
     @State private var thickness=2.0
@@ -168,7 +190,7 @@ struct MarkupScreen: View {
                         .overlay {drawing}
                         .clipped()
                         .frame(maxWidth:.infinity,maxHeight:.infinity)
-                        .padding(.bottom,52)
+                        .padding(.bottom,88)
                 } else {
                     ProgressView().frame(maxWidth:.infinity,maxHeight:.infinity)
                 }
@@ -193,11 +215,17 @@ struct MarkupScreen: View {
                         .disabled(base == nil).accessibilityIdentifier("markup.save")
                 }
             }
-            .alert("Add Text",isPresented:$input) {
+            .alert(editingText == nil ? "Add Text" : "Edit Text",isPresented:$input) {
                 TextField("Text",text:$text)
                 Button("Done"){
                     let trimmed=text.trimmingCharacters(in:.whitespacesAndNewlines)
-                    if !trimmed.isEmpty {place(.text,text:String(trimmed.prefix(120)))}
+                    guard !trimmed.isEmpty else { return }
+                    let updated = String(trimmed.prefix(120))
+                    if let editingText, let i = marks.firstIndex(where: { $0.id == editingText }) {
+                        let prior = marks
+                        marks[i].text = updated
+                        remember(prior)
+                    } else { place(.text, text: updated) }
                 }
                 Button("Cancel",role:.cancel){}
             }
@@ -234,8 +262,16 @@ struct MarkupScreen: View {
         redo.removeAll()
     }
     private func choose(_ tool:Mark.Kind) {
-        if !selecting && !erasing && kind == tool {options=true}
-        kind=tool;selecting=false;erasing=false;active=nil
+        if !selecting && !erasing && kind == tool { options = true; return }
+        profiles[kind] = InkProfile(color: color, width: thickness)
+        kind = tool
+        selecting = false
+        erasing = false
+        active = nil
+        if let profile = profiles[tool] {
+            color = profile.color
+            thickness = profile.width
+        }
     }
     private func insert(_ mark:Mark) {
         let prior=marks
@@ -268,37 +304,69 @@ struct MarkupScreen: View {
     private func placeShape(_ shape:Mark.Kind) {
         let a=Mark.Point(CGPoint(x:area.width*0.40,y:area.height*0.4),in:area)
         let b=Mark.Point(CGPoint(x:area.width*0.60,y:area.height*0.6),in:area)
-        insert(Mark(kind:shape,values:ink,text:"",thickness:2.0,points:[a,b],solid:shape == .oval || shape == .rectangle))
+        if shape == .loupe {
+            let center = Mark.Point(CGPoint(x: area.width * 0.50, y: area.height * 0.46), in: area)
+            let edge = Mark.Point(CGPoint(x: area.width * 0.72, y: area.height * 0.46), in: area)
+            insert(Mark(kind: shape, values: ink, text: "", thickness: 2, points: [center, edge]))
+        } else {
+            let filled = shape == .oval || shape == .rectangle
+            insert(Mark(kind: shape, values: ink, text: "", thickness: 2, points: [a,b], solid: filled,
+                        fill: filled ? [0.66, 0.68, 0.69, 1] : nil))
+        }
     }
-    private var tools:some View {
-        HStack(spacing:1) {
-            ForEach([Mark.Kind.pen,.marker,.loupe]) { tool in
-                Button {choose(tool)} label:{
-                    Image(systemName:tool.symbol).font(.system(size:24,weight:.medium))
-                        .symbolRenderingMode(.hierarchical)
-                        .foregroundStyle(!erasing && !selecting && kind == tool ? Color.accentColor:Color.primary)
-                        .frame(maxWidth:.infinity,minHeight:48)
-                }.accessibilityLabel(tool.rawValue)
+    private func instrument(_ tool: Mark.Kind, _ form: MarkupInstrument.Form) -> some View {
+        let selected = !erasing && !selecting && tool == kind
+        let display = tool == kind ? color : profiles[tool]?.color ?? .black
+        return Button { choose(tool) } label: {
+            Color.clear.overlay {
+                MarkupInstrument(form: form, color: display, selected: selected)
             }
+            .contentShape(Rectangle())
+        }
+        .accessibilityLabel(tool.rawValue)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private var tools: some View {
+        HStack(spacing: 0) {
+            instrument(.pen, .pen)
+            instrument(.pencil, .pencil)
+            instrument(.marker, .marker)
             Button {
-                erasing=true;selecting=false;active=nil
-            } label:{
-                Image(systemName:erasing ? "eraser.fill":"eraser").font(.title2)
-                    .foregroundStyle(erasing ? Color.accentColor:Color.primary)
-                    .frame(maxWidth:.infinity,minHeight:48)
-            }.accessibilityLabel("Eraser")
-            Button {
-                erasing=false;selecting=true
+                erasing = true
+                selecting = false
+                active = nil
             } label: {
-                Image(systemName:"lasso").font(.title2).foregroundStyle(selecting ? Color.accentColor:Color.primary)
-                    .frame(maxWidth:.infinity,minHeight:48)
-            }.accessibilityLabel("Select Mark")
+                Color.clear.overlay {
+                    MarkupInstrument(form: .eraser, color: .pink, selected: erasing)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel("Eraser")
+            .accessibilityAddTraits(erasing ? .isSelected : [])
+            Button {
+                erasing = false
+                selecting = true
+            } label: {
+                Image(systemName: "lasso").font(.title3)
+                    .foregroundStyle(selecting ? Color.accentColor : Color.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .accessibilityLabel("Select Mark")
+            .accessibilityAddTraits(selecting ? .isSelected : [])
+            Button { choose(.loupe) } label: {
+                Image(systemName: "plus.magnifyingglass").font(.title3)
+                    .foregroundStyle(kind == .loupe && !erasing && !selecting ? Color.accentColor : Color.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+            }
+            .accessibilityLabel("Loupe")
             ColorPicker("Color",selection:$color,supportsOpacity:true)
                 .labelsHidden().frame(maxWidth:.infinity,minHeight:48).accessibilityIdentifier("markup.color")
                 .onChange(of:color) {_,_ in
                     if let i=activeIndex {
                         let prior=marks
-                        marks[i].values=ink
+                        if marks[i].solid == true { marks[i].fill = ink }
+                        else { marks[i].values = ink }
                         remember(prior)
                     }
                 }
@@ -308,7 +376,7 @@ struct MarkupScreen: View {
                     descriptionSheet=true
                 }
                 Button("Add Sticker",systemImage:"face.smiling"){stickers=true}
-                Button("Add Text",systemImage:"textformat"){text="";input=true}
+                Button("Add Text",systemImage:"textformat"){editingText=nil;text="";input=true}
                 Button("Add Signature",systemImage:"signature") {
                     if library.state.savedSignatures?.isEmpty != false { signature = true }
                     else { signatureShelf = true }
@@ -331,7 +399,12 @@ struct MarkupScreen: View {
                 SignatureShelf(use: placeSignature)
             }
         }
-        .buttonStyle(.plain).padding(5).glassEffect(.regular,in:.capsule).padding(.horizontal,22)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 8)
+        .frame(height: 89)
+        .clipShape(.rect(cornerRadius: 34))
+        .glassEffect(.regular, in: .rect(cornerRadius: 34))
+        .padding(.horizontal, 18)
     }
     private var penOptions:some View {
         VStack(spacing:18) {
@@ -369,7 +442,16 @@ struct MarkupScreen: View {
     }
     private func selectionBar(_ i:Int)->some View {
         let selected=marks[i]
-        return HStack(spacing:20) {
+        return HStack(spacing:16) {
+            if selected.kind == .text {
+                Button("Edit Text", systemImage: "textformat") {
+                    editingText = selected.id
+                    text = selected.text
+                    input = true
+                }
+                .accessibilityValue(selected.text)
+                .accessibilityIdentifier("markup.editText")
+            }
             if selected.kind == .rectangle || selected.kind == .oval {
                 Button("Fill",systemImage:selected.solid == true ? "circle.fill":"circle") {
                     let prior=marks;marks[i].solid=selected.solid != true;remember(prior)
@@ -381,10 +463,10 @@ struct MarkupScreen: View {
                 var copy=selected.moving(by:CGSize(width:14,height:14),in:area)
                 copy.id=UUID()
                 insert(copy)
-            }
+            }.accessibilityIdentifier("markup.duplicate")
             Button("Delete Mark",systemImage:"trash",role:.destructive) {
                 let prior=marks;marks.remove(at:i);active=nil;remember(prior)
-            }.tint(.red)
+            }.tint(.red).accessibilityIdentifier("markup.delete")
             Button("Finish",systemImage:"checkmark") {
                 active=nil
             }.accessibilityIdentifier("markup.finish")
