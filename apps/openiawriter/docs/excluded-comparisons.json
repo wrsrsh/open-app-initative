@@ -1,0 +1,14 @@
+{
+  "iawriter-02": {
+    "iawriter-013-syntax": {
+      "reference": null,
+      "sha256": "39691ee21590fee86150bef6dd58bd3f588de8f1c01e7c11012fbee839ed281b",
+      "reason": "The switch stayed off. The still shows plain text, without syntax colors."
+    },
+    "iawriter-014-style-authorship": {
+      "reference": null,
+      "sha256": "39691ee21590fee86150bef6dd58bd3f588de8f1c01e7c11012fbee839ed281b",
+      "reason": "Neither the style nor the authorship setting changed in this attempt."
+    }
+  }
+}
