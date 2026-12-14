@@ -273,7 +273,21 @@ final class OpenAppleBooksUITests: XCTestCase {
     }
 
     @discardableResult
-    func edition() -> Bool { tab("Book Store") && tap("feature.pride") }
+    func edition() -> Bool {
+        guard tab("Book Store") else { return false }
+        let featured = element("feature.pride")
+        if !featured.waitForExistence(timeout: 3) {
+            // On a fresh install the tab bar can accept the first event during
+            // its entrance while Home remains selected. Confirm that state
+            // before touching the tab again, so a loaded store is never reset.
+            let home = app.tabBars.buttons["Home"].firstMatch
+            let store = app.tabBars.buttons["Book Store"].firstMatch
+            if home.exists && home.isSelected && store.exists && !store.isSelected && store.isHittable {
+                store.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+        }
+        return tap("feature.pride")
+    }
 
     @discardableResult
     func acquireText() -> Bool {
