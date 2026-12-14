@@ -197,13 +197,10 @@ private struct DiscoveryTile: View {
 
 private struct IdeaWatch: View {
     let desk: DiscoveryDesk
-    @State private var pausedAt: Date?
-    @State private var heldTime: TimeInterval = 0
-    private func toggleMotion() {
-        if let pausedAt {
-            heldTime += Date.now.timeIntervalSince(pausedAt)
-            self.pausedAt = nil
-        } else { pausedAt = .now }
+    @State private var clock = PosterClock()
+    @Environment(\.scenePhase) private var scene
+    private var animating: Bool {
+        !reduced && scene == .active && desk.tab == .home && desk.path.isEmpty
     }
     @Environment(\.accessibilityReduceMotion) private var reduced
     private var story: [PhotoIdea] {
@@ -216,15 +213,22 @@ private struct IdeaWatch: View {
             LazyVStack(spacing:0) {
                 ForEach(story) { idea in
                     ZStack {
-                        PinPicture(desk:desk,pin:idea,full:true)
-                            .overlay {
-                                LinearGradient(stops:[.init(color:.clear,location:0.53),.init(color:.black.opacity(0.87),location:1)],
-                                               startPoint:.top,endPoint:.bottom)
+                        Group {
+                            if idea.id == PosterSet.roll.id {
+                                RehearsalPoster(clock: clock, animate: animating)
+                            } else {
+                                PinPicture(desk: desk, pin: idea, full: true)
                             }
-                            .contentShape(Rectangle())
-                            .onTapGesture { desk.show(idea) }
-                        if idea.asset.hasPrefix("poster:") && !reduced && desk.tab == .home && desk.path.isEmpty {
-                            FloatingLights(pausedAt: pausedAt, heldTime: heldTime)
+                        }
+                        .overlay {
+                            LinearGradient(stops: [.init(color: .clear, location: 0.58),
+                                                   .init(color: .black.opacity(0.87), location: 1)],
+                                           startPoint: .top, endPoint: .bottom)
+                        }
+                        .contentShape(Rectangle())
+                        .onTapGesture { desk.show(idea) }
+                        if idea.asset.hasPrefix("poster:") && idea.id != PosterSet.roll.id && animating {
+                            FloatingLights(clock: clock)
                                 .allowsHitTesting(false).accessibilityHidden(true)
                         }
                         VStack {
@@ -274,16 +278,18 @@ private struct IdeaWatch: View {
                                 HStack(spacing:12) {
                                     if reduced {
                                         Text("Poster").font(.caption)
+                                        Spacer()
                                     } else {
-                                        Button(action: toggleMotion) {
-                                            Image(systemName: pausedAt != nil ? "play.fill" : "pause.fill")
+                                        Button { clock.toggle() } label: {
+                                            Image(systemName: clock.paused ? "play.fill" : "pause.fill")
                                                 .frame(width: 36, height: 36).contentShape(Rectangle())
                                         }
-                                        .accessibilityLabel(pausedAt != nil ? "Animate" : "Pause")
+                                        .accessibilityLabel(clock.paused ? "Animate" : "Pause")
                                         .accessibilityIdentifier("watch-motion-" + idea.id)
-                                        Text(pausedAt != nil ? "Paused" : "Animated poster").font(.caption)
+                                        Text(clock.paused ? "Paused" : "Animated poster")
+                                            .font(.caption).lineLimit(1).minimumScaleFactor(0.72)
+                                        PosterScrubber(clock: $clock, active: animating, id: idea.id)
                                     }
-                                    Spacer()
                                 }
                             }
                         }.padding(.horizontal,17).padding(.bottom,13)
@@ -299,27 +305,24 @@ private struct IdeaWatch: View {
 }
 
 private struct FloatingLights: View {
-    let pausedAt: Date?
-    let heldTime: TimeInterval
+    let clock: PosterClock
 
     var body: some View {
-        if let pausedAt {
-            stars(at: pausedAt)
-        } else {
-            TimelineView(.animation(minimumInterval: 1.0 / 24)) { tick in stars(at: tick.date) }
+        TimelineView(.animation(minimumInterval: 1.0 / 24, paused: clock.paused)) { tick in
+            stars(phase: clock.progress(at: tick.date))
         }
     }
 
-    private func stars(at date: Date) -> some View {
-        let t = date.timeIntervalSinceReferenceDate - heldTime
+    private func stars(phase: Double) -> some View {
+        let angle = phase * Double.pi * 2
         return Canvas { context, size in
             for i in 0..<45 {
                 let k = Double(i)
-                let wave = sin(t * 0.93 + k * 71)
+                let wave = sin(angle * 3 + k * 71)
                 let radius = 1.7 + 0.8 * wave
-                let x = (0.5 + 0.46 * cos(t * 0.21 + k * 4.5)) * size.width
-                let phase = (t * 0.042 + k * 0.07).truncatingRemainder(dividingBy: 1)
-                let y = phase * size.height
+                let x = (0.5 + 0.46 * cos(angle + k * 4.5)) * size.width
+                let height = (phase + k * 0.07).truncatingRemainder(dividingBy: 1)
+                let y = height * size.height
                 let box = CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2)
                 context.fill(Path(ellipseIn: box), with: .color(.white.opacity(wave * 0.34 + 0.37)))
             }
