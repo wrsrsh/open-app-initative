@@ -69,38 +69,71 @@ struct SetupJourney: View {
 
     private var welcome: some View {
         GeometryReader { geometry in
-            let w = geometry.size.width
             let h = geometry.size.height
+            let wide = geometry.size.width > h * 1.2 && geometry.size.width >= 540
             let small = h < 660
-            VStack(spacing:0) {
-                ZStack(alignment:.bottom) {
-                    WelcomeGrid(desk:desk)
-                        .mask {
-                            LinearGradient(stops:[.init(color:.white,location:0.62),.init(color:.clear,location:0.98)],
-                                           startPoint:.top,endPoint:.bottom)
-                        }
-                        .padding(.horizontal,15)
-                    PinMedallion(size:small ? 74 : 98)
+            if wide {
+                HStack(spacing: 16) {
+                    WelcomeGrid(desk: desk)
+                        .mask(LinearGradient(stops: [
+                            .init(color: .white, location: 0.67),
+                            .init(color: .clear, location: 1)
+                        ], startPoint: .leading, endPoint: .trailing))
+                        .frame(width: geometry.size.width * 0.42)
+                        .ignoresSafeArea(.container, edges: [.vertical, .leading])
+                    ScrollView {
+                        VStack(spacing: 9) {
+                            PinMedallion(size: min(72, h * 0.18))
+                            welcomeActions(small: true)
+                        }.frame(minHeight: h)
+                    }.scrollBounceBehavior(.basedOnSize)
                 }
-                .frame(height: max(0, min(h * (small ? 0.52 : 0.73), h - (small ? 180 : 212))))
-                Text("Welcome to OpenPinterest")
-                    .font(.system(size:29,weight:.semibold))
-                    .tracking(-0.72).lineLimit(1).minimumScaleFactor(0.69)
-                    .padding(.top,small ? 8 : 13).padding(.horizontal,17)
-                Spacer(minLength:6)
-                VStack(spacing:8) {
-                    Button("Sign up") { desk.edit { $0.next() } }
-                        .buttonStyle(PinCapsuleStyle(ink:.white,color:.pinRed,height:small ? 43 : 48,full:true))
-                        .accessibilityIdentifier("signup")
-                    Button("Explore as guest") { desk.guest() }
-                        .buttonStyle(PinCapsuleStyle(height:small ? 43 : 48,full:true))
-                        .accessibilityIdentifier("guest")
-                }.padding(.horizontal,14).frame(maxWidth:520)
-                Spacer(minLength:5)
-                Text("Explore with a fictional profile.\nNo account, password or tracking is required.")
-                    .font(.system(size:13,weight:.medium)).multilineTextAlignment(.center)
-                    .padding(.bottom,5).padding(.horizontal,20)
-            }.frame(width:w,height:h)
+            } else {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        ZStack(alignment: .bottom) {
+                            WelcomeGrid(desk: desk)
+                                .mask(LinearGradient(stops: [
+                                    .init(color: .white, location: 0.64),
+                                    .init(color: .clear, location: 0.96)
+                                ], startPoint: .top, endPoint: .bottom))
+                                .padding(.horizontal, 16)
+                                .padding(.top, -geometry.safeAreaInsets.top)
+                            PinMedallion(size: small ? 74 : 98)
+                        }
+                        .frame(height: max(108, min(h * (small ? 0.58 : 0.73), h - (small ? 190 : 216))))
+                        welcomeActions(small: small)
+                    }
+                    .frame(maxWidth: 720, minHeight: h)
+                    .frame(maxWidth: .infinity)
+                }
+                .scrollClipDisabled()
+                .scrollBounceBehavior(.basedOnSize)
+            }
+        }
+    }
+
+    private func welcomeActions(small: Bool) -> some View {
+        VStack(spacing: 0) {
+            Text("Welcome to OpenPinterest")
+                .font(.system(.title, design: .default, weight: .semibold))
+                .tracking(-0.7).lineLimit(3).minimumScaleFactor(0.79)
+                .multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                .padding(.top, small ? 8 : 13).padding(.horizontal, 14)
+            Spacer(minLength: small ? 12 : 19)
+            VStack(spacing: 8) {
+                Button("Sign up") { desk.edit { $0.next() } }
+                    .buttonStyle(PinCapsuleStyle(ink: .white, color: .pinRed, height: small ? 45 : 49, full: true))
+                    .accessibilityIdentifier("signup")
+                Button("Explore as guest") { desk.guest() }
+                    .buttonStyle(PinCapsuleStyle(height: small ? 45 : 49, full: true))
+                    .accessibilityIdentifier("guest")
+            }.padding(.horizontal, 14).frame(maxWidth: 520)
+            Spacer(minLength: small ? 10 : 16)
+            Text("Explore with a fictional profile.\nNo account, password or tracking is required.")
+                .font(.footnote.weight(.medium)).multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+                .padding(.bottom, 6).padding(.horizontal, 16)
         }
     }
 
@@ -345,22 +378,22 @@ struct SetupJourney: View {
 private struct WelcomeGrid: View {
     let desk: DiscoveryDesk
     private let columns = [
-        ["l8","f32","l31","f17"],
-        ["l32","l56","f7","l46"],
-        ["l54","f0","l34","f52"]
+        ["l8","f39","l31","f17"],
+        ["l52","l56","f7","l46"],
+        ["l54","f0","f32","f52"]
     ]
 
     var body: some View {
         GeometryReader { geo in
             let gap:CGFloat = 9
             let width = (geo.size.width-2*gap)/3
-            let unit = geo.size.height/4.92
+            let unit = geo.size.height/5.62
             HStack(alignment:.top,spacing:gap) {
                 ForEach(columns.indices,id:\.self) { i in
                     VStack(spacing:gap) {
                         ForEach(columns[i].indices,id:\.self) { n in
                             if let idea = desk.pin("pin-"+columns[i][n]) {
-                                let factor = (i+n)%3 == 0 ? 1.51 : (i+n)%3 == 1 ? 1.72 : 1.35
+                                let factor = (i+n)%3 == 0 ? 1.78 : (i+n)%3 == 1 ? 1.92 : 1.54
                                 PinPicture(desk:desk,pin:idea)
                                     .frame(width:width,height:unit*factor)
                                     .clipShape(.rect(cornerRadius:18))
@@ -414,6 +447,8 @@ struct TopicPicker: View {
     let desk: DiscoveryDesk
     let editing: Bool
     @State private var local: [String] = []
+    @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dismiss) private var dismiss
     private var topics: [String] {
         let order = ["Drawings","Style","Interiors","Travel","Photography","Design","Art","Astronomy","Animals",
@@ -465,12 +500,14 @@ struct TopicPicker: View {
             ScrollView {
                 VStack(alignment:.leading,spacing:6) {
                     Text(editing ? "Your interests" : "Welcome to OpenPinterest")
-                        .font(.system(size:28,weight:.semibold)).tracking(-0.7).lineLimit(1).minimumScaleFactor(0.69)
-                    Text("Pick 5 or more topics").font(.system(size:20))
+                        .font(.title.weight(.semibold)).tracking(-0.7)
+                        .fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+                    Text("Pick 5 or more topics").font(.title3)
                 }
                 .frame(maxWidth:.infinity,alignment:.leading)
                 .padding(.horizontal,23).padding(.top,13).padding(.bottom,10)
-                LazyVGrid(columns:Array(repeating:GridItem(.flexible(),spacing:8),count:3),spacing:8) {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8),
+                                          count: textSize.isAccessibilitySize ? 2 : 3), spacing: 8) {
                     ForEach(topics,id:\.self) { topic in
                         if let idea = cover(for: topic) {
                             topicButton(topic,idea)
@@ -491,23 +528,34 @@ struct TopicPicker: View {
             } else { desk.edit { $0.toggle(topic) } }
         } label: {
             Color.clear.aspectRatio(1,contentMode:.fit)
-                .overlay { PinPicture(desk:desk,pin:idea) }
                 .overlay {
-                    LinearGradient(colors:[.black.opacity(picked ? 0.33 : 0.20),.black.opacity(0.55)],
-                                   startPoint:.top,endPoint:.bottom)
+                    PinPicture(desk: desk, pin: idea)
+                        .scaleEffect(picked && !reduceMotion ? 1.04 : 1)
+                }
+                .overlay {
+                    LinearGradient(stops: [
+                        .init(color: .black.opacity(picked ? 0.34 : 0.13), location: 0),
+                        .init(color: .black.opacity(picked ? 0.42 : 0.22), location: 0.47),
+                        .init(color: .black.opacity(0.79), location: 1)
+                    ], startPoint: .top, endPoint: .bottom)
                 }
                 .overlay(alignment:.bottomLeading) {
-                    Text(topic).font(.system(size:14,weight:.semibold)).multilineTextAlignment(.leading)
-                        .lineLimit(2).minimumScaleFactor(0.75).padding(9)
+                    Text(topic).font(.subheadline.weight(.bold)).multilineTextAlignment(.leading)
+                        .lineLimit(textSize.isAccessibilitySize ? 4 : 2)
+                        .minimumScaleFactor(0.72).padding(10)
                 }
                 .overlay(alignment:.topTrailing) {
                     if picked {
                         Image(systemName:"checkmark").font(.system(size:14,weight:.bold))
-                            .frame(width:26,height:26).background(.black,in:Circle()).padding(6)
+                            .frame(width:27,height:27).background(.black,in:Circle())
+                            .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 1.25))
+                            .padding(7).accessibilityHidden(true)
                     }
                 }
                 .foregroundStyle(.white)
                 .clipShape(.rect(cornerRadius:15))
+                .contentShape(.rect(cornerRadius: 15))
+                .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: picked)
         }.accessibilityLabel(topic)
             .accessibilityAddTraits(picked ? .isSelected : [])
             .accessibilityIdentifier("topic-"+topic)
