@@ -398,3 +398,93 @@ struct StudyPicture {
         }
     }
 }
+
+extension StudyPicture {
+    /// Distinct subjects for the five practice tiles, independent of vocabulary IDs.
+    init(practice: ExtraMode) {
+        subject = -1 - (ExtraMode.allCases.firstIndex(of: practice) ?? 0)
+        oval(60, 89, 80, 9, 0xE6EFF4)
+        switch practice {
+        case .add:
+            // A small slate and a golden addition key.
+            box(67, 48, 65, 71, 11, 0x2861B8, -7)
+            box(66, 44, 65, 71, 11, 0x32B6FF, -7)
+            box(64, 28, 51, 22, 6, 0x197FC5, -7)
+            box(64, 27, 47, 17, 5, 0xDBF6FF, -7)
+            trace(0x3076B6, 3, 74, 19, 81, 18, 78, 29)
+            trace(0x3076B6, 3, 69, 21, 70, 29)
+            for row in 0..<2 {
+                for col in 0..<3 {
+                    let x = 51.0 + Double(col) * 17 + Double(row) * 2
+                    let y = 53.0 - Double(col) * 2 + Double(row) * 16
+                    box(x, y + 2, 13, 11, 3, 0x2268B6, -7)
+                    box(x, y, 13, 11, 3, 0xFFFFFF, -7)
+                }
+            }
+            box(37, 65, 42, 42, 11, 0xE9900A, 9)
+            box(37, 61, 42, 42, 11, 0xFFBD29, 9)
+            box(37, 61, 26, 7, 3.5, 0xFFFFFF, 9)
+            box(37, 61, 7, 26, 3.5, 0xFFFFFF, 9)
+        case .sequence:
+            // A trail of pebbles in groups of one, two and three.
+            trace(0xB8E07B, 9, 25, 65, 56, 27, 91, 61)
+            trailCounter(25, 65, 0x55C858, 0x279F4F)
+            trailCounter(56, 27, 0x12C59E, 0x009976)
+            trailCounter(91, 61, 0x16ABEB, 0x197CB7)
+            oval(25, 65, 9, 9, 0xFFFFFF)
+            oval(51, 30, 7, 7, 0xFFFFFF)
+            oval(61, 23, 7, 7, 0xFFFFFF)
+            oval(85, 55, 6, 6, 0xFFFFFF)
+            oval(91, 61, 6, 6, 0xFFFFFF)
+            oval(97, 67, 6, 6, 0xFFFFFF)
+            trace(0x77D33B, 4, 17, 37, 22, 27, 32, 23)
+            trace(0x77D33B, 4, 24, 20, 32, 23, 29, 31)
+        case .price:
+            // Notes tucked into a wallet with a bright, round coin.
+            box(62, 39, 74, 45, 5, 0x1DA75C, 23)
+            box(62, 39, 67, 38, 4, 0x99E76E, 23)
+            oval(62, 39, 26, 26, 0x1DA75C)
+            box(52, 41, 71, 43, 6, 0x15996C, -14)
+            box(52, 41, 65, 37, 4, 0xCEF9A8, -14)
+            oval(52, 42, 26, 26, 0x27BA76)
+            box(54, 64, 82, 46, 8, 0x4951AD)
+            box(54, 59, 82, 46, 8, 0x738CF4)
+            box(80, 60, 37, 22, 6, 0x4951AD)
+            oval(73, 60, 8, 8, 0xAECFFF)
+            oval(87, 71, 43, 43, 0xD89015)
+            oval(87, 68, 43, 43, 0xFFC138)
+            oval(87, 68, 33, 33, 0xFFE78A)
+            oval(87, 68, 27, 27, 0xFFBA24)
+            trace(0xFFFBE1, 4, 82, 65, 87, 60, 87, 76)
+        case .grid:
+            // Nine colored tiles with one open position.
+            box(60, 52, 82, 82, 12, 0x7253B6)
+            box(60, 48, 82, 82, 12, 0xA377EF)
+            for row in 0..<3 {
+                for col in 0..<3 {
+                    let x = 35.0 + 25 * Double(col)
+                    let y = 23.0 + 25 * Double(row)
+                    let middle = row == 1 && col == 1
+                    let ink = middle ? 0x7253B6 : (row + col).isMultiple(of: 2) ? 0x88DDF7 : 0xFFFFFF
+                    box(x, y, 21, 21, 5, ink)
+                }
+            }
+            trace(0xFFFFFF, 2.8, 56, 45, 58, 42, 62, 42, 64, 45, 60, 49)
+            oval(60, 54, 3, 3, 0xFFFFFF)
+        case .music:
+            for n in 0..<5 {
+                let y = 24.0 + Double(n) * 12
+                trace(0xD6C7F4, 3, 13, y, 107, y)
+            }
+            oval(35, 72, 33, 24, 0x8A4BD1, -23)
+            oval(80, 61, 33, 24, 0x8A4BD1, -23)
+            trace(0x8A4BD1, 6, 48, 68, 48, 28, 93, 17, 93, 57)
+            box(70, 25, 51, 13, 3, 0xB171F7, -14)
+        }
+    }
+
+    private mutating func trailCounter(_ x: Double, _ y: Double, _ face: Int, _ shadow: Int) {
+        oval(x, y + 4, 38, 38, shadow)
+        oval(x, y, 38, 38, face)
+    }
+}

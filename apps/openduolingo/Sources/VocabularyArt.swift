@@ -3,13 +3,17 @@ import SwiftUI
 /// Match each card to handmade vector art. The enclosing button supplies the
 /// spoken label so VoiceOver doesn't read the decoration as a second answer.
 struct VocabularyArt: View {
-    let phraseID: Int
+    private let picture: StudyPicture
+
+    init(phraseID: Int) { picture = StudyPicture(phraseID: phraseID) }
+    init(practice: ExtraMode) { picture = StudyPicture(practice: practice) }
+
     var body: some View {
         Canvas { context, size in
             let scale = min(size.width / 120, size.height / 100)
             context.translateBy(x: (size.width - scale * 120) / 2, y: (size.height - scale * 100) / 2)
             context.scaleBy(x: scale, y: scale)
-            for part in StudyPicture(phraseID: phraseID).marks {
+            for part in picture.marks {
                 draw(part, in: context)
             }
         }
