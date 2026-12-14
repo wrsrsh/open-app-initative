@@ -55,10 +55,12 @@ struct Round: Identifiable, Codable, Equatable {
     var tiles = [Int]()
     var checked: Bool?
     var showText = false
+    var usingLetters: Bool?
+    var hintShown: Bool?
     var mistakes = Set<Int>()
     var correct = 0
     var activeSeconds = 0
-    var retry: Bool { mistakes.contains(current) }
+    var retry: Bool { queue.prefix(cursor).contains(current) }
     var current: Int { queue[cursor] }
     var fill: Double { Double(correct) / Double(max(1, Set(queue).count)) }
     var isLast: Bool { cursor == queue.count - 1 }
@@ -70,6 +72,8 @@ struct Round: Identifiable, Codable, Equatable {
         tiles.removeAll()
         checked = nil
         showText = false
+        usingLetters = nil
+        hintShown = nil
     }
 }
 

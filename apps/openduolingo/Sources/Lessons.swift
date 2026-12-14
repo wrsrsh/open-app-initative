@@ -27,16 +27,8 @@ enum StudyLanguage: String, Codable, CaseIterable, Identifiable {
         }
     }
     func grade(_ input: String, expected: String) -> Bool {
-        func normalize(_ s: String) -> String {
-            var value = s.precomposedStringWithCanonicalMapping.lowercased()
-            if [.french, .spanish, .italian, .portuguese].contains(self) {
-                value = value.folding(options: .diacriticInsensitive, locale: Locale(identifier: voice))
-            }
-            let parts = value.split { $0.isPunctuation || $0.isWhitespace }
-            return parts.joined(separator: self == .japanese ? "" : " ")
-        }
-        let key = normalize(expected)
-        return !key.isEmpty && normalize(input) == key
+        let key = spellingKey(expected, acceptAccents: true)
+        return !key.isEmpty && spellingKey(input, acceptAccents: true) == key
     }
 }
 
@@ -46,8 +38,12 @@ struct Phrase: Identifiable {
     let symbol: String
     let local: String
     var tiles: [String] { local.split(separator: " ").map(String.init) }
-    var display: String { local.contains(where: { $0.unicodeScalars.first?.properties.isIdeographic == true }) ?
-        local.replacingOccurrences(of: " ", with: "") : local }
+    var display: String {
+        let japanese = local.unicodeScalars.contains {
+            $0.properties.isIdeographic || (0x3040...0x30FF).contains($0.value)
+        }
+        return japanese ? local.replacingOccurrences(of: " ", with: "") : local
+    }
 }
 
 struct MiniUnit: Identifiable {

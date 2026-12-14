@@ -4,6 +4,8 @@ import Foundation
 struct CourseChecks {
     static func main() throws {
         ContentChecks.check()
+        PictureChecks.check()
+        try TeachingChecks.run()
         BonusChecks.check()
         var transition = Learner()
         transition.language = .french
