@@ -383,6 +383,7 @@ pub fn join(
         configure(&mut reader, &mut writer, number)?;
         stats.configurations += 1;
     }
+    let controls = protocol.controls();
     let mut pending_loaded = false;
     let mut response = Vec::with_capacity(48);
     loop {
@@ -391,6 +392,18 @@ pub fn join(
         }
         let packet = reader.next()?;
         let id = packet.id;
+        if let Some(ids) = controls {
+            if id == ids.transfer {
+                return Err(io::Error::new(
+                    io::ErrorKind::PermissionDenied,
+                    "server transfers are disabled",
+                ));
+            }
+            if id == ids.cookie_request {
+                writer.send(ids.cookie_response, &no_cookie(packet.data)?)?;
+                continue;
+            }
+        }
         if id == protocol.disconnect {
             if !stats.joined || until != Until::Disconnect {
                 return Err(bad("server disconnected before the requested checkpoint"));

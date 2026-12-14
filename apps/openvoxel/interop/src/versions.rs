@@ -41,6 +41,86 @@ pub struct Protocol {
     pub settings: i32,
 }
 
+/// Play-only controls introduced in 1.20.5. These IDs belong to a different
+/// state than similarly named login and configuration messages.
+#[derive(Copy, Clone, Debug, Eq, PartialEq)]
+pub struct PlayControls {
+    pub transfer: i32,
+    pub cookie_request: i32,
+    pub cookie_response: i32,
+}
+
+impl Protocol {
+    pub const fn controls(&self) -> Option<PlayControls> {
+        let (transfer, cookie_request, cookie_response) = match self.number {
+            766..=767 => (0x73, 0x16, 0x11),
+            768..=769 => (0x7a, 0x16, 0x13),
+            770 => (0x7a, 0x15, 0x13),
+            771..=772 => (0x7a, 0x15, 0x14),
+            773..=774 => (0x7f, 0x15, 0x14),
+            775..=776 => (0x81, 0x15, 0x15),
+            777 => (0x84, 0x15, 0x15),
+            778 => (0x85, 0x16, 0x15),
+            _ => return None,
+        };
+        Some(PlayControls {
+            transfer,
+            cookie_request,
+            cookie_response,
+        })
+    }
+}
+
+#[cfg(test)]
+mod controls_tests {
+    use super::*;
+
+    #[test]
+    fn new_control_ids_do_not_overlap_in_the_same_direction() {
+        let mut found = 0;
+        for p in PROTOCOLS {
+            let Some(c) = p.controls() else {
+                assert!(p.number < 766);
+                continue;
+            };
+            found += 1;
+            assert!(p.number >= 766);
+            assert_ne!(c.transfer, c.cookie_request);
+            for receive in [
+                Some(p.join),
+                Some(p.keep_alive),
+                Some(p.disconnect),
+                Some(p.position),
+                p.ping,
+                p.start_configuration,
+                p.chunk_batch_finished,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                assert_ne!(receive, c.cookie_request);
+                assert_ne!(receive, c.transfer);
+            }
+            for send in [
+                Some(p.send_keep_alive),
+                Some(p.settings),
+                Some(p.move_position_look),
+                p.teleport_confirm,
+                p.pong,
+                p.acknowledge_configuration,
+                p.chunk_batch_received,
+                p.player_loaded,
+            ]
+            .into_iter()
+            .flatten()
+            {
+                assert_ne!(send, c.cookie_response);
+            }
+        }
+        assert_eq!(found, 13);
+    }
+}
+
 impl Protocol {
     // Used only for rows with an exact match on all fifteen Play IDs.
     const fn with_releases(self, number: i32, releases: &'static [&'static str]) -> Self {

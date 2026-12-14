@@ -114,6 +114,10 @@ The [publisher release history](https://feedback.minecraft.net/hc/en-us/sections
 | 777 | 26.3 |
 | 778 | 26.4 |
 
+## Transfer and cookie control packets
+
+Play uses a separate three-field map for protocols 766–778. The connection stops when it receives a transfer request. It never connects to the proposed address. A cookie query receives the original key and an absent value. The client keeps no server cookies. The clientbound transfer and request IDs and the serverbound response ID were checked against the [1.20.5 through 26.1 schemas](https://github.com/PrismarineJS/minecraft-data/tree/f389277c216ea12241899bc2229f24ad891ca425/data/pc) and the [pinned supplementary sources](../harness/schema-sources.json). Values may coincide in opposite directions. The tests reject a collision within one direction.
+
 ## Test the table in isolation
 
 From the repository root, use a temporary executable.
