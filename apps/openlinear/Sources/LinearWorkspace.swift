@@ -1,0 +1,428 @@
+import Foundation
+
+enum Workflow: String, CaseIterable, Codable, Identifiable {
+    case triage = "Triage", backlog = "Backlog", todo = "Todo", doing = "In Progress"
+    case review = "In Review", done = "Done", cancelled = "Canceled"
+    var id: String { rawValue }
+    var closed: Bool { self == .done || self == .cancelled }
+    var started: Bool { self == .doing || self == .review }
+}
+
+enum Priority: String, CaseIterable, Codable, Identifiable {
+    case urgent = "Urgent", high = "High", medium = "Medium", low = "Low", none = "No priority"
+    var id: String { rawValue }
+    var rank: Int { Self.allCases.firstIndex(of: self) ?? 4 }
+}
+
+enum ProjectPhase: String, CaseIterable, Codable, Identifiable {
+    case planned = "Planned", progress = "In Progress", paused = "Paused", completed = "Completed", cancelled = "Canceled"
+    var id: String { rawValue }
+}
+
+enum Health: String, CaseIterable, Codable, Identifiable {
+    case onTrack = "On track", risk = "At risk", offTrack = "Off track"
+    var id: String { rawValue }
+}
+
+struct LocalTeam: Identifiable, Codable, Equatable {
+    var id: String
+    var name: String
+    var icon: String
+    var next = 1
+    var projectNumber = 1
+}
+
+struct Person: Identifiable, Codable, Equatable {
+    var id: String
+    var name: String
+    var hue: Double
+    var initials: String { name.split(separator: " ").compactMap(\.first).prefix(2).map(String.init).joined() }
+}
+
+struct Milestone: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var target: Date?
+}
+
+struct ProjectNote: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var title: String
+    var body: String
+    var updated = Date()
+}
+
+struct ProjectUpdate: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var author: String
+    var health: Health
+    var text: String
+    var created = Date()
+}
+
+struct LinearProject: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var code = ""
+    var title = ""
+    var summary = ""
+    var overview = ""
+    var icon = "cube"
+    var team: String
+    var phase = ProjectPhase.planned
+    var priority = Priority.none
+    var lead: String?
+    var start: Date?
+    var target: Date?
+    var initiative: String?
+    var milestones: [Milestone] = []
+    var documents: [ProjectNote] = []
+    var updates: [ProjectUpdate] = []
+    var favorite = false
+    var deleted: Date?
+    var modified = Date()
+}
+
+struct IssueEvent: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var author: String
+    var text: String
+    var comment = false
+    var replyTo: UUID?
+    var reactions: [String: Set<String>] = [:]
+    var created = Date()
+}
+
+struct LinearIssue: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var code = ""
+    var title = ""
+    var details = ""
+    var team: String
+    var status = Workflow.todo
+    var priority = Priority.none
+    var assignee: String?
+    var creator: String
+    var project: UUID?
+    var milestone: UUID?
+    var parent: UUID?
+    var labels: [String] = []
+    var points = 0
+    var cycle: Int?
+    var due: Date?
+    var created = Date()
+    var modified = Date()
+    var deleted: Date?
+    var favorite = false
+    var subscribed = true
+    var activity: [IssueEvent] = []
+    var attachments: [Data] = []
+    var comments: [IssueEvent] { activity.filter(\.comment) }
+
+    func matches(_ query: String) -> Bool {
+        if query.isEmpty { return true }
+        let parts = [title, details, code, team, status.rawValue, priority.rawValue] + labels + comments.map(\.text)
+        return parts.contains { $0.localizedCaseInsensitiveContains(query) }
+    }
+}
+
+struct InboxEntry: Identifiable, Codable, Equatable {
+    var id = UUID()
+    var issue: UUID?
+    var project: UUID?
+    var actor: String
+    var summary: String
+    var priority = false
+    var read = false
+    var snoozed: Date?
+    var archived = false
+    var created = Date()
+}
+
+enum IssueScope: Hashable {
+    case mine, created, subscribed, recent, all, triage, active, backlog
+    case project(UUID), team(String), cycle(Int), label(String), person(String), children(UUID)
+}
+
+struct IssueFilter: Equatable {
+    var query = ""
+    var states: Set<Workflow> = []
+    var priorities: Set<Priority> = []
+    var team: String?
+    var project: UUID?
+    var milestone: UUID?
+    var label: String?
+    var assignee: String?
+    var openOnly = false
+
+    func matches(_ item: LinearIssue) -> Bool {
+        guard states.isEmpty || states.contains(item.status),
+              priorities.isEmpty || priorities.contains(item.priority),
+              team == nil || item.team == team, project == nil || item.project == project,
+              milestone == nil || item.milestone == milestone,
+              label.map(item.labels.contains) ?? true, assignee == nil || item.assignee == assignee,
+              !openOnly || !item.status.closed else { return false }
+        return item.matches(query)
+    }
+}
+
+enum LinearTab: String, CaseIterable, Codable, Identifiable {
+    case inbox = "Inbox", mine = "My issues", favorites = "Favorites", projects = "Projects"
+    case views = "Views", teams = "Teams", initiatives = "Initiatives", pulse = "Pulse"
+    var id: String { rawValue }
+}
+
+struct ProjectProgress: Equatable {
+    var completed: Int
+    var total: Int
+    var fraction: Double { total == 0 ? 0 : Double(completed) / Double(total) }
+}
+
+struct LinearWorkspace: Codable, Equatable {
+    var name: String
+    var me = "me"
+    var members: [Person] = [.init(id: "me", name: "Alex", hue: 0.56)]
+    var teams: [LocalTeam]
+    var projects: [LinearProject] = []
+    var issues: [LinearIssue] = []
+    var inbox: [InboxEntry] = []
+    var labels = ["Bug", "Feature", "Improvement", "Design", "iOS", "Android"]
+    var initiatives: [String] = []
+    var navigation = LinearTab.allCases
+    var pinned: [UUID] = []
+    var recent: [UUID] = []
+    var theme = "System"
+    var notifyAssigned = true
+    var notifyProjects = true
+    var cycle = 14
+    var issueDraft: LinearIssue?
+    var activeProjects: [LinearProject] { projects.filter { $0.deleted == nil } }
+    var activeIssues: [LinearIssue] { issues.filter { $0.deleted == nil } }
+    var primaryTeam: String { teams.first?.id ?? "APP" }
+
+    func project(_ id: UUID?) -> LinearProject? { activeProjects.first { $0.id == id } }
+    func issue(_ id: UUID?) -> LinearIssue? { activeIssues.first { $0.id == id } }
+    func member(_ id: String?) -> Person? { members.first { $0.id == id } }
+    func team(_ key: String) -> LocalTeam? { teams.first { $0.id == key } }
+
+    func progress(_ project: UUID, milestone: UUID? = nil) -> ProjectProgress {
+        let items = activeIssues.filter { $0.project == project && $0.status != .cancelled &&
+            (milestone == nil || $0.milestone == milestone) }
+        return .init(completed: items.filter { $0.status == .done }.count, total: items.count)
+    }
+
+    func visible(_ scope: IssueScope, filter: IssueFilter = .init()) -> [LinearIssue] {
+        let values = activeIssues.filter { issue in
+            guard filter.matches(issue) else { return false }
+            switch scope {
+            case .all, .recent: return true
+            case .mine: return issue.assignee == me
+            case .created: return issue.creator == me
+            case .subscribed: return issue.subscribed
+            case .triage: return issue.status == .triage
+            case .backlog: return issue.status == .backlog
+            case .active: return issue.status == .todo || issue.status.started
+            case .team(let code): return issue.team == code
+            case .project(let id): return issue.project == id
+            case .cycle(let index): return issue.cycle == index
+            case .label(let name): return issue.labels.contains(name)
+            case .person(let id): return issue.assignee == id
+            case .children(let id): return issue.parent == id
+            }
+        }
+        return values.sorted {
+            if scope == .recent { return $0.modified > $1.modified }
+            if scope == .created { return $0.created > $1.created }
+            if $0.status.closed != $1.status.closed { return !$0.status.closed }
+            if $0.priority != $1.priority { return $0.priority.rank < $1.priority.rank }
+            return $0.modified > $1.modified
+        }
+    }
+
+    func notifications(at now: Date = Date(), snoozed: Bool = false) -> [InboxEntry] {
+        inbox.filter { entry in
+            guard !entry.archived, ((entry.snoozed ?? .distantPast) > now) == snoozed else { return false }
+            return issue(entry.issue) != nil || project(entry.project) != nil
+        }.sorted { $0.created > $1.created }
+    }
+
+    func newIssue(team: String? = nil, project id: UUID? = nil, parent: UUID? = nil) -> LinearIssue {
+        let source = issue(parent)
+        let projectID = id ?? source?.project
+        let key = team ?? source?.team ?? project(projectID)?.team ?? primaryTeam
+        return LinearIssue(team: key, creator: me, project: projectID, milestone: source?.milestone, parent: parent)
+    }
+
+    @discardableResult
+    mutating func save(_ draft: LinearIssue, now: Date = Date()) -> Bool {
+        var item = draft
+        item.title = draft.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !item.title.isEmpty, let team = teams.firstIndex(where: { $0.id == item.team }) else { return false }
+        if let parent = item.parent {
+            var ancestor: UUID? = parent
+            var seen = Set([item.id])
+            while let value = ancestor {
+                guard let current = issue(value), seen.insert(value).inserted else { return false }
+                ancestor = current.parent
+            }
+        }
+        if let id = item.project, project(id) == nil { item.project = nil }
+        if project(item.project)?.milestones.contains(where: { $0.id == item.milestone }) != true {
+            item.milestone = nil
+        }
+        if item.assignee != nil && member(item.assignee) == nil { item.assignee = nil }
+        let previous = issues.first { $0.id == item.id }
+        if previous?.team != item.team || item.code.isEmpty {
+            item.code = "\(item.team)-\(teams[team].next)"
+            teams[team].next += 1
+        }
+        item.modified = now
+        for label in item.labels where !labels.contains(label) { labels.append(label) }
+        if let old = previous, let index = issues.firstIndex(where: { $0.id == item.id }) {
+            var lines: [String] = []
+            if old.title != item.title { lines.append("renamed “\(old.title)” to “\(item.title)”") }
+            if old.status != item.status { lines.append("moved from \(old.status.rawValue) to \(item.status.rawValue)") }
+            if old.priority != item.priority { lines.append("set priority to \(item.priority.rawValue)") }
+            if old.assignee != item.assignee {
+                lines.append(item.assignee.flatMap { member($0)?.name }.map { "assigned this issue to " + $0 } ?? "removed the assignee")
+            }
+            if old.team != item.team { lines.append("moved \(old.code) to \(item.team)") }
+            if old.project != item.project {
+                lines.append(project(item.project).map { "moved this issue to " + $0.title } ?? "removed the project")
+            }
+            if old.milestone != item.milestone { lines.append("updated the milestone") }
+            if old.details != item.details { lines.append("edited the description") }
+            if old.labels != item.labels { lines.append("changed the labels") }
+            if old.due != item.due { lines.append("changed the due date") }
+            if old.cycle != item.cycle { lines.append("changed the cycle") }
+            if old.points != item.points { lines.append("updated the estimate") }
+            item.activity += lines.map { .init(author: me, text: $0, created: now) }
+            issues[index] = item
+        } else {
+            item.created = now
+            item.activity.insert(.init(author: item.creator, text: "created the issue", created: now), at: 0)
+            issues.append(item)
+        }
+        if item.assignee == me && previous?.assignee != me && notifyAssigned {
+            inbox.insert(.init(issue: item.id, actor: item.creator, summary: "Assigned to you", priority: true, created: now), at: 0)
+        }
+        if issueDraft?.id == item.id { issueDraft = nil }
+        return true
+    }
+
+    @discardableResult
+    mutating func save(_ draft: LinearProject, now: Date = Date()) -> Bool {
+        var item = draft
+        item.title = item.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !item.title.isEmpty, let team = teams.firstIndex(where: { $0.id == item.team }) else { return false }
+        if let start = item.start, let target = item.target, target < start { return false }
+        item.modified = now
+        if let initiative = item.initiative, !initiatives.contains(initiative) { initiatives.append(initiative) }
+        if let index = projects.firstIndex(where: { $0.id == item.id }) {
+            let previous = projects[index]
+            if previous.updates.first?.id != item.updates.first?.id, let latest = item.updates.first, notifyProjects {
+                inbox.insert(.init(project: item.id, actor: latest.author, summary: latest.text,
+                                   priority: latest.health != .onTrack, created: latest.created), at: 0)
+            }
+            projects[index] = item
+            let allowed = Set(item.milestones.map(\.id))
+            for i in issues.indices where issues[i].project == item.id {
+                if let id = issues[i].milestone, !allowed.contains(id) { issues[i].milestone = nil }
+            }
+        } else {
+            item.code = "P-\(item.team)-\(teams[team].projectNumber)"
+            teams[team].projectNumber += 1
+            projects.append(item)
+        }
+        return true
+    }
+
+    mutating func archiveIssue(_ id: UUID, now: Date = Date()) {
+        if let i = issues.firstIndex(where: { $0.id == id }) { issues[i].deleted = now }
+        for i in issues.indices where issues[i].parent == id { issues[i].parent = nil }
+        recent.removeAll { $0 == id }
+    }
+
+    mutating func archiveProject(_ id: UUID, now: Date = Date()) {
+        if let i = projects.firstIndex(where: { $0.id == id }) { projects[i].deleted = now }
+        pinned.removeAll { $0 == id }
+        recent.removeAll { $0 == id }
+    }
+
+    mutating func restore(_ id: UUID) {
+        if let i = issues.firstIndex(where: { $0.id == id }) { issues[i].deleted = nil }
+        if let i = projects.firstIndex(where: { $0.id == id }) { projects[i].deleted = nil }
+    }
+
+    mutating func remember(_ id: UUID) {
+        recent.removeAll { $0 == id }
+        recent.insert(id, at: 0)
+        recent = Array(recent.prefix(20))
+    }
+
+    mutating func comment(on id: UUID, text: String, author: String? = nil, reply: UUID? = nil, now: Date = Date()) {
+        let clean = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty, let i = issues.firstIndex(where: { $0.id == id && $0.deleted == nil }) else { return }
+        let person = author ?? me
+        let message = IssueEvent(author: person, text: clean, comment: true, replyTo: reply, created: now)
+        issues[i].activity.append(message)
+        issues[i].modified = now
+        if person != me && issues[i].subscribed {
+            inbox.insert(.init(issue: id, actor: person, summary: clean, priority: clean.contains("@me"), created: now), at: 0)
+        }
+    }
+
+    mutating func updateInbox(_ id: UUID, _ change: (inout InboxEntry) -> Void) {
+        if let index = inbox.firstIndex(where: { $0.id == id }) { change(&inbox[index]) }
+    }
+
+    mutating func addTeam(_ name: String, prefix: String) -> Bool {
+        let title = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        let id = Self.identifier(prefix)
+        guard !title.isEmpty, !id.isEmpty, team(id) == nil else { return false }
+        teams.append(.init(id: id, name: title, icon: "square.grid.2x2"))
+        return true
+    }
+
+    static func identifier(_ input: String) -> String {
+        String(input.uppercased().filter { $0.isASCII && ($0.isLetter || $0.isNumber) }.prefix(5))
+    }
+
+    static func local(name: String, team: String, prefix: String, user: String, theme: String) -> Self {
+        let code = identifier(prefix)
+        let group = LocalTeam(id: code.isEmpty ? "APP" : code, name: team, icon: "square.grid.2x2")
+        var workspace = Self(name: name, teams: [group], theme: theme)
+        workspace.members[0].name = user
+        for (title, detail) in [("Get familiar with Linear", "Open an issue to see its description, activity, and properties."),
+                                ("Set up your teams", "Create another team from Teams in the navigation menu."),
+                                ("Create your first project", "Group issues with a shared goal. Add milestones and set a target date."),
+                                ("Plan your first cycle", "Use the cycle property on each issue to map out the next two weeks.")] {
+            var issue = workspace.newIssue()
+            issue.title = title
+            issue.details = detail
+            workspace.save(issue)
+        }
+        return workspace
+    }
+}
+
+struct LinearDisk {
+    let url: URL
+    static func library(_ sample: UUID?) throws -> Self {
+        let support = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
+                                                  appropriateFor: nil, create: true)
+        let scope = sample.map { "Tests/\($0.uuidString)" } ?? "Local"
+        return .init(url: support.appendingPathComponent("OpenLinear/\(scope)/workspace.json"))
+    }
+
+    func read() throws -> LinearWorkspace? {
+        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let value = try JSONDecoder().decode(LinearWorkspace.self, from: Data(contentsOf: url))
+        guard !value.teams.isEmpty, value.member(value.me) != nil else { throw CocoaError(.fileReadCorruptFile) }
+        return value
+    }
+
+    func save(_ value: LinearWorkspace) throws {
+        try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try JSONEncoder().encode(value).write(to: url, options: .atomic)
+    }
+}
