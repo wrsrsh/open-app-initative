@@ -368,6 +368,7 @@ private enum SwatchMode: String, CaseIterable {
 
 struct StudioColors: View {
     @Bindable var session: CanvasSession
+    var floating = false
     @State private var hue = 0.0
     @State private var saturation = 0.0
     @State private var brightness = 0.0
@@ -399,15 +400,7 @@ struct StudioColors: View {
                     .padding(.trailing,14).accessibilityIdentifier("color-done")
             }
             Divider()
-            HStack(spacing:10) {
-                Text("Fill threshold").font(.caption.weight(.medium))
-                Slider(value:Binding(get:{ Double(session.tools.dropTolerance) },set:{ value in
-                    session.tools.dropTolerance = Int(value.rounded())
-                }),in:0...255,step:1,onEditingChanged:{ active in if !active { session.save() } })
-                .accessibilityLabel("Fill threshold").accessibilityIdentifier("fill-threshold")
-                Text("\(Int((Double(session.tools.dropTolerance)/2.55).rounded()))%")
-                    .font(.caption.monospacedDigit()).frame(width:37,alignment:.trailing)
-            }.padding(.horizontal,14).padding(.vertical,3)
+            if !floating { thresholdRow }
             ScrollView {
                 VStack(spacing:12) {
                     switch mode {
@@ -428,10 +421,10 @@ struct StudioColors: View {
                         }
                         if !session.tools.custom.isEmpty { swatches(session.tools.custom, editable: true) }
                     }
-                    if mode != .palettes && !session.tools.recent.isEmpty {
+                    if !floating && mode != .palettes && !session.tools.recent.isEmpty {
                         swatches(session.tools.recent)
                     }
-                    ForEach(0..<(mode == .palettes ? pigmentSets.count : 1),id:\.self) { index in
+                    ForEach(0..<(mode == .palettes ? pigmentSets.count : (floating ? 0 : 1)),id:\.self) { index in
                         Text(pigmentSets[index].0).font(.subheadline.bold()).frame(maxWidth:.infinity,alignment:.leading)
                         swatches(pigmentSets[index].1.map(Pigment.init))
                     }
@@ -473,6 +466,42 @@ struct StudioColors: View {
 
     private func refresh() {
         session.tools.color = Pigment(hue:hue,saturation:saturation,value:brightness)
+    }
+
+    private var thresholdRow: some View {
+        let percent = Int((Double(session.tools.dropTolerance) * 100 / 255).rounded())
+        return HStack(spacing: 8) {
+            Text("Fill threshold").font(.caption.weight(.medium))
+            Slider(value: Binding(get: { Double(session.tools.dropTolerance) }, set: { value in
+                session.tools.dropTolerance = Int(value.rounded())
+            }), in: 0...255, step: 1, onEditingChanged: { active in
+                if !active { session.save() }
+            })
+            .accessibilityLabel("Fill threshold").accessibilityIdentifier("fill-threshold")
+            Menu {
+                ForEach([0, 5, 10, 20, 30, 50, 75, 100], id: \.self) { choice in
+                    Button {
+                        session.tools.dropTolerance = Int((Double(choice) * 255 / 100).rounded())
+                        session.save()
+                    } label: {
+                        if choice == percent {
+                            Label("\(choice)%", systemImage: "checkmark")
+                        } else {
+                            Text(verbatim: "\(choice)%")
+                        }
+                    }
+                }
+            } label: {
+                HStack(spacing: 3) {
+                    Text(verbatim: "\(percent)%").font(.caption.monospacedDigit())
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .bold))
+                }
+                .frame(width: 52, height: 35, alignment: .trailing).contentShape(Rectangle())
+            }
+            .accessibilityLabel("Fill threshold \(percent)%")
+            .accessibilityIdentifier("fill-threshold-presets")
+        }
+        .padding(.horizontal, 14).padding(.vertical, 3)
     }
 
     private var wheel: some View {

@@ -9,6 +9,8 @@ struct CanvasDesk: View {
     @State private var insertPhoto = false
     @State private var item: PhotosPickerItem?
     @State private var tip = ""
+    @State private var palettePosition: CGPoint?
+    @GestureState private var paletteOffset: CGSize = .zero
     @State private var dropTarget = ColorDropTarget()
     private let barHeight: CGFloat = 48
 
@@ -48,8 +50,10 @@ struct CanvasDesk: View {
                                 .allowsHitTesting(false)
                         }
                         if let panel = session.panel {
-                            Color.black.opacity(0.001).ignoresSafeArea()
-                                .onTapGesture { session.panel = nil }
+                            if panel != .colors || palettePosition == nil || !supportsFloatingColors(geometry.size.width, height) {
+                                Color.black.opacity(0.001).ignoresSafeArea()
+                                    .onTapGesture { session.panel = nil }
+                            }
                             panels(panel,width:geometry.size.width,height:height)
                         }
                         DropFeedback(target:dropTarget,pigment:session.tools.color)
@@ -136,36 +140,88 @@ struct CanvasDesk: View {
         .accessibilityLabel(name).accessibilityIdentifier("desk-"+name.lowercased())
     }
 
+    private func supportsFloatingColors(_ width: CGFloat, _ height: CGFloat) -> Bool {
+        UIDevice.current.userInterfaceIdiom == .pad && width >= 680 && height >= 520
+    }
+
     private func panels(_ panel: StudioPanel, width: CGFloat, height: CGFloat) -> some View {
         let leading = panel == .actions || panel == .tones || panel == .quick
-        let w = min(width-18,panel == .library ? 402 : 338)
+        let tablet = supportsFloatingColors(width, height)
+        let movable = tablet && panel == .colors
+        let detached = movable && palettePosition != nil
+        let palette = PaletteLayout(area: CGSize(width: width, height: height))
+        let frame = palette.frame(at: palettePosition, drag: paletteOffset)
+        let w = min(width - 18, panel == .library ? (tablet ? 420 : 402) : 338)
         let limit: CGFloat = switch panel {
-        case .layers: 425
+        case .layers: tablet ? 482 : 425
         case .colors: 518
-        case .library: 588
+        case .library: tablet ? 716 : 588
         case .actions: 468
         case .tones: 320
         case .quick: 285
         }
-        return VStack(spacing:0) {
+        let inspector = VStack(spacing: 0) {
+            if movable { paletteHandle(palette) }
             switch panel {
             case .actions:
                 StudioActions(session:session,onShare:{ sharing = true },onPhoto:{ insertPhoto = true },onText:{ insertingText = true })
             case .tones: StudioToneList(session:session)
             case .library: StudioBrushes(session:session)
             case .layers: StudioLayers(session:session)
-            case .colors: StudioColors(session:session)
+            case .colors: StudioColors(session:session, floating:detached)
             case .quick: StudioShortcuts(session:session)
             }
         }
-        .frame(width:w,height:min(limit,height-14),alignment:.top)
+        .frame(width: movable ? frame.width : w,
+               height: movable ? frame.height : max(1, min(limit, height - 16)), alignment: .top)
         .background(.ultraThinMaterial)
-        .background(Color(white:0.115).opacity(0.84))
-        .clipShape(RoundedRectangle(cornerRadius:16))
-        .overlay(RoundedRectangle(cornerRadius:16).stroke(.white.opacity(0.12),lineWidth:0.6))
-        .shadow(color:.black.opacity(0.4),radius:18,y:5)
-        .padding(8)
-        .frame(maxWidth:.infinity,maxHeight:.infinity,alignment:leading ? .topLeading : .topTrailing)
+        .background(Color(white: 0.115).opacity(0.84))
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16).stroke(.white.opacity(0.12), lineWidth: 0.6)
+                .allowsHitTesting(false)
+        }
+        .shadow(color: .black.opacity(0.4), radius: 18, y: 5)
+        return Group {
+            if movable {
+                inspector.position(x: frame.midX, y: frame.midY)
+            } else {
+                inspector.padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity,
+                           alignment: leading ? .topLeading : .topTrailing)
+            }
+        }
+    }
+
+    private func paletteHandle(_ layout: PaletteLayout) -> some View {
+        ZStack {
+            Capsule().fill(.secondary).frame(width: 47, height: 5)
+                .frame(width: 112, height: 28).contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 3, coordinateSpace: .named("paintingDesk"))
+                    .updating($paletteOffset) { value, state, _ in state = value.translation }
+                    .onEnded { value in
+                        palettePosition = layout.moved(from: palettePosition, by: value.translation)
+                    })
+                .onTapGesture(count: 2) { palettePosition = nil }
+                .accessibilityElement()
+                .accessibilityLabel("Move color panel")
+                .accessibilityIdentifier("palette-grip")
+                .accessibilityValue(palettePosition == nil ? "Docked" : "Floating")
+                .accessibilityHint("Drag to float the colors over your painting. Double-tap to dock.")
+                .accessibilityAction(named: "Move left") { palettePosition = CGPoint(x: 0.04, y: 0.3) }
+                .accessibilityAction(named: "Move right") { palettePosition = CGPoint(x: 0.96, y: 0.3) }
+                .accessibilityAction(named: "Dock") { palettePosition = nil }
+            if palettePosition != nil {
+                Button { palettePosition = nil } label: {
+                    Image(systemName: "arrow.up.right.square")
+                        .frame(width: 42, height: 28).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain).foregroundStyle(.secondary)
+                .accessibilityLabel("Dock colors").accessibilityIdentifier("palette-dock")
+                .frame(maxWidth: .infinity, alignment: .trailing)
+            }
+        }
+        .frame(height: 28)
     }
 
     private func toneSlider(_ text: String, _ value: Binding<Double>, _ range: ClosedRange<Double>) -> some View {
