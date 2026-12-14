@@ -32,7 +32,7 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
         f"[Watch the recordings and download rankings on {ticket}]({check_url}) · "
         f"[Browse the source]({REPOSITORY}/tree/main/apps/{slug})",
         "", "## Build history", "",
-        "| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |",
+        "| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |",
         "| --- | --- | --- | --- | --- | --- |",
     ]
     findings = []
@@ -50,7 +50,7 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
                 raise ValueError(f"Recording not verified in Linear for {run}")
         s = details["summary"]
         total = checks["passedTests"] + checks["failedTests"] + checks.get("skippedTests", 0)
-        refs = f"{s['archiveMatched']}/{s['archiveTotal']}" if s["archiveTotal"] else "Public images"
+        refs = f"{s['archiveMatched']}/{s['archiveTotal']}" if s["archiveTotal"] else ("Public images" if s["paired"] else "Unpaired")
         flows = f"{s['completeOrderedFlows']}/{s['flows']}" if s["flows"] else "Unmeasured"
         label = " · retest" if meta.get("selected") else ""
         if meta.get("selected") and s["paired"] == 0:
@@ -76,7 +76,7 @@ def report(slug: str, plan: dict, ledger: dict | None = None):
 
 def snapshot(root=ROOT):
     notes = json.loads(data(root / "docs/checkpoints.json"))
-    body = ["# Verification history", "", "This page collects the release notes from the five Hug projects. Each recording uses an isolated example library or journal on the AWS Mac.", ""]
+    body = ["# Verification history", "", "These journals follow the iOS test runs on the AWS Mac. Each recording uses an isolated example profile. The table for each app links to its source and the review ticket in Hug.", ""]
     for key, plan in notes.items():
         title, content = report(key, plan)
         body.append("## " + title + "\n\n" + content.replace("\n## ", "\n### ") + "\n")

@@ -9,7 +9,11 @@
     },
     "commits": {
       "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.",
-      "4ff2fef": "Link video intervals to specific actions. The remaining seven topics are offline recovery, departure planning, itinerary sharing, system surfaces, empty Passport, calendar import and CSV import. A clip demonstrates the recorded steps only."
+      "4ff2fef": "Link video intervals to specific actions. The remaining seven topics are offline recovery, departure planning, itinerary sharing, system surfaces, empty Passport, calendar import and CSV import. A clip demonstrates the recorded steps only.",
+      "cd238e8": "Review a calendar proposal and reject duplicate flight entries.",
+      "bfcffad": "Preview a redacted CSV and reopen it before transferring a flight history.",
+      "d14ab97": "Separate early and late arrivals and group Passport trends by airport-local date.",
+      "3e7c4d9": "Plan 117 screenshots over 28 feature tickets, including airport observations and favorite restoration."
     }
   },
   "openphotos": {
@@ -65,17 +69,24 @@
       "b87b428": "Record the source of frames in the simulator’s isolated sample library. Imported items never qualify for the sample confirmation.",
       "4229d94": "Pin the screen 072 correction to the reviewed file hash. The unmodified recording remains available.",
       "80d38ac": "Show twelve looks with warm, cool and neutral fades. Preserve saved mixes and exercise cancellation before applying a new look.",
-      "a9b62f2": "Keep the wrong menu states out of the screen count and retain their original screenshots."
+      "a9b62f2": "Keep the wrong menu states out of the screen count and retain their original screenshots.",
+      "301bb79": "Preserve slide order and the current photo when changing a memory or its look.",
+      "64b4693": "Use on-device analysis to level the horizon and center the edited photo.",
+      "6dcd214": "Choose individual edit components to paste and preserve the ratio after switching orientation.",
+      "96384f3": "Rehearse a real deletion in a second isolated photo collection with original examples."
     }
   },
   "openapplebooks": {
     "issue": "HUG-205",
-    "status": "The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 192 screens and 37 ordered paths. Device widget pinning, camera input and hosted services remain unverified.",
+    "status": "The last full walkthrough passed 45 of 45 tests. The revised suite targets all 82 ordered flows. The 273-frame map is a plan until an individual run reproduces the states in order.",
     "runs": {
       "books-01": "Captured the baseline reading and listening route.",
       "books-02": "The supplementary test failed while verifying the Added label after a library action.",
       "books-03": "The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified.",
-      "books-04": "22 of 25 tests passed. 146 screenshots include the unpaired widget privacy control. The Home carousel was offscreen, the hidden library progress control lacked a reachable identifier and autocorrection changed a collection name. Recheck all three on the next build."
+      "books-04": "22 of 25 tests passed. 146 screenshots include the unpaired widget privacy control. The Home carousel was offscreen, the hidden library progress control lacked a reachable identifier and autocorrection changed a collection name. Recheck all three on the next build.",
+      "books-05": "Seven tests stopped early in the audiobook categories, reading guide, nested genres, reading club, Continue management, search history and local reader switcher.",
+      "books-06": "The seven interrupted journeys all passed when run together. This recording covers only those tests.",
+      "books-07": "All 45 tests passed with 287 captures. The recording covers 216 distinct reference screens and 53 complete ordered flows. All 28 feature tickets have separate reviewed clips."
     },
     "commits": {
       "9555f67": "Added the independent EPUB, PDF and audiobook library, source credits, playback, and a revised sleep-timer presentation.",
@@ -106,7 +117,10 @@
       "41f538e": "Connect the store and audiobook sections to genre shelves, editorial grids and playable editions.",
       "1418d4f": "Exercise nested genre lists, retained navigation and audiobook playback.",
       "9f863f2": "Publish the capture index separately so the complete flow list remains accessible on Linear.",
-      "3524b3f": "Add full and compact rankings for free titles. Swift checks cover rating ties, personal history, genre combinations, duplicate IDs, hidden titles and private imports."
+      "3524b3f": "Add full and compact rankings for free titles. Swift checks cover rating ties, personal history, genre combinations, duplicate IDs, hidden titles and private imports.",
+      "644581f": "Use the reader’s typography and layout in the chapter rail.",
+      "726c6db": "Exercise series grouping, local storage and bulk library actions.",
+      "c1efb3c": "Map the remaining collection and reading list steps to the 273 reference images across 82 flows."
     }
   },
   "openheadspace": {
@@ -146,7 +160,8 @@
       "flo-03": "Captured 401 XCTest stills and one verified frame of a held category. The recorder skipped time during calendar setup. Matching the app’s own screenshots against the video reduced mean grayscale error from 37.59 to 2.88 out of 255. Eleven stills with uncertain timing keep their screenshot scores and are excluded from clips and motion measurements.",
       "flo-04": "Verified 415 screenshots and a held category from the recording. Posting a poll, voting, chart scrolling and reading the week 42 entry passed. In dark mode the profile button did not accept taps after returning from Partner. Ten captures still show an earlier screen, an obstructing sheet or a moving picker. Each retains its hash and rejection reason. Four additional screenshots lack a reliable video timestamp. The review excludes them from motion comparisons. Two of three motion references have an interval, and the final check-in still needs an endpoint.",
       "flo-05": "The 401 verified visual comparisons averaged 74.53. One check found that the sample profile reset its metric setting on launch. The check-in walkthrough is on HUG-248. The complete recording, rankings and three motion comparisons are on HUG-301.",
-      "flo-06": "The selected profile retained its unit choice after relaunch. The simulator kept dark mode across tabs. Ten comparable frames averaged 75.31. See HUG-266 for the clip."
+      "flo-06": "The selected profile retained its unit choice after relaunch. The simulator kept dark mode across tabs. Ten comparable frames averaged 75.31. See HUG-266 for the clip.",
+      "flo-07": "The assistant closed. The symptom summary was below the visible portion of Today and the cycle detail test stopped early."
     },
     "commits": {
       "9a7d63b": "Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.",
@@ -165,7 +180,140 @@
       "794b2e3": "Draw original resting, discomfort and completion scenes. Motion pauses when the app is inactive or Reduce Motion is enabled. The test now records returning to Today.",
       "01ad8d0": "Reopen the same local journal during the preference check and verify the metric setting and appearance after relaunch.",
       "36cc640": "Exclude the hash of the closing assistant image from the cycle detail results.",
-      "30feb6f": "Wait for the assistant to leave the screen before capturing cycle detail."
+      "30feb6f": "Wait for the assistant to leave the screen before capturing cycle detail.",
+      "45cb1b5": "Bring the symptom control above the tab bar before checking the cycle detail."
+    }
+  },
+  "openthings": {
+    "issue": "HUG-311",
+    "status": "The second run reached all 11 public previews. The widget preview stopped early. More tests for scheduling and moves are ready for a separate walkthrough.",
+    "runs": {
+      "things-01": "The introduction, Move panel and quick-entry relaunch failed. Three other tests passed.",
+      "things-02": "All six earlier cases passed. The additional Today widget preview was the only failure."
+    },
+    "commits": {
+      "2ea49cc": "Expose project start dates and deferred items from the project and list views.",
+      "1bc9a81": "Mark the current destination and search deferred projects when moving tasks.",
+      "6de3f90": "Check repeated tutorial visits, checklist progress and cancellation."
+    }
+  },
+  "openiawriter": {
+    "issue": "HUG-321",
+    "status": "The recorded exercises use an isolated local library. The app has no verified matching screen archive for visual scoring.",
+    "runs": {
+      "iawriter-01": "Library and editing checks passed. The focus, style and sources test stopped early.",
+      "iawriter-02": "The focus switches did not reach the requested state. The two misleading captures remain excluded."
+    },
+    "commits": {
+      "f490cd9": "Check the focus setting itself and show copy confirmation in the export view.",
+      "0266515": "Transfer a local copy through Files and export a versioned document.",
+      "ee3d86e": "Maintain local links after title changes and resolve relative paths.",
+      "8116b79": "Exercise the destination chooser and follow a renamed target."
+    }
+  },
+  "openroam": {
+    "issue": "HUG-331",
+    "status": "The initial outline, navigation, capture and focus checks passed. More extensive graph and transfer tests are now in the suite.",
+    "runs": {
+      "roam-01": "The first four tests recorded 22 states. No paired reference frames were available."
+    },
+    "commits": {
+      "817b4d4": "Save destination dates and retain outline order when a capture changes graphs.",
+      "24f0ddb": "Preserve task identity when toggling state from another surface.",
+      "1866fa3": "Check cancellation, completion and reopening in search."
+    }
+  },
+  "opentolan": {
+    "issue": "HUG-358",
+    "status": "The first recording covered 17 of 18 public frames and one complete sequence. The history confirmation lacked a visible Cancel control.",
+    "runs": {
+      "tolan-01": "Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector."
+    },
+    "commits": {
+      "d1672da": "Present explicit cancellation for history and profile removal.",
+      "c67a0b7": "Correct age wheel contrast and record the second launch independently."
+    }
+  },
+  "openclaude": {
+    "issue": "HUG-376",
+    "status": "The example workspace uses local replies and sample files. Three of five public captures have comparable states in the first recording.",
+    "runs": {
+      "claude-01": "Eight tests passed. Artifact editing stopped before the text was accepted and deletion stopped at confirmation. The latter issue has only one screenshot in this run."
+    },
+    "commits": {
+      "3285b2a": "Focus the artifact editor, then offer an explicit Cancel control for chat deletion."
+    }
+  },
+  "openchantlings": {
+    "issue": "HUG-384",
+    "status": "The stage and pitch fallback passed with simulated input. Microphone quality and output timing still need independent measurement.",
+    "runs": {
+      "chantlings-01": "Keeping, replaying and removing a take stopped before completion. The 14 recorded states have no matched screen archive."
+    },
+    "commits": {
+      "10e7fd2": "Disambiguate discard and wait for replay to close before opening saved takes."
+    }
+  },
+  "openweather": {
+    "issue": "HUG-392",
+    "status": "This study uses example forecasts. The first recording included 18 of 20 public preview frames. The saved place and plan cancellation tests need another run.",
+    "runs": {
+      "weather-01": "Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions."
+    },
+    "commits": {
+      "74e270a": "Dismiss city search before changing the unit system and verify the demonstration skip.",
+      "731d821": "Wait for the system icon dialog before proceeding to the hourly forecast."
+    }
+  },
+  "openprocreate": {
+    "issue": "HUG-401",
+    "status": "The first three drawing tests passed. The captures cover finger input and sample artwork. Physical stylus pressure and latency remain unmeasured.",
+    "runs": {
+      "procreate-01": "The gallery, paint, layer, undo, export, selection and fill tests produced 21 original captures."
+    },
+    "commits": {
+      "985845a": "Reorder artwork in the gallery and refine brush response and connected fills."
+    }
+  },
+  "openpinterest": {
+    "issue": "HUG-410",
+    "status": "The first recording covered 14 public frames. Some account and permission steps are intentionally local. The collage issue had no usable recording on the first pass.",
+    "runs": {
+      "pinterest-01": "The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips."
+    },
+    "commits": {
+      "04ceb8d": "Expose individual filter and collage controls and wait for the earlier sheet to close."
+    }
+  },
+  "openmuse": {
+    "issue": "HUG-419",
+    "status": "The original board examples demonstrate capture and navigation. There is no matched screen archive for this study.",
+    "runs": {
+      "muse-01": "Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures."
+    },
+    "commits": {
+      "d6953d5": "Exercise board navigation, editing and restoration across launches."
+    }
+  },
+  "openmercury": {
+    "issue": "HUG-428",
+    "status": "All transfers and balances belong to an isolated example ledger. The first recording covered five public reference screens.",
+    "runs": {
+      "mercury-01": "The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts."
+    },
+    "commits": {
+      "c172554": "Keep the entire typed memo and present explicit decisions about the card status."
+    }
+  },
+  "openlinear": {
+    "issue": "HUG-437",
+    "status": "The workspace here is a local issue tracker demo. The first recording includes 10 comparable frames out of 25 public previews.",
+    "runs": {
+      "linear-01": "Three tests passed. Project navigation and the combined issue, comment and filter case stopped early."
+    },
+    "commits": {
+      "0d7845e": "Pin grouped issue views and reopen them on other navigation surfaces.",
+      "e2a48c4": "Verify sub-issues, saved views, triage and archive recovery."
     }
   }
 }

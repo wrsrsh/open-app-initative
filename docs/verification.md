@@ -1,6 +1,6 @@
 # Verification history
 
-This page collects the release notes from the five Hug projects. Each recording uses an isolated example library or journal on the AWS Mac.
+These journals follow the iOS test runs on the AWS Mac. Each recording uses an isolated example profile. The table for each app links to its source and the review ticket in Hug.
 
 ## OpenFlighty · Builds and verification
 
@@ -10,7 +10,7 @@ All five tests in the last full run passed. We aligned the recording with all 36
 
 ### Build history
 
-| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | flighty-01 | 3/5 | 4/27 | 57.16 | Public images | Unmeasured |
 | flighty-02 | 5/5 | 5/36 | 59.10 | Public images | Unmeasured |
@@ -24,6 +24,10 @@ All five tests in the last full run passed. We aligned the recording with all 36
 
 ### Source milestones
 
+- [3e7c4d9](https://github.com/wrsrsh/open-app-initative/commit/3e7c4d9) Plan 117 screenshots over 28 feature tickets, including airport observations and favorite restoration.
+- [d14ab97](https://github.com/wrsrsh/open-app-initative/commit/d14ab97) Separate early and late arrivals and group Passport trends by airport-local date.
+- [bfcffad](https://github.com/wrsrsh/open-app-initative/commit/bfcffad) Preview a redacted CSV and reopen it before transferring a flight history.
+- [cd238e8](https://github.com/wrsrsh/open-app-initative/commit/cd238e8) Review a calendar proposal and reject duplicate flight entries.
 - [4ff2fef](https://github.com/wrsrsh/open-app-initative/commit/4ff2fef) Link video intervals to specific actions. The remaining seven topics are offline recovery, departure planning, itinerary sharing, system surfaces, empty Passport, calendar import and CSV import. A clip demonstrates the recorded steps only.
 - [ae373c0](https://github.com/wrsrsh/open-app-initative/commit/ae373c0) Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.
 
@@ -41,7 +45,7 @@ All 36 tests passed in photos-13. The 258 captures covered 126 of 128 archive sc
 
 ### Build history
 
-| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | photos-01 · retest | 0/1 | 27/27 | 74.32 | 0/128 | 0/52 |
 | photos-02 | 7/10 | 70/70 | 62.67 | 38/128 | 9/52 |
@@ -77,6 +81,10 @@ All 36 tests passed in photos-13. The 258 captures covered 126 of 128 archive sc
 
 ### Source milestones
 
+- [96384f3](https://github.com/wrsrsh/open-app-initative/commit/96384f3) Rehearse a real deletion in a second isolated photo collection with original examples.
+- [6dcd214](https://github.com/wrsrsh/open-app-initative/commit/6dcd214) Choose individual edit components to paste and preserve the ratio after switching orientation.
+- [64b4693](https://github.com/wrsrsh/open-app-initative/commit/64b4693) Use on-device analysis to level the horizon and center the edited photo.
+- [301bb79](https://github.com/wrsrsh/open-app-initative/commit/301bb79) Preserve slide order and the current photo when changing a memory or its look.
 - [a9b62f2](https://github.com/wrsrsh/open-app-initative/commit/a9b62f2) Keep the wrong menu states out of the screen count and retain their original screenshots.
 - [80d38ac](https://github.com/wrsrsh/open-app-initative/commit/80d38ac) Show twelve looks with warm, cool and neutral fades. Preserve saved mixes and exercise cancellation before applying a new look.
 - [4229d94](https://github.com/wrsrsh/open-app-initative/commit/4229d94) Pin the screen 072 correction to the reviewed file hash. The unmodified recording remains available.
@@ -120,21 +128,27 @@ Each source link opens a GitHub commit. A run may predate that change. Each reco
 
 ## OpenAppleBooks · Builds and verification
 
-The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. The review bundle is on HUG-205. Twenty-six of the 28 feature issues have their own clips and two stills. The audiobook storefront and removal routes still need dedicated clips. Later tests plan 192 screens and 37 ordered paths. Device widget pinning, camera input and hosted services remain unverified.
+The last full walkthrough passed 45 of 45 tests. The revised suite targets all 82 ordered flows. The 273-frame map is a plan until an individual run reproduces the states in order.
 
 [Watch the recordings and download rankings on HUG-205](https://linear.app/taicu/issue/HUG-205) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openapplebooks)
 
 ### Build history
 
-| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | books-01 · retest | 1/1 | 33/33 | 73.00 | 33/273 | 1/82 |
 | books-02 | 1/2 | 112/112 | 71.59 | 112/273 | 9/82 |
 | books-03 | 1/2 | 114/114 | 71.75 | 114/273 | 9/82 |
 | books-04 | 22/25 | 145/146 | 71.67 | 135/273 | 19/82 |
+| books-05 | 38/45 | 254/261 | 68.73 | 194/273 | 45/82 |
+| books-06 · retest | 7/7 | 44/44 | 64.69 | 43/273 | 10/82 |
+| books-07 | 45/45 | 280/287 | 67.86 | 216/273 | 53/82 |
 
 ### What changed
 
+- **books-07** All 45 tests passed with 287 captures. The recording covers 216 distinct reference screens and 53 complete ordered flows. All 28 feature tickets have separate reviewed clips.
+- **books-06** The seven interrupted journeys all passed when run together. This recording covers only those tests.
+- **books-05** Seven tests stopped early in the audiobook categories, reading guide, nested genres, reading club, Continue management, search history and local reader switcher.
 - **books-04** 22 of 25 tests passed. 146 screenshots include the unpaired widget privacy control. The Home carousel was offscreen, the hidden library progress control lacked a reachable identifier and autocorrection changed a collection name. Recheck all three on the next build.
 - **books-03** The library step passed. A custom timer control was outside the visible area, leaving the final steps unverified.
 - **books-02** The supplementary test failed while verifying the Added label after a library action.
@@ -142,6 +156,9 @@ The fourth run reached 135 of 273 distinct screens and 19 of 82 ordered flows. T
 
 ### Source milestones
 
+- [c1efb3c](https://github.com/wrsrsh/open-app-initative/commit/c1efb3c) Map the remaining collection and reading list steps to the 273 reference images across 82 flows.
+- [726c6db](https://github.com/wrsrsh/open-app-initative/commit/726c6db) Exercise series grouping, local storage and bulk library actions.
+- [644581f](https://github.com/wrsrsh/open-app-initative/commit/644581f) Use the reader’s typography and layout in the chapter rail.
 - [3524b3f](https://github.com/wrsrsh/open-app-initative/commit/3524b3f) Add full and compact rankings for free titles. Swift checks cover rating ties, personal history, genre combinations, duplicate IDs, hidden titles and private imports.
 - [9f863f2](https://github.com/wrsrsh/open-app-initative/commit/9f863f2) Publish the capture index separately so the complete flow list remains accessible on Linear.
 - [1418d4f](https://github.com/wrsrsh/open-app-initative/commit/1418d4f) Exercise nested genre lists, retained navigation and audiobook playback.
@@ -186,7 +203,7 @@ All 18 tests passed in headspace-05 on the AWS Mac. The 296 stills include 285 c
 
 ### Build history
 
-| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | headspace-01 | 12/14 | 194/199 | 75.98 | 194/240 | 20/59 |
 | headspace-02 · retest | 2/2 | 21/21 | 70.96 | 21/240 | 1/59 |
@@ -234,7 +251,7 @@ Flo’s fifth run passed 42 of 43 tests. Review covered all 358 archive screens 
 
 ### Build history
 
-| AWS run | Tests passed | Screens scored | Mean score | Reference screens | Ordered flows |
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
 | --- | --- | --- | --- | --- | --- |
 | flo-01 | 11/14 | 121/123 | 77.46 | 121/358 | 5/70 |
 | flo-02 | 34/43 | 311/325 | 74.49 | 311/358 | 22/70 |
@@ -242,9 +259,11 @@ Flo’s fifth run passed 42 of 43 tests. Review covered all 358 archive screens 
 | flo-04 | 42/43 | 392/416 | 73.66 | 349/358 | 60/70 |
 | flo-05 | 42/43 | 401/418 | 74.53 | 358/358 | 69/70 |
 | flo-06 · retest | 1/1 | 10/11 | 75.31 | 10/358 | 1/70 |
+| flo-07 · retest | 0/1 | 14/14 | 67.97 | 14/358 | 1/70 |
 
 ### What changed
 
+- **flo-07** The assistant closed. The symptom summary was below the visible portion of Today and the cycle detail test stopped early.
 - **flo-06** The selected profile retained its unit choice after relaunch. The simulator kept dark mode across tabs. Ten comparable frames averaged 75.31. See HUG-266 for the clip.
 - **flo-05** The 401 verified visual comparisons averaged 74.53. One check found that the sample profile reset its metric setting on launch. The check-in walkthrough is on HUG-248. The complete recording, rankings and three motion comparisons are on HUG-301.
 - **flo-04** Verified 415 screenshots and a held category from the recording. Posting a poll, voting, chart scrolling and reading the week 42 entry passed. In dark mode the profile button did not accept taps after returning from Partner. Ten captures still show an earlier screen, an obstructing sheet or a moving picker. Each retains its hash and rejection reason. Four additional screenshots lack a reliable video timestamp. The review excludes them from motion comparisons. Two of three motion references have an interval, and the final check-in still needs an endpoint.
@@ -254,6 +273,7 @@ Flo’s fifth run passed 42 of 43 tests. Review covered all 358 archive screens 
 
 ### Source milestones
 
+- [45cb1b5](https://github.com/wrsrsh/open-app-initative/commit/45cb1b5) Bring the symptom control above the tab bar before checking the cycle detail.
 - [30feb6f](https://github.com/wrsrsh/open-app-initative/commit/30feb6f) Wait for the assistant to leave the screen before capturing cycle detail.
 - [36cc640](https://github.com/wrsrsh/open-app-initative/commit/36cc640) Exclude the hash of the closing assistant image from the cycle detail results.
 - [01ad8d0](https://github.com/wrsrsh/open-app-initative/commit/01ad8d0) Reopen the same local journal during the preference check and verify the metric setting and appearance after relaunch.
@@ -271,6 +291,332 @@ Flo’s fifth run passed 42 of 43 tests. Review covered all 358 archive screens 
 - [cd80dff](https://github.com/wrsrsh/open-app-initative/commit/cd80dff) Added real starting states in the same recorded test as each journey. Corrected the naming of the symptom-pattern and cycle-information captures.
 - [d613b20](https://github.com/wrsrsh/open-app-initative/commit/d613b20) Reserved space for the tab bar, separated calendar and modal controls, and restored full-width hit targets.
 - [9a7d63b](https://github.com/wrsrsh/open-app-initative/commit/9a7d63b) Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenThings · Builds and verification
+
+The second run reached all 11 public previews. The widget preview stopped early. More tests for scheduling and moves are ready for a separate walkthrough.
+
+[Watch the recordings and download rankings on HUG-311](https://linear.app/taicu/issue/HUG-311) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openthings)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| things-01 | 3/6 | 8/19 | 83.76 | 8/11 | 1/1 |
+| things-02 | 6/7 | 11/23 | 76.17 | 11/11 | 1/1 |
+
+### What changed
+
+- **things-02** All six earlier cases passed. The additional Today widget preview was the only failure.
+- **things-01** The introduction, Move panel and quick-entry relaunch failed. Three other tests passed.
+
+### Source milestones
+
+- [6de3f90](https://github.com/wrsrsh/open-app-initative/commit/6de3f90) Check repeated tutorial visits, checklist progress and cancellation.
+- [1bc9a81](https://github.com/wrsrsh/open-app-initative/commit/1bc9a81) Mark the current destination and search deferred projects when moving tasks.
+- [2ea49cc](https://github.com/wrsrsh/open-app-initative/commit/2ea49cc) Expose project start dates and deferred items from the project and list views.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenIAWriter · Builds and verification
+
+The recorded exercises use an isolated local library. The app has no verified matching screen archive for visual scoring.
+
+[Watch the recordings and download rankings on HUG-321](https://linear.app/taicu/issue/HUG-321) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openiawriter)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| iawriter-01 | 4/5 | 0/15 | — | Unpaired | Unmeasured |
+| iawriter-02 | 5/6 | 0/23 | — | Unpaired | Unmeasured |
+
+### What changed
+
+- **iawriter-02** The focus switches did not reach the requested state. The two misleading captures remain excluded.
+- **iawriter-01** Library and editing checks passed. The focus, style and sources test stopped early.
+
+### Source milestones
+
+- [8116b79](https://github.com/wrsrsh/open-app-initative/commit/8116b79) Exercise the destination chooser and follow a renamed target.
+- [ee3d86e](https://github.com/wrsrsh/open-app-initative/commit/ee3d86e) Maintain local links after title changes and resolve relative paths.
+- [0266515](https://github.com/wrsrsh/open-app-initative/commit/0266515) Transfer a local copy through Files and export a versioned document.
+- [f490cd9](https://github.com/wrsrsh/open-app-initative/commit/f490cd9) Check the focus setting itself and show copy confirmation in the export view.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenRoam · Builds and verification
+
+The initial outline, navigation, capture and focus checks passed. More extensive graph and transfer tests are now in the suite.
+
+[Watch the recordings and download rankings on HUG-331](https://linear.app/taicu/issue/HUG-331) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openroam)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| roam-01 | 4/4 | 0/22 | — | Unpaired | Unmeasured |
+
+### What changed
+
+- **roam-01** The first four tests recorded 22 states. No paired reference frames were available.
+
+### Source milestones
+
+- [1866fa3](https://github.com/wrsrsh/open-app-initative/commit/1866fa3) Check cancellation, completion and reopening in search.
+- [24f0ddb](https://github.com/wrsrsh/open-app-initative/commit/24f0ddb) Preserve task identity when toggling state from another surface.
+- [817b4d4](https://github.com/wrsrsh/open-app-initative/commit/817b4d4) Save destination dates and retain outline order when a capture changes graphs.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenTolan · Builds and verification
+
+The first recording covered 17 of 18 public frames and one complete sequence. The history confirmation lacked a visible Cancel control.
+
+[Watch the recordings and download rankings on HUG-358](https://linear.app/taicu/issue/HUG-358) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/opentolan)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| tolan-01 | 6/7 | 17/43 | 73.21 | 17/18 | 1/1 |
+
+### What changed
+
+- **tolan-01** Six of seven tests passed. The environment and history test stopped at the confirmation. The recording also showed low contrast in the age selector.
+
+### Source milestones
+
+- [c67a0b7](https://github.com/wrsrsh/open-app-initative/commit/c67a0b7) Correct age wheel contrast and record the second launch independently.
+- [d1672da](https://github.com/wrsrsh/open-app-initative/commit/d1672da) Present explicit cancellation for history and profile removal.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenClaude · Builds and verification
+
+The example workspace uses local replies and sample files. Three of five public captures have comparable states in the first recording.
+
+[Watch the recordings and download rankings on HUG-376](https://linear.app/taicu/issue/HUG-376) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openclaude)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| claude-01 | 8/10 | 3/50 | 81.09 | 3/5 | Unmeasured |
+
+### What changed
+
+- **claude-01** Eight tests passed. Artifact editing stopped before the text was accepted and deletion stopped at confirmation. The latter issue has only one screenshot in this run.
+
+### Source milestones
+
+- [3285b2a](https://github.com/wrsrsh/open-app-initative/commit/3285b2a) Focus the artifact editor, then offer an explicit Cancel control for chat deletion.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenChantlings · Builds and verification
+
+The stage and pitch fallback passed with simulated input. Microphone quality and output timing still need independent measurement.
+
+[Watch the recordings and download rankings on HUG-384](https://linear.app/taicu/issue/HUG-384) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openchantlings)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| chantlings-01 | 2/3 | 0/14 | — | Unpaired | Unmeasured |
+
+### What changed
+
+- **chantlings-01** Keeping, replaying and removing a take stopped before completion. The 14 recorded states have no matched screen archive.
+
+### Source milestones
+
+- [10e7fd2](https://github.com/wrsrsh/open-app-initative/commit/10e7fd2) Disambiguate discard and wait for replay to close before opening saved takes.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenWeather · Builds and verification
+
+This study uses example forecasts. The first recording included 18 of 20 public preview frames. The saved place and plan cancellation tests need another run.
+
+[Watch the recordings and download rankings on HUG-392](https://linear.app/taicu/issue/HUG-392) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openweather)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| weather-01 | 4/6 | 18/39 | 71.81 | 18/20 | 1/2 |
+
+### What changed
+
+- **weather-01** Review found a lingering keyboard and a late system icon alert. The first recording retains these original conditions.
+
+### Source milestones
+
+- [731d821](https://github.com/wrsrsh/open-app-initative/commit/731d821) Wait for the system icon dialog before proceeding to the hourly forecast.
+- [74e270a](https://github.com/wrsrsh/open-app-initative/commit/74e270a) Dismiss city search before changing the unit system and verify the demonstration skip.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenProcreate · Builds and verification
+
+The first three drawing tests passed. The captures cover finger input and sample artwork. Physical stylus pressure and latency remain unmeasured.
+
+[Watch the recordings and download rankings on HUG-401](https://linear.app/taicu/issue/HUG-401) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openprocreate)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| procreate-01 | 3/3 | 0/21 | — | Unpaired | Unmeasured |
+
+### What changed
+
+- **procreate-01** The gallery, paint, layer, undo, export, selection and fill tests produced 21 original captures.
+
+### Source milestones
+
+- [985845a](https://github.com/wrsrsh/open-app-initative/commit/985845a) Reorder artwork in the gallery and refine brush response and connected fills.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenPinterest · Builds and verification
+
+The first recording covered 14 public frames. Some account and permission steps are intentionally local. The collage issue had no usable recording on the first pass.
+
+[Watch the recordings and download rankings on HUG-410](https://linear.app/taicu/issue/HUG-410) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openpinterest)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| pinterest-01 | 6/8 | 14/55 | 63.83 | 14/23 | 0/1 |
+
+### What changed
+
+- **pinterest-01** The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips.
+
+### Source milestones
+
+- [04ceb8d](https://github.com/wrsrsh/open-app-initative/commit/04ceb8d) Expose individual filter and collage controls and wait for the earlier sheet to close.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenMuse · Builds and verification
+
+The original board examples demonstrate capture and navigation. There is no matched screen archive for this study.
+
+[Watch the recordings and download rankings on HUG-419](https://linear.app/taicu/issue/HUG-419) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openmuse)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| muse-01 | 3/3 | 0/18 | — | Unpaired | Unmeasured |
+
+### What changed
+
+- **muse-01** Three tests exercised the inbox, nested boards, drawing, export and privacy controls with 18 captures.
+
+### Source milestones
+
+- [d6953d5](https://github.com/wrsrsh/open-app-initative/commit/d6953d5) Exercise board navigation, editing and restoration across launches.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenMercury · Builds and verification
+
+All transfers and balances belong to an isolated example ledger. The first recording covered five public reference screens.
+
+[Watch the recordings and download rankings on HUG-428](https://linear.app/taicu/issue/HUG-428) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openmercury)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| mercury-01 | 3/5 | 5/25 | 77.13 | 5/5 | Unmeasured |
+
+### What changed
+
+- **mercury-01** The card and memo tests stopped early. Three other tests passed. All eight feature issues have an excerpt, including partial attempts.
+
+### Source milestones
+
+- [c172554](https://github.com/wrsrsh/open-app-initative/commit/c172554) Keep the entire typed memo and present explicit decisions about the card status.
+
+### How to read these results
+
+Each row describes one recording. A retest covers only the listed branch. A dash means there were no comparable reference states in that retest. An ordered flow requires every expected state in sequence during the same test. The visual score combines luminance structure and RGB agreement on explicitly paired states. Screens with no reference have no score. Different runs may cover different scenes.
+
+Each source link opens a GitHub commit. A run may predate that change. Each recording has its own score.
+
+## OpenLinear · Builds and verification
+
+The workspace here is a local issue tracker demo. The first recording includes 10 comparable frames out of 25 public previews.
+
+[Watch the recordings and download rankings on HUG-437](https://linear.app/taicu/issue/HUG-437) · [Browse the source](https://github.com/wrsrsh/open-app-initative/tree/main/apps/openlinear)
+
+### Build history
+
+| AWS run | Tests passed | Scored / captured | Mean score | Reference screens | Ordered flows |
+| --- | --- | --- | --- | --- | --- |
+| linear-01 | 3/5 | 10/34 | 79.33 | 10/25 | 0/1 |
+
+### What changed
+
+- **linear-01** Three tests passed. Project navigation and the combined issue, comment and filter case stopped early.
+
+### Source milestones
+
+- [e2a48c4](https://github.com/wrsrsh/open-app-initative/commit/e2a48c4) Verify sub-issues, saved views, triage and archive recovery.
+- [0d7845e](https://github.com/wrsrsh/open-app-initative/commit/0d7845e) Pin grouped issue views and reopen them on other navigation surfaces.
 
 ### How to read these results
 
