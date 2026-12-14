@@ -91,31 +91,119 @@ extension SwatchBook {
     }
 }
 
+/// Tuning belongs to one tool and one tip. Midpoint values preserve the
+/// response of archives written before these controls were introduced.
+struct BrushDynamics: Codable, Equatable, Sendable {
+    var firmness = 0.5
+    var taper = 0.5
+
+    var normalized: Self {
+        func unit(_ value: Double) -> Double { value.isFinite ? max(0, min(1, value)) : 0.5 }
+        return Self(firmness: unit(firmness), taper: unit(taper))
+    }
+
+    /// Input is the normalized Pencil pressure after the force floor. Touch
+    /// has a constant input of 1, so a firmness change leaves it unaffected.
+    func weight(_ input: Double) -> Double {
+        guard input.isFinite else { return 1 }
+        let value = max(0.08, min(1, input))
+        let exponent = exp2(normalized.firmness * 2 - 1)
+        return max(0.08, pow(value, exponent))
+    }
+
+    func reduction(at speed: Double, tip: Nib) -> Double {
+        guard speed.isFinite else { return 0 }
+        let response: Double = switch tip {
+        case .liner: 0.06
+        case .studio: 0.28
+        case .script: 0.57
+        case .pencil: 0.37
+        case .wash, .gouache: 0.19
+        case .spray, .scatter: 0.10
+        }
+        let drag = max(0, speed - 65)
+        return min(0.94, response * normalized.taper * 2) * drag / (drag + 490)
+    }
+}
+
+extension SwatchBook {
+    private var dynamicsKey: String { (activeTip ?? .brush).rawValue + ":" + nib.rawValue }
+
+    var dynamics: BrushDynamics {
+        get { responses?[dynamicsKey]?.normalized ?? BrushDynamics() }
+        set {
+            var current = responses ?? [:]
+            let next = newValue.normalized
+            current[dynamicsKey] = next == BrushDynamics() ? nil : next
+            responses = current.isEmpty ? nil : current
+        }
+    }
+
+    /// The drawing pad starts from the selected tool but always deposits
+    /// visible white pigment to show a tip's shape on a fresh dark surface.
+    func practiceSettings() -> Self {
+        var pad = Self()
+        pad.color = Pigment(0xFFFFFF)
+        pad.nib = nib
+        pad.width = width
+        pad.flow = flow
+        pad.smoothing = smoothing
+        pad.dynamics = dynamics
+        return pad
+    }
+
+    mutating func applyPractice(_ pad: Self) {
+        guard nib == pad.nib else { return }
+        width = pad.width
+        flow = pad.flow
+        smoothing = pad.smoothing
+        dynamics = pad.dynamics
+    }
+}
+
+/// Input to the labeled example in Brush Studio. The drawing pad and the
+/// artwork both use real input. These samples are never attached to a layer.
+enum BrushIllustration {
+    static let size = CGSize(width: 310, height: 84)
+
+    static func stroke(_ settings: SwatchBook, pressureRamp: Bool) -> InkStroke {
+        let nib = settings.nib
+        let width = min(35, max(2, settings.width * 42))
+        var stroke = InkStroke(nib: nib, color: Pigment(0xF7F7FA), diameter: width,
+                               flow: settings.flow, erase: false, points: [], seed: 6229)
+        var motion = StrokeMotion()
+        for index in 0...100 {
+            let phase = Double(index) / 100
+            let x = 19 + phase * 272
+            let y = (pressureRamp ? 24.0 : 61.0) + sin(phase * 2 * .pi) * 8
+            let force = pressureRamp ? 0.14 + 0.86 * sin(phase * .pi) : 1
+            let time = pressureRamp ? phase * 5 : phase * 0.18
+            let response = motion.force(x: x, y: y, time: time, pressure: force,
+                                        tip: nib, dynamics: settings.dynamics)
+            stroke.append(InkPoint(x: x, y: y, force: response),
+                          smoothing: settings.smoothing, final: index == 100)
+        }
+        return stroke
+    }
+}
+
 /// Samples are measured in view points per second so the same hand motion
 /// has the same response at every document zoom and pixel density.
 struct StrokeMotion {
     private var previous: (Double,Double,Double)?
     private var speed = 0.0
 
-    mutating func force(x: Double,y: Double,time: Double,pressure: Double,tip: Nib) -> Double {
+    mutating func force(x: Double,y: Double,time: Double,pressure: Double,tip: Nib,
+                        dynamics: BrushDynamics = BrushDynamics()) -> Double {
         defer { previous = (x,y,time) }
-        let value = min(1,max(0.08,pressure))
+        let value = dynamics.weight(pressure)
         if let (px,py,stamp) = previous, time > stamp {
             let delta = time-stamp
             let velocity = min(3600,hypot(x-px,y-py)/max(0.001,delta))
             let factor = 1-exp(-delta/0.022)
             speed += (velocity-speed)*factor
         }
-        let response: Double = switch tip {
-        case .liner: 0.06
-        case .studio: 0.28
-        case .script: 0.57
-        case .pencil: 0.37
-        case .wash,.gouache: 0.19
-        case .spray,.scatter: 0.10
-        }
-        let drag = max(0,speed-65)
-        return max(0.08,value*(1-response*drag/(drag+490)))
+        return max(0.08, value * (1 - dynamics.reduction(at: speed, tip: tip)))
     }
 }
 

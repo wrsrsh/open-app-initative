@@ -115,6 +115,7 @@ struct SwatchBook: Codable, Equatable {
     var threshold: Int?
     var activeTip: PaintTool?
     var setups: [String:BrushSetup]?
+    var responses: [String: BrushDynamics]?
 
     mutating func remember(_ pigment: Pigment) {
         color = pigment
