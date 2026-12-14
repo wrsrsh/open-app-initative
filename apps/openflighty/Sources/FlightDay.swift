@@ -32,6 +32,24 @@ struct FlightDay: Sendable {
         }
 
         var dateAndZone: String { airport.time(current, pattern: "EEE d MMM · z") }
+        var scheduledDateAndZone: String { airport.time(scheduled, pattern: "EEE d MMM · z") }
+
+        /// Abbreviate the generic suffix only if the full name does not fit.
+        /// Accessibility still reads the full name.
+        var shortName: String {
+            let name = airport.name
+            for (suffix, abbreviation) in [(" International Airport", " Intl"), (" Airport", "")] {
+                if name.hasSuffix(suffix) {
+                    return String(name.dropLast(suffix.count)) + abbreviation
+                }
+            }
+            return name
+        }
+
+        func originalSpoken(hour24: Bool) -> String {
+            ["Original time", airport.city, airport.code, clock(hour24: hour24, original: true),
+             scheduledDateAndZone].joined(separator: ", ")
+        }
 
         func spoken(hour24: Bool) -> String {
             var words = [airport.city, airport.code]
@@ -46,10 +64,65 @@ struct FlightDay: Sendable {
         }
     }
 
+    enum Event: String, Identifiable, CaseIterable, Sendable {
+        case departure = "Departure", arrival = "Arrival"
+        var id: Self { self }
+    }
+
+    struct Reading: Identifiable, Equatable, Sendable {
+        let id, location, clock, date, offset: String
+        let dayDifference: Int
+        var relativeDay: String {
+            switch dayDifference {
+            case 0: "Same day"
+            case -1: "Previous day"
+            case 1: "Next day"
+            default: "\(abs(dayDifference)) days " + (dayDifference > 0 ? "later" : "earlier")
+            }
+        }
+    }
+
     let departure, arrival: Stop
+    let originalOnly: Bool
+    func stop(for event: Event) -> Stop { event == .departure ? departure : arrival }
+
+    /// Convert a single gate event into each local wall clock. Compare local
+    /// dates, not elapsed hours. A DST transition can make a day 23 or 25 hours.
+    func readings(for event: Event, hour24: Bool, original: Bool = false,
+                  deviceZone: TimeZone = .current) -> [Reading] {
+        let stop = stop(for: event)
+        let instant = (original || originalOnly) ? stop.scheduled : stop.current
+        func dayNumber(in zone: TimeZone) -> Int {
+            let wallSeconds = instant.timeIntervalSince1970 + Double(zone.secondsFromGMT(for: instant))
+            return Int(floor(wallSeconds / 86_400))
+        }
+        let dateAtGate = dayNumber(in: stop.airport.timeZone)
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        func reading(_ id: String, _ location: String, _ zone: TimeZone) -> Reading {
+            formatter.timeZone = zone
+            formatter.dateFormat = hour24 ? "HH:mm" : "h:mm a"
+            let clock = formatter.string(from: instant)
+            formatter.dateFormat = "EEE, MMM d, yyyy"
+            let delta = zone.secondsFromGMT(for: instant) / 60
+            let sign = delta < 0 ? "−" : "+"
+            let offset = delta == 0 ? "UTC" : String(format: "UTC%@%02d:%02d", sign, abs(delta) / 60, abs(delta) % 60)
+            return Reading(id: id, location: location, clock: clock, date: formatter.string(from: instant),
+                           offset: offset, dayDifference: dayNumber(in: zone) - dateAtGate)
+        }
+        let from = departure.airport, to = arrival.airport
+        return [
+            reading("departure", from.city + " · " + from.code, from.timeZone),
+            reading("arrival", to.city + " · " + to.code, to.timeZone),
+            reading("device", "Device time", deviceZone),
+            reading("utc", "UTC", .gmt)
+        ]
+    }
+
     let total, elapsed, remaining: Int
 
     init(_ t: Trip, at date: Date) {
+        originalOnly = t.reportedPhase == .cancelled || t.reportedPhase == .diverted
         departure = Stop(airport: t.from, scheduled: t.departure, current: t.takeoff,
                          terminal: t.terminal, gate: t.gate)
         arrival = Stop(airport: t.to, scheduled: t.arrival, current: t.touchdown,
@@ -99,7 +172,7 @@ struct FlightDay: Sendable {
             if let countdown = Countdown(until: trip.takeoff, from: date) {
                 parts.append("Departs in " + countdown.interval)
             } else { parts.append(schedule.departure.dateAndZone) }
-            parts.append(schedule.departure.changeText)
+            if schedule.departure.change == 0 { parts.append(schedule.departure.changeText) }
         case .landed: parts.append("Arrived " + schedule.arrival.changeText.lowercased())
         }
         parts.append("Departure, " + schedule.departure.spoken(hour24: hour24))
@@ -117,5 +190,25 @@ struct FlightDay: Sendable {
             if (x < now) != (y < now) { return x >= now }
             return x < now ? x > y : x < y
         }
+    }
+}
+
+/// Five independent controls above the departure clock. Give the two menus
+/// full hit targets and reserve space for the longest action before sharing
+/// the rest between the shorter labels. Compact pills can fall back to icons.
+struct FlightActionLayout {
+    static let gap: CGFloat = 4
+    static let target: CGFloat = 44
+    let width, share, traveler, alternatives: CGFloat
+
+    init(available: CGFloat) {
+        let gapSpace = 4 * Self.gap
+        let target = Self.target
+        width = max(5 * target + gapSpace, available)
+        let labels = width - 2 * target - gapSpace
+        share = labels >= 222 ? min(90, floor(labels * 0.29)) : target
+        let remainder = labels - share
+        traveler = max(target, min(floor(remainder * 0.47), remainder - 96))
+        alternatives = remainder - traveler
     }
 }

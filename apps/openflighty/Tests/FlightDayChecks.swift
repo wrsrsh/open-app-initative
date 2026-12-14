@@ -5,6 +5,26 @@ import Foundation
         let now = Date(timeIntervalSince1970: 1_797_159_600)
         let sample = RouteExample.samples(now)
         let jl = FlightDay(sample[0], at: now)
+        for width in [210, 236, 280, 296, 351, 369, 406, 585, 744] as [CGFloat] {
+            let layout = FlightActionLayout(available: width)
+            let widths = [layout.share, layout.traveler, layout.alternatives,
+                          FlightActionLayout.target, FlightActionLayout.target]
+            precondition(widths.min()! >= 44 && layout.width == max(width, 236))
+            precondition(widths.reduce(0, +) + 4 * FlightActionLayout.gap == layout.width)
+            if width >= 296 { precondition(layout.alternatives >= 96) }
+            if width >= 351 { precondition(layout.share >= 70 && layout.traveler >= 78) }
+        }
+        let nepal = TimeZone(identifier: "Asia/Kathmandu")!
+        let fromTokyo = jl.readings(for: .departure, hour24: true, deviceZone: nepal)
+        precondition(fromTokyo.map(\.clock) == ["16:35", "23:35", "13:20", "07:35"])
+        precondition(fromTokyo.map(\.offset) == ["UTC+09:00", "UTC−08:00", "UTC+05:45", "UTC"])
+        precondition(fromTokyo.map(\.dayDifference) == [0, -1, 0, 0])
+        precondition(fromTokyo[1].relativeDay == "Previous day" && fromTokyo[1].date != fromTokyo[0].date)
+        let atSFO = jl.readings(for: .arrival, hour24: false, deviceZone: .gmt)
+        precondition(atSFO.map(\.clock) == ["1:45 AM", "8:45 AM", "4:45 PM", "4:45 PM"])
+        precondition(atSFO[0].relativeDay == "Next day" && atSFO[0].dayDifference == 1)
+        precondition(jl.arrival.shortName == "San Francisco Intl")
+        precondition(jl.departure.shortName == "Tokyo Intl")
         let clock = FlightDay.Countdown(until: sample[1].takeoff, from: now)!
         precondition(clock.amount == "8h" && clock.caption == "TO DEPART" && clock.interval == "8h")
         precondition(FlightDay.Countdown(until: now + 3601, from: now)?.caption == "1 MINUTE")
@@ -26,6 +46,16 @@ import Foundation
         changed.reportedPhase = .cancelled
         let cancelled = FlightDay.boardLabel(for: changed, at: now, hour24: true)
         precondition(cancelled.contains("Cancelled, Original schedule") && cancelled.contains("10:10"))
+        precondition(FlightDay.boardLabel(for: sample[2], at: now, hour24: true).components(separatedBy: "25m late").count == 2)
+        for state in [FlightPhase.cancelled, .diverted] {
+            changed.reportedPhase = state
+            let interrupted = FlightDay(changed, at: now)
+            precondition(interrupted.originalOnly)
+            precondition(interrupted.readings(for: .departure, hour24: true)[0].clock == "10:10")
+            precondition(interrupted.readings(for: .arrival, hour24: true)[1].clock == "13:29")
+            let spoken = interrupted.departure.originalSpoken(hour24: true)
+            precondition(spoken.contains("10:10") && !spoken.contains("10:35") && !spoken.contains("Gate"))
+        }
         precondition(!cancelled.contains("10:35") && !cancelled.contains("Gate"))
         precondition(jl.total == 550 && jl.elapsed == 205 && jl.remaining == 345)
         precondition(jl.departure.clock(hour24: true) == "16:35" && jl.arrival.clock(hour24: true) == "08:45")
@@ -54,7 +84,21 @@ import Foundation
         precondition(stop.clock(hour24: true) == "03:00")
         precondition(stop.countdown(at: justAfterDST - 3600) == "in 1h")
 
+        var spring = sample[1]
+        spring.departure = justAfterDST - 3600
+        spring.delay = 60
+        let leap = FlightDay(spring, at: justAfterDST)
+        let early = leap.readings(for: .departure, hour24: true, original: true)
+        let late = leap.readings(for: .departure, hour24: true)
+        precondition(early[0].clock == "01:00" && early[0].offset == "UTC−08:00")
+        precondition(late[0].clock == "03:00" && late[0].offset == "UTC−07:00")
+        precondition(early[3].clock == "09:00" && late[3].clock == "10:00")
         let aa = FlightDay(sample[2], at: now)
+        precondition(!aa.originalOnly)
+        precondition(aa.readings(for: .departure, hour24: true)[0].clock == "10:35")
+        precondition(aa.readings(for: .departure, hour24: true, original: true)[0].clock == "10:10")
+        precondition(aa.readings(for: .arrival, hour24: true)[1].clock == "13:47")
+        precondition(aa.readings(for: .arrival, hour24: true, original: true)[1].clock == "13:29")
         precondition(aa.departure.countdown(at: now) == nil)
         precondition(aa.departure.clock(hour24: true, original: true) == "10:10")
         precondition(aa.departure.clock(hour24: true) == "10:35")
