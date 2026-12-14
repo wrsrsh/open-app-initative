@@ -535,7 +535,8 @@ private struct InfoPanel: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.cameraFacts?.lens ?? (item.isVideo ? item.displayDuration.playbackLabel : "No lens information"))
                 let pixels = Int((Double(item.width * item.height) / 1_000_000).rounded())
-                Text("\(pixels) MP • \(item.width) × \(item.height) • \(size)")
+                let dimensions = "\(item.width) × \(item.height)"
+                Text("\(pixels) MP • \(dimensions) • \(size)")
             }.foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 10)
             Divider()
             HStack(spacing: 0) {

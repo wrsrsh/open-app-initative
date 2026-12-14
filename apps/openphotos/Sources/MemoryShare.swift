@@ -179,7 +179,8 @@ struct MemoryShare: View {
                 .aspectRatio(9.0 / 16.0, contentMode: .fit)
                 .accessibilityLabel("Slideshow video preview")
             MovieControls(movie: movie, controlID: "memory-review")
-            Text("\(Int(film.dimensions.width)) × \(Int(film.dimensions.height)) · \(film.duration.rounded().playbackLabel) · \(film.hasAudio ? "With Audio" : "Silent")")
+            let pixels = "\(Int(film.dimensions.width)) × \(Int(film.dimensions.height))"
+            Text("\(pixels) · \(film.duration.rounded().playbackLabel) · \(film.hasAudio ? "With Audio" : "Silent")")
                 .font(.subheadline).foregroundStyle(.secondary).monospacedDigit()
                 .accessibilityIdentifier("memory-share.report")
             Button {
