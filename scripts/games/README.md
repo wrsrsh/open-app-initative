@@ -31,10 +31,10 @@ The test verifies the manifest and archive entries, checks the optional launcher
 Keep both release folders untouched. With the same dependencies, point the upgrade test at the previous and current collections.
 
 ```sh
-python3 scripts/games/upgrade.py checkpoints/rust-games-04 checkpoints/rust-games-05 --out checkpoints/rust-games-05-upgrade
+python3 scripts/games/upgrade.py checkpoints/rust-games-05 checkpoints/rust-games-06 --out checkpoints/rust-games-06-upgrade
 ```
 
-The test copies each previous HTML file to a temporary folder, creates saves through the game controls, then replaces that temporary file with the current build at the same address. Chromium stays offline. In Duskvale it checks the bytes of a Day 2 save, named pin, lantern shelter and settings. In Kiteyard it checks the Bluebird outfit, exported course bytes, best time, replay and settings. It also starts a repair and checks that the original world and race history stay intact. A new browser, profile or file path can have different storage rules. Portable exports remain the way to move a world.
+The test copies each previous HTML file to a temporary folder, creates saves through the game controls, then replaces that temporary file with the current build at the same address. Chromium stays offline. In Duskvale it checks the bytes of a Day 2 save, named pin, lantern shelter and settings. When the Wildlife journal is available it logs a moth, exports the upgraded save and verifies both the journal and earlier pin after reloading. In Kiteyard it checks the Bluebird outfit, exported course bytes, best time, replay and settings. It also resumes any existing repair from the previous build and checks that the original world and race history stay intact. Builds with pass and play race two pilots on the saved course and verify that the profile and repair draft stay unchanged. A new browser, profile or file path can have different storage rules. Portable exports remain the way to move a world.
 
 ## Maintaining the build
 

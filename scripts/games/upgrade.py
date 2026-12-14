@@ -32,6 +32,50 @@ def swap(page, document, replacement, loaded):
     assert page.url == url
 
 
+def log_moth(page, out):
+    page.locator('#book .close').tap()
+    page.locator('#hud [data-action="map"]').tap()
+    page.locator('#book [data-action="wildlife"]').tap()
+    assert page.inner_text(".sightings") == "0 / 4"
+    page.locator('[data-action="wild-walk"][data-value="0"]').tap()
+    page.wait_for_selector("#approach:visible, #trail-camera:visible")
+    frame = page.locator("#trail-camera")
+    if not frame.is_visible():
+        walk = page.locator("#approach").bounding_box()
+        touch = page.context.new_cdp_session(page)
+        point = {"x": walk["x"] + walk["width"]/2, "y": walk["y"] + walk["height"]/2}
+        touch.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [point]})
+        try:
+            frame.wait_for(state="visible")
+        finally:
+            touch.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+            touch.detach()
+    frame.tap()
+    page.wait_for_selector('#sighting:has-text("Log Lantern moth")')
+    page.screenshot(path=out / "04-framed.png")
+    page.locator("#sighting").tap()
+    page.locator("#leave-studio").tap()
+    assert page.inner_text(".sightings") == "1 / 4"
+    note = page.locator(".animal-card small").first.inner_text()
+    assert "Day 2" in note
+    page.locator('#book .close').tap()
+    page.locator('#hud [data-action="pause"]').tap()
+    with page.expect_download() as capture:
+        page.locator('[data-action="export"]').tap()
+    data = capture.value.path().read_bytes()
+    assert data[:5] == b"DUSK\x04"
+    page.reload()
+    page.locator("#enter").tap()
+    page.wait_for_selector('#pin-title:has-text("Reed cove")')
+    page.locator('#hud [data-action="map"]').tap()
+    assert page.locator('#book [data-action="haven"]').count() == 1
+    page.locator('#book [data-action="wildlife"]').tap()
+    assert page.inner_text(".sightings") == "1 / 4"
+    assert page.locator(".animal-card small").first.inner_text() == note
+    page.screenshot(path=out / "05-logged.png")
+    return {"note": note, "bytes": len(data), "save_sha256": sha256(data).hexdigest()}
+
+
 def valley(browser, document, replacement, out):
     page = browser.new_page(
         viewport={"width": 768, "height": 1024}, is_mobile=True,
@@ -74,16 +118,42 @@ def valley(browser, document, replacement, out):
     page.locator('#book [data-action="weather"]').tap()
     assert "Lantern shelter" in page.inner_text(".weather-banner")
     page.screenshot(path=out / "03-shelter.png")
+    wildlife = log_moth(page, out) if page.locator("#sighting").count() else None
     settings = stored(page, "duskvale.v1.")["settings"]
     assert settings["quality"] == 1 and not settings["audio"]
     assert settings["tapGather"] and settings["contrast"]
     page.context.close()
     assert not errors, errors
     return {"save_sha256": sha256(save).hexdigest(), "bytes": len(save), "day": 2,
-            "pin": "Reed cove", "shelter": True, "settings": settings}
+            "pin": "Reed cove", "shelter": True, "settings": settings, "wildlife": wildlife}
 
 
 class Pilot(School, Scenarios):
+    def match(self):
+        page = self.page
+        before = stored(page, "kiteyard.v1.")
+        self.act("party")
+        page.locator("#party-rule").select_option("1")
+        self.act("party-start")
+        for index in (0, 1):
+            if index:
+                self.act("next-pilot")
+            assert self.mark()["meet"]["pilot"] == index
+            self.glide()
+            self.glide()
+            for _ in range(8):
+                if page.locator("#dialog[open]").count():
+                    break
+                self.step(180)
+            assert self.mark()["complete"]
+            assert page.inner_text("#dialog h2") == "Flight board"
+            self.still("13-podium" if index else "12-handoff")
+        assert page.locator(".result-row").count() == 2
+        self.act("home")
+        assert self.mark()["outfit"] == 4
+        assert stored(page, "kiteyard.v1.") == before
+        return {"pilots": 2, "profile_unchanged": True}
+
     def upgrade(self, document, replacement):
         page = self.page
         self.run()
@@ -104,6 +174,14 @@ class Pilot(School, Scenarios):
         self.act("remix")
         course = self.export()
         self.act("home")
+        resume = page.locator("#club").count() > 0
+        if resume:
+            self.act("club")
+            self.act("job", 0)
+            self.key("Enter")
+            self.key("Enter")
+            assert self.mark()["repair"]["installed"] == 1
+            self.act("home")
         before = stored(page, "kiteyard.v1.")
         key, = [k for k in before if k.startswith("best.")]
         assert before[key]["path"] and before[key]["clean"]
@@ -129,20 +207,25 @@ class Pilot(School, Scenarios):
         self.act("home")
         self.act("club")
         self.act("job", 0)
-        self.key("Enter")
-        self.key("Enter")
+        if not resume:
+            self.key("Enter")
+            self.key("Enter")
         assert self.mark()["repair"]["installed"] == 1
         self.still("11-repair")
         self.act("home")
         assert page.inner_text("#personal") == score
+        match = self.match() if page.locator("#party").count() else None
         after = stored(page, "kiteyard.v1.")
+        if resume:
+            assert before["repair.0"] == after["repair.0"]
         for item in (key, "worlds", "school"):
             assert before[item] == after[item]
         preferences = after["preferences"]
         assert preferences["outfit"] == 4 and preferences["quality"] == 1
         assert preferences["tapGlide"] and preferences["contrast"] and not preferences["audio"]
         return {"course_sha256": sha256(course).hexdigest(), "bytes": len(course),
-                "score": score, "replay_unchanged": True, "settings": preferences}
+                "score": score, "replay_unchanged": True, "settings": preferences,
+                "repair_resumed": resume, "match": match}
 
 
 def main():

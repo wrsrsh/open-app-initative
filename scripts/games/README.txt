@@ -54,6 +54,11 @@ Follow trail. Hold W or the walk button to head there. Let go on arrival.
 Turn to leave a trail. Press J or tap your pin to see saved places. Each
 valley holds up to eight. A .dusk backup includes your named places.
 
+Open Wildlife from the map or press L and choose a trail. Hold Walk or W
+to reach the lookout. Choose Frame, then Log to add your first sighting.
+You can visit a logged animal again. Find all four to see fireflies near
+the lantern moth at dusk. The notebook travels with your .dusk file.
+
 Kiteyard
 
 Try Flight school on Sunfish Pier to learn the first jump. Use WASD, the
@@ -72,6 +77,13 @@ Choose Repairs for four building challenges. Place a part on the grid or
 choose Hint for a suggested spot. Test your repair by flying through each
 new hoop or landing on each new platform, then finish the course. Fix all
 four crossings to earn the Clockwork colors.
+
+Playing together? Choose 2–4 on a course to take turns on one device.
+Sprint rewards the fastest finish. On courses with ribbons, Ribbon Rally
+adds two seconds per missed ribbon. Chase the leading pilot's replay and
+pass the device at the flight board. Rematch keeps your stars and rotates
+the first turn. The board lasts until you leave the match or reload.
+Personal bests, outfits and repairs stay separate.
 
 On a controller, use the left stick to move, the right to look and A to
 jump and glide. In the builder, press A to preview, adjust with the left
