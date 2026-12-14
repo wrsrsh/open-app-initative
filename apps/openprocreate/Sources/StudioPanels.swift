@@ -407,6 +407,7 @@ struct StudioColors: View {
                 Text("Hexadecimal")
                 Spacer()
                 Text("#"+session.tools.color.hex).font(.body.monospaced()).textSelection(.enabled)
+                    .accessibilityIdentifier("color-hex")
             }.padding(.vertical,9)
         }
     }

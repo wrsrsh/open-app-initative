@@ -16,15 +16,26 @@
   "Compare brush tips, pressure and stabilization": [
     "procreate-005-library",
     "procreate-007-paint",
-    "procreate-027-pencil-preference"
+    "procreate-027-pencil-preference",
+    "procreate-034-neighboring-marks",
+    "procreate-037-recalled-eraser"
   ],
   "Sample a color, fill an enclosure and adjust its edge": [
     "procreate-003-disc",
     "procreate-004-palettes",
-    "procreate-018-fill"
+    "procreate-018-fill",
+    "procreate-029-boundary",
+    "procreate-030-saved-swatch",
+    "procreate-031-enclosed-color",
+    "procreate-032-sampled-inside",
+    "procreate-033-restore-boundary"
   ],
   "Smudge and erase with the selected tip": [
-    "procreate-013-erase"
+    "procreate-013-erase",
+    "procreate-034-neighboring-marks",
+    "procreate-035-smudged-layer",
+    "procreate-036-light-eraser",
+    "procreate-037-recalled-eraser"
   ],
   "Reorder layers and test compositing": [
     "procreate-006-layer",
