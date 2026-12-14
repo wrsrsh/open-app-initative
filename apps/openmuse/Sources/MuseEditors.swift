@@ -1,6 +1,5 @@
 import SwiftUI
 import PDFKit
-import AVFoundation
 import UniformTypeIdentifiers
 
 struct CardComposer: View {
@@ -293,8 +292,6 @@ struct MuseSettings: View {
 struct CardReader: View {
     let library: MuseLibrary
     let id: UUID
-    @State private var player: AVAudioPlayer?
-    @State private var playing = false
     @State private var zoom: CGFloat = 1
     @State private var page: Int
     @State private var pageCount = -1
@@ -326,14 +323,23 @@ struct CardReader: View {
                             } else { ProgressView() }
                         }
                     case .audio:
-                        Spacer()
-                        Image(systemName:"waveform").font(.system(size:72)).foregroundStyle(Color.museAccent(library.workspace.dark))
-                        Text(card.title).font(.headline)
-                        Button(playing ? "Pause" : "Play",systemImage:playing ? "pause.fill" : "play.fill") {
-                            toggle(card)
-                        }.buttonStyle(.borderedProminent)
-                        if !card.text.isEmpty { Text(card.text).padding() }
-                        Spacer()
+                        ScrollView {
+                            VStack(spacing: 24) {
+                                Image(systemName: "waveform")
+                                    .font(.system(size: 70, weight: .light))
+                                    .foregroundStyle(Color.museAccent(library.workspace.dark))
+                                    .padding(.top, 48)
+                                if let asset = card.asset {
+                                    MemoPlayer(url: library.archive.file(for: asset))
+                                }
+                                if !card.text.isEmpty {
+                                    Text(card.text).textSelection(.enabled).lineSpacing(5)
+                                        .frame(maxWidth: .infinity, alignment: .leading)
+                                        .accessibilityIdentifier("reader-caption")
+                                }
+                            }
+                            .frame(maxWidth: 460).padding(24)
+                        }
                     case .link:
                         Spacer()
                         MuseCardFace(library:library,card:card).frame(maxHeight:139).padding()
@@ -383,13 +389,8 @@ struct CardReader: View {
                         do { try FileManager.default.copyItem(at:library.archive.file(for:file),to:output); sharedFile = output }
                         catch { failure = error.localizedDescription }
                     }
-                    while !Task.isCancelled {
-                        do { try await Task.sleep(for:.milliseconds(350)) } catch { return }
-                        if playing && player?.isPlaying != true { playing = false }
-                    }
                 }
                 .onDisappear {
-                    player?.stop()
                     if let sharedFile { try? FileManager.default.removeItem(at:sharedFile) }
                 }
             }
@@ -421,16 +422,6 @@ struct CardReader: View {
             .buttonStyle(.borderedProminent).accessibilityIdentifier("reader-keep")
         }
         .padding(.horizontal, 16)
-    }
-
-    private func toggle(_ card: MuseCard) {
-        if playing { player?.pause(); playing = false; return }
-        guard let asset = card.asset else { return }
-        do {
-            if player == nil { player = try AVAudioPlayer(contentsOf:library.archive.file(for:asset)) }
-            if player?.currentTime == player?.duration { player?.currentTime = 0 }
-            playing = player?.play() ?? false
-        } catch { failure = error.localizedDescription }
     }
 
     private func keepExcerpt(of card: MuseCard) {
