@@ -41,6 +41,42 @@ final class OpenLinearUITests: XCTestCase {
         visible(app.buttons["issue." + code])
     }
 
+    private func openInboxPreview(_ app: XCUIApplication, projects: Bool, assignments: Bool,
+                                  file: StaticString = #filePath, line: UInt = #line) {
+        let preview = visible(app.buttons["intro.previewUpdates"], file: file, line: line)
+        if !preview.isHittable { app.swipeUp() }
+        XCTAssertTrue(preview.wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+        let projectSwitch = app.switches["intro.updatesToggle"]
+        let assignmentSwitch = app.switches["intro.assignments"]
+        XCTAssertEqual(projectSwitch.value as? String, projects ? "1" : "0", file: file, line: line)
+        XCTAssertEqual(assignmentSwitch.value as? String, assignments ? "1" : "0", file: file, line: line)
+        XCTAssertLessThanOrEqual(assignmentSwitch.frame.maxY, preview.frame.minY, file: file, line: line)
+        let count = (projects ? 1 : 0) + (assignments ? 1 : 0)
+        XCTAssertEqual(preview.value as? String, "\(count) selected", file: file, line: line)
+        preview.tap()
+        visible(app.buttons["updates.done"], file: file, line: line)
+        let rows = app.descendants(matching: .any)
+        let project = rows.matching(identifier: "updates.project").firstMatch
+        let assignment = rows.matching(identifier: "updates.assignment").firstMatch
+        if projects {
+            XCTAssertEqual(visible(project, file: file, line: line).label, "Project update · New milestone", file: file, line: line)
+        } else {
+            XCTAssertFalse(project.exists, file: file, line: line)
+        }
+        if assignments {
+            XCTAssertEqual(visible(assignment, file: file, line: line).label, "Assigned to you · Review outline", file: file, line: line)
+        } else {
+            XCTAssertFalse(assignment.exists, file: file, line: line)
+        }
+        if count > 0 { XCTAssertFalse(app.staticTexts["No updates selected"].exists, file: file, line: line) }
+    }
+
+    private func closeInboxPreview(_ app: XCUIApplication, file: StaticString = #filePath, line: UInt = #line) {
+        tap(app, "updates.done")
+        XCTAssertTrue(app.buttons["updates.done"].waitForNonExistence(timeout: 5), file: file, line: line)
+        XCTAssertTrue(app.buttons["intro.previewUpdates"].wait(for: \.isHittable, toEqual: true, timeout: 5), file: file, line: line)
+    }
+
     func testLocalSetup() {
         let app = launch("--intro")
         visible(app.buttons["intro.begin"])
@@ -110,6 +146,8 @@ final class OpenLinearUITests: XCTestCase {
         let alerts = visible(app.switches["intro.assignments"])
         XCTAssertEqual(updates.value as? String, "0")
         XCTAssertEqual(alerts.value as? String, "1")
+        openInboxPreview(app, projects: false, assignments: true)
+        closeInboxPreview(app)
         // Inspect the all-off combination, then enable each source separately.
         alerts.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
         XCTAssertEqual(alerts.value as? String, "0")
@@ -118,9 +156,13 @@ final class OpenLinearUITests: XCTestCase {
         XCTAssertEqual(updates.value as? String, "1")
         XCTAssertEqual(alerts.value as? String, "0")
         capture("018-inbox-preferences-on")
+        openInboxPreview(app, projects: true, assignments: false)
+        closeInboxPreview(app)
         alerts.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
         XCTAssertEqual(alerts.value as? String, "1")
         XCTAssertEqual(updates.value as? String, "1")
+        openInboxPreview(app, projects: true, assignments: true)
+        closeInboxPreview(app)
         tap(app, "intro.preferences")
         visible(app.buttons["intro.open"])
         let review = visible(app.descendants(matching: .any).matching(identifier: "intro.summary.workspace").firstMatch)
@@ -475,13 +517,18 @@ final class OpenLinearUITests: XCTestCase {
         tap(app, "intro.teammates")
 
         let assignments = visible(app.switches["intro.assignments"])
+        XCTAssertEqual(assignments.value as? String, "1")
+        XCTAssertEqual(visible(app.switches["intro.updatesToggle"]).value as? String, "0")
+        XCTAssertTrue(assignments.wait(for: \.isHittable, toEqual: true, timeout: 5))
         assignments.coordinate(withNormalizedOffset: CGVector(dx: 0.91, dy: 0.5)).tap()
         XCTAssertEqual(assignments.value as? String, "0")
-        tap(app, "intro.previewUpdates")
+        openInboxPreview(app, projects: false, assignments: false)
         visible(app.staticTexts["No updates selected"])
         capture("111-disabled-local-updates")
         tap(app, "updates.done")
         XCTAssertTrue(app.buttons["updates.done"].waitForNonExistence(timeout: 5))
+        XCTAssertEqual(assignments.value as? String, "0")
+        XCTAssertEqual(app.switches["intro.updatesToggle"].value as? String, "0")
         tap(app, "intro.preferences")
         let summary = app.descendants(matching: .any)
         XCTAssertTrue(visible(summary.matching(identifier: "intro.summary.team").firstMatch).label.contains("Mira Patel"))
@@ -542,8 +589,10 @@ final class OpenLinearUITests: XCTestCase {
         capture("100-first-issue-mine")
         tap(app, "intro.inbox")
         visible(app.buttons["linear.search"])
+        visible(app.staticTexts["inbox.empty"])
         app.terminate()
         app.launch()
+        visible(app.staticTexts["inbox.empty"])
         search("CED-5", app: app)
         tap(app, "issue.CED-5")
         XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, title)
