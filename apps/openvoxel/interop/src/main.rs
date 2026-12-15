@@ -310,3 +310,55 @@ fn main() -> ExitCode {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use voxel_link::{play_entry::Entry, session::Pose};
+
+    #[test]
+    fn compact_records_match_value_serialization_for_each_event() {
+        let joined = Report {
+            joined: true,
+            entity: Some(-129),
+            entry: Some(Entry {
+                entity: -129,
+                game_mode: 2,
+                hardcore: true,
+                dimension: Some(-1),
+                view_distance: Some(12),
+                simulation_distance: Some(7),
+            }),
+            compression: Some(0),
+            position: Pose {
+                xyz: [-0.0, 70.25, 1.0e-120],
+                angles: [0.1, -8.017],
+            },
+            decoded_bytes: 2_147_483_648,
+            elapsed: Duration::from_micros(999_999),
+            ..Report::default()
+        };
+        let mut line = Vec::with_capacity(512);
+        for report in [joined, Report::default()] {
+            for progress in [
+                None,
+                Some((Event::Join, 1, false)),
+                Some((Event::Position, 2, false)),
+                Some((Event::KeepAlive, 3, true)),
+                Some((Event::Configuration, 4, false)),
+                Some((Event::Disconnect, 5, true)),
+            ] {
+                let doc = snapshot(serde_json::value::Serializer, 778, &report, progress).unwrap();
+                line.clear();
+                snapshot(
+                    &mut serde_json::Serializer::new(&mut line),
+                    778,
+                    &report,
+                    progress,
+                )
+                .unwrap();
+                assert_eq!(line, doc.to_string().as_bytes());
+            }
+        }
+    }
+}
