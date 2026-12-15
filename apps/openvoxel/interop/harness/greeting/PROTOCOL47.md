@@ -56,3 +56,69 @@ The framed peer checks the login start independently. For admission it sends suc
 The 72 local refusals create no client sockets. Four automatic joins require two connections each, giving 86 verified connections in all. The auditor expects exactly 240 socket calls, 154 binds, 154 listens and 86 connects, with the expected families, destinations and order. The peer checks packet bytes and closure directly. The trace records socket operations only. No raw packet, profile, status nonce, authentication payload or peer reason is copied to the report.
 
 This focused suite stays separate from the [284 greeting cases and 162 protocol 39 cases](README.md) and the 1,255-case primary matrix. A first reply still gives no evidence of login. A modern Play entry verifies control messages only.
+
+## Framed authentication at the compression transition
+
+The separate [Rust CLI test](../../tests/auth_frames.rs) uses a small synthetic
+request with opaque bytes. It checks the exact handshake and Login Start before
+sending a plain challenge, a zero-marker challenge below threshold or a zlib
+challenge at threshold zero. In the last two cases the peer writes Set Compression
+and the challenge together. TCP can deliver that write in any number of reads.
+
+For each address the test runs `47 --json` and `1.8.8 --stream`. It deduplicates
+the shared prefixes of all three byte sequences. Each invocation must fail with
+one error document, no progress record and EOF at the peer with no reply.
+
+| Input | Per selector and address | Total | Expected error |
+| --- | ---: | ---: | --- |
+| Proper prefixes including empty | 63 | 252 | `UnexpectedEof` |
+| Damaged checksum, short stream, trailing byte, concatenated streams, size too small or large, below threshold | 7 | 28 | `InvalidData` |
+| Complete authentication request | 3 | 12 | `PermissionDenied` |
+
+All 292 cases passed on both loopback families combined on client `f188a2c`.
+These are 292 subprocesses in one Rust test, separate from the 154-case selector
+comparison. Use `cargo test --release --locked --offline --test auth_frames`
+from the client directory. To also verify which binary opened every socket, use
+Bash, jq and the default Cargo target directory on Linux. Set `EXPECTED_SHA256`
+to the trusted release digest first.
+
+```bash
+set -euo pipefail
+umask 077
+: "${EXPECTED_SHA256:?Trusted client SHA-256}"
+out=$(mktemp -d ../../../checkpoints/login-frames.XXXXXXXX)
+cargo test --release --locked --offline --test auth_frames --no-run \
+  --message-format=json > "$out/build.json"
+driver=$(jq -er 'select(.target.name=="auth_frames" and .executable!=null) | .executable' "$out/build.json")
+client="$PWD/target/release/voxel-link"
+echo "$EXPECTED_SHA256  $client" | sha256sum -c -
+timeout 65s strace -f -qq -e signal=none \
+  -e trace=execve,socket,bind,listen,getsockname,connect -o "$out/processes.log" \
+  "$driver" --test-threads 1
+echo "$EXPECTED_SHA256  $client" | sha256sum -c -
+python3 -B - "$out/processes.log" "$driver" "$client" <<'PY'
+from pathlib import Path
+import re
+import sys
+sys.path.insert(0, "kit")
+from sweep import HOSTS, Trace
+
+lines = Path(sys.argv[1]).read_text().splitlines()
+execs = [s for s in lines if "execve(" in s]
+assert len(execs) == 293
+children = set()
+for i, call in enumerate(execs):
+    program = sys.argv[2 if i == 0 else 3]
+    match = re.fullmatch(r'\s*([1-9]\d*)\s+execve\("' + re.escape(program) + r'", .*\)\s+= 0', call)
+    assert match
+    if i:
+        children.add(match[1])
+trace = Trace("\n".join(s for s in lines if "execve(" not in s))
+for host in HOSTS:
+    for _ in range(146):
+        trace.case(host, False)
+assert next(trace.lines, None) is None
+assert trace.children == children and len(children) == 292
+print(trace.calls)
+PY
+```
