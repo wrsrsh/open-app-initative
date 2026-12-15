@@ -37,6 +37,13 @@ The final build matched a fresh Cargo target and both offline
 [kit 4 builds](../kit/README.md#revision-4-verification). All eight Rust
 programs matched the deployed files byte for byte. Kit packaging is at
 [a0d701b](https://github.com/wrsrsh/open-app-initative/commit/a0d701bed925795828c3e3c8d0361529af0f6a92) and the per-selector archive verification is at [0c6937f](https://github.com/wrsrsh/open-app-initative/commit/0c6937f8ed3a46e145e8c5b2e3f3b4db502007f0).
+A third offline build used a clean Git export of
+[be181a3](https://github.com/wrsrsh/open-app-initative/commit/be181a3b0f433fbe5edb002bf4966f4e1ed9f185)
+in a directory with a space in its name. The trace contained zero socket,
+bind, listen or connect calls. The archive and all eight programs matched
+byte for byte. The extracted kit passed the live demo, planner, selected
+checks at 1.3.1, 1.4.2 and 1.8.8, and the full sweep.
+
 The tarball is private. Its SHA-256 is
 `04fcc1a1772eb4bfd8ce2f4b9a3874417d959b33dc186047c0a7d63e0e22ee09`.
 
@@ -252,7 +259,7 @@ exclusive outputs, so read them before using any part in a fresh directory.
 | Main peers, greetings and two published server implementations | `ship-47.sh`, `ship-servers.sh`, `shipped/loopback.sh`, `ship-subsets.sh` |
 | CLI challenges, shared deadline and release sweep | `auth-deadline.sh`, `observe-deadline.sh`, `ship-sweep.sh` |
 | Concurrent streams, column sets and artifacts | `ship-long-sealed.sh`, `ship-monitor.sh`, `ship-artifacts.sh` |
-| Archive builds, independent extraction and selector checks | `kit4-build.sh`, `kit4-repro.sh`, `kit4-confirmed.sh`, `kit-releases.sh` |
+| Archive builds, independent extraction and selector checks | `kit4-build.sh`, `kit4-repro.sh`, `kit4-confirmed.sh`, `kit-releases.sh`, `remote-rebuild.sh` |
 | Provenance and offline page | `provenance-confirm.sh`, `replay-page-delivery.sh` |
 
 [Replay the codecs offline](../harness/transport-bench/README.md#replay-the-kit-3-and-4-codecs-offline)
@@ -260,4 +267,6 @@ to compare the exact errors and bytes from the two Git revisions.
 The [replay tool](https://github.com/wrsrsh/open-app-initative/commit/1e8306ad2403dfa38e835320a04046e64f77aaae)
 regenerated the private synthetic corpus without reading the recordings.
 Its 60,093,441-byte output matched across both profiles. Earlier run
-directories remain intact.
+directories remain intact. The [packet and session study](packet-ids.md)
+compares the three pinned executables, including CPU regressions,
+resident memory and first-echo timing.

@@ -60,6 +60,8 @@ All 1,255 cases passed, including expected refusals, malformed input and interru
 
 The offline report uses the first full candidate timing run of `f188a2c`. Across five protocols, median Play entry took 433–825 µs. The slowest entry took 5,917 µs on protocol 775. The startup control took 3.384 ms at the median. Peak process resident memory reached 3,144 KiB across 800 measured sessions.
 
+The [direct kit 3 and 4 comparison](docs/packet-ids.md) showed that kit 4 used 1.89–2.06% less scheduled CPU on plain 17-byte frames and 1.95–2.35% less on repeated 2 KiB frames. Irregular 2 KiB and repeated 64 KiB used slightly more. Plain 4 KiB and irregular 64 KiB were inconclusive. At 1,024 rounds, whole-process CPU for streamed output rose 1.05–1.26%. The larger first-echo runs showed no consistent p99 advantage.
+
 The report's 27.3–27.5% reduction in median stream time compares with the build from before output buffering. The earlier [short-frame comparison](docs/buffered-lengths.md) measured `7f2dada` against `0ed7493`. These separate loopback comparisons do not predict Internet latency or frame rates.
 
 The [paced audit](harness/endurance/README.md#match-a-report-to-the-sockets) of `f188a2c` matched all eleven clients to their respective listeners. Seven concurrent sessions verified 14,707 position replies and 14,707 keepalive echoes in about 216 seconds. Four other sessions ended with the expected errors. The highest sampled process RSS was 3,124 KiB. Each of the seven processes had equal median RSS in its first and last sample windows. This finite test does not exclude longer-term growth.
