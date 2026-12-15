@@ -1,6 +1,6 @@
 # Inspecting three published JVM artifacts
 
-The Linux release of `voxel-mod-report` inspected three separate downloads on 14 December 2026. **All three were readable. All three require runtime facilities absent from the native Rust tools.** The three examples target different releases. They were never treated as a modpack.
+The Linux release of `voxel-mod-report` inspected three separate downloads on 14 December 2026. **All three were readable. All three require runtime facilities absent from the native Rust tools.** The three examples target different releases. They were never treated as a modpack. The [capability matrix](capabilities.md) records the later offline dependency checks and an original native example.
 
 | Published artifact | Top-level entries ending in `.class` | Evidence from the inspected file | Consequence |
 | --- | ---: | --- | --- |

@@ -2,7 +2,7 @@
 
 `voxel-mod-plan` reads version 1 JSON from [voxel-mod-report](../mod-report/README.md). It groups work a native implementation would need, checks declared dependencies against the supplied inputs, and retains the inspection status of every row. It never follows paths inside a report, opens an archive, loads code, starts a JVM or contacts a service.
 
-**A matching declaration does not make a mod runnable.** Files assessed as `unsupported` stay unsupported. An `undetermined` assessment remains unknown. Rejected inputs keep their original status and `not_assessed` compatibility. This tool issues no executable port, loader decision, security verdict or certification.
+**A matching declaration does not make a mod runnable.** Files assessed as `unsupported` stay unsupported. An `undetermined` assessment remains unknown. Rejected inputs keep their original status and `not_assessed` compatibility. This tool issues no executable port, loader decision, security verdict or certification. See the [capability matrix](../mod-report/capabilities.md) for the three inspected artifacts and a native extension tested on real client telemetry.
 
 ## Run offline
 

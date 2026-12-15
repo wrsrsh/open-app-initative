@@ -73,7 +73,7 @@ The decoder checks stream completion, exact sizes and CRC-32 only for the metada
 
 ## Published artifacts
 
-The [three-archive check](published-artifacts.md) records the measured input hashes, local process trace result, runtime requirements and limits of each assessment. It includes no mod code.
+The [three-archive check](published-artifacts.md) records the measured input hashes, local process trace result, runtime requirements and limits of each assessment. It includes no mod code. The [capability matrix](capabilities.md) compares the actual declarations with the native interfaces and the tested extension.
 
 ## Reproduce the checks
 

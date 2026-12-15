@@ -73,7 +73,7 @@ Each release label is tested by name. Several labels share a packet layout. A lo
 
 ## Native extensions and JVM archives
 
-[Native event consumers](native-addon/README.md) can be written against the standalone observer. [The Rust archive inspector](mod-report/README.md) identifies loader declarations, dependencies and transformation requirements without executing code. The [published artifact check](mod-report/published-artifacts.md) covers Fabric Loader, Sodium and OptiFine. None of those unmodified JVM artifacts runs here. Native implementations, source ports and metadata recognition are different outcomes.
+[Native event consumers](native-addon/README.md) can be written against the standalone observer. [The Rust archive inspector](mod-report/README.md) identifies loader declarations, dependencies and transformation requirements without executing code. The [published artifact check](mod-report/published-artifacts.md) covers Fabric Loader, Sodium and OptiFine. None of those unmodified JVM artifacts runs here. Native implementations, source ports and metadata recognition are different outcomes. See the [artifact capability matrix](mod-report/capabilities.md) and the [tested Rust column tracker](native-addon/COLUMNS.md).
 
 ## Local verification
 
