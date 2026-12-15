@@ -9,7 +9,7 @@ from pathlib import Path
 import re
 import sys
 
-from greeting_cases import COMPLETE, HOSTS, TIMEOUT_MS, greeting, plan
+from greeting_cases import COMPLETE, HOSTS, KINDS, TIMEOUT_MS, greeting, plan
 from peer import Failure, check, decode, fragments, summary
 
 
@@ -19,7 +19,7 @@ def exact(actual, expected):
           "report fields differ from the greeting plan")
 
 
-def verify_row(row, case, host):
+def verify_row(row, case, host, suite="baseline"):
     check(type(row) is dict, "invalid row")
     port = row.get("port")
     check(type(port) is int and 0 < port <= 65535, "invalid listener port")
@@ -38,10 +38,13 @@ def verify_row(row, case, host):
                 "requestMatched": True, "replyBytes": len(case.data),
                 "writes": len(fragments(case)), "clientEOF": True,
                 "extraClientByteObserved": False, "replyToCloseMs": duration}
-    exact(row, {"host": host, "port": port, "scenario": case.scenario,
+    expected = {"host": host, "port": port, "scenario": case.scenario,
                 "selector": case.selector, "protocol": case.protocol,
                 "expected": case.expected, "ok": True, "exit": 0 if complete else 1,
-                "elapsedUs": elapsed if complete else None, "wire": wire})
+                "elapsedUs": elapsed if complete else None, "wire": wire}
+    if suite == "protocol-39" and complete:
+        expected["flags"] = {"response_sent": False, "login": False, "play": False}
+    exact(row, expected)
 
 
 def address(host, port):
@@ -91,15 +94,15 @@ class Trace:
         return dict(self.counts)
 
 
-def verify(report, text, sha):
+def verify(report, text, sha, suite="baseline"):
     check(re.fullmatch("[0-9a-f]{64}", sha), "invalid client digest")
     rows = report.get("tests")
-    scenarios = [(host, case) for host in HOSTS for case in plan()]
+    scenarios = [(host, case) for host in HOSTS for case in plan(suite)]
     check(type(rows) is list and len(rows) == len(scenarios), "incomplete report")
     trace = Trace(text)
     connected = Counter()
     for row, (host, case) in zip(rows, scenarios):
-        verify_row(row, case, host)
+        verify_row(row, case, host, suite)
         trace.endpoint(host)
         if case.data is not None:
             trace.endpoint(host, row["port"])
@@ -108,7 +111,7 @@ def verify(report, text, sha):
     version, duration = report.get("python"), report.get("durationMs")
     check(type(version) is str and re.fullmatch(r"3\.\d+\.\d+", version), "invalid Python version")
     check(type(duration) is int and duration > 0, "invalid duration")
-    exact(report, {"kind": "legacy-greeting-loopback", "schema": 1, "clientSHA256": sha,
+    exact(report, {"kind": KINDS[suite], "schema": 1, "clientSHA256": sha,
                    "python": version, "timeoutMs": TIMEOUT_MS, "total": len(rows),
                    "passed": len(rows), "durationMs": duration,
                    "verifiedByHost": summary(rows), "tests": rows})
@@ -120,6 +123,7 @@ def verify(report, text, sha):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sha256", required=True)
+    parser.add_argument("--suite", choices=KINDS, default="baseline")
     parser.add_argument("report", type=Path)
     parser.add_argument("trace", type=Path)
     args = parser.parse_args()
@@ -128,7 +132,7 @@ def main():
             check(path.is_file() and 0 < path.stat().st_size <= 1_000_000,
                   "invalid or oversized evidence file")
         raw, trace = args.report.read_bytes(), args.trace.read_bytes()
-        result = verify(decode(raw), trace.decode("ascii"), args.sha256)
+        result = verify(decode(raw), trace.decode("ascii"), args.sha256, args.suite)
         result.update(reportSHA256=hashlib.sha256(raw).hexdigest(),
                       traceSHA256=hashlib.sha256(trace).hexdigest())
         print(json.dumps(result, sort_keys=True, indent=2))

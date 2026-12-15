@@ -50,6 +50,26 @@ The fixture binds only `127.0.0.1` and `::1`, one listener at a time, with an OS
 
 Each family should make 131 client connections. The 11 local rejections per family must leave the listener untouched. For every complete reply or malformed field the peer keeps its write side open while checking for client EOF. For truncations it closes just its write side and still checks for zero further client bytes. The fixtures split replies across multiple writes, which TCP may combine. Two delayed cases per family send an incomplete field in four writes separated by 350 ms. The 1,400–2,450 ms observation window permits scheduling and timer rounding around the 1,800 ms deadline while detecting a fresh timeout after the final byte.
 
+## Protocol 39 first replies
+
+Use `--suite protocol-39` on **both** commands for an independent run. Omitting the option selects the 284-case baseline. The two plans have different report kinds. Only the baseline belongs in the [1,255-case report](../report/README.md).
+
+```sh
+set -eu
+umask 077
+h=apps/openvoxel/interop/harness/greeting
+out=$(mktemp -d "$PWD/checkpoints/greeting-39.XXXXXXXX")
+strace -f -qq -e signal=none -e trace=socket,bind,listen,connect \
+  -o "$out/network.log" python3 -B "$h/peer.py" --suite protocol-39 \
+  --client "$CLIENT" --sha256 "$EXPECTED_SHA256" --report "$out/report.json"
+python3 -B "$h/audit.py" --suite protocol-39 --sha256 "$EXPECTED_SHA256" \
+  "$out/report.json" "$out/network.log" > "$out/audit.json"
+```
+
+Each of `1.3.1`, `1.3.2` and `39` runs 27 cases on each address family. The peer sends a 14-byte synthetic challenge, a seven-byte disconnect containing a UTF-16 surrogate pair, and each of their 21 proper prefixes. Two further challenges use a dash or an empty server ID. Two slow replies leave the server ID or disconnect reason incomplete under the same 1,800 ms total budget as the baseline.
+
+On the Linux build with SHA-256 `afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d`, all 162 cases passed. The audit matched 81 connections per family, 126 expected EOF errors and 12 timeouts. The peer saw the slow connections close after 1,825–1,853 ms from the start of its writes. All 24 complete envelopes produced literal false values for `response_sent`, `login` and `play`. The focused report retains these three booleans for independent review. The peer observed client EOF with no extra bytes while its own write side remained open. This is first-reply evidence only.
+
 ## Wire and privacy boundaries
 
 The archived #mcdevs wiki.vg [2012 packet table](https://wikivg.booky.dev/index.php?oldid=678&title=Protocol), [2013 packet table](https://wikivg.booky.dev/index.php?oldid=795&title=Protocol) and [protocol history](https://wikivg.booky.dev/Protocol_History#2012-08-01) describe this pre-Netty handshake. The client sends one unframed `0x02` request with a protocol byte, name, unbracketed numeric host and big-endian 32-bit port. The [historical data types](https://wikivg.booky.dev/index.php?oldid=6855&title=Data_types) count UTF-16BE code units for strings. Byte arrays use byte counts. The [contemporary challenge description](https://wikivg.booky.dev/index.php?oldid=7113&title=Protocol_Encryption) describes a four-byte verification field.

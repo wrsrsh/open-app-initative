@@ -50,6 +50,8 @@ The historical [protocol 39 table](https://wikivg.booky.dev/index.php?oldid=678&
 
 The reader applies conservative local limits. The server ID permits up to 20 printable ASCII characters. The key is an opaque field of 1–4,096 bytes, read in blocks of at most 256 bytes. The expected challenge field is four bytes. Disconnect text can have up to 256 UTF-16 units. These limits describe the diagnostic and may exclude other historical implementations. No cryptographic interpretation, account request or key response occurs. Peer strings and bytes are absent from the result. Malformed lengths, invalid text, truncation, deadline expiry and other packet types produce nonzero exits. A reply is counted at the end of the first envelope only.
 
+The [protocol 39 fixture](../harness/greeting/README.md#protocol-39-first-replies) checks both labels and the numeric selector on IPv4 and IPv6. It exercises every truncation of two short replies, incomplete strings under a shared deadline and complete challenges with empty or dash identifiers.
+
 ## Offline login and immediate keep-alive
 
 `legacy::login(address, protocol, username, timeout)` accepts 22, 23, 28 and 29. Use a disposable local label of 1–16 ASCII letters, digits or underscores. Handshake packet `02` carries the label alone on 22 and 23. On 28 and 29 it also carries the loopback endpoint. Only an exact `-` response permits the login request. A `+`, an empty or padded marker, any other challenge, a key exchange or a rejection ends the check before login. No challenge response, credentials, account service, encryption, game content or persistent session is involved.

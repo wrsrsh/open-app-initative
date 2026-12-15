@@ -29,6 +29,31 @@ class ExpectedWire(unittest.TestCase):
                 self.assertEqual([(c.protocol, c.expected) for c in rows],
                                  [(number, "challenge"), (number, "disconnect")])
 
+    def test_protocol_39_has_every_cut_and_deadline_for_each_selector(self):
+        cases = list(plan("protocol-39"))
+        self.assertEqual(len(cases), 81)
+        self.assertEqual(len({(c.selector, c.scenario) for c in cases}), 81)
+        self.assertEqual({c.protocol for c in cases}, {39})
+        self.assertEqual({c.selector for c in cases}, {"1.3.1", "1.3.2", "39"})
+        for selector in ("1.3.1", "1.3.2", "39"):
+            rows = [c for c in cases if c.selector == selector]
+            complete = {c.scenario: c.data for c in rows if c.expected in COMPLETE}
+            self.assertEqual(complete, {
+                "challenge": bytes.fromhex("fd 0001 0041 0001 58 0004 54374073"),
+                "disconnect": bytes.fromhex("ff 0002 d83c df0a"),
+                "dash-id": challenge("-"), "empty-id": challenge(""),
+            })
+            for kind in COMPLETE:
+                data = complete[kind]
+                cuts = [c for c in rows if c.scenario.startswith(f"prefix-{kind}-")]
+                self.assertEqual([c.data for c in cuts], [data[:i] for i in range(len(data))])
+                self.assertTrue(all(c.expected == "UnexpectedEof" for c in cuts))
+            slow = [c for c in rows if c.expected == "TimedOut"]
+            self.assertEqual([peer.fragments(c) for c in slow],
+                             [(first, b"\x00", b"\x01", b"\x00") for first in (b"\xfd", b"\xff")])
+        with self.assertRaises(ValueError):
+            list(plan("unknown"))
+
     def test_unframed_numeric_ipv4_and_ipv6(self):
         v4 = "02 27 0001 0041 0009 0031 0032 0037 002e 0030 002e 0030 002e 0031 000063dd"
         v6 = "02 4e 0001 005f 0003 003a 003a 0031 0000ffff"
@@ -114,7 +139,10 @@ class WireDiscipline(unittest.TestCase):
         self.assertTrue(self.exchange(cut).write_closed)
 
     def test_extra_client_byte_fails_for_both_outcomes(self):
-        for case in list(plan())[:2]:
+        for case in [*plan(), *plan("protocol-39")]:
+            if case.expected not in COMPLETE:
+                continue
+            self.assertFalse(self.exchange(case).write_closed)
             with self.assertRaisesRegex(peer.Failure, "unexpected bytes"):
                 self.exchange(case, extra=b"\x00")
 
@@ -136,7 +164,7 @@ class OutputChecks(unittest.TestCase):
                     "response_sent": False, "elapsed_us": 6123}
 
     def test_success_requires_strict_fields_and_types(self):
-        self.assertEqual(peer.verify_output(self.success, 0, line(self.doc), b""), 6123)
+        self.assertEqual(peer.verify_output(self.success, 0, line(self.doc), b""), self.doc)
         for change in ({"reply": "disconnect"}, {"login": 0}, {"play": True},
                        {"response_sent": True}, {"elapsed_us": True}, {"elapsed_us": -1},
                        {"requested_protocol": 39.0}, {"elapsed_us": 1800001},
@@ -188,16 +216,32 @@ class AuditChecks(unittest.TestCase):
             with self.assertRaises(peer.Failure):
                 self.check_trace(changed)
 
+    def complete_row(self, case):
+        return {"host": HOSTS[0], "selector": "1.3.1", "scenario": "challenge",
+                "protocol": 39, "expected": "challenge", "ok": True, "port": 40407,
+                "exit": 0, "elapsedUs": 12000,
+                "wire": {"requestBytes": 44, "requestMatched": True, "replyBytes": len(case.data),
+                         "writes": len(peer.fragments(case)), "clientEOF": True,
+                         "extraClientByteObserved": False, "replyToCloseMs": 12}}
+
+    def test_focus_requires_literal_false_flags_and_a_separate_plan(self):
+        case = next(plan("protocol-39"))
+        flags = {"login": False, "play": False, "response_sent": False}
+        row = self.complete_row(case) | {"flags": flags}
+        audit.verify_row(row, case, HOSTS[0], "protocol-39")
+        with self.assertRaises(peer.Failure):
+            audit.verify_row(row, case, HOSTS[0])
+        for field in flags:
+            for value in (True, 0, None):
+                with self.assertRaises(peer.Failure):
+                    audit.verify_row(row | {"flags": flags | {field: value}}, case, HOSTS[0],
+                                     "protocol-39")
+
     def test_audit_rejects_missing_rows_or_unexpected_data(self):
         with self.assertRaises(peer.Failure):
             audit.verify({"tests": []}, "", "a" * 64)
         case = next(plan())
-        row = {"host": HOSTS[0], "selector": "1.3.1", "scenario": "challenge",
-               "protocol": 39, "expected": "challenge", "ok": True, "port": 40407,
-               "exit": 0, "elapsedUs": 12000,
-               "wire": {"requestBytes": 44, "requestMatched": True, "replyBytes": len(case.data),
-                        "writes": len(peer.fragments(case)), "clientEOF": True,
-                        "extraClientByteObserved": False, "replyToCloseMs": 12}}
+        row = self.complete_row(case)
         audit.verify_row(row, case, HOSTS[0])
         for change in ({"clientEOF": False}, {"extraClientByteObserved": 0},
                        {"packet": "private"}, {"writes": 1}, {"requestBytes": 45}):

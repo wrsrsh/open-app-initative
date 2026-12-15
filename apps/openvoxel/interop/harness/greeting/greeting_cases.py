@@ -24,6 +24,7 @@ TOKEN = b"T7@s"
 IDENTIFIER = "Fixture_ID_17"
 REASON = "Fixture_only \U0001f30a"
 COMPLETE = ("challenge", "disconnect")
+KINDS = {"baseline": "legacy-greeting-loopback", "protocol-39": "legacy-greeting-protocol-39"}
 
 
 @dataclass(frozen=True)
@@ -60,7 +61,37 @@ def disconnect(reason=REASON):
     return b"\xff" + text(reason)
 
 
-def plan():
+def short_replies():
+    return (("challenge", challenge("A", b"X")), ("disconnect", disconnect("🌊")))
+
+
+def prefixes(number, selector):
+    # Every proper prefix, including EOF before the first reply byte.
+    for label, packet in short_replies():
+        for end in range(len(packet)):
+            yield Case(number, selector, f"prefix-{label}-{end}", "UnexpectedEof", packet[:end])
+
+
+def slow_strings(number, selector):
+    # Leave one UTF-16 unit incomplete while keeping the write side open.
+    for tag, first in (("slow-id", b"\xfd"), ("slow-reason", b"\xff")):
+        yield Case(number, selector, tag, "TimedOut", first + b"\x00\x01\x00")
+
+
+def plan(suite="baseline"):
+    if suite == "protocol-39":
+        for selector in (*LABELS[39], "39"):
+            # Complete the very same packets whose proper prefixes must fail.
+            for label, packet in short_replies():
+                yield Case(39, selector, label, label, packet)
+            for tag, identifier in (("dash-id", "-"), ("empty-id", "")):
+                yield Case(39, selector, tag, "challenge", challenge(identifier))
+            yield from prefixes(39, selector)
+            yield from slow_strings(39, selector)
+        return
+    if suite != "baseline":
+        raise ValueError("Unknown greeting suite")
+
     for n, labels in LABELS.items():
         for selector in (*labels, str(n)):
             yield Case(n, selector, "challenge", "challenge", challenge())
@@ -116,14 +147,8 @@ def plan():
     ):
         yield Case(47, "47", tag, "InvalidData", data)
 
-    # Cover every proper prefix, including EOF before the first reply byte.
-    for label, packet in (("challenge", challenge("A", b"X")), ("disconnect", disconnect("🌊"))):
-        for end in range(len(packet)):
-            yield Case(74, "74", f"prefix-{label}-{end}", "UnexpectedEof", packet[:end])
-
-    # The partial string remains incomplete while the peer keeps writing open.
-    for tag, first in (("slow-id", b"\xfd"), ("slow-reason", b"\xff")):
-        yield Case(73, "73", tag, "TimedOut", first + b"\x00\x01\x00")
+    yield from prefixes(74, "74")
+    yield from slow_strings(73, "73")
 
     for n in (22, 23, 28, 29):
         yield Case(n, str(n), "too-early", "Unsupported", None)

@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from greeting_cases import COMPLETE, HOSTS, TIMEOUT_MS, greeting, plan
+from greeting_cases import COMPLETE, HOSTS, KINDS, TIMEOUT_MS, greeting, plan
 
 
 # Only the documented field-independent diagnostics are permitted out.
@@ -72,7 +72,7 @@ def decode(raw):
 
 
 def verify_output(case, status, out, err):
-    """Validate all visible CLI output. Keep only an approved timing integer."""
+    """Return only a validated success object. Discard all error text."""
     check(not err, "unexpected stderr")
     check(0 < len(out) <= 4096 and out.endswith(b"\n") and out.count(b"\n") == 1,
           "expected a bounded JSON line")
@@ -88,7 +88,7 @@ def verify_output(case, status, out, err):
                           "requested_protocol": case.protocol, "reply": case.expected,
                           "login": False, "play": False, "response_sent": False,
                           "elapsed_us": elapsed}, "unexpected greeting result")
-        return elapsed
+        return doc
     check(status == 1 and set(doc) == {"ok", "error", "kind"} and doc["ok"] is False
           and doc["kind"] == case.expected, "unexpected error result")
     # A marker blacklist would miss encoded, shortened or otherwise altered
@@ -164,7 +164,7 @@ def no_pending_connection(server):
     raise Failure("unexpected connection")
 
 
-def invoke(client, server, host, port, case):
+def invoke(client, server, host, port, case, suite):
     deadline = time.monotonic() + 5
     args = command(client, host, port, case)
     with subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -186,15 +186,18 @@ def invoke(client, server, host, port, case):
             # writers fail under the same bounded wait, without buffering a log.
             status = child.wait(timeout=remaining(deadline))
             no_pending_connection(server)
-            elapsed = verify_output(case, status, child.stdout.read(4097), child.stderr.read(1))
-            return {"exit": status, "elapsedUs": elapsed, "wire": wire}
+            doc = verify_output(case, status, child.stdout.read(4097), child.stderr.read(1))
+            row = {"exit": status, "elapsedUs": doc["elapsed_us"] if doc else None, "wire": wire}
+            if suite == "protocol-39" and doc:
+                row["flags"] = {key: doc[key] for key in ("response_sent", "login", "play")}
+            return row
         finally:
             if child.poll() is None:
                 child.kill()
                 child.wait()
 
 
-def run_case(client, host, case):
+def run_case(client, host, case, suite="baseline"):
     check(host in HOSTS, "invalid listener address")
     row = {"host": host, "selector": case.selector, "scenario": case.scenario,
            "protocol": case.protocol, "expected": case.expected, "ok": False}
@@ -206,7 +209,7 @@ def run_case(client, host, case):
             server.bind((host, 0))
             server.listen(1)
             row["port"] = server.getsockname()[1]
-            row.update(invoke(client, server, host, row["port"], case))
+            row.update(invoke(client, server, host, row["port"], case, suite))
             row["ok"] = True
     except Failure as exc:
         row["failure"] = str(exc)
@@ -220,12 +223,12 @@ def summary(rows):
             for host in HOSTS}
 
 
-def run(client, expected):
+def run(client, expected, suite="baseline"):
     verify_client(client, expected)
     started = time.monotonic()
-    rows = [run_case(client, host, case) for host in HOSTS for case in plan()]
+    rows = [run_case(client, host, case, suite) for host in HOSTS for case in plan(suite)]
     verify_client(client, expected)
-    return {"kind": "legacy-greeting-loopback", "schema": 1, "clientSHA256": expected,
+    return {"kind": KINDS[suite], "schema": 1, "clientSHA256": expected,
             "python": sys.version.split()[0], "timeoutMs": TIMEOUT_MS,
             "total": len(rows), "passed": sum(r["ok"] for r in rows),
             "durationMs": round((time.monotonic() - started) * 1000),
@@ -236,11 +239,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--client", type=Path, required=True)
     parser.add_argument("--sha256", required=True)
+    parser.add_argument("--suite", choices=KINDS, default="baseline")
     parser.add_argument("--report", type=Path, required=True)
     args = parser.parse_args()
     try:
         check(not os.path.lexists(args.report), "report already exists")
-        result = run(args.client.resolve(strict=True), args.sha256)
+        result = run(args.client.resolve(strict=True), args.sha256, args.suite)
         with open(args.report, "x", encoding="utf-8",
                   opener=lambda path, flags: os.open(path, flags, 0o600)) as output:
             json.dump(result, output, indent=2, ensure_ascii=True)
