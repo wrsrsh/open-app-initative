@@ -55,20 +55,26 @@ def frame(body, threshold):
     return field(var(len(body)) + zlib.compress(body, 1))
 
 
-def fixture(name):
-    count, repeats, threshold = CASES[name]
-    block, replies = bytearray(), bytearray()
-    decoded = echoes = 0
-    for i in range(count):
+def bodies(name):
+    for i in range(CASES[name][0]):
         if name == "responses" or (name == "mixed" and i % 257 == 0):
             body = b"\0" + var(-i - 9)
-            replies.extend(frame(body, threshold))
-            echoes += 1
         elif name == "time" or (name == "mixed" and i % 4 != 1):
             body = b"\x03" + struct.pack(">qq", i, i * 5 - 11)
         else:
             width = {"mixed": 196, "wide": 4091, "wrapped": 59, "deflate": 2043}[name]
             body = b"\x3f" + field(b"Lab") + bytes([i & 255]) * width
+        yield body
+
+
+def fixture(name):
+    count, repeats, threshold = CASES[name]
+    block, replies = bytearray(), bytearray()
+    decoded = echoes = 0
+    for body in bodies(name):
+        if body[0] == 0:
+            replies.extend(frame(body, threshold))
+            echoes += 1
         block.extend(frame(body, threshold))
         decoded += len(body)
     return bytes(block), bytes(replies), repeats, threshold, count, decoded, echoes
@@ -111,13 +117,26 @@ def connection(exe, cpu):
                     expect(field(b"\0\x2f" + field(HOST.encode()) + struct.pack(">H", port) + b"\2"))
                     expect(field(b"\0" + field(b"LabVisitor")))
                     yield child, sock.sendall, expect
+                    check(reader.read(1) == b"", "trailing reply bytes")
             finally:
                 if child.poll() is None:
                     child.kill()
                     child.wait()
 
 
-def exchange(exe, cpu, case):
+def resident_kib(pid):
+    # Snapshot only this process, after the last reply, outside both timers.
+    fields = {}
+    for line in (Path("/proc") / str(pid) / "smaps_rollup").read_text().splitlines():
+        if line.startswith(("Rss:", "Anonymous:")):
+            field, value, unit = line.split()
+            check(unit == "kB", "unexpected memory unit")
+            fields[field[:-1]] = int(value)
+    check(0 < fields["Anonymous"] <= fields["Rss"], "invalid resident snapshot")
+    return {"rss_kib": fields["Rss"], "anonymous_kib": fields["Anonymous"]}
+
+
+def exchange(exe, cpu, case, probes=()):
     block, answer, repeats, threshold, count, decoded, echoes = case
     login = b"\x02" + field(b"00000000-0000-4000-8000-000000000001") + field(b"LabVisitor")
     entry = b"\x01" + struct.pack(">iBBBB", 71, 1, 0, 1, 1) + field(b"default") + b"\0"
@@ -147,6 +166,17 @@ def exchange(exe, cpu, case):
         elapsed = time.monotonic_ns() - t0
         cpu_ns = scheduled_ns(child.pid) - before
         check(cpu_ns > 0, "invalid CPU counter")
+        metrics = {"cpu_ns": cpu_ns, "elapsed_ns": elapsed}
+        if probes:
+            # No probes or memory accounting in the bulk CPU interval.
+            samples = []
+            for request, reply, _ in probes:
+                start = time.monotonic_ns()
+                send(request)
+                expect(reply)
+                samples.append(time.monotonic_ns() - start)
+            metrics["probe_ns"] = samples
+            metrics.update(resident_kib(child.pid))
         send(frame(done, threshold))
         check(child.wait(timeout=5) == 0 and not child.stderr.read(1), "client failure")
         receipt = json.loads(child.stdout.read(4096))
@@ -154,14 +184,20 @@ def exchange(exe, cpu, case):
     expected = {
         "ok": True, "kind": "join", "protocol": 47, "joined": True, "joins": 1, "entity": 71,
         "disconnected": True, "compression": threshold, "teleports": 1,
-        "position": [11.25, 71, -3.25], "rotation": [24, -6],
-        "frames_in": len(fixed) + count * (repeats + 1),
-        "frames_out": 6 + echoes * (repeats + 1), "keepalives": 2 + echoes * (repeats + 1),
-        "decoded_bytes": sum(map(len, fixed)) + decoded * (repeats + 1),
+        "position": [11.25, 71.0, -3.25], "rotation": [24.0, -6.0],
+        "dimension": 0, "configurations": 0, "game_mode": 1, "hardcore": False,
+        "simulation_distance": None, "view_distance": None,
+        "frames_in": len(fixed) + count * (repeats + 1) + 2 * len(probes),
+        "frames_out": 6 + echoes * (repeats + 1) + len(probes),
+        "keepalives": 2 + echoes * (repeats + 1) + len(probes),
+        "decoded_bytes": (sum(map(len, fixed)) + decoded * (repeats + 1)
+                          + sum(n for _, _, n in probes)),
     }
-    check(all(receipt[key] == value for key, value in expected.items()), "receipt mismatch")
-    del receipt["session_us"]
-    return {"cpu_ns": cpu_ns, "elapsed_ns": elapsed}, receipt
+    duration = receipt.pop("session_us")
+    check(type(duration) is int and duration > 0, "invalid client duration")
+    check(json.dumps(receipt, sort_keys=True) == json.dumps(expected, sort_keys=True),
+          "receipt mismatch")
+    return metrics, receipt
 
 
 def summarize(rows):
@@ -176,19 +212,20 @@ def summarize(rows):
     return result
 
 
-def run_case(executables, pair_count, cpus, name, index):
-    case = fixture(name)
+def run_case(executables, pair_count, cpus, name, index, *, case=None, probes=()):
+    if case is None:
+        case = fixture(name)
     block, _, repeats, threshold, count, _, echoes = case
     rows = []
     expected = None
     for i in range(pair_count):
-        cpu = cpus[1 + i % 2]
+        cpu = cpus[1 + i % (len(cpus) - 1)]
         order = ["baseline", "candidate"]
         if (i // 2 + index) % 2:
             order.reverse()
         row = {"cpu": cpu, "order": order}
         for key in order:
-            row[key], receipt = exchange(executables[key], cpu, case)
+            row[key], receipt = exchange(executables[key], cpu, case, probes)
             if expected is None:
                 expected = receipt
             check(expected == receipt, "receipts differ after excluding time")

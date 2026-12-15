@@ -28,7 +28,7 @@ class ComparisonTests(unittest.TestCase):
                 self.assertEqual(replies[:8], b"\7\0\0\xf7\xff\xff\xff\x0f")
 
     def test_balanced_pairs_and_mismatch_rejection(self):
-        def sample(exe, cpu, case):
+        def sample(exe, cpu, case, probes):
             return {"cpu_ns": 100 if exe == "A" else 80, "elapsed_ns": 900}, {
                 "frames_in": 7, "frames_out": 5, "decoded_bytes": 9,
             }

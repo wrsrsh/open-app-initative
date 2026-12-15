@@ -50,3 +50,44 @@ Body sizes include the packet ID. All except `time` and `wide` negotiate a 256-b
 The first available CPU runs the Python peer. The other two alternate between pairs. Both builds run on the same CPU within a pair, with balanced execution order. Once the single-threaded client sleeps after each barrier reply, the harness reads field one of `/proc/PID/schedstat`. The difference measures scheduled client CPU nanoseconds, excluding connection setup, warmup, teardown, waiting and peer CPU. `elapsed_ns` separately measures wall time from the first timed send to the final echo. Seven-second session deadlines and shorter socket timeouts bound each exchange.
 
 The report retains every pair, fixture hashes and verified counters. `median_cpu_reduction` is the median of `1 − candidate / baseline` across paired CPU durations. Positive values favor the candidate. `bootstrap_95` is a descriptive percentile interval from 5,000 paired resamples using seed 303. Treat intervals spanning zero as inconclusive and allow for shared-machine noise. These figures concern synthetic local packet handling. They cannot establish internet latency or rendering performance.
+
+## Compare decoders
+
+`decoder.py` keeps the protocol 47 exchange, CPU barriers and limits above. It needs two available CPUs and readable child `/proc/PID/smaps_rollup`. Both executable hashes are mandatory. Here A is the Linux kit built from `62c3d66` and B is the tested decoder from `0ed7493`. Point `BASELINE` and `CANDIDATE` at stable, independently trusted copies. Run in Bash from the client directory. Replace the pins only for a separately verified build.
+
+```bash
+set -euo pipefail
+umask 077
+lab=$(mktemp -d "$PWD/../../../checkpoints/decoder.XXXXXXXX")
+EXPECTED_SHA256=afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d
+d=harness/transport-bench
+pins=(--baseline-sha256 8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68 --candidate-sha256 "$EXPECTED_SHA256")
+builds=(--baseline "$BASELINE" --candidate "$CANDIDATE")
+out="$lab/decoder"
+mkdir "$out"
+i=0
+for peer in 4 5 5 4; do
+  i=$((i+1))
+  f="$out/$i-peer-$peer.json"
+  taskset -c 4,5 timeout 600s python3 -B "$d/decoder.py" "${builds[@]}" "${pins[@]}" --peer-cpu "$peer" --pairs 256 --report "$f"
+  taskset -c 4,5 python3 -B "$d/decoder.py" --review "${pins[@]}" --report "$f"
+  sha256sum "$f"
+done
+```
+
+The selected peer CPU stays fixed for one report. Both clients use the other CPU sequentially with order balanced every four pairs. Set `--pairs` to a multiple of four from 4 to 256. Rehearse once under the tracer described above with four pairs in a separate file. Expect 48 connects and 48 ephemeral listeners. Keep traced values out of the timing study.
+
+| Case | Body bytes | Frames per block | Timed blocks | Data |
+| --- | ---: | ---: | ---: | --- |
+| `time` | 17 | 4096 | 192 | Plain clock |
+| `wide` | 4096 | 512 | 48 | Plain repeated |
+| `deflate` | 2048 | 512 | 32 | Compressed repeated |
+| `deflate-mixed` | 2048 | 256 | 24 | Compressed irregular |
+| `wide-zlib` | 65536 | 32 | 24 | Compressed repeated |
+| `wide-mixed` | 65536 | 32 | 12 | Compressed irregular |
+
+The four compressed cases use level 1 zlib and threshold 256. Irregular data interleaves seeded phrases, runs and variable suffixes. Compare the generated block hashes before comparing reports from different Python or zlib installations.
+
+After the bulk timer stops, the peer sends each of the first 32 data frames with a distinct keepalive in a single write. It measures time until the exact reply, including Python, scheduling and loopback. The peer checks all receipt fields, byte counts and EOF. Each report contains nearest-rank p50, p95, p99 and maximum for the raw samples. A 256-pair report gives 8,192 echo samples per build per workload, clustered within 256 processes. These samples share the same connection within a process.
+
+The final resident and anonymous KiB readings are live snapshots after the probes. For process peaks and cold session latency, use the [session harness](../performance/README.md). Review regenerates fixtures, checks build and source pins, counts, order and receipt counters, and recomputes statistics. Keep the original script revision and the private report checksum to detect later changes.
