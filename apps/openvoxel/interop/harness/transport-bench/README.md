@@ -91,3 +91,14 @@ The four compressed cases use level 1 zlib and threshold 256. Irregular data int
 After the bulk timer stops, the peer sends each of the first 32 data frames with a distinct keepalive in a single write. It measures time until the exact reply, including Python, scheduling and loopback. The peer checks all receipt fields, byte counts and EOF. Each report contains nearest-rank p50, p95, p99 and maximum for the raw samples. A 256-pair report gives 8,192 echo samples per build per workload, clustered within 256 processes. These samples share the same connection within a process.
 
 The final resident and anonymous KiB readings are live snapshots after the probes. For process peaks and cold session latency, use the [session harness](../performance/README.md). Review regenerates fixtures, checks build and source pins, counts, order and receipt counters, and recomputes statistics. Keep the original script revision and the private report checksum to detect later changes.
+
+### Recreate the decoder tables
+
+From the same Bash session, keep the order of the four reports. The new file contains paired CPU reductions and pooled measurements with one rounding step. Its rows can be compared directly with [the decoder study](../../docs/decoder-study.md).
+
+```bash
+set -o noclobber
+python3 -B "$d/tables.py" "${pins[@]}" "$out"/{1-peer-4,2-peer-5,3-peer-5,4-peer-4}.json > "$out/tables.md"
+```
+
+The reviewer rejects duplicated sample sets, changes in the Python, zlib or kernel versions, unequal pair counts and an unbalanced CPU assignment. It checks every report against the build pins and reruns the single-report verifier. Each confidence interval stays with its own run. The second table combines all raw samples per build and workload before taking nearest ranks. Burst time spans the timed writes through the final echo. CPU time comes from the child scheduler counters. Dividing its p50 by the number of timed frames includes the final barrier.
