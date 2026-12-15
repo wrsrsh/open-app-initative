@@ -245,15 +245,117 @@ enum PullRequestLesson: Int, CaseIterable, Codable {
     var next: Self? { Self(rawValue: rawValue + 1) }
 
     func apply(to workspace: inout LinearWorkspace) {
-        guard self != .draft,
-              var issue = workspace.activeIssues.first(where: { $0.code == workspace.primaryTeam + "-3" }),
-              issue.status == .todo, issue.activity.count == 1 else { return }
-        let key = issue.id
-        issue.details += "\n\nLinked to sample pull request #42."
-        for event in Self.allCases where event.rawValue > 0 && event.rawValue <= rawValue {
-            issue.status = event.status
-            guard workspace.save(issue), let saved = workspace.issue(key) else { return }
-            issue = saved
+        guard self != .draft, let start = workspace.starterProgress, start.lesson == .draft,
+              start.project.activity.count == 1 else { return }
+        var updated = workspace
+        for _ in 0..<rawValue {
+            guard let action = updated.starterProgress?.transition, updated.advanceStarter(action) else { return }
         }
+        workspace = updated
+    }
+}
+
+/// The four seeded issues belong to one workspace. Follow their IDs even if a
+/// user renames them or moves them to a different team with a different code.
+struct StarterGuide: Codable, Equatable {
+    static let templates: [(title: String, details: String)] = [
+        ("Get familiar with Linear", "Open an issue to see its description, activity, and properties."),
+        ("Set up your teams", "Create another team from Teams in the navigation menu."),
+        ("Create your first project", "Group issues with a shared goal. Add milestones and set a target date."),
+        ("Plan your first cycle", "Use the cycle property on each issue to map out the next two weeks.")
+    ]
+    static let projectIndex = 2
+    static let link = "Linked to sample pull request #42."
+
+    let issueIDs: [UUID]
+    var lesson: PullRequestLesson = .draft
+}
+
+struct StarterProgress {
+    let rows: [LinearIssue]
+    let project: LinearIssue
+    let lesson: PullRequestLesson
+
+    var completed: Int { rows.filter { $0.deleted == nil && $0.status == .done }.count }
+    var transition: StarterTransition? {
+        guard let next = lesson.next, project.deleted == nil, project.status == lesson.status else { return nil }
+        return StarterTransition(issue: project, next: next)
+    }
+}
+
+/// A confirmation applies only to the issue revision the user saw.
+struct StarterTransition: Identifiable, Equatable {
+    let issue: LinearIssue
+    let next: PullRequestLesson
+    var id: UUID { issue.id }
+
+    var title: String {
+        switch next {
+        case .opened: "Open sample pull request"
+        case .merged: "Merge sample pull request"
+        case .reverted: "Revert sample merge"
+        case .draft: "Start lesson"
+        }
+    }
+}
+
+extension LinearWorkspace {
+    var starterProgress: StarterProgress? {
+        guard let guide = starterGuide, guide.issueIDs.count == StarterGuide.templates.count,
+              Set(guide.issueIDs).count == guide.issueIDs.count else { return nil }
+        let rows = guide.issueIDs.compactMap { id in issues.first { $0.id == id } }
+        guard rows.count == guide.issueIDs.count else { return nil }
+        return StarterProgress(rows: rows, project: rows[StarterGuide.projectIndex], lesson: guide.lesson)
+    }
+
+    /// Old setup builds predate saved guide IDs. Only recognize their complete
+    /// seed and a known project activity sequence. Never bind by code alone.
+    mutating func recoverStarterGuide() {
+        guard starterGuide == nil, regionalDates != nil, teams.first?.name == name,
+              issues.count >= StarterGuide.templates.count else { return }
+        let rows = Array(issues.prefix(StarterGuide.templates.count))
+        for (index, template) in StarterGuide.templates.enumerated() {
+            let row = rows[index]
+            guard row.team == primaryTeam, row.creator == me, row.code == "\(primaryTeam)-\(index + 1)",
+                  row.title == template.title else { return }
+            if index != StarterGuide.projectIndex && row.details != template.details { return }
+        }
+        let project = rows[StarterGuide.projectIndex]
+        let original = StarterGuide.templates[StarterGuide.projectIndex].details
+        guard project.activity.allSatisfy({ !$0.comment && $0.author == me }) else { return }
+        let events = project.activity.map(\.text)
+        let created = ["created the issue"]
+        let opened = created + ["moved from Todo to In Review", "edited the description"]
+        let merged = opened + ["moved from In Review to Done"]
+        let reverted = merged + ["moved from Done to Todo"]
+        let stage: PullRequestLesson
+        if events == created && project.details == original {
+            stage = .draft
+        } else {
+            guard project.details == original + "\n\n" + StarterGuide.link else { return }
+            if events == opened { stage = .opened }
+            else if events == merged { stage = .merged }
+            else if events == reverted { stage = .reverted }
+            else { return }
+        }
+        guard project.status == stage.status else { return }
+        starterGuide = StarterGuide(issueIDs: rows.map(\.id), lesson: stage)
+    }
+
+    /// Keep issue history, checklist and lesson progress in one atomic save.
+    mutating func advanceStarter(_ action: StarterTransition, now: Date = Date()) -> Bool {
+        guard starterProgress?.transition == action else { return false }
+        var item = action.issue
+        if action.next == .opened && !item.details.contains(StarterGuide.link) {
+            item.details += (item.details.isEmpty ? "" : "\n\n") + StarterGuide.link
+        }
+        item.status = action.next.status
+        var updated = self
+        guard updated.save(item, now: now), let saved = updated.issue(item.id),
+              saved.project == item.project, saved.milestone == item.milestone,
+              saved.assignee == item.assignee else { return false }
+        updated.starterGuide?.lesson = action.next
+        self = updated
+        return true
     }
 }

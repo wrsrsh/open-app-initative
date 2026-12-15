@@ -375,6 +375,7 @@ struct LinearWorkspace: Codable, Equatable {
     var recent: [UUID] = []
     var theme = "System"
     var regionalDates: String?
+    var starterGuide: StarterGuide?
     var notifyAssigned = true
     var notifyProjects = true
     var cycle = 14
@@ -699,15 +700,13 @@ struct LinearWorkspace: Codable, Equatable {
         let group = LocalTeam(id: code.isEmpty ? "APP" : code, name: team, icon: "square.grid.2x2")
         var workspace = Self(name: name, teams: [group], theme: theme)
         workspace.members[0].name = user
-        for (title, detail) in [("Get familiar with Linear", "Open an issue to see its description, activity, and properties."),
-                                ("Set up your teams", "Create another team from Teams in the navigation menu."),
-                                ("Create your first project", "Group issues with a shared goal. Add milestones and set a target date."),
-                                ("Plan your first cycle", "Use the cycle property on each issue to map out the next two weeks.")] {
+        for (title, detail) in StarterGuide.templates {
             var issue = workspace.newIssue()
             issue.title = title
             issue.details = detail
             workspace.save(issue)
         }
+        workspace.starterGuide = StarterGuide(issueIDs: workspace.issues.map(\.id))
         return workspace
     }
 }
@@ -820,8 +819,9 @@ struct LinearDisk {
 
     func read() throws -> LinearWorkspace? {
         guard FileManager.default.fileExists(atPath: url.path) else { return nil }
-        let value = try JSONDecoder().decode(LinearWorkspace.self, from: Data(contentsOf: url))
+        var value = try JSONDecoder().decode(LinearWorkspace.self, from: Data(contentsOf: url))
         guard !value.teams.isEmpty, value.member(value.me) != nil else { throw CocoaError(.fileReadCorruptFile) }
+        value.recoverStarterGuide()
         return value
     }
 
