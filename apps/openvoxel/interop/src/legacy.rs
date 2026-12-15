@@ -89,6 +89,7 @@ pub struct LegacyStatus {
     pub elapsed: Duration,
 }
 
+#[cold]
 fn invalid(detail: &'static str) -> io::Error {
     io::Error::new(ErrorKind::InvalidData, detail)
 }

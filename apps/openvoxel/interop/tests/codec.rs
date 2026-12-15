@@ -150,3 +150,61 @@ fn boundary_lengths_and_external_zlib_frame() {
     assert_eq!(packet.id, 0);
     assert!(packet.data.is_empty());
 }
+
+// The ordinary signed VarInt reader is the oracle for the packet ID shortcut.
+// Check every two-byte body, including continuations, against both envelopes.
+#[test]
+fn packet_ids_and_remaining_bytes_match_the_general_field_reader() {
+    let mut decoder = Decoder::default();
+    let mut good = 0;
+    for first in 0..=255u8 {
+        for second in 0..=255u8 {
+            let body = [first, second];
+            let mut cursor = Fields(&body);
+            let expected = cursor.var().map(|id| (id, cursor.0));
+            for (frame, threshold) in [
+                (&[2, first, second][..], None),
+                (&[3, 0, first, second][..], Some(256)),
+            ] {
+                let mut source = frame;
+                let parsed = decoder.read(&mut source, threshold);
+                match &expected {
+                    Ok((id, rest)) => {
+                        let packet = parsed.unwrap();
+                        assert_eq!((packet.id, packet.data), (*id, *rest));
+                        good += 1;
+                    }
+                    Err(error) => {
+                        let actual = parsed.expect_err("expected a truncated ID");
+                        assert_eq!(actual.kind(), error.kind());
+                        assert_eq!(actual.to_string(), error.to_string());
+                    }
+                }
+                assert!(source.is_empty());
+                assert_eq!((decoder.frames, decoder.body_bytes), (good, good * 2));
+            }
+        }
+    }
+    assert_eq!(good, 98_304);
+}
+
+#[test]
+fn compressed_and_plain_ids_cross_the_single_byte_boundary() {
+    let mut encoder = Encoder::default();
+    let mut decoder = Decoder::default();
+    let mut bytes = 0;
+    for threshold in [Some(1), None, Some(256)] {
+        for id in (0..=128).chain([255, 16_383, 16_384, 1 << 21, 1 << 28, i32::MAX]) {
+            let data = [0x80, 0, 255];
+            let mut wire = encoder.encode(id, &data, threshold).unwrap();
+            let decoded = decoder.read(&mut wire, threshold).unwrap();
+            assert_eq!((decoded.id, decoded.data), (id, data.as_slice()));
+            assert!(wire.is_empty());
+            let mut prefix = vec![];
+            put_var(&mut prefix, id);
+            bytes += (prefix.len() + data.len()) as u64;
+            assert_eq!(decoder.body_bytes, bytes);
+        }
+    }
+    assert_eq!(decoder.frames, 405);
+}

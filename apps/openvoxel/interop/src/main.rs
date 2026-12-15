@@ -28,6 +28,7 @@ legacy-greeting reads a challenge or disconnect and sends no reply.
 With --stream, join sends cumulative newline-delimited JSON snapshots to
 stdout. Only the last successful record has final=true. Check the exit code.";
 
+#[cold]
 fn invalid(message: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidInput, message)
 }

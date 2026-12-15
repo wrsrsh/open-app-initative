@@ -16,6 +16,7 @@ use std::io::{self, BufRead, BufReader, Read};
 pub const MAX_FRAME: usize = (1 << 21) - 1;
 pub const MAX_BODY: usize = 8 << 20;
 
+#[cold]
 pub(crate) fn bad(msg: &'static str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, msg)
 }
@@ -237,7 +238,12 @@ impl Decoder {
             frame
         };
         let mut fields = Fields(bytes);
-        let id = fields.var()?;
+        let id = if let Some((&id @ 0..=127, rest)) = fields.0.split_first() {
+            fields.0 = rest;
+            i32::from(id)
+        } else {
+            fields.var()?
+        };
         if id < 0 {
             return Err(bad("negative packet ID"));
         }
