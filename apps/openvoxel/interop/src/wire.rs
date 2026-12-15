@@ -408,4 +408,75 @@ mod buffered_tests {
             assert_eq!((decoder.frames, decoder.body_bytes), (3, 3 + 35002 + 1025));
         }
     }
+
+    // Leave a prior packet outstanding so the next length can already be in
+    // the reader. Compare the logical cursor even when one view is borrowed.
+    fn check_prefetched(frame: &[u8], compression: Option<usize>, capacity: usize) {
+        let stream = [&[1, 42][..], frame].concat();
+        let mut direct = BufReader::with_capacity(capacity, stream.as_slice());
+        let mut buffered = BufReader::with_capacity(capacity, stream.as_slice());
+        let (mut a, mut b) = (Decoder::default(), Decoder::default());
+        let mut pending = 0;
+        let error = |e: io::Error| (e.kind(), e.to_string());
+        for threshold in [None, compression] {
+            let expected = a
+                .read(&mut direct, threshold)
+                .map(|p| (p.id, p.data))
+                .map_err(error);
+            let actual = b
+                .read_buffered(&mut buffered, threshold, &mut pending)
+                .map(|p| (p.id, p.data))
+                .map_err(error);
+            assert_eq!(actual, expected, "capacity {capacity}, frame {frame:?}");
+            assert_eq!((b.frames, b.body_bytes), (a.frames, a.body_bytes));
+            assert!(pending <= buffered.buffer().len());
+            assert_eq!(
+                buffered.buffer().len() - pending + buffered.get_ref().len(),
+                direct.buffer().len() + direct.get_ref().len()
+            );
+        }
+    }
+
+    #[test]
+    fn prefetched_short_frames_match_exact_reads_at_every_length_and_id() {
+        for length in 1..=127_u8 {
+            let mut frame = vec![0x55; usize::from(length) + 1];
+            frame[0] = length;
+            for id in 0..=127 {
+                frame[1] = id;
+                check_prefetched(&frame, None, 256);
+            }
+            // Prefix only, one byte short of the payload, or all bytes present.
+            for capacity in [3, frame.len() + 1, frame.len() + 2] {
+                check_prefetched(&frame, None, capacity);
+                frame[1] = 0;
+                check_prefetched(&frame, Some(256), capacity);
+                frame[1] = 127;
+            }
+        }
+    }
+
+    #[test]
+    fn prefetched_prefixes_and_bad_ids_match_exact_reads() {
+        for frame in [
+            &[0, 1, 7][..], // zero length with a valid tail
+            &[0x80, 0],     // zero in two bytes
+            &[0x81, 0, 7],  // non-minimal length
+            &[0x81, 0x80, 0, 7],
+            &[0x80, 0x80, 0x80, 1, 7], // fourth prefix byte is out of bounds
+            &[1, 0x80, 1, 7],          // incomplete ID, then another packet
+            &[2, 0x80, 1],
+            &[3, 0, 0x80, 1],             // zero compression marker
+            &[5, 255, 255, 255, 255, 15], // negative ID
+            &[5, 128, 128, 128, 128, 16], // 32-bit overflow
+        ] {
+            for n in 0..=frame.len() {
+                for capacity in 1..=frame.len() + 2 {
+                    for threshold in [None, Some(256)] {
+                        check_prefetched(&frame[..n], threshold, capacity);
+                    }
+                }
+            }
+        }
+    }
 }
