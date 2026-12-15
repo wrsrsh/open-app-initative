@@ -2,6 +2,8 @@
 
 This optional Rust program summarizes [voxel-link](../src/main.rs) telemetry from standard input. It has no sockets, transport controls, renderer, JVM, dynamic module loader or archive reader. It cannot run Fabric mods, Sodium or OptiFine. An analyzer is an ordinary, separately compiled Rust program that reads a one-way data stream.
 
+The [column interest example](COLUMNS.md) consumes a live session and reports changes in the nearby set of chunk columns. It runs as a separate, read-only Rust process.
+
 ## Try the recorded sessions
 
 Use Rust 1.89 or newer and start in `apps/openvoxel/interop/native-addon`. The offline commands require the locked crates to be in Cargo’s local cache.
