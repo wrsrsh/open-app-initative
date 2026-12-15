@@ -4,7 +4,7 @@
 
 ## Select the wire family first
 
-`legacy::by_version` matches the exact stable labels below. `legacy::by_number` searches only the legacy list. Legacy 1.4.2 and modern 1.8.x both use **47** with incompatible framing. Select by the release label or use the explicit legacy command. Avoid interpreting a bare number as evidence of the wire family.
+`legacy::by_version` matches the exact stable labels below. `legacy::by_number` searches only the legacy list. Legacy 1.4.2 and modern 1.8.x both use **47** with incompatible framing. Select by the release label or use the explicit legacy command. The [protocol 47 comparison](../harness/greeting/PROTOCOL47.md) checks both wire formats against the same numeric selector, including the bytes observed by each peer and the cases that must never connect.
 
 | Protocol | Stable labels | Status request | Offline login probe |
 | ---: | --- | --- | --- |

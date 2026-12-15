@@ -63,6 +63,7 @@ A separate endurance study used build `82828cb`. Seven overlapping paced connect
 - [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
 - [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
 - [First-reply checks on protocols 39–78](harness/greeting/README.md)
+- [Dual-stack protocol 47 comparison](harness/greeting/PROTOCOL47.md) for the 1.4.2 and 1.8.x handshakes, wrong-mode refusals and authentication stops
 - [Second implementation for protocols 776–778](harness/secondary/README.md) and [paced concurrent sessions](harness/endurance/README.md)
 - [Per-release provenance](harness/provenance/README.md) with exact label disagreements and packet layout checks
 - [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)

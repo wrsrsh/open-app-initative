@@ -2,6 +2,8 @@
 
 This independent Python fixture verifies the first request from a trusted local `voxel-link legacy-greeting` process and sends one synthetic reply. It checks that the client closes the connection without answering. A passing challenge means the client recognized a bounded envelope. A passing disconnect means it recognized a refusal. Neither result establishes authentication, key validity, login, Play entry, or interoperability with a historical server.
 
+For the two meanings of 47, see the separate [paired handshake checks](PROTOCOL47.md). That runner exercises both the legacy and modern commands on IPv4 and IPv6.
+
 ## Run
 
 Use Python 3.10 or newer on a Unix host with both IPv4 and IPv6 loopback. The runner has no third-party Python dependencies. Set `CLIENT` to the trusted local executable and `EXPECTED_SHA256` to its 64 lowercase hex digits from an independent build record. The runner checks the digest before the first invocation and again after the last one. It executes that binary directly, so use a trusted build. A checksum alone does not isolate executable code.
