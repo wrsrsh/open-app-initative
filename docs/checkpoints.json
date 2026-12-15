@@ -1,7 +1,7 @@
 {
   "openflighty": {
     "issue": "HUG-300",
-    "status": "The full suite passed 39 of 40 tests with 234 captures. A two-test retry passed after a map fix. Comparisons use individual public images. No ordered reference archive is available.",
+    "status": "The latest full run passed 41 of 42 tests. Keyboard focus blocked the gate field. A follow-up fix passed portable checks and still needs an iOS retest. Only 17 of 243 views have public comparisons.",
     "runs": {
       "flighty-01": "The airport favorite control and the friends list failed during the first walkthrough.",
       "flighty-02": "Both paths passed on retry, including the trip through Passport.",
@@ -12,7 +12,9 @@
       "flighty-07": "The three selected cases passed and all 23 screenshots aligned with the recording. Checkpoints 104 to 106 show the example code, hide it again, then open a preview without passenger details. The other paths cover the Pacific map, display choices, delays and aircraft. The four public comparisons averaged 63.67.",
       "flighty-08": "The run covers the map, saving a flight, different travelers, transfers, weather, calendar imports, reminders and flight history. The globe changes with daylight. All 28 feature excerpts are available. The other 203 captures have no reference score.",
       "flighty-09": "The weather handoff failed while selecting HND on the globe. The full recording contains 17 public-image pairs averaging 65.64.",
-      "flighty-10": "Both focused checks passed. Seven states show scheduled times, globe selection, the airport weather observation and clearing the selection. One image is paired and scored at 55.32."
+      "flighty-10": "Both focused checks passed. Seven states show scheduled times, globe selection, the airport weather observation and clearing the selection. One image is paired and scored at 55.32.",
+      "flighty-11": "Three focused tests passed, including the delay history controls. Two of 16 views could be paired with a public reference, averaging 68.36.",
+      "flighty-12": "The 17 paired views averaged 65.83. The gate and baggage test stopped when the keyboard obscured the gate field. The 28 issue clips show the preceding build."
     },
     "commits": {
       "ae373c0": "Implemented search, itinerary details, the travel map, imports, accounts for example travelers and Passport.",
@@ -56,12 +58,20 @@
       "4666ccf": "Show a compact countdown and add spoken labels to the live itinerary.",
       "fb092d8": "Position route labels clear of the map controls during a tilt.",
       "777e0ce": "Fade the day and night lighting and keep the flight pins accessible as the globe moves.",
-      "fb5ab8a": "Keep the selected airport and the weather control in view across camera changes."
+      "fb5ab8a": "Keep the selected airport and the weather control in view across camera changes.",
+      "447ff4d": "Group recent arrival records by flight, destination or saved history.",
+      "7b79e18": "Open a saved record from its delay chart.",
+      "ada2707": "Test arrival history filtering, counts and timeline selection.",
+      "b076fb9": "Validate a terminal, gate or baggage edit against the saved flight.",
+      "101d827": "Preserve newer reports when editing a gate assignment.",
+      "cfff4e6": "Clear stale gate details after a disruption.",
+      "7924d32": "Test airport boards, timetables and relaunch after a gate edit.",
+      "cce831b": "Bring the focused field into view and advance with the keyboard. An iOS retest remains open."
     }
   },
   "openphotos": {
     "issue": "HUG-176",
-    "status": "The full run passed 46 of 47 tests. A focused retry passed both affected checks and recorded the missing ink and zoom sequences. The focused run covered ten reference images.",
+    "status": "The full run passed 47 of 48 tests. It covered 128 reference screens and 52 complete sequences. Both slideshow checks passed in a focused retry.",
     "runs": {
       "photos-01": "The first library walkthrough stopped after the first 27 captures. These comparisons use the Apple runtime.",
       "photos-02": "Timeline scrolling and restoring a sample after a privacy or deletion transition required further work.",
@@ -84,7 +94,9 @@
       "photos-19": "Of 90 named states, 68 compared with Mobbin averaged 68.89 and six compared with the Apple runtime averaged 62.77. The remaining 16 are included for review. One comparison uses a frame from the recording.",
       "photos-20": "The grid and removal tests passed. Tapping Library reveals the first row beneath the title. After a selection and confirmation the remaining items survive a restart. Ten comparisons average 57.27. The workshop portrait, graphics and prints are independent examples.",
       "photos-21": "The recording aligned with all 262 screenshots. There were 196 reference comparisons, including native screens, with a mean of 73.94. The pencil color test failed. The sort menu was recorded outside the zoom test. The next build changes both interactions.",
-      "photos-22": "The color panel accepted a channel change. The updated ink and the full sort and zoom sequence were recorded. Both tests passed with ten paired images across five flows."
+      "photos-22": "The color panel accepted a channel change. The updated ink and the full sort and zoom sequence were recorded. Both tests passed with ten paired images across five flows.",
+      "photos-23": "The 268 captures included 200 paired views averaging 73.73. Of these, 34 used Apple Photos on the test device and 166 used the reference archive. One state was recovered from the recording. The silent movie check observed the expected menu count only once before its deadline.",
+      "photos-24": "Both focused movie checks passed after the menu timing change. This recording contains no still captures and has no visual score."
     },
     "commits": {
       "6055e89": "Implemented library, viewer, editing and import journeys. Added repeatable portrait fixtures and a separate set of UI tests.",
@@ -150,7 +162,8 @@
       "96f94de": "Open the native color panel from the full ink swatch.",
       "f075faf": "Change a channel and read the new ink before making a stroke.",
       "0c35b19": "Record the sort menu in the same sequence as the zoom controls.",
-      "b0ac9c6": "Restore access to a library whose remaining items are all hidden screenshots."
+      "b0ac9c6": "Restore access to a library whose remaining items are all hidden screenshots.",
+      "872b8c6": "Allow two consistent observations of the slideshow menu on a slow device."
     }
   },
   "openapplebooks": {
@@ -261,7 +274,7 @@
   },
   "openflo": {
     "issue": "HUG-301",
-    "status": "The full run passed 42 of 44 tests. All three focused checks passed after the search and hidden-discussion fixes. The main run covered 357 of 358 screens and 69 of 70 flows.",
+    "status": "The full run passed 46 of 49 tests with all 358 reference images and 70 ordered flows covered. Follow-ups confirmed the transcript and heading fixes. The related article bookmark still needs an iOS retest.",
     "runs": {
       "flo-01": "The update banner and water reminder end time interrupted three tests.",
       "flo-02": "The daily journal save, relaunch and water settings passed. Calendar editing, two modal close controls, community composition, discussion menus, replies, language selection, week navigation and the Today article need another pass.",
@@ -274,7 +287,11 @@
       "flo-09": "42 of 43 tests passed. Of 414 captures, 396 compare with Mobbin and average 74.60. The category drag showed a gap and the earlier order in two frames. Both are excluded. The run covers 352 reference screens and 69 complete ordered flows.",
       "flo-10": "The retest moved a category by its handle, reopened the app and verified both order and hidden choices. The 11 captures include ten comparisons averaging 74.93. The six missing reference screens and the remaining ordered flow are covered here.",
       "flo-11": "The 417 captures include 401 comparisons averaging 74.71. The question search test could not use the search field and hiding a topic did not produce the expected view. Six images remain available as stills without a reliable video position.",
-      "flo-12": "The focused retry included 22 paired states across four flows. Search, hiding a discussion and the surrounding navigation passed. This run averaged 69.13."
+      "flo-12": "The focused retry included 22 paired states across four flows. Search, hiding a discussion and the surrounding navigation passed. This run averaged 69.13.",
+      "flo-13": "The 424 captures included 402 comparisons averaging 74.66. The reading position, related bookmark and transcript checks failed.",
+      "flo-14": "Three of five checks passed, including the lesson transcript retry. These six lesson states have no direct comparison. Both reader tests still failed.",
+      "flo-15": "One of three checks passed. All 11 images were paired, averaging 62.49. The result heading remained outside the expected reading area and the related bookmark test failed.",
+      "flo-16": "Three of four checks passed, including the heading retry. The 11 pairs averaged 62.63. The related article bookmark was still ambiguous. The recording predates the visibility fix."
     },
     "commits": {
       "9a7d63b": "Implemented the encrypted journal, six original lessons, calendar, community examples, charts and widget previews.",
@@ -308,7 +325,13 @@
       "f833d28": "Keep the hidden discussion and Undo in the original feed row.",
       "bf8003d": "Find matching replies without exposing conversations hidden by their parent.",
       "04e4b89": "Keep per-lesson bookmarks and transcript navigation in sync with playback.",
-      "822e1f9": "Rank matching insights and restore the last section after reading."
+      "822e1f9": "Rank matching insights and restore the last section after reading.",
+      "26b70d1": "Wait for the search marker before positioning the article.",
+      "22fb769": "Expose the offline lesson label separately from its transcript action.",
+      "096d204": "Check search results within the actual visible reading area.",
+      "5554d29": "Link search, lesson and recovery clips to the appropriate issues.",
+      "4f743df": "Separate reader headings and matching text from result previews.",
+      "3a8e2c1": "Expose the active reader bookmark and check that it stays saved. An iOS retest remains open."
     }
   },
   "openthings": {
@@ -572,13 +595,14 @@
   },
   "openpinterest": {
     "issue": "HUG-410",
-    "status": "The corrected build passed all 12 tests, including actual landscape rotation. Eighteen of the 23 public previews have directly comparable states and average 66.10. The full onboarding sequence is still incomplete.",
+    "status": "All six focused organizer checks passed. The latest full run matched 18 of 23 public previews. Most organizer states have no paired reference.",
     "runs": {
       "pinterest-01": "The filter reset and collage controls were unreachable by identifier. The other six tests passed. Seven feature tickets received reviewed clips.",
       "pinterest-02": "75 stills include 17 paired screens averaging 65.79. The missing steps in onboarding are 004, 005, 006, 007, 010 and 017. Only the reliable video timestamps are linked. The template tap and the saved collage tap did not open their editors.",
       "pinterest-03": "The setup, discovery, board and collage journeys passed. Five public preview screens have no direct equivalent. The draft at capture 061 is available as a still, with its unreliable video anchor excluded.",
       "pinterest-04": "The large-text guest test failed because the built app allowed only portrait. The grid screenshot was still in portrait. The other 11 tests passed and the 18 paired states averaged 66.12.",
-      "pinterest-05": "The grid and guest flow verified that the app frame was wider than it was tall in landscape. All 82 states aligned to the recording, and pin details no longer logged invalid dimensions. The missing reference frames are 005, 006, 007, 010 and 017."
+      "pinterest-05": "The grid and guest flow verified that the app frame was wider than it was tall in landscape. All 82 states aligned to the recording, and pin details no longer logged invalid dimensions. The missing reference frames are 005, 006, 007, 010 and 017.",
+      "pinterest-06": "The board transfer and undo checks include relaunch, section selection and duplicate handling. One of 30 states has a direct match, scoring 59.52."
     },
     "commits": {
       "04ceb8d": "Expose individual filter and collage controls and wait for the earlier sheet to close.",
@@ -601,7 +625,10 @@
       "f34f039": "Save a collage as one change. Keep the previous document when a write fails or references an unknown photo.",
       "a789f5b": "Retain the open collage editor after an error and check recovery through a restart.",
       "d36210f": "Keep detail widths and image dimensions finite during navigation.",
-      "f834878": "Allow both landscape directions and verify actual rotation before capturing the grid."
+      "f834878": "Allow both landscape directions and verify actual rotation before capturing the grid.",
+      "51ba011": "Review a board transfer and preserve one undo across launches.",
+      "afb8f9f": "Check privacy and duplicates before changing multiple boards.",
+      "44b9c44": "Exercise board selection, sections and Undo after relaunch."
     }
   },
   "openmuse": {
@@ -664,13 +691,14 @@
   },
   "openlinear": {
     "issue": "HUG-437",
-    "status": "All 15 tests passed in the latest complete run. Thirteen of 25 preview images have a matched view, averaging 82.27. The remaining local setup choices have no direct pairing.",
+    "status": "All 18 tests passed with 13 of 25 preview images matched, averaging 82.20. Later work on restoring workspace setup passed portable checks and awaits an iOS run.",
     "runs": {
       "linear-01": "Three tests passed. Project navigation and the combined issue, comment and filter case stopped early.",
       "linear-02": "All 66 screenshots aligned and all eight feature tickets have excerpts. The board check stopped after reopening the saved project view. The twelve missing reference states include account and onboarding screens.",
       "linear-03": "The pinned view now opens Display and shows the board. Restoring drafts, previewing project updates, managing dependencies and customizing tabs also passed. Nine feature tickets have recordings and stills.",
       "linear-04": "The route back through setup failed while checking the retained workspace and region. The other 14 tests passed. The recording retains 109 states for comparison.",
-      "linear-05": "The return path and all Inbox choices passed in 118 recorded states. Each of the 13 paired previews was matched. The setup sequence is still incomplete against the 25-image preview."
+      "linear-05": "The return path and all Inbox choices passed in 118 recorded states. Each of the 13 paired previews was matched. The setup sequence is still incomplete against the 25-image preview.",
+      "linear-06": "The recording covers 123 local states. Thirteen matched a preview image. The nine issue clips predate draft recovery and the starter guide changes."
     },
     "commits": {
       "0d7845e": "Pin grouped issue views and reopen them on other navigation surfaces.",
@@ -698,18 +726,26 @@
       "06a7e7f": "Edit or remove a local reminder and check it again after reopening.",
       "2007bed": "Keep the Inbox preview consistent with the notification choices.",
       "352d559": "Check all notification choices including disabling both updates.",
-      "9a98b4f": "Persist each accepted workspace and starter edit before the Inbox opens."
+      "9a98b4f": "Persist each accepted workspace and starter edit before the Inbox opens.",
+      "2465735": "Recover saved workspace setup and reject stale drafts.",
+      "29cd75d": "Resume setup from the welcome screen.",
+      "eab195c": "Add tests for pausing, resuming or discarding unfinished setup.",
+      "a768e54": "Preserve manual starter edits during recovery.",
+      "46c849d": "Reopen the starter checklist and example lesson from settings.",
+      "aff7e41": "Add independent starter checks and map guide recordings."
     }
   },
   "openduolingo": {
     "issue": "HUG-367",
-    "status": "All 15 tests passed with 62 of 64 previews and one of three sequences complete. Average similarity was 79.03. The two missing states require first-use permission prompts.",
+    "status": "Across the full run and two first-use retries, all 64 reference images and three ordered flows have evidence. Each permission prompt required a fresh device. The full run alone covered 62 images and one flow.",
     "runs": {
       "duolingo-01": "Five of seven tests passed. The selected tile could not be reached individually and placement stopped before the next prompt. The recording has 86 screenshots. Seven of eight feature issues have reviewed clips.",
       "duolingo-02": "Both exercises accepted the word order before stopping at the transition. Both crash reports identified ExercisePage.tile. These 10 exercise frames have no corresponding public previews.",
       "duolingo-03": "Both tests passed. All 21 captures aligned, including finishing the lesson, reviewing the missed word and completing placement. Three clips show these exercises. They have no matching public reference images.",
       "duolingo-04": "A clean device showed the real system alert during the quick start. The test declined notifications and continued to the course. All 18 frames were paired, including the missing permission prompt. The quick flow finished in order with 78.04 mean frame similarity.",
-      "duolingo-05": "The 138 captures cover the learning path, store, lesson choices and practice. Two notification prompts, preview numbers 022 and 040, were absent. They remain unscored until captured on fresh devices."
+      "duolingo-05": "The 138 captures cover the learning path, store, lesson choices and practice. Two notification prompts, preview numbers 022 and 040, were absent. They remain unscored until captured on fresh devices.",
+      "duolingo-06": "The classic onboarding retry passed on a fresh simulator. It captured all 24 steps in order, including the notification prompt at step 022. The mean score was 79.33.",
+      "duolingo-07": "The quick onboarding retry passed on a second fresh simulator. All 18 images were paired, including the notification prompt at step 040, averaging 79.29."
     },
     "commits": {
       "96e5026": "Keep selected words independently accessible in the sentence builder.",
