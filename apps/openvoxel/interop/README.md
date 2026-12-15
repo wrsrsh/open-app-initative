@@ -4,7 +4,7 @@ A standalone, non-game Rust client for testing Java Edition protocol exchanges w
 
 ## First run
 
-On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then starts the Rust client, terminal monitor and observer. A successful default run ends with ten observed events, three verified position replies, three keepalives and an intentional disconnect. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) as a separate command.
+On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then starts the Rust client, terminal monitor and observer. A successful default run ends with ten observed events, three verified position replies, three keepalives and an intentional disconnect. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) and a [dependency planner](mod-plan/README.md). Run `./demo --plan` for a synthetic example that reads declarations without executing archives.
 
 ### Build from source
 
@@ -41,7 +41,7 @@ Use `--json` for machine-readable results. The modern join also supports [live p
 
 Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
 
-| Furthest observed exchange in build `7551311` | Stable names | Protocol groups |
+| Furthest observed exchange in build `62c3d66` | Stable names | Protocol groups |
 | --- | ---: | ---: |
 | Play entry with verified control replies | 84 | 53 |
 | Early offline login | 7 | 4 |
@@ -49,7 +49,7 @@ Download [the offline report](docs/results.html) and open it directly in a brows
 
 The 1,255 cases include expected refusals, malformed input and interruptions. All passed. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. Each group can share a peer implementation. No actual server distribution was installed.
 
-The measured release took 419–873 µs at the median for local Play entry in five sampled groups, with a maximum of 6,739 µs across those entries. The startup control took 3.707 ms at the median. The summary contains all 20 protocol and operation groups with 40 samples each. Across the 800 sessions the highest per-process resident memory was 3,148 KiB. In a separate comparison on protocol 47, emitting progress to a memory file took 26.9–27.5% less median session time after buffer reuse. The current build completed 49 of 52 paired streams faster. Neither measurement predicts performance over the internet.
+On the `62c3d66` executable, median time to Play entry ranged from 420 to 882 µs in the five sampled groups. The highest single entry took 2,134 µs. The median startup control took 3.885 ms. Across 20 protocol and operation groups of 40 samples each, peak process resident memory was 3,152 KiB. In a separate protocol 47 comparison against the older client from before output buffering, the median stream took 29.3–29.8% less time with a memory file as the destination. All 52 paired streams were faster. These are local control exchanges on a shared Linux host. They do not predict Internet latency or frame rates.
 
 A separate endurance study used build `82828cb`. Seven overlapping paced connections verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
 
@@ -62,6 +62,9 @@ A separate endurance study used build `82828cb`. Seven overlapping paced connect
 - [Per-release provenance](harness/provenance/README.md) with exact label disagreements and packet layout checks
 - [Release selection](harness/aliases/README.md), [interruption and recovery](harness/stress/README.md), [session timings](harness/performance/README.md) and [live output timings](harness/performance/STREAM.md)
 - [Replay the monitor and observer](harness/monitor/README.md) against the same live data, including expected failures after Play entry
+- [Published library server](harness/library-server/README.md) with status, direct joins and negotiated sessions
+- [Independent server admission and reconnect](harness/independent-server/README.md) across 24 classic protocol IDs and two address families
+- [Paired packet workloads](harness/transport-bench/README.md) and [offline kit measurements](harness/bench-kit/README.md)
 - [Coverage validation](harness/report/README.md) for the private inputs to the public summary
 
 Each release label is tested by name. Several labels share a packet layout. A loopback exchange verifies only the observed control messages. There are no signed-in sessions, public servers, world simulation, movement input, client rendering, snapshots, beta versions or third-party distribution tests in the result.
@@ -79,6 +82,7 @@ cargo clippy --locked --all-targets -- -D warnings
 cargo test --release --locked --test local_demo --test stream_parity
 (cd native-addon && cargo test --locked --all-targets)
 (cd mod-report && cargo test --locked --all-targets)
+(cd mod-plan && cargo test --locked --all-targets)
 ```
 
 The independent test tools have their own dependencies and instructions. They are not shipped with the client. Use the repository’s Python environment with Playwright and Chromium to run `python3 harness/report/check_page.py` from this directory. The test works offline. Pass `--source` and the private aggregate path to check the embedded report byte for byte. Keep raw reports and local test inputs outside Git.
