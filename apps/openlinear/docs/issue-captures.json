@@ -19,7 +19,15 @@
     "linear-013-appearance",
     "linear-093-local-setup-details",
     "linear-094-dark-setup-preview",
-    "linear-095-preserved-region"
+    "linear-095-preserved-region",
+    "linear-setup-before-cancel",
+    "linear-setup-cancel-fresh-library",
+    "linear-setup-paused-review",
+    "linear-setup-resumed-review",
+    "linear-setup-resumed-preferences",
+    "linear-setup-discard-confirmation",
+    "linear-setup-discard-cancelled",
+    "linear-setup-draft-discarded"
   ],
   "Learn commands and skip optional setup steps": [
     "linear-014-command-tour",
@@ -41,7 +49,17 @@
     "linear-108-sample-revert",
     "linear-109-local-teammate-picker",
     "linear-110-local-teammate",
-    "linear-111-disabled-local-updates"
+    "linear-111-disabled-local-updates",
+    "linear-setup-close-restored-starter",
+    "linear-starter-saved-before-inbox",
+    "linear-starter-saved-after-interruption",
+    "linear-guide-skipped-lesson",
+    "linear-guide-local-open",
+    "linear-guide-confirm-merge",
+    "linear-guide-merged-checklist",
+    "linear-guide-linked-issue",
+    "linear-guide-reverted-checklist",
+    "linear-guide-preserved-status"
   ],
   "Capture an issue with its core properties": [
     "linear-030-draft",

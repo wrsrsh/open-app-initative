@@ -204,6 +204,94 @@ final class OpenLinearUITests: XCTestCase {
         capture("setup-draft-discarded")
     }
 
+    private func openGuideProject(_ app: XCUIApplication) {
+        let project = app.buttons["guide.issue.OAK-3"]
+        for _ in 0..<3 where !project.isHittable { app.swipeUp(velocity: .slow) }
+        XCTAssertTrue(visible(project).wait(for: \.isHittable, toEqual: true, timeout: 5))
+        project.tap()
+    }
+
+    private func workspaceGuide(_ app: XCUIApplication) {
+        visible(app.staticTexts["inbox.empty"])
+        tap(app, "linear.jump")
+        pressSetupAction("jump.settings", app: app)
+        pressSetupAction("settings.guide", app: app)
+        visible(app.staticTexts["guide.lesson"])
+    }
+
+    func testContinueSkippedPullRequestFromSettings() {
+        let app = launch("--intro")
+        reviewNewWorkspace(app)
+        tap(app, "intro.open")
+        visible(app.buttons["intro.gotIt"])
+        tap(app, "intro.close")
+        workspaceGuide(app)
+        let state = app.staticTexts["guide.lesson"]
+        XCTAssertEqual(state.label, "Draft · OAK-3 · Todo")
+        let checklist = app.descendants(matching: .any).matching(identifier: "guide.progress").firstMatch
+        XCTAssertTrue(visible(checklist).label.contains("0 of 4 done"))
+        capture("guide-skipped-lesson")
+        tap(app, "guide.advance")
+        let prompt = visible(app.alerts["Open sample pull request?"])
+        prompt.buttons["Cancel"].tap()
+        XCTAssertTrue(prompt.waitForNonExistence(timeout: 5))
+        XCTAssertEqual(state.label, "Draft · OAK-3 · Todo")
+        tap(app, "guide.advance")
+        visible(prompt.buttons["Apply change"]).tap()
+        XCTAssertTrue(state.wait(for: \.label, toEqual: "Open · OAK-3 · In Review", timeout: 5))
+        capture("guide-local-open")
+        app.terminate()
+        app.launch()
+        workspaceGuide(app)
+        XCTAssertEqual(state.label, "Open · OAK-3 · In Review")
+        tap(app, "guide.advance")
+        let merge = visible(app.alerts["Merge sample pull request?"])
+        capture("guide-confirm-merge")
+        merge.buttons["Apply change"].tap()
+        XCTAssertTrue(state.wait(for: \.label, toEqual: "Merged · OAK-3 · Done", timeout: 5))
+        XCTAssertTrue(visible(checklist).label.contains("1 of 4 done"), checklist.debugDescription)
+        capture("guide-merged-checklist")
+        openGuideProject(app)
+        XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, "Create your first project")
+        XCTAssertTrue(visible(app.buttons["property.status"]).label.contains("Done"))
+        capture("guide-linked-issue")
+        app.terminate()
+        app.launch()
+        workspaceGuide(app)
+        XCTAssertEqual(state.label, "Merged · OAK-3 · Done")
+        tap(app, "guide.advance")
+        visible(app.alerts["Revert sample merge?"].buttons["Apply change"]).tap()
+        XCTAssertTrue(state.wait(for: \.label, toEqual: "Reverted · OAK-3 · Todo", timeout: 5))
+        XCTAssertTrue(visible(checklist).label.contains("0 of 4 done"))
+        XCTAssertTrue(app.buttons["guide.advance"].waitForNonExistence(timeout: 5))
+        capture("guide-reverted-checklist")
+        app.terminate()
+        app.launch()
+        search("OAK-3", app: app)
+        tap(app, "issue.OAK-3")
+        XCTAssertTrue(visible(app.buttons["property.status"]).label.contains("Todo"))
+    }
+
+    func testStarterGuideKeepsIndependentChanges() {
+        let app = launch("--intro")
+        reviewNewWorkspace(app)
+        tap(app, "intro.open")
+        tap(app, "intro.gotIt")
+        pressSetupAction("starter.status.OAK-3", app: app)
+        tap(app, "starter.change.Backlog")
+        XCTAssertTrue(visible(app.buttons["starter.reveal"]).label.contains("OAK-3"))
+        app.terminate()
+        app.launch()
+        workspaceGuide(app)
+        XCTAssertEqual(app.staticTexts["guide.lesson"].label, "Draft · OAK-3 · Backlog")
+        XCTAssertTrue(visible(app.staticTexts["guide.explanation"]).label.contains("outside the lesson"))
+        XCTAssertFalse(app.buttons["guide.advance"].exists)
+        capture("guide-preserved-status")
+        openGuideProject(app)
+        XCTAssertEqual(visible(app.staticTexts["issue.heading"]).label, "Create your first project")
+        XCTAssertTrue(visible(app.buttons["property.status"]).label.contains("Backlog"))
+    }
+
     func testCancelFinalSetupBeforeOpening() {
         let app = launch("--intro")
         reviewNewWorkspace(app, addTeammate: true)

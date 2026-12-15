@@ -46,6 +46,8 @@ Give the example a short name and inspect its proposed address. Change the name 
 
 The local team has one stable identity. Selection and appearance persist. No live workspace or region is provisioned.
 
+Use **Save for later** on the review page and relaunch. Check the displayed name, prefix, date format, appearance and exact resume step. Resume and return to Inbox preferences, then use the bookmark to save at that earlier step. On a separate draft, change the prefix and close without saving. Cancel **Discard saved setup** to verify the last saved prefix. Confirm discard and check for an empty form on relaunch. These local recovery states are separate from the public comparisons.
+
 [HUG-430](https://linear.app/taicu/issue/HUG-430) · [Mobbin flow, steps 8, 9, 10, 11, 12, 13](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Publisher image 1](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/48/51/85/48518554-130d-d9f9-4de1-367dc530f6a0/initiatives.png/320x480bb.jpg)
 
 ### Learn commands and skip optional setup steps
@@ -55,6 +57,8 @@ Try the suggested shortcut, defer integrations, skip the invitation form and tog
 Open the command menu from the first workspace. Return to an unchanged list, inspect available actions and skip external setup. Call attention to which selections are local. A connected integration, a delivered invitation and a local completion marker require different evidence.
 
 Optional steps remain skippable. No invitation, subscription or external authorization is sent. Returning to the app does not repeat onboarding.
+
+After skipping the pull request lesson, open **Workspace menu → Settings → Workspace guide**. Cancel a change, then open the sample, merge it and inspect the linked issue. Reopen the guide after relaunch and revert the sample. Verify both the stored issue status and the count of starter issues marked Done. An independent move to Backlog should leave the issue there and pause the lesson. See [local setup and recording notes](local-previews.md) for the coverage limits.
 
 [HUG-431](https://linear.app/taicu/issue/HUG-431) · [Mobbin flow, steps 14, 15, 16, 17, 18, 19, 20, 21, 22](https://mobbin.com/explore/flows/628034a6-be45-450e-99d3-fb86e4571661) · [Publisher image 2](https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/7f/ee/d8/7feed884-5d24-9a29-4850-a1301f0f761a/inbox.png/320x480bb.jpg)
 
