@@ -45,12 +45,14 @@ cargo clippy --locked --offline --all-targets -- -D warnings
 cargo test --locked --offline --release --example column_interest
 ```
 
-The geometry test compares every strip to explicit set subtraction for 2,205 moves. Other tests cover rejection outside numeric limits, a real origin, re-entry, diagonal moves, incomplete input and malformed streams. The three-process Linux check used the following SHA-256 digests.
+The geometry test compares every strip to explicit set subtraction for 2,205 moves. Other tests cover rejection outside numeric limits, a real origin, re-entry, diagonal moves, incomplete input and malformed streams. The three-process Linux check used the following SHA-256 digests. Both client and peer pairs produced the same deltas and verified reply counts with the same extension.
 
 | Executable | SHA-256 |
 | --- | --- |
-| `voxel-link` | `afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d` |
-| `local_peer` | `d774dfb35a7fbd1ab6ff53c51f2cb257cdb978b996b6f993406de21776080823` |
+| `voxel-link` · 0ed7493 | `afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d` |
+| `local_peer` · 0ed7493 | `d774dfb35a7fbd1ab6ff53c51f2cb257cdb978b996b6f993406de21776080823` |
+| `voxel-link` · 7f2dada | `c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7` |
+| `local_peer` · 7f2dada | `5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d` |
 | `column_interest` | `f7919cd8afd996de9e4349b8d32f7d389dd5497aaf3f1eeab14920c9da3e900f` |
 
 | Release | Events | Position replies | Echoes | Deltas | Columns added / removed |

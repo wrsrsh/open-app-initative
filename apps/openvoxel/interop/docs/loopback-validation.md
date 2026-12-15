@@ -1,8 +1,8 @@
 # Loopback verification · 15 December 2026
 
-The release build from `main` at [02443f6](https://github.com/wrsrsh/open-app-initative/commit/02443f6014762da47da992fc73a32b4a4e52d4e0) matched the Linux decoder from [0ed7493](https://github.com/wrsrsh/open-app-initative/commit/0ed74938e7a608e1b863e6361fa9993ea6551c3e). The executable SHA-256 was `afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d`. Rust 1.100.1 produced that digest with the locked offline dependencies. The earlier Linux kit contains a different executable. All measurements on this page use the digest above.
+The release build from `main` at [02443f6](https://github.com/wrsrsh/open-app-initative/commit/02443f6014762da47da992fc73a32b4a4e52d4e0) matched the Linux decoder from [0ed7493](https://github.com/wrsrsh/open-app-initative/commit/0ed74938e7a608e1b863e6361fa9993ea6551c3e). The executable SHA-256 was `afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d`. Rust 1.100.1 produced that digest with the locked offline dependencies. The earlier Linux kit contains a different executable. All measurements on this page use the digest above. For the later build and its separate receipts see the [short-frame comparison](buffered-lengths.md).
 
-The four crates passed 152 tests at intake, plus formatting and Clippy with warnings denied. The Rust demo verified 26 events, eight position replies and eight keepalive echoes on three sessions. The offline [release explorer](results.html) reproduced the saved 1,255-case aggregate byte for byte. Its seven browser checks from 320 to 1,440 pixels covered filtering, navigation, printing and offline use. The 104 release names still divide into 84 with Play entry, seven with early offline login and 13 with only a first reply. Each additional suite below has its own denominator.
+The four crates passed 152 tests at intake, plus formatting and Clippy with warnings denied. The Rust demo verified 26 events, eight position replies and eight keepalive echoes on three sessions. At intake, the offline release explorer reproduced the saved 1,255-case aggregate byte for byte. The [current page](results.html) contains the separately tested 7f2dada build. Its seven browser checks from 320 to 1,440 pixels covered filtering, navigation, printing and offline use. The 104 release names still divide into 84 with Play entry, seven with early offline login and 13 with only a first reply. Each additional suite below has its own denominator.
 
 ## Protocol 39
 
@@ -31,7 +31,7 @@ The Quarry focus subset also passed 6/6 on IDs 4, 108 and 485. Node smoke passed
 
 ## Repeat with the private lab inputs
 
-From `apps/openvoxel/interop`, use Bash on Linux with the already verified caches from the two server guides. The digest identifies the tested build. Keep each new directory private.
+From `apps/openvoxel/interop`, use Bash on Linux with the already verified caches from the two server guides. The default digest identifies the original build. For the later rerun, set `export EXPECTED_SHA256=c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7` and `export cpus=4,5` first. Keep each new directory private.
 
 ```bash
 set -euo pipefail
@@ -39,7 +39,7 @@ umask 077
 ck="$(cd ../../../checkpoints && pwd)"
 lab=$(mktemp -d "$ck/loopback.XXXXXXXX")
 CLIENT="$PWD/target/release/voxel-link"
-EXPECTED_SHA256=afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d
+EXPECTED_SHA256=${EXPECTED_SHA256:-afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d}
 cargo build --release --locked --offline --bin voxel-link
 echo "$EXPECTED_SHA256  $CLIENT" | sha256sum -c -
 h=harness/greeting
@@ -70,7 +70,7 @@ sha256sum "$out"/*
 
 unset NODE_OPTIONS DEBUG
 d=harness/library-server
-cpus=6,7
+cpus=${cpus:-6,7}
 out="$lab/node-verified"
 mkdir "$out"
 taskset -c "$cpus" node --test "$d/library.test.cjs"

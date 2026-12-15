@@ -1,5 +1,7 @@
 # Published server lifecycle check
 
+For the [current 7f2dada run](../../docs/buffered-lengths.md#protocol-receipts), use the [combined replay commands](../../docs/loopback-validation.md#repeat-with-the-private-lab-inputs) with the new client digest. The standalone example below retains its historical pin.
+
 This is a synthetic, offline protocol diagnostic for a trusted local `voxel-link` build. Each attempt starts a fresh, unmodified `minecraft-protocol.createServer` bound to `127.0.0.1` on a kernel-assigned port. The client uses the dummy profile `LabVisitor`. Only one listener and one child process run at a time. There is no selectable host, discovery, account, authentication, game process or world.
 
 ## Run on an isolated Linux machine

@@ -1,5 +1,7 @@
 # Independent server admission and reconnect
 
+For the [current 7f2dada run](../../docs/buffered-lengths.md#protocol-receipts), use the [combined replay commands](../../docs/loopback-validation.md#repeat-with-the-private-lab-inputs) with the new client digest. The standalone example below retains its historical pin.
+
 This check runs the Rust `voxel-link` client against the Python [Quarry 1.9.6 release](https://pypi.org/project/quarry/1.9.6/) on a private Linux machine. It exercises real server capacity, roster cleanup and a second admission on the same listener. The default selection covers three releases for which Quarry ships explicit packet tables.
 
 | Wire ID | Release | Position acknowledgement | Keepalive |

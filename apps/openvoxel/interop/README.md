@@ -6,7 +6,7 @@ For an agent taking over the implementation, see the [handoff prompt](docs/hando
 
 ## First run
 
-On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then starts the Rust client, terminal monitor and observer. A successful default run ends with ten observed events, three verified position replies, three keepalives and an intentional disconnect. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) and a [dependency planner](mod-plan/README.md). Run `./demo --plan` for a synthetic example that reads declarations without executing archives.
+On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then runs the Rust client, terminal monitor and observer. Kit 3 also checks [column ranges](native-addon/COLUMNS.md) from the same stream. The default session verifies ten events, three position replies, three keepalives and an intentional disconnect. The tracker reports 50 additions and 50 removals across two Play entries. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) and a [dependency planner](mod-plan/README.md). Run `./demo --plan` for a synthetic example that reads declarations without executing archives.
 
 ### Build from source
 
@@ -43,15 +43,17 @@ Use `--json` for machine-readable results. The modern join also supports [live p
 
 Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
 
-| Furthest observed exchange in build `0ed7493` | Stable names | Protocol groups |
+| Furthest observed exchange in build `7f2dada` | Stable names | Protocol groups |
 | --- | ---: | ---: |
 | Play entry with verified control replies | 84 | 53 |
 | Early offline login | 7 | 4 |
 | Earlier status and first reply, without login | 13 | 9 |
 
-The 1,255 cases include expected refusals, malformed input and interruptions. All passed. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. Each group can share a peer implementation. No actual server distribution was installed.
+All 1,255 cases passed, including expected refusals, malformed input and interruptions. The separate 162 protocol 39 checks verified first replies and rejection behavior on both loopback families. They add no release names or logins. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. Each group can share a peer implementation. No actual server distribution was installed.
 
-On the `0ed7493` executable, median time to Play entry ranged from 411 to 834 µs in the five sampled groups. The highest single entry took 1,368 µs. The median startup control took 3.651 ms. Across 20 protocol and operation groups of 40 samples each, peak process resident memory was 3,148 KiB. In a separate protocol 47 comparison against the older client from before output buffering, the median stream took 28.3% less time at both sample sizes with a memory file as the destination. All 52 paired streams were faster. These are local control exchanges on a shared Linux host. They do not predict Internet latency or frame rates.
+The offline report uses the first full timing run of `7f2dada`. Across five protocols, median Play entry took 441–829 µs. The slowest entry took 17,204 µs on protocol 778. The startup control took 3.550 ms at the median. Peak process resident memory reached 3,148 KiB across 800 measured sessions.
+
+The [short-frame comparison](docs/buffered-lengths.md) measured 5.81–5.90% less scheduled client CPU than `0ed7493` on plain frames with 17-byte bodies. Long delays varied across trials. The report's 26.6–27.4% reduction in median stream time uses a much earlier build from before output buffering. These separate loopback comparisons do not predict Internet latency or frame rates.
 
 A separate endurance study used build `82828cb`. Seven overlapping paced connections verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
 
