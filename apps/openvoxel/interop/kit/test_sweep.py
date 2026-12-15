@@ -32,6 +32,32 @@ class SweepTests(unittest.TestCase):
                 with self.assertRaises(ValueError):
                     sweep.receipt(row, pin)
 
+    def test_selector_summary_cannot_promote_an_early_reply(self):
+        row = {"release": "1.4.2", "protocol": 47, "stage": "first_reply", "checks": 6}
+        text = (b"Kit checksums match.\n"
+                b"PASS   1.4.2 (protocol 47) reached first reply only in 6 checks on IPv4 and IPv6 loopback.\n"
+                b"Matched 0 position replies, 0 Play echoes and 0 early echoes.\n"
+                b"2 authentication stops, zero responses. All peers were synthetic.\n"
+                b"Client SHA-256   " + b"9" * 64 + b"\n")
+        sweep.verify_selection(text, row, "9" * 64)
+        for bad in (text.replace(b"first reply only", b"Play entry"), text.replace(b"1.4.2", b"1.8.8"),
+                    text.replace(b"0 early", b"2 early"), text.replace(b"zero", b"one"),
+                    text[:-1], text + b"extra\n", text.replace(b"99", b"00")):
+            with self.assertRaisesRegex(ValueError, "incorrect selector"):
+                sweep.verify_selection(bad, row, "9" * 64)
+
+    def test_individual_trace_cannot_substitute_for_a_full_run(self):
+        rows = [{"stage": "first_reply", "checks": 6}]
+        calls = "".join(self.trace(host, i * 3 + j + 2)
+                        for i, host in enumerate(sweep.HOSTS) for j in range(3))
+        self.assertEqual(sweep.audit_cases(calls, rows)["connect"], 6)
+        with self.assertRaisesRegex(ValueError, "incomplete sweep"):
+            sweep.audit(calls, rows)
+        with self.assertRaisesRegex(ValueError, "wrong process count"):
+            sweep.audit_cases(calls, [{"stage": "first_reply", "checks": 8}])
+        with self.assertRaises(ValueError):
+            sweep.audit_cases(calls, [{"stage": "play", "checks": 8}])
+
     @staticmethod
     def trace(host, pid=2):
         family = "AF_INET6" if host == "::1" else "AF_INET"

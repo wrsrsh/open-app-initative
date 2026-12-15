@@ -39,6 +39,23 @@ def receipt(raw, pin):
     return rows
 
 
+def verify_selection(data, row, pin):
+    """Check every line of the public launcher against one trusted roster row."""
+    stages = {"play": "Play entry", "offline_login": "offline login", "first_reply": "first reply only"}
+    stage = row["stage"]
+    play = 4 if stage == "play" else 0
+    early = 2 if stage == "offline_login" else 0
+    expected = (
+        "Kit checksums match.\n"
+        f"PASS   {row['release']} (protocol {row['protocol']}) reached {stages[stage]} in "
+        f"{row['checks']} checks on IPv4 and IPv6 loopback.\n"
+        f"Matched {play} position replies, {play} Play echoes and {early} early echoes.\n"
+        "2 authentication stops, zero responses. All peers were synthetic.\n"
+        f"Client SHA-256   {pin}\n"
+    )
+    check(data == expected.encode("ascii"), f"incorrect selector output for {row['release']}")
+
+
 def address(host, port):
     if host == "::1":
         return (f"{{sa_family=AF_INET6, sin6_port=htons({port}), sin6_flowinfo=htonl(0), "
@@ -93,7 +110,7 @@ class Trace:
             check(self.read("connect", endpoint + result) == (client,), "connect PID changed")
 
 
-def audit(text, rows):
+def audit_cases(text, rows):
     trace = Trace(text)
     for row in rows:
         for host in HOSTS:
@@ -102,10 +119,16 @@ def audit(text, rows):
             if row["stage"] == "play":
                 trace.case(host, True)
     check(next(trace.lines, None) is None, "extra socket calls")
-    check(len(trace.children) == 792 and trace.calls == {
+    check(len(trace.children) == sum(row["checks"] for row in rows), "wrong process count")
+    return dict(trace.calls)
+
+
+def audit(text, rows):
+    counts = audit_cases(text, rows)
+    check(counts == {
         "socket": 1752, "bind": 792, "listen": 792, "getsockname": 792, "connect": 960,
     }, "incomplete sweep")
-    return dict(trace.calls)
+    return counts
 
 
 def main():

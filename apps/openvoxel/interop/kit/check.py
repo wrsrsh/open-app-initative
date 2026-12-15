@@ -210,6 +210,13 @@ def verify_demo(home, label, trace, columns):
     return detail
 
 
+def sweep_command(work, args, network=None):
+    if network is not None:
+        args = ["strace", "-f", "-qq", "-e", "signal=none", "-e",
+                "trace=socket,bind,listen,getsockname,connect", "-o", network, *args]
+    return invoke(work, *args, timeout=90 if "--all" in args else 15)
+
+
 def verify_sweep(home, work, report_dir, trace):
     pin = sha((home / "bin/voxel-link").read_bytes())
     executable = home / "bin/release_sweep"
@@ -222,32 +229,33 @@ def verify_sweep(home, work, report_dir, trace):
         "208 authentication stops, zero responses. All peers were synthetic.",
         f"Client SHA-256   {pin}",
     ], "wrong full sweep summary")
-    examples = {"1.0.0": (22, "offline login"), "1.3.1": (39, "first reply only"),
-                "1.4.2": (47, "first reply only"), "1.8.8": (47, "Play entry"),
-                "26.4": (778, "Play entry")}
-    for label, (protocol, stage) in examples.items():
-        text = invoke(work, home / "demo", "--check", label).decode()
-        count = 8 if stage == "Play entry" else 6
-        check(f"PASS   {label} (protocol {protocol}) reached {stage} in {count} checks "
-              "on IPv4 and IPv6 loopback." in text.splitlines(), "wrong selected release")
-        check(text.endswith(f"Client SHA-256   {pin}\n"), "wrong selected build")
     for args in [("--check",), ("--check", "--all"), ("--all", "extra"),
                  ("--check", "47"), ("--check", "127.0.0.1"), ("--check", "auto")]:
         invoke(work, home / "demo", *args, status=2)
     invoke(work, home / "demo", "--check", "1.0.99", status=1)
     client = home / "bin/voxel-link"
     invoke(work, executable, client, "0" * 64, "--all", status=1)
-    args = [executable, client, pin, "--all", "--json"]
-    if trace:
-        network = report_dir / "trace-sweep.log"
-        args = ["strace", "-f", "-qq", "-e", "signal=none", "-e",
-                "trace=socket,bind,listen,getsockname,connect", "-o", network, *args]
-    raw = invoke(work, *args, timeout=90)
+    network = report_dir / "trace-sweep.log" if trace else None
+    raw = sweep_command(work, [executable, client, pin, "--all", "--json"], network)
     rows = sweep.receipt(raw, pin)
     result = {"names": len(rows), "checks": sum(row["checks"] for row in rows),
-              "reportSHA256": sha(raw), "selectors": list(examples)}
+              "reportSHA256": sha(raw), "selectors": [row["release"] for row in rows]}
+    # The canonical roster is checked before using labels as arguments or paths.
+    counts, traces = Counter(), {}
+    for row in rows:
+        label = row["release"]
+        path = report_dir / f"trace-check-{label}.log" if trace else None
+        text = sweep_command(work, [home / "demo", "--check", label], path)
+        sweep.verify_selection(text, row, pin)
+        if trace:
+            data = path.read_bytes()
+            counts.update(sweep.audit_cases(data.decode("ascii"), [row]))
+            traces[label] = sha(data)
     if trace:
         result["syscalls"] = sweep.audit(network.read_text(), rows)
+        check(dict(counts) == result["syscalls"], "selector traces differ from full sweep")
+        result["selectorSyscalls"] = dict(counts)
+        result["selectorTraceSHA256"] = traces
         result["traceSHA256"] = sha(network.read_bytes())
         (report_dir / "sweep.json").write_bytes(raw)
     executable.chmod(0o644)
@@ -334,7 +342,7 @@ def main():
     (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Verified two fresh extractions and six CLI sessions with all packaged readers.")
     if report["plain"]["sweep"]:
-        print("Both extractions passed all 792 release checks and five individual selectors.")
+        print("Both extractions passed all 792 release checks and all 104 individual selectors.")
 
 
 if __name__ == "__main__":

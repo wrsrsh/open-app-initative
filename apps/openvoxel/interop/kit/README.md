@@ -79,7 +79,7 @@ python3 -B check.py --archive "$work/first/$file" --sha256 "$archive_sha" \
   --out "$work/evidence" --trace
 ```
 
-The check validates the archive members and checksums, then extracts twice to fresh directories, one with spaces. It runs all three demo options in each, checks the standalone peer and protocol catalog, inspects a generated metadata-only ZIP and rejects an incomplete ZIP. From revision 2 onward it also checks the workshop in text and JSON, pipes mixed outcomes into the planner, rejects a malformed report and verifies private, no-overwrite output. From revision 3 onward it checks all column counts and verifies that removing the tracker’s execute permission invalidates the kit. Revision 4 also checks the full sweep in text and JSON, five individual names, malformed invocations, a wrong digest and a missing execute bit. In each disposable extraction it shortens the manifest and alters an instruction file to verify rejection. It removes those test copies and leaves a private `verification.json` report.
+The check validates the archive members and checksums, then extracts twice to fresh directories, one with spaces. It runs all three demo options in each, checks the standalone peer and protocol catalog, inspects a generated metadata-only ZIP and rejects an incomplete ZIP. From revision 2 onward it also checks the workshop in text and JSON, pipes mixed outcomes into the planner, rejects a malformed report and verifies private, no-overwrite output. From revision 3 onward it checks all column counts and verifies that removing the tracker’s execute permission invalidates the kit. Revision 4 also checks the full sweep in text and JSON, all 104 individual names, malformed invocations, a wrong digest and a missing execute bit. In each disposable extraction it shortens the manifest and alters an instruction file to verify rejection. It removes those test copies and leaves a private `verification.json` report.
 
 `--trace` additionally requires Linux `strace`. For each of the three runs under the path with spaces, the verifier expects four separate IPv4 loopback listeners and four matching local client connections. The test environment supplies a synthetic shell user and login name to avoid local account lookups by Bash. Missing values can trigger a local system name-service socket lookup. The four traced calls are socket creation, bind, listen and connect. The planner demo must produce no such calls. No packet bodies are captured. Omit `--trace` if tracing is unavailable.
 
@@ -105,6 +105,14 @@ expected connections, including the second connections for automatic version
 selection. All 960 connects stayed on IPv4 or IPv6 loopback. The JSON matched
 the source build byte for byte (SHA-256
 `acb70923e2926e58688016c85a5db3d52926cafcdc537d6bb79f6a870d05ff18`).
+The checker also ran the 104 `./demo --check RELEASE` commands shown on the
+[offline page](../docs/results.html) in each extraction. It verified every line,
+including the release, protocol, stage, replies, authentication stops and client
+hash. In the traced extraction it checked each selector's own listener ports
+and fresh client processes. Together the individual traces accounted for the
+same 792 listeners and 960 connections as the single full run. These repeat the
+same coverage.
+
 The [kit measurements](../harness/bench-kit/README.md#field-kits-3-and-4)
 use the short demo peer and exclude the release sweep.
 
