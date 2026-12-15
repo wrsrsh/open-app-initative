@@ -1,17 +1,35 @@
 #!/bin/bash
-# Use only the executables and synthetic one-shot listener in this bundle.
+# Use only the packaged executables and local synthetic peers.
 set -euo pipefail
 export PATH=/usr/bin:/bin
 unset CDPATH
 cd -P -- "$(dirname -- "$0")"
 
 usage() {
-    printf 'Usage: ./demo [1.8.8 | 1.20.4 | 26.4 | --plan]\n'
+    printf '%s\n' 'Usage: ./demo [1.8.8 | 1.20.4 | 26.4 | --plan]' \
+        '       ./demo --all' '       ./demo --check RELEASE'
 }
 fail() {
     printf 'Demo stopped. %s\n' "$1" >&2
     exit 1
 }
+if [[ ${1-} == --check || ${1-} == --all ]]; then
+    if [[ $1 == --check && $# == 2 && ${2-} =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+        selector=$2
+    elif [[ $1 == --all && $# == 1 ]]; then
+        selector=--all
+    else
+        usage >&2
+        exit 2
+    fi
+    ./verify
+    digest=
+    while read -r sum path; do
+        if [[ $path == bin/voxel-link ]]; then digest=$sum; fi
+    done < SHA256SUMS
+    [[ $digest =~ ^[0-9a-f]{64}$ ]] || fail 'Missing client digest.'
+    exec ./bin/release_sweep ./bin/voxel-link "$digest" "$selector"
+fi
 if (( $# > 1 )); then usage >&2; exit 2; fi
 release=${1-26.4}
 case "$release" in

@@ -12,13 +12,14 @@ A successful run prints a table and creates a new owner-only JSON report. Use a 
 
 Use Linux x86_64 with IPv4 loopback, Python 3.9+ with [pidfd and memfd support](https://docs.python.org/3/library/os.html#os.pidfd_open) and GNU `/usr/bin/time` for memory measurements. For systems without GNU time, add `--timing-only`. To shorten a trial use `--samples 10 --warmup 2`. The maximum is 300 samples and 20 warmup cycles per pass. A run uses up to two logical CPUs from the current affinity mask. To choose them yourself, prefix the command with `taskset -c` and two allowed CPU indices.
 
-Verify the archive digest against an independently trusted source and extract to a private folder. Three exact client and peer pairs are supported.
+Verify the archive digest against an independently trusted source and extract to a private folder. Four exact client and peer pairs are supported.
 
 | Release | Archive SHA-256 | Client / peer SHA-256 prefixes |
 | --- | --- | --- |
 | Original | `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456` | `a3a4135dfab7` / `0ca3f5b756fc` |
 | Field kit 2 | `7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88` | `8f684c8342a0` / `c5ef985e1b1b` |
 | Field kit 3 | `27d75a270bd6563b178a49a849553ae0ae088c7f7de9f187f2aa0338485934c6` | `c4f043824f26` / `5300c035359c` |
+| Field kit 4 | `04fcc1a1772eb4bfd8ce2f4b9a3874417d959b33dc186047c0a7d63e0e22ee09` | `ccd01e76044a` / `b4c78553a338` |
 
 The runner and independent trace checker both require the complete pair of SHA-256 values. The runner prints the selected release, records both digests in `executable_sha256` and checks them again at the end. Keep the extraction unchanged throughout the run. Mixing a client from one release with a different release’s peer stops the study. The runner accepts no address, server name, caller-provided command or alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
 
@@ -87,6 +88,30 @@ Each cell lists four independent runs in order **2 / 3 / 3 / 2**. Session time u
 | 26.4/stream | 2201 / 2195 / 2189 / 2211 | 2313 / 2340 / 2448 / 2403 | 3036 / 3036 / 3036 / 3036 |
 
 For example, 1.20.4 streaming used a median 2,780 KiB in both kit 2 runs and 2,652 and 2,648 KiB in kit 3. On 26.4 streaming the median stayed at 3,036 KiB in all runs. The peer changed with the client, so these differences cannot be assigned to the reader alone.
+
+### Field kits 3 and 4
+
+On the same Linux host, the comparison above ran in order **3 / 4 / 4 / 3**
+with `taskset -c 2,3 timeout 180s` before each Python command. All 5,016
+sessions passed. All 5,852 rows including startup controls and warmups were
+reviewed. Separate rehearsals verified six loopback connections for each of
+the four pinned kits. The figures below exclude tracing, the launcher, the
+monitor, the native extension and the 104-name sweep. Each cell preserves
+run order, with 100 observations in each run per metric and output mode.
+
+| Release and output | Median session µs | Session p99 µs | Median peak RSS KiB |
+| --- | ---: | ---: | ---: |
+| 1.8.8/json | 1716 / 1718 / 1719 / 1715 | 1784 / 2266 / 1820 / 1779 | 2648 / 2648 / 2648 / 2652 |
+| 1.8.8/stream | 1698 / 1696 / 1691 / 1703 | 1747 / 1755 / 1764 / 1769 | 2652 / 2648 / 2644 / 2648 |
+| 1.20.4/json | 2059 / 2061 / 2052 / 2059 | 2145 / 2157 / 2148 / 3204 | 2680 / 2672 / 2680 / 2684 |
+| 1.20.4/stream | 2044 / 2040 / 2031 / 2044 | 2129 / 2157 / 2115 / 2158 | 2652 / 2648 / 2648 / 2652 |
+| 26.4/json | 2218 / 2212 / 2210 / 2205 | 2362 / 2308 / 2368 / 2375 | 3068 / 3064 / 3060 / 3064 |
+| 26.4/stream | 2205 / 2195 / 2197 / 2199 | 2290 / 2293 / 2368 / 2273 | 3036 / 3032 / 3032 / 3036 |
+
+Median session times differed by at most 13 µs between runs of any one
+workload. Individual high percentiles moved in both directions. For example,
+the 1.8.8 JSON p99 reached 2,266 µs in the first kit 4 run and 1,820 µs in
+its second. This small study does not establish a tail latency improvement.
 
 ## Optional separate trace
 

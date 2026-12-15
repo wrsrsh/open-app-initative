@@ -12,6 +12,7 @@ import tarfile
 import tempfile
 import zipfile
 
+import sweep
 from build import EXECUTABLES, NAME, PAYLOAD, ROOT, check, manifest, sha
 
 
@@ -21,6 +22,7 @@ RELEASES = {"1.8.8": (47, 6, 2), "1.20.4": (765, 10, 3), "26.4": (778, 10, 3)}
 ORIGINAL = "9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456"
 FIELD = "7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88"
 TRACKER = "27d75a270bd6563b178a49a849553ae0ae088c7f7de9f187f2aa0338485934c6"
+RELEASE = "04fcc1a1772eb4bfd8ce2f4b9a3874417d959b33dc186047c0a7d63e0e22ee09"
 PAIRS = {
     ORIGINAL: ("a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
                "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da"),
@@ -28,19 +30,25 @@ PAIRS = {
             "c5ef985e1b1b30f748f23978bad37ae3bc17f5005d101d868a394e330629c19b"),
     TRACKER: ("c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7",
               "5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d"),
+    RELEASE: ("ccd01e76044ad128e9722e907238f0320771e5452a1c8df3e4a5b2150dc81fa8",
+              "b4c78553a3387f80336a682439c22b95f0e9d8b2b8ca9be74539e56794d670fe"),
 }
+SWEEP = "2517cd4b9605faf917a93678ef2cfdd018a104417a087bf2aa0a156edf21c9d1"
 COLUMNS = "f7919cd8afd996de9e4349b8d32f7d389dd5497aaf3f1eeab14920c9da3e900f"
 PLAN = "9b1482963c74ad3804599a9991e0c15784366c088b415e2478cd5fe5190e5b5e"
 
 
 def payload_for(expected):
     # Only exact archive digests can select historical inventories.
-    if expected in (ORIGINAL, FIELD):
-        field = PAYLOAD - {"bin/column_interest"}
-        if expected == ORIGINAL:
-            return field - {"bin/voxel-mod-plan", "workshop.json"}
+    if expected not in (ORIGINAL, FIELD, TRACKER):
+        return PAYLOAD
+    tracker = PAYLOAD - {"bin/release_sweep"}
+    if expected == TRACKER:
+        return tracker
+    field = tracker - {"bin/column_interest"}
+    if expected == FIELD:
         return field
-    return PAYLOAD
+    return field - {"bin/voxel-mod-plan", "workshop.json"}
 
 
 def require_pair(expected, hashes, local_rebuild):
@@ -49,13 +57,15 @@ def require_pair(expected, hashes, local_rebuild):
         check(pair == PAIRS[expected], "wrong client and peer pairing")
         if expected != ORIGINAL:
             check(hashes.get("bin/voxel-mod-plan") == PLAN, "wrong planner")
-        if expected == TRACKER:
+        if expected in (TRACKER, RELEASE):
             check(hashes.get("bin/column_interest") == COLUMNS, "wrong column tracker")
+        if expected == RELEASE:
+            check(hashes.get("bin/release_sweep") == SWEEP, "wrong release sweep")
         return
     check(local_rebuild, "unknown kit digest, use --local-rebuild only for your trusted build")
     # A local build on another host can legitimately produce new hashes. Never
     # accept a combination drawn from two different published releases.
-    check(pair == PAIRS[TRACKER] or all(
+    check(pair == PAIRS[RELEASE] or all(
         client != pair[0] and peer != pair[1] for client, peer in PAIRS.values()
     ), "mixed release pair")
 
@@ -86,12 +96,12 @@ def inspect(archive, expected, local_rebuild=False):
     return hashes
 
 
-def invoke(cwd, *args, status=0, stdin=b""):
+def invoke(cwd, *args, status=0, stdin=b"", timeout=15):
     # Supply a fictional shell identity so Bash doesn't query the system name
     # service for a missing USER in this deliberately minimal environment.
     env = {"PATH": "/usr/bin:/bin", "LC_ALL": "C", "HOME": str(cwd), "TMPDIR": str(cwd),
            "USER": "offline-demo", "LOGNAME": "offline-demo", "SHELL": "/bin/bash"}
-    result = subprocess.run(args, cwd=cwd, env=env, input=stdin, capture_output=True, timeout=15)
+    result = subprocess.run(args, cwd=cwd, env=env, input=stdin, capture_output=True, timeout=timeout)
     check(result.returncode == status, f"{Path(args[0]).name} exited with {result.returncode}")
     return result.stdout
 
@@ -200,6 +210,53 @@ def verify_demo(home, label, trace, columns):
     return detail
 
 
+def verify_sweep(home, work, report_dir, trace):
+    pin = sha((home / "bin/voxel-link").read_bytes())
+    executable = home / "bin/release_sweep"
+    output = invoke(work, home / "demo", "--all", timeout=60).decode()
+    check(output.splitlines() == [
+        "Kit checksums match.",
+        "PASS   792 checks across 104 release names on IPv4 and IPv6 loopback",
+        "84 names reached Play entry, 7 reached offline login, 13 stopped at the first reply.",
+        "Matched 336 position replies, 336 Play echoes and 14 early echoes.",
+        "208 authentication stops, zero responses. All peers were synthetic.",
+        f"Client SHA-256   {pin}",
+    ], "wrong full sweep summary")
+    examples = {"1.0.0": (22, "offline login"), "1.3.1": (39, "first reply only"),
+                "1.4.2": (47, "first reply only"), "1.8.8": (47, "Play entry"),
+                "26.4": (778, "Play entry")}
+    for label, (protocol, stage) in examples.items():
+        text = invoke(work, home / "demo", "--check", label).decode()
+        count = 8 if stage == "Play entry" else 6
+        check(f"PASS   {label} (protocol {protocol}) reached {stage} in {count} checks "
+              "on IPv4 and IPv6 loopback." in text.splitlines(), "wrong selected release")
+        check(text.endswith(f"Client SHA-256   {pin}\n"), "wrong selected build")
+    for args in [("--check",), ("--check", "--all"), ("--all", "extra"),
+                 ("--check", "47"), ("--check", "127.0.0.1"), ("--check", "auto")]:
+        invoke(work, home / "demo", *args, status=2)
+    invoke(work, home / "demo", "--check", "1.0.99", status=1)
+    client = home / "bin/voxel-link"
+    invoke(work, executable, client, "0" * 64, "--all", status=1)
+    args = [executable, client, pin, "--all", "--json"]
+    if trace:
+        network = report_dir / "trace-sweep.log"
+        args = ["strace", "-f", "-qq", "-e", "signal=none", "-e",
+                "trace=socket,bind,listen,getsockname,connect", "-o", network, *args]
+    raw = invoke(work, *args, timeout=90)
+    rows = sweep.receipt(raw, pin)
+    result = {"names": len(rows), "checks": sum(row["checks"] for row in rows),
+              "reportSHA256": sha(raw), "selectors": list(examples)}
+    if trace:
+        result["syscalls"] = sweep.audit(network.read_text(), rows)
+        result["traceSHA256"] = sha(network.read_bytes())
+        (report_dir / "sweep.json").write_bytes(raw)
+    executable.chmod(0o644)
+    invoke(home, "./demo", "--all", status=1)
+    executable.chmod(0o755)
+    invoke(home, "./verify")
+    return result
+
+
 def exercise(archive, work, report_dir, trace, payload):
     destination = work / "empty"
     destination.mkdir()
@@ -229,6 +286,9 @@ def exercise(archive, work, report_dir, trace, payload):
         plan = verify_plan(home, work, log)
 
     # These mutations are confined to the disposable extraction.
+    release_check = None
+    if "bin/release_sweep" in payload:
+        release_check = verify_sweep(home, work, report_dir, trace)
     if columns:
         tracker = home / "bin/column_interest"
         tracker.chmod(0o644)
@@ -245,7 +305,8 @@ def exercise(archive, work, report_dir, trace, payload):
     invoke(home, "./demo", status=1)
     check(set(p.relative_to(home).as_posix() for p in home.rglob("*") if p.is_file())
           == payload | {"SHA256SUMS"}, "unexpected runtime files")
-    return {"releases": checked, "planner": plan, "selfTestEvents": 26, "unsupportedMetadata": True,
+    return {"releases": checked, "planner": plan, "sweep": release_check,
+            "selfTestEvents": 26, "unsupportedMetadata": True,
             "rejectedTruncation": True, "rejectedShortManifest": True, "rejectedTamper": True}
 
 
@@ -256,7 +317,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new private evidence directory")
     parser.add_argument("--trace", action="store_true", help="require Linux strace for one set")
     parser.add_argument("--local-rebuild", action="store_true",
-                        help="allow a trusted local revision 3 rebuild with a different digest")
+                        help="allow a trusted local revision 4 rebuild with a different digest")
     args = parser.parse_args()
     os.umask(0o077)
     archive, out = args.archive.resolve(strict=True), args.out.resolve()
@@ -272,6 +333,8 @@ def main():
     report["passed"] = True
     (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print("Verified two fresh extractions and six CLI sessions with all packaged readers.")
+    if report["plain"]["sweep"]:
+        print("Both extractions passed all 792 release checks and five individual selectors.")
 
 
 if __name__ == "__main__":

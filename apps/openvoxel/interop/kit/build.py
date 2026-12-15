@@ -24,7 +24,7 @@ NAME = "voxel-link-linux-x86_64"
 ARCHIVE = NAME + ".tar.gz"
 LAUNCHERS = {"demo", "verify"}
 PROGRAMS = {
-    ".": ("voxel-link", "examples/local_peer"),
+    ".": ("voxel-link", "examples/local_peer", "examples/release_sweep"),
     "native-addon": ("voxel-native-addon", "examples/monitor", "examples/column_interest"),
     "mod-report": ("voxel-mod-report",),
     "mod-plan": ("voxel-mod-plan",),
@@ -53,7 +53,8 @@ def sha(data):
 def inventory():
     """Record the exact build inputs. Refuse a moving tree during a build."""
     files = [HERE / n for n in (*LAUNCHERS, "START-HERE.txt", "build.py")]
-    files.append(WORKSHOP)
+    files.extend([WORKSHOP, ROOT / "tests/fixtures/entries.rs"])
+    files.extend((ROOT / "examples/release_sweep").rglob("*.rs"))
     for folder, programs in PROGRAMS.items():
         base = ROOT / folder
         files.extend([base / "Cargo.toml", base / "Cargo.lock"])
@@ -249,7 +250,7 @@ def package(out, frozen=None, expected=None, frozen_plan=None, plan_digest=None)
     files["workshop.json"] = WORKSHOP.read_bytes()
     files.update(notices(Path(command("rustc", "--print", "sysroot"))))
     files.update({n: (HERE / n).read_bytes() for n in LAUNCHERS | {"START-HERE.txt"}})
-    build = ["Voxel Link offline kit   /   Linux x86_64   /   revision 3",
+    build = ["Voxel Link offline kit   /   Linux x86_64   /   revision 4",
              command("rustc", "-Vv"), command("cargo", "-V"),
              f"Python {platform.python_version()}   zlib {zlib.ZLIB_RUNTIME_VERSION}",
              "Cargo release profiles with frozen, offline lockfiles.",

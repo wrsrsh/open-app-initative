@@ -6,7 +6,14 @@ For an agent taking over the implementation, see the [handoff prompt](docs/hando
 
 ## First run
 
-On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then runs the Rust client, terminal monitor and observer. Kit 3 also checks [column ranges](native-addon/COLUMNS.md) from the same stream. The default session verifies ten events, three position replies, three keepalives and an intentional disconnect. The tracker reports 50 additions and 50 removals across two Play entries. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) and a [dependency planner](mod-plan/README.md). Run `./demo --plan` for a synthetic example that reads declarations without executing archives.
+On Linux x86_64 you can use the [offline kit](kit/README.md). Check the archive digest against a trusted value, extract the package and run `./demo` in the extracted folder. This command checks the shipped files, tests the local peer, then runs the Rust client, terminal monitor and observer. Kit 4 also checks [column ranges](native-addon/COLUMNS.md) from the same stream. The default session verifies ten events, three position replies, three keepalives and an intentional disconnect. The tracker reports 50 additions and 50 removals across two Play entries. Run `./demo 1.8.8` or `./demo 1.20.4` to exercise earlier framing. The kit includes the [archive inspector](mod-report/README.md) and a [dependency planner](mod-plan/README.md). Run `./demo --plan` for a synthetic example that reads declarations without executing archives.
+
+To check one release or repeat the full [Rust release sweep](docs/release-sweep.md) in kit 4, run the following commands in the extracted folder. These need both IPv4 and IPv6 loopback. The first command stops at the first complete reply. The full run verifies each name at its documented stage.
+
+```sh
+./demo --check 1.3.1
+./demo --all
+```
 
 ### Build from source
 

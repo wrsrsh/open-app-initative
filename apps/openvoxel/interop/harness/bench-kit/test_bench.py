@@ -136,7 +136,7 @@ class Measurement(unittest.TestCase):
 class FilesAndTrace(unittest.TestCase):
     def test_exact_executable_pairs_only(self):
         self.assertEqual(bench.PAIRS, audit.PAIRS)
-        self.assertEqual(set(bench.PAIRS), {"Original", "Field kit 2", "Field kit 3"})
+        self.assertEqual(set(bench.PAIRS), {"Original", "Field kit 2", "Field kit 3", "Field kit 4"})
         with tempfile.TemporaryDirectory(prefix="kit pairs ") as d:
             root = Path(d)
             (root / "bin").mkdir()

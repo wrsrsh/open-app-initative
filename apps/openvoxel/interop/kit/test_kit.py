@@ -72,16 +72,25 @@ class Revisions(unittest.TestCase):
     def hashes(release):
         client, peer = check.PAIRS[release]
         return {"bin/voxel-link": client, "bin/local_peer": peer,
-                "bin/voxel-mod-plan": check.PLAN, "bin/column_interest": check.COLUMNS}
+                "bin/voxel-mod-plan": check.PLAN, "bin/column_interest": check.COLUMNS,
+                "bin/release_sweep": check.SWEEP}
 
     def test_only_frozen_releases_can_omit_new_members(self):
-        field = build.PAYLOAD - {"bin/column_interest"}
+        tracker = build.PAYLOAD - {"bin/release_sweep"}
+        field = tracker - {"bin/column_interest"}
+        self.assertIn("bin/release_sweep", build.EXECUTABLES)
+        sources = build.inventory()
+        for path in ("examples/release_sweep.rs", "tests/fixtures/entries.rs",
+                     "examples/release_sweep/catalog.rs", "examples/release_sweep/framed.rs",
+                     "examples/release_sweep/legacy.rs", "examples/release_sweep/tcp.rs"):
+            self.assertIn(path, sources)
         self.assertIn("bin/column_interest", build.EXECUTABLES)
         self.assertIn("native-addon/examples/column_interest.rs", build.inventory())
         self.assertEqual(check.payload_for(check.ORIGINAL),
                          field - {"bin/voxel-mod-plan", "workshop.json"})
         self.assertEqual(check.payload_for(check.FIELD), field)
-        for digest in (check.TRACKER, "a" * 64):
+        self.assertEqual(check.payload_for(check.TRACKER), tracker)
+        for digest in (check.RELEASE, "a" * 64):
             self.assertEqual(check.payload_for(digest), build.PAYLOAD)
 
     def test_pair_must_match_exact_release(self):
@@ -91,14 +100,18 @@ class Revisions(unittest.TestCase):
             for key in ("bin/voxel-link", "bin/local_peer"):
                 with self.assertRaisesRegex(ValueError, "pair"):
                     check.require_pair(digest, valid | {key: "f" * 64}, True)
-        for digest in (check.FIELD, check.TRACKER):
+        for digest in (check.FIELD, check.TRACKER, check.RELEASE):
             with self.assertRaisesRegex(ValueError, "planner"):
                 check.require_pair(digest, self.hashes(digest)
                                    | {"bin/voxel-mod-plan": "a" * 64}, False)
-        valid = self.hashes(check.TRACKER)
         for bad in (None, "a" * 64):
-            with self.assertRaisesRegex(ValueError, "column tracker"):
-                check.require_pair(check.TRACKER, valid | {"bin/column_interest": bad}, True)
+            for version in (check.TRACKER, check.RELEASE):
+                with self.assertRaisesRegex(ValueError, "column tracker"):
+                    check.require_pair(version, self.hashes(version)
+                                       | {"bin/column_interest": bad}, True)
+            with self.assertRaisesRegex(ValueError, "release sweep"):
+                check.require_pair(check.RELEASE, self.hashes(check.RELEASE)
+                                   | {"bin/release_sweep": bad}, True)
 
     def test_official_or_local_build_cannot_mix_versions(self):
         unknown = "f" * 64
@@ -108,15 +121,15 @@ class Revisions(unittest.TestCase):
                 for digest in (version, unknown):
                     with self.assertRaisesRegex(ValueError, "pair"):
                         check.require_pair(digest, wrong, True)
-        for older in (check.ORIGINAL, check.FIELD):
+        for older in (check.ORIGINAL, check.FIELD, check.TRACKER):
             with self.assertRaisesRegex(ValueError, "pair"):
                 check.require_pair(unknown, self.hashes(older), True)
         with self.assertRaisesRegex(ValueError, "unknown"):
             check.require_pair(unknown, self.hashes(check.FIELD), False)
-        check.require_pair(unknown, self.hashes(check.TRACKER), True)
+        check.require_pair(unknown, self.hashes(check.RELEASE), True)
         check.require_pair(unknown, {"bin/voxel-link": "a" * 64, "bin/local_peer": "b" * 64}, True)
 
-    def test_demo_requires_one_correct_column_summary_only_in_revision_three(self):
+    def test_demo_requires_one_correct_column_summary_with_tracker(self):
         events = ("LINK p=47 event=join\n" + "LINK p=47 event=position\n" * 4
                   + "LINK p=47 event=disconnect final=true\n"
                   + "PASS   6 events observed, 2 position replies and 2 keepalives verified.\n")

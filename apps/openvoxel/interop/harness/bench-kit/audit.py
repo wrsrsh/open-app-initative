@@ -24,6 +24,10 @@ PAIRS = {
         "voxel-link": "c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7",
         "local_peer": "5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d",
     },
+    "Field kit 4": {
+        "voxel-link": "ccd01e76044ad128e9722e907238f0320771e5452a1c8df3e4a5b2150dc81fa8",
+        "local_peer": "b4c78553a3387f80336a682439c22b95f0e9d8b2b8ca9be74539e56794d670fe",
+    },
 }
 SOCKET = (r"(\d+)\s+socket\(AF_INET, SOCK_STREAM(?:\|SOCK_CLOEXEC)?, "
           r"IPPROTO_(?:IP|TCP)\)\s+= (\d+)")

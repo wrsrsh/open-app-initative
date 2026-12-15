@@ -2,6 +2,12 @@
 
 The standalone Rust peer starts the real Voxel Link executable in a new process for each check. Use an exact release name to isolate one exchange family. Neither a server address nor a numeric protocol is accepted. In particular, `1.4.2` and `1.8.8` both use 47 and require different handshakes.
 
+## From the Linux kit
+
+With a [verified revision 4 kit](../kit/README.md) on Linux x86_64, use
+`./demo --check 1.3.1` for six first-reply and status checks, or
+`./demo --all` for the full 792. Both run the same Rust peer described below.
+
 ## From a trusted build
 
 Use Bash on Linux with both loopback families available and GNU `/usr/bin/sha256sum`. From the client directory, build the two programs offline and compare the executable digest with the trusted build record. For a new local build, record and use its own digest. The checklist below expects that digest in `EXPECTED_SHA256`.
