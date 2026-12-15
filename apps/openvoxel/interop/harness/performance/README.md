@@ -151,3 +151,30 @@ done
 ```
 
 Each review recomputes counts and nearest-rank distributions from all the measured rows after checking sequence, client and peer counters, build order and hashes. The p99 rank is 1,485 of 1,500. `above2ms` and `above8ms` count observations strictly above the threshold. The primary durations are `pingUs` for status and `sessionUs` for the two login modes. The keepalive group also reports the peer's `firstPairUs` window. Keep each run separate from the paced plan. Different scheduling and connection cadence can materially affect the tails on a shared host.
+
+## Locate long sessions
+
+Use the [peer timing reviewer](windows.cjs) after a cold run with the same pins and local peer dependencies. It replays the report through the full validator before reading times. It only reads private JSON and does not launch a client. These commands use the Bash variables from the cold study.
+
+```bash
+COLD_SMOKE="$work/smoke.json" node --test "$p/cold.test.cjs" "$p/windows.test.cjs"
+for run in forward reverse; do
+  file="$work/$run.json"
+  sha256sum "$file"
+  node "$p/windows.cjs" "$BASELINE_SHA256" "$CANDIDATE_SHA256" "$file" > "$work/$run.windows.json"
+done
+```
+
+Match `reportSHA256` to the file just reviewed. Each full output has 20 groups, one per protocol, login mode and build, with 1,500 observations per group. Smoke inputs retain their smoke label and only two measured observations per group. Each output excludes warmups, status and startup controls.
+
+| Field in `intervalsUs` | Timed by the peer |
+| --- | --- |
+| `beforeEntry` | Accept through preparation of the Play entry packet |
+| `hello` | Accept through reading login start |
+| `prepareSuccess` | Login start through preparation of login success |
+| `acknowledgement` | Success write through receipt of login acknowledgement, where required |
+| `configuration` | Acknowledgement through receipt of the configuration reply, where required |
+| `prepareEntry` | Remainder before entry write, including the success write on older protocols |
+| `firstPair` | First control write through receipt of both replies in keepalive mode |
+
+The middle five rows partition `beforeEntry`. Negative remainders fail review. Each interval includes its distribution and `over1msInSessionsOver2ms`, the number of times it exceeded 1,000 µs during a client session longer than 2,000 µs. The same session can appear in multiple counts. The peer and Rust timers cover different endpoints, so subtracting one from the other cannot isolate client processing.
