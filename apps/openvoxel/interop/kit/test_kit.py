@@ -3,6 +3,7 @@
 import io
 import tarfile
 import unittest
+from unittest.mock import patch
 
 import build
 import check
@@ -70,12 +71,17 @@ class Revisions(unittest.TestCase):
     @staticmethod
     def hashes(release):
         client, peer = check.PAIRS[release]
-        return {"bin/voxel-link": client, "bin/local_peer": peer, "bin/voxel-mod-plan": check.PLAN}
+        return {"bin/voxel-link": client, "bin/local_peer": peer,
+                "bin/voxel-mod-plan": check.PLAN, "bin/column_interest": check.COLUMNS}
 
-    def test_old_release_alone_can_omit_planner(self):
+    def test_only_frozen_releases_can_omit_new_members(self):
+        field = build.PAYLOAD - {"bin/column_interest"}
+        self.assertIn("bin/column_interest", build.EXECUTABLES)
+        self.assertIn("native-addon/examples/column_interest.rs", build.inventory())
         self.assertEqual(check.payload_for(check.ORIGINAL),
-                         build.PAYLOAD - {"bin/voxel-mod-plan", "workshop.json"})
-        for digest in (check.FIELD, "a" * 64):
+                         field - {"bin/voxel-mod-plan", "workshop.json"})
+        self.assertEqual(check.payload_for(check.FIELD), field)
+        for digest in (check.TRACKER, "a" * 64):
             self.assertEqual(check.payload_for(digest), build.PAYLOAD)
 
     def test_pair_must_match_exact_release(self):
@@ -85,21 +91,48 @@ class Revisions(unittest.TestCase):
             for key in ("bin/voxel-link", "bin/local_peer"):
                 with self.assertRaisesRegex(ValueError, "pair"):
                     check.require_pair(digest, valid | {key: "f" * 64}, True)
-        with self.assertRaisesRegex(ValueError, "planner"):
-            check.require_pair(check.FIELD, self.hashes(check.FIELD)
-                               | {"bin/voxel-mod-plan": "a" * 64}, False)
+        for digest in (check.FIELD, check.TRACKER):
+            with self.assertRaisesRegex(ValueError, "planner"):
+                check.require_pair(digest, self.hashes(digest)
+                                   | {"bin/voxel-mod-plan": "a" * 64}, False)
+        valid = self.hashes(check.TRACKER)
+        for bad in (None, "a" * 64):
+            with self.assertRaisesRegex(ValueError, "column tracker"):
+                check.require_pair(check.TRACKER, valid | {"bin/column_interest": bad}, True)
 
     def test_official_or_local_build_cannot_mix_versions(self):
         unknown = "f" * 64
-        for version, other in ((check.FIELD, check.ORIGINAL), (check.ORIGINAL, check.FIELD)):
-            wrong = self.hashes(version) | {"bin/local_peer": check.PAIRS[other][1]}
-            for digest in (version, unknown):
-                with self.assertRaisesRegex(ValueError, "pair"):
-                    check.require_pair(digest, wrong, True)
+        for version in check.PAIRS:
+            for other in check.PAIRS.keys() - {version}:
+                wrong = self.hashes(version) | {"bin/local_peer": check.PAIRS[other][1]}
+                for digest in (version, unknown):
+                    with self.assertRaisesRegex(ValueError, "pair"):
+                        check.require_pair(digest, wrong, True)
+        for older in (check.ORIGINAL, check.FIELD):
+            with self.assertRaisesRegex(ValueError, "pair"):
+                check.require_pair(unknown, self.hashes(older), True)
         with self.assertRaisesRegex(ValueError, "unknown"):
             check.require_pair(unknown, self.hashes(check.FIELD), False)
-        check.require_pair(unknown, self.hashes(check.FIELD), True)
+        check.require_pair(unknown, self.hashes(check.TRACKER), True)
         check.require_pair(unknown, {"bin/voxel-link": "a" * 64, "bin/local_peer": "b" * 64}, True)
+
+    def test_demo_requires_one_correct_column_summary_only_in_revision_three(self):
+        events = ("LINK p=47 event=join\n" + "LINK p=47 event=position\n" * 4
+                  + "LINK p=47 event=disconnect final=true\n"
+                  + "PASS   6 events observed, 2 position replies and 2 keepalives verified.\n")
+        line = "Columns at radius 2   2 changes, 25 added, 25 removed. No terrain loaded.\n"
+        with patch.object(check, "invoke") as run:
+            run.return_value = events.encode()
+            self.assertNotIn("columns", check.verify_demo(None, "1.8.8", None, False))
+            for text in ("", line * 2, line.replace("25 removed", "24 removed")):
+                run.return_value = (events + text).encode()
+                with self.assertRaisesRegex(ValueError, "column summary"):
+                    check.verify_demo(None, "1.8.8", None, True)
+            run.return_value = (events + line).encode()
+            self.assertEqual(check.verify_demo(None, "1.8.8", None, True)["columns"],
+                             {"radius": 2, "changes": 2, "added": 25, "removed": 25})
+            with self.assertRaisesRegex(ValueError, "unexpected column"):
+                check.verify_demo(None, "1.8.8", None, False)
 
     def test_planner_rejects_a_dropped_or_promoted_input(self):
         summary = {"inputs": 5, "unsupported": 3, "undetermined": 1, "not_assessed": 1,

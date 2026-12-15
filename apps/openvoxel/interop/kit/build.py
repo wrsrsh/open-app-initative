@@ -25,7 +25,7 @@ ARCHIVE = NAME + ".tar.gz"
 LAUNCHERS = {"demo", "verify"}
 PROGRAMS = {
     ".": ("voxel-link", "examples/local_peer"),
-    "native-addon": ("voxel-native-addon", "examples/monitor"),
+    "native-addon": ("voxel-native-addon", "examples/monitor", "examples/column_interest"),
     "mod-report": ("voxel-mod-report",),
     "mod-plan": ("voxel-mod-plan",),
 }
@@ -249,7 +249,7 @@ def package(out, frozen=None, expected=None, frozen_plan=None, plan_digest=None)
     files["workshop.json"] = WORKSHOP.read_bytes()
     files.update(notices(Path(command("rustc", "--print", "sysroot"))))
     files.update({n: (HERE / n).read_bytes() for n in LAUNCHERS | {"START-HERE.txt"}})
-    build = ["Voxel Link offline kit   /   Linux x86_64   /   revision 2",
+    build = ["Voxel Link offline kit   /   Linux x86_64   /   revision 3",
              command("rustc", "-Vv"), command("cargo", "-V"),
              f"Python {platform.python_version()}   zlib {zlib.ZLIB_RUNTIME_VERSION}",
              "Cargo release profiles with frozen, offline lockfiles.",

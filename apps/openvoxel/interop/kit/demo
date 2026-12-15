@@ -63,13 +63,38 @@ exec {peer_output}<&-
    "$result" == *"\"verified_keepalive_replies\":$replies"* ]] ||
     fail 'The peer summary did not match.'
 
-# Use one captured stream for both readers. No temporary files are needed.
+# Use one captured stream for all three readers. No temporary files are needed.
 analysis=$(./bin/voxel-native-addon <<<"$events") || fail 'Observer rejected the stream.'
 mapfile -t rows <<<"$analysis"
 (( ${#rows[@]} == records )) || fail 'Unexpected observer record count.'
 [[ "${rows[-1]}" == *'"final":true'* && "${rows[-1]}" == *'"event":"disconnect"'* ]] ||
     fail 'Missing final disconnect.'
 ./bin/monitor --plain <<<"$events" || fail 'Monitor rejected the stream.'
+# This fixed peer starts at column (0, -1). Reconfiguration invalidates
+# the current square before the next position, as does disconnect.
+columns=$(./bin/column_interest --radius 2 <<<"$events") || fail 'Column tracker rejected the stream.'
+mapfile -t changes <<<"$columns"
+expected=(
+    '{"kind":"column_delta","sequence":2,"remove":[],"add":[[-2,-3,3,2]]}'
+    '{"kind":"column_delta","sequence":6,"remove":[[-2,-3,3,2]],"add":[]}'
+)
+if (( records == 10 )); then
+    expected+=(
+        '{"kind":"column_delta","sequence":8,"remove":[],"add":[[-2,-3,3,2]]}'
+        '{"kind":"column_delta","sequence":10,"remove":[[-2,-3,3,2]],"add":[]}'
+    )
+fi
+deltas=${#expected[@]}
+total=$((25 * deltas / 2))
+printf -v summary '{"kind":"column_summary","protocol":%s,"radius":2,"events":%s,"positions":%s,"changes":%s,"added":%s,"removed":%s}' \
+    "$protocol" "$records" "$replies" "$deltas" "$total" "$total"
+expected+=("$summary")
+(( ${#changes[@]} == ${#expected[@]} )) || fail 'Unexpected column record count.'
+for i in "${!expected[@]}"; do
+    [[ "${changes[i]}" == "${expected[i]}" ]] || fail 'Unexpected column range or summary.'
+done
+printf '\nColumns at radius 2   %s changes, %s added, %s removed. No terrain loaded.\n' \
+    "$deltas" "$total" "$total"
 printf '\nPASS   %s events observed, %s position replies and %s keepalives verified.\n' \
     "$records" "$replies" "$replies"
 printf 'The final disconnect is intentional. The listener has closed.\nTry ./demo --plan to review a synthetic dependency set.\n'

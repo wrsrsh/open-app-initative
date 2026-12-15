@@ -20,19 +20,26 @@ RELEASES = {"1.8.8": (47, 6, 2), "1.20.4": (765, 10, 3), "26.4": (778, 10, 3)}
 
 ORIGINAL = "9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456"
 FIELD = "7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88"
+TRACKER = "27d75a270bd6563b178a49a849553ae0ae088c7f7de9f187f2aa0338485934c6"
 PAIRS = {
     ORIGINAL: ("a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671",
                "0ca3f5b756fc21b8e830dad2ac982786901716027c476f4fa69fdeab223ba3da"),
     FIELD: ("8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68",
             "c5ef985e1b1b30f748f23978bad37ae3bc17f5005d101d868a394e330629c19b"),
+    TRACKER: ("c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7",
+              "5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d"),
 }
+COLUMNS = "f7919cd8afd996de9e4349b8d32f7d389dd5497aaf3f1eeab14920c9da3e900f"
 PLAN = "9b1482963c74ad3804599a9991e0c15784366c088b415e2478cd5fe5190e5b5e"
 
 
 def payload_for(expected):
-    # Only the original, complete release digest can select the older inventory.
-    if expected == ORIGINAL:
-        return PAYLOAD - {"bin/voxel-mod-plan", "workshop.json"}
+    # Only exact archive digests can select historical inventories.
+    if expected in (ORIGINAL, FIELD):
+        field = PAYLOAD - {"bin/column_interest"}
+        if expected == ORIGINAL:
+            return field - {"bin/voxel-mod-plan", "workshop.json"}
+        return field
     return PAYLOAD
 
 
@@ -40,13 +47,15 @@ def require_pair(expected, hashes, local_rebuild):
     pair = (hashes["bin/voxel-link"], hashes["bin/local_peer"])
     if expected in PAIRS:
         check(pair == PAIRS[expected], "wrong client and peer pairing")
-        if expected == FIELD:
-            check(hashes["bin/voxel-mod-plan"] == PLAN, "wrong planner")
+        if expected != ORIGINAL:
+            check(hashes.get("bin/voxel-mod-plan") == PLAN, "wrong planner")
+        if expected == TRACKER:
+            check(hashes.get("bin/column_interest") == COLUMNS, "wrong column tracker")
         return
     check(local_rebuild, "unknown kit digest, use --local-rebuild only for your trusted build")
     # A local build on another host can legitimately produce new hashes. Never
     # accept a combination drawn from two different published releases.
-    check(pair == PAIRS[FIELD] or all(
+    check(pair == PAIRS[TRACKER] or all(
         client != pair[0] and peer != pair[1] for client, peer in PAIRS.values()
     ), "mixed release pair")
 
@@ -164,7 +173,7 @@ def verify_plan(home, work, trace):
     return result
 
 
-def verify_demo(home, label, trace):
+def verify_demo(home, label, trace, columns):
     args = ["./demo"] if label == "26.4" else ["./demo", label]
     if trace:
         args = ["strace", "-f", "-qq", "-e", "signal=none", "-e",
@@ -177,6 +186,14 @@ def verify_demo(home, label, trace):
     check(f"PASS   {count} events observed, {replies} position replies" in output,
           "missing observer and peer confirmation")
     detail = {"protocol": protocol, "events": count, "repliesEach": replies}
+    tracked = [s for s in output.splitlines() if s.startswith("Columns at radius ")]
+    if columns:
+        changes, total = (2, 25) if label == "1.8.8" else (4, 50)
+        check(tracked == [f"Columns at radius 2   {changes} changes, {total} added, "
+                          f"{total} removed. No terrain loaded."], "wrong column summary")
+        detail["columns"] = {"radius": 2, "changes": changes, "added": total, "removed": total}
+    else:
+        check(not tracked, "unexpected column summary")
     if trace:
         detail["syscalls"] = audit_trace(trace)
         detail["traceSHA256"] = sha(trace.read_bytes())
@@ -199,9 +216,10 @@ def exercise(archive, work, report_dir, trace, payload):
     check(len(sessions) == 3 and sum(len(s["events"]) for s in sessions) == 26,
           "wrong number of peer events")
     checked = {}
+    columns = "bin/column_interest" in payload
     for label in RELEASES:
         log = report_dir / f"trace-{label}.log" if trace else None
-        checked[label] = verify_demo(home, label, log)
+        checked[label] = verify_demo(home, label, log, columns)
     invoke(work, home / "demo", "unsupported", status=2)
     include_plan = "bin/voxel-mod-plan" in payload
     archive_report(home, work, include_plan)
@@ -211,6 +229,12 @@ def exercise(archive, work, report_dir, trace, payload):
         plan = verify_plan(home, work, log)
 
     # These mutations are confined to the disposable extraction.
+    if columns:
+        tracker = home / "bin/column_interest"
+        tracker.chmod(0o644)
+        invoke(home, "./verify", status=1)
+        tracker.chmod(0o755)
+        invoke(home, "./verify")
     sums = home / "SHA256SUMS"
     original = sums.read_bytes()
     sums.write_bytes(original.split(b"\n", 1)[1])
@@ -232,7 +256,7 @@ def main():
     parser.add_argument("--out", type=Path, required=True, help="new private evidence directory")
     parser.add_argument("--trace", action="store_true", help="require Linux strace for one set")
     parser.add_argument("--local-rebuild", action="store_true",
-                        help="allow a trusted local revision 2 rebuild with a different digest")
+                        help="allow a trusted local revision 3 rebuild with a different digest")
     args = parser.parse_args()
     os.umask(0o077)
     archive, out = args.archive.resolve(strict=True), args.out.resolve()
@@ -247,7 +271,7 @@ def main():
     check(sha(archive.read_bytes()) == args.sha256, "input changed during test")
     report["passed"] = True
     (out / "verification.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
-    print("Verified two fresh extractions and six CLI sessions with both readers.")
+    print("Verified two fresh extractions and six CLI sessions with all packaged readers.")
 
 
 if __name__ == "__main__":

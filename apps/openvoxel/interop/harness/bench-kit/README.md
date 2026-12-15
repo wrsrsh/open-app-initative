@@ -12,14 +12,15 @@ A successful run prints a table and creates a new owner-only JSON report. Use a 
 
 Use Linux x86_64 with IPv4 loopback, Python 3.9+ with [pidfd and memfd support](https://docs.python.org/3/library/os.html#os.pidfd_open) and GNU `/usr/bin/time` for memory measurements. For systems without GNU time, add `--timing-only`. To shorten a trial use `--samples 10 --warmup 2`. The maximum is 300 samples and 20 warmup cycles per pass. A run uses up to two logical CPUs from the current affinity mask. To choose them yourself, prefix the command with `taskset -c` and two allowed CPU indices.
 
-Verify the archive digest against an independently trusted source and extract to a private folder. Two exact client and peer pairs are supported.
+Verify the archive digest against an independently trusted source and extract to a private folder. Three exact client and peer pairs are supported.
 
 | Release | Archive SHA-256 | Client / peer SHA-256 prefixes |
 | --- | --- | --- |
 | Original | `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456` | `a3a4135dfab7` / `0ca3f5b756fc` |
 | Field kit 2 | `7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88` | `8f684c8342a0` / `c5ef985e1b1b` |
+| Field kit 3 | `27d75a270bd6563b178a49a849553ae0ae088c7f7de9f187f2aa0338485934c6` | `c4f043824f26` / `5300c035359c` |
 
-The runner and independent trace checker both require the complete pair of SHA-256 values. The runner prints the selected release, records both digests in `executable_sha256` and checks them again at the end. Keep the extraction unchanged throughout the run. Mixing a client from one release with the other peer stops the study. The runner accepts no address, server name, caller-provided command or alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
+The runner and independent trace checker both require the complete pair of SHA-256 values. The runner prints the selected release, records both digests in `executable_sha256` and checks them again at the end. Keep the extraction unchanged throughout the run. Mixing a client from one release with a different release’s peer stops the study. The runner accepts no address, server name, caller-provided command or alternate executable. New releases require a fresh review of both the hashes and the expected exchanges.
 
 ## Workload and validation
 
@@ -53,22 +54,39 @@ There are seven groups, comprising six network cases and one process control. Th
 
 Quantiles use the one-based nearest rank `ceil(p × N)`, with no interpolation or trimming. At N = 100 the ranks are 50, 95 and 99. With fewer than 100 samples, P99 equals the maximum. The [supplied listener](../../examples/local_peer.rs) requests a two-millisecond sleep when a nonblocking accept would block. Reported session times include this scheduling effect and wait time on the local peer. They measure these short synthetic sessions on the current machine. Background load, frequency scaling and the operating system can change the results.
 
-## Compare both releases
+## Compare two releases
 
-Use the same runner, CPU affinity, sample counts and host for both kits. Keep runs sequential. Repeat in the opposite order to expose changes in background load. For example, set `original` and `field` to the two separately extracted directories and run
+Use the same runner, CPU affinity, sample counts and host for both kits. Keep runs sequential. Repeat in the opposite order to expose changes in background load. For example, set `older` and `newer` to the two separately extracted directories and run
 
 ```sh
 set -eu
 umask 077
 out=$(mktemp -d)
 printf 'Comparison reports in %s\n' "$out"
-python3 -IB bench.py "$original" --report "$out/original-first.json"
-python3 -IB bench.py "$field"    --report "$out/field-second.json"
-python3 -IB bench.py "$field"    --report "$out/field-first.json"
-python3 -IB bench.py "$original" --report "$out/original-second.json"
+python3 -IB bench.py "$older" --report "$out/older-first.json"
+python3 -IB bench.py "$newer" --report "$out/newer-second.json"
+python3 -IB bench.py "$newer" --report "$out/newer-first.json"
+python3 -IB bench.py "$older" --report "$out/older-second.json"
 ```
 
 Compare the same release selector, output mode and metric across reports. The two client builds run against their corresponding peer builds. A timing difference belongs to the whole pair and the host conditions. A difference in a single high percentile at 100 samples can reflect just one or two scheduling delays. Keep each run's distribution separate.
+
+### Field kits 2 and 3 on 15 December 2026
+
+The four runs above used CPUs 4 and 5 on the same shared Linux x86-64 host. Prefix each Python invocation with `taskset -c 4,5 timeout 180s`. All 5,016 peer-confirmed sessions passed, including the first observations and warmups. Separately, each of the three pinned releases passed the six-connection trace check. These measurements cover the local peer and CLI. The column tracker and terminal display run only in the kit demo.
+
+Each cell lists four independent runs in order **2 / 3 / 3 / 2**. Session time uses the client's clock. Each percentile covers 100 measurements per run and mode. RSS uses a separate pass.
+
+| Release and output | Median session µs | Session p99 µs | Median peak RSS KiB |
+| --- | ---: | ---: | ---: |
+| 1.8.8/json | 1704 / 1709 / 1700 / 1702 | 1755 / 1785 / 1756 / 1770 | 2652 / 2648 / 2652 / 2652 |
+| 1.8.8/stream | 1685 / 1685 / 1679 / 1683 | 1750 / 1756 / 1745 / 1753 | 2652 / 2652 / 2648 / 2652 |
+| 1.20.4/json | 2071 / 2040 / 2049 / 2072 | 2184 / 2128 / 2162 / 2174 | 2820 / 2688 / 2692 / 2812 |
+| 1.20.4/stream | 2060 / 2030 / 2032 / 2056 | 2121 / 2106 / 2151 / 2143 | 2780 / 2652 / 2648 / 2780 |
+| 26.4/json | 2214 / 2196 / 2208 / 2212 | 2356 / 2341 / 2371 / 2288 | 3080 / 3064 / 3060 / 3076 |
+| 26.4/stream | 2201 / 2195 / 2189 / 2211 | 2313 / 2340 / 2448 / 2403 | 3036 / 3036 / 3036 / 3036 |
+
+For example, 1.20.4 streaming used a median 2,780 KiB in both kit 2 runs and 2,652 and 2,648 KiB in kit 3. On 26.4 streaming the median stayed at 3,036 KiB in all runs. The peer changed with the client, so these differences cannot be assigned to the reader alone.
 
 ## Optional separate trace
 

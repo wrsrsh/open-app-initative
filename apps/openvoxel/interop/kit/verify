@@ -11,7 +11,7 @@ fi
 # Refuse missing, repeated or redirected entries before checking any digest.
 payload=(
     BUILD.txt START-HERE.txt THIRD-PARTY.txt
-    bin/local_peer bin/monitor bin/voxel-link bin/voxel-mod-plan bin/voxel-mod-report bin/voxel-native-addon
+    bin/column_interest bin/local_peer bin/monitor bin/voxel-link bin/voxel-mod-plan bin/voxel-mod-report bin/voxel-native-addon
     demo notices/crates.txt notices/rust-library.txt notices/rust-licenses.txt verify workshop.json
 )
 bad_manifest() {
@@ -25,7 +25,7 @@ for i in "${!payload[@]}"; do
     name=${payload[i]}
     [[ "${lines[i]:64}" == "  $name" && -f "$name" && ! -L "$name" ]] || bad_manifest
 done
-for program in demo verify bin/{local_peer,monitor,voxel-link,voxel-native-addon,voxel-mod-report,voxel-mod-plan}; do
+for program in demo verify bin/{column_interest,local_peer,monitor,voxel-link,voxel-native-addon,voxel-mod-report,voxel-mod-plan}; do
     [[ -f "$program" && -x "$program" && ! -L "$program" ]] || {
         printf 'Missing executable %s. Extract the original archive with permissions intact.\n' "$program" >&2
         exit 1

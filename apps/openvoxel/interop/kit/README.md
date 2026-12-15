@@ -1,6 +1,6 @@
 # Linux x86_64 offline kit
 
-This directory contains only the build and test sources for a portable command-line diagnostic. Revision 2 contains five Rust utilities and the local peer, a one-command launcher, a checksum verifier, [plain-text instructions](START-HERE.txt), a build inventory and third-party notices. Keep generated binaries, tarballs, checksums, traces and reports in a private location outside the source tree.
+This directory contains only the build and test sources for a portable command-line diagnostic. Revision 3 contains six Rust utilities and the local peer, a one-command launcher, a checksum verifier, [plain-text instructions](START-HERE.txt), a build inventory and third-party notices. Keep generated binaries, tarballs, checksums, traces and reports in a private location outside the source tree.
 
 ## Run an existing kit
 
@@ -14,9 +14,11 @@ cd voxel-link-linux-x86_64
 ./demo --plan
 ```
 
-The demo checks the manifest before invoking any packaged program. It verifies three short synthetic sessions through `local_peer`, starts another single-use listener on `127.0.0.1`, and runs the packaged `voxel-link` against that port. The native observer and monitor read the same captured stream in memory. The optional arguments are `1.8.8`, `1.20.4` and `26.4` (default). The final disconnect is deliberate. The [local peer guide](../docs/local-demo.md) explains which framing and reply checks the local implementation shares with its client.
+The demo checks the manifest before invoking any packaged program. It verifies three short synthetic sessions through `local_peer`, starts another single-use listener on `127.0.0.1`, and runs the packaged `voxel-link` against that port. The native observer, monitor and [column tracker](../native-addon/COLUMNS.md) read the same captured stream in memory. The optional arguments are `1.8.8`, `1.20.4` and `26.4` (default). The final disconnect is deliberate. The [local peer guide](../docs/local-demo.md) explains which framing and reply checks the local implementation shares with its client.
 
-Revision 2 adds the [declaration planner](../mod-plan/README.md). `./demo --plan` reviews the bundled synthetic report without a listener, archive or JVM. It should report one client-side dependency cycle, two missing required checks and five inputs, including an invalid entry and an undetermined entry. For a real local report, run `./bin/voxel-mod-plan --json -- inspection.json` on a complete v1 document from `voxel-mod-report --json`. No finding permits a mod to run.
+Revision 3 checks each column range and the final summary from `./bin/column_interest --radius 2`. Expect two changes with 25 additions and 25 removals for 1.8.8, or four changes with 50 each for 1.20.4 and 26.4. The latter sessions reset once during reconfiguration. This read-only extension tracks a square of coordinates. It never receives terrain, draws a frame or runs a JVM archive.
+
+Revision 2 introduced the [declaration planner](../mod-plan/README.md). `./demo --plan` reviews the bundled synthetic report without a listener, archive or JVM. It should report one client-side dependency cycle, two missing required checks and five inputs, including an invalid entry and an undetermined entry. For a real local report, run `./bin/voxel-mod-plan --json -- inspection.json` on a complete v1 document from `voxel-mod-report --json`. No finding permits a mod to run.
 
 Use Linux x86_64 with glibc 2.34 or newer, the standard x86_64 loader, `libgcc_s.so.1`, Bash 4.4+, GNU coreutils, `/dev/fd` and IPv4 loopback TCP. These are the requirements of the verified release. Reassess the symbol versions if rebuilding on a different system. The extracted kit runs without a compiler or Python. It has no rendering, game files, JVM, mod runtime, account or external service dependency. The [archive diagnostic](../mod-report/README.md) inspects local metadata only.
 
@@ -55,14 +57,15 @@ The package uses sorted entries, fixed permissions and ownership, zero timestamp
 
 ## Exercise the actual archive
 
-The checker pins two released archives and their exact client and peer pairs. Only the original archive can omit the planner and its example. The published archive SHA-256 values are
+The checker pins three archives and their exact client and peer pairs. Only the original archive can omit the planner and its example. Only the first two archives can omit the column tracker. The published archive SHA-256 values are
 
 | Revision | Archive SHA-256 |
 | --- | --- |
 | Original | `9da9934daa522a2e1413a4290ef0f10f48199fb2fad8d08c09e8456b4d34f456` |
 | Field kit 2 | `7f048ced25a823d369f23ab3d4236668fcc58b2de0c389e27714e017470cab88` |
+| Field kit 3 | `27d75a270bd6563b178a49a849553ae0ae088c7f7de9f187f2aa0338485934c6` |
 
-Use the appropriate trusted digest with `--sha256`. The local build above can use the digest it just recorded. Append `--local-rebuild` only for a trusted local revision 2 build whose digest differs. That mode still requires the complete revised inventory and rejects mixed client and peer versions. The [benchmark runner](../harness/bench-kit/README.md) has its own exact pair checks.
+Use the appropriate trusted digest with `--sha256`. The local build above can use the digest it just recorded. Append `--local-rebuild` only for a trusted local revision 3 build whose digest differs. That mode still requires the complete revised inventory and rejects mixed client and peer versions. The [benchmark runner](../harness/bench-kit/README.md) has its own exact pair checks.
 
 ```sh
 archive_sha=$(cut -d ' ' -f 1 "$work/first/$file.sha256")
@@ -70,6 +73,19 @@ python3 -B check.py --archive "$work/first/$file" --sha256 "$archive_sha" \
   --out "$work/evidence" --trace
 ```
 
-The check validates the archive members and checksums, then extracts twice to fresh directories, one with spaces. It runs all three demo options in each, checks the standalone peer and protocol catalog, inspects a generated metadata-only ZIP and rejects an incomplete ZIP. For revision 2 it also checks the workshop in text and JSON, pipes mixed outcomes into the planner, rejects a malformed report and verifies private, no-overwrite output. In each disposable extraction it shortens the manifest and alters an instruction file to verify rejection. It removes those test copies and leaves a private `verification.json` report.
+The check validates the archive members and checksums, then extracts twice to fresh directories, one with spaces. It runs all three demo options in each, checks the standalone peer and protocol catalog, inspects a generated metadata-only ZIP and rejects an incomplete ZIP. For revisions 2 and 3 it also checks the workshop in text and JSON, pipes mixed outcomes into the planner, rejects a malformed report and verifies private, no-overwrite output. For revision 3 it checks all column counts and verifies that removing the tracker’s execute permission invalidates the kit. In each disposable extraction it shortens the manifest and alters an instruction file to verify rejection. It removes those test copies and leaves a private `verification.json` report.
 
 `--trace` additionally requires Linux `strace`. For each of the three runs under the path with spaces, the verifier expects four separate IPv4 loopback listeners and four matching local client connections. The test environment supplies a synthetic shell user and login name to avoid local account lookups by Bash. Missing values can trigger a local system name-service socket lookup. The four traced calls are socket creation, bind, listen and connect. The planner demo must produce no such calls. No packet bodies are captured. Omit `--trace` if tracing is unavailable.
+
+## Revision 3 verification
+
+The private Linux build of client [7f2dada](https://github.com/wrsrsh/open-app-initative/commit/7f2dadac936a4524f34123bf202b783f76f1a5da) used Rust 1.100.1, Python 3.14.4 and zlib 1.3.1. Two new target trees produced identical 2,275,616-byte archives. The second build ran under a socket trace with no calls. The executable hashes below matched the files used in the [loopback tests](../native-addon/COLUMNS.md).
+
+| Program | SHA-256 |
+| --- | --- |
+| Client | `c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7` |
+| Local peer | `5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d` |
+| Column tracker | `f7919cd8afd996de9e4349b8d32f7d389dd5497aaf3f1eeab14920c9da3e900f` |
+| Planner | `9b1482963c74ad3804599a9991e0c15784366c088b415e2478cd5fe5190e5b5e` |
+
+The checker passed all three archive revisions with two fresh extractions per revision. Each archive passed six CLI sessions and the corresponding tamper checks. Each traced set used 12 loopback connections. In both kits that include the planner, its synthetic demo made zero socket calls. The [kit benchmark](../harness/bench-kit/README.md) times the client with its own matching peer. Its numbers exclude the display, planner and tracker.

@@ -26,6 +26,10 @@ PAIRS = {
         "voxel-link": "8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68",
         "local_peer": "c5ef985e1b1b30f748f23978bad37ae3bc17f5005d101d868a394e330629c19b",
     },
+    "Field kit 3": {
+        "voxel-link": "c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7",
+        "local_peer": "5300c035359cfa63d006f3d7f91470f9e92f1dd022575773bb886cee85552f9d",
+    },
 }
 HELP_DIGEST = "4be043a801c1ba637388ba4dfcdf535bc6af8618aba40d36bf8ce691c55e180c"
 # Protocol, frames in and out at the client, response style, decoded bytes.

@@ -136,8 +136,8 @@ class Measurement(unittest.TestCase):
 class FilesAndTrace(unittest.TestCase):
     def test_exact_executable_pairs_only(self):
         self.assertEqual(bench.PAIRS, audit.PAIRS)
-        self.assertEqual(len(bench.PAIRS), 2)
-        with tempfile.TemporaryDirectory(prefix="two kits ") as d:
+        self.assertEqual(set(bench.PAIRS), {"Original", "Field kit 2", "Field kit 3"})
+        with tempfile.TemporaryDirectory(prefix="kit pairs ") as d:
             root = Path(d)
             (root / "bin").mkdir()
             for name in ("voxel-link", "local_peer"):
