@@ -119,3 +119,35 @@ sha256sum "$out/comparison.json"
 ```
 
 `compare.cjs` replays the receipts and summary in each report. It checks the order, non-overlapping run times, host description, peer codecs, package versions and timer. Keep machine load and scheduling variability in mind. Each build contributes 3,200 measured sessions and 160 no-network controls. The reviewer pools the raw samples for each protocol and operation before computing percentiles. It excludes all warmups. There are 160 values per group, with p99 at rank 159, and 3,680 later response pairs per soak group. The overall peak RSS distribution covers only the network sessions.
+
+## Follow up a short-session tail
+
+The four-operation plan interleaves each group with paced soaks. A separate follow-up runs fresh status, join and keepalive processes without a soak. It keeps the same codecs, four-second deadlines, wire checks, client clocks and GNU time. It alternates two builds at each operation, rotates protocol and operation order, and starts each cycle with two help controls. A reversed round flips the order of every pair.
+
+Use the same verified setup, binaries and pins as above. The rehearsal traces 90 connections and stays out of both timing runs. Full runs each use 30 warm-up cycles and 1,500 measured cycles. That gives each build 22,500 measured network sessions plus 1,500 controls per round. For every protocol and operation, each build goes first in exactly 750 of the measured pairs.
+
+```bash
+set -euo pipefail
+work="$out/cold"
+mkdir "$work"
+pins=(--baseline-sha256 "$BASELINE_SHA256" --candidate-sha256 "$CANDIDATE_SHA256")
+builds=(--baseline "$out/baseline" --candidate "$out/candidate" --schemas "$schemas")
+taskset -c 2,3 timeout 60s strace -f -qq -e trace=socket,bind,listen,connect -o "$work/smoke.network.log" node "$p/cold.cjs" "${pins[@]}" "${builds[@]}" --smoke --report "$work/smoke.json"
+node "$h/audit.cjs" "$work/smoke.json" "$work/smoke.network.log" | tee "$work/audit.json"
+node "$p/cold.cjs" "${pins[@]}" --review --report "$work/smoke.json" > "$work/smoke.summary.json"
+sha256sum "$work"/*
+COLD_SMOKE="$work/smoke.json" node --test "$p/cold.test.cjs"
+sha256sum "$out/baseline" "$out/candidate" "$p"/*.cjs "$h"/stress/{link,flow}.cjs "$h"/audit.cjs "$schemas"/778.json > "$work/sources.sha256"
+for run in forward reverse; do
+  opts=()
+  if test "$run" = reverse; then opts+=(--reverse); fi
+  echo "Measuring $run"
+  f="$work/$run.json"
+  taskset -c 2,3 timeout 630s node "$p/cold.cjs" "${pins[@]}" "${builds[@]}" "${opts[@]}" --report "$f"
+  taskset -c 2,3 node "$p/cold.cjs" "${pins[@]}" --review --report "$f" > "$work/$run.summary.json"
+  sha256sum -c --quiet "$work/sources.sha256"
+  sha256sum "$f" "$work/$run.summary.json"
+done
+```
+
+Each review recomputes counts and nearest-rank distributions from all the measured rows after checking sequence, client and peer counters, build order and hashes. The p99 rank is 1,485 of 1,500. `above2ms` and `above8ms` count observations strictly above the threshold. The primary durations are `pingUs` for status and `sessionUs` for the two login modes. The keepalive group also reports the peer's `firstPairUs` window. Keep each run separate from the paced plan. Different scheduling and connection cadence can materially affect the tails on a shared host.

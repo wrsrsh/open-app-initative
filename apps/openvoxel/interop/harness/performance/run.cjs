@@ -170,4 +170,4 @@ if (require.main === module) {
     process.exitCode = 1
   })
 }
-module.exports = { processStats }
+module.exports = { processStats, measure, control, timer, dependencies, digest, environment }

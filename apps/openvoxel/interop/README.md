@@ -67,6 +67,7 @@ A separate endurance study used build `82828cb`. Seven overlapping paced connect
 - [Replay the monitor and observer](harness/monitor/README.md) against the same live data, including expected failures after Play entry
 - [Published library server](harness/library-server/README.md) with status, direct joins and negotiated sessions
 - [Independent server admission and reconnect](harness/independent-server/README.md) across 24 classic protocol IDs and two address families
+- [Decoder CPU, RSS and tail latency](docs/decoder-study.md) across balanced build orders and two session schedules
 - [Paired packet workloads](harness/transport-bench/README.md) and [offline kit measurements](harness/bench-kit/README.md)
 - [Coverage validation](harness/report/README.md) for the private inputs to the public summary
 
