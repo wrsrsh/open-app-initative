@@ -41,7 +41,9 @@ pub struct Report {
     pub elapsed: Duration,
 }
 
-fn validate_name(name: &str) -> io::Result<()> {
+/// Validate a local test profile before starting optional status detection.
+/// Direct library sessions repeat this check before opening the login socket.
+pub fn validate_name(name: &str) -> io::Result<()> {
     if !(1..=16).contains(&name.len())
         || !name.bytes().all(|b| b == b'_' || b.is_ascii_alphanumeric())
     {

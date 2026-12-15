@@ -323,3 +323,32 @@ fn unsupported_and_ambiguous_modes_fail_before_tcp() {
         assert_eq!(doc["kind"], "InvalidInput");
     }
 }
+
+#[test]
+fn invalid_profiles_fail_before_status_detection_or_login() {
+    for selector in [None, Some("auto"), Some("47"), Some("1.8.8")] {
+        for name in ["", "not-valid", "béta", "abcdefghijklmnopq"] {
+            let server = TcpListener::bind((Ipv4Addr::LOCALHOST, 0)).unwrap();
+            server.set_nonblocking(true).unwrap();
+            let addr = server.local_addr().unwrap().to_string();
+            let mut args = vec!["join", &addr, "--name", name, "--timeout-ms", "200"];
+            if let Some(label) = selector {
+                args.extend(["--protocol", label]);
+            }
+            let report = cli(&args, false);
+            assert!(
+                server
+                    .accept()
+                    .is_err_and(|e| e.kind() == std::io::ErrorKind::WouldBlock),
+                "invalid profile caused a connection with {selector:?}"
+            );
+            assert_eq!(
+                report,
+                serde_json::json!({
+                    "ok": false, "kind": "InvalidData",
+                    "error": "use 1–16 ASCII letters, digits or underscores for the local profile"
+                })
+            );
+        }
+    }
+}

@@ -4,7 +4,7 @@ use serde_json::{Value, json};
 use std::{env, io, net::SocketAddr, process::ExitCode, time::Duration};
 use voxel_link::{
     legacy,
-    session::{Event, Report, Until, join, observe},
+    session::{Event, Report, Until, join, observe, validate_name},
     transport::{DEFAULT_TIMEOUT, Endpoint, status},
     versions::{PROTOCOLS, by_number, by_version},
 };
@@ -227,6 +227,7 @@ fn run(args: &[String]) -> io::Result<Value> {
     let id = if let Some(id) = protocol {
         id
     } else {
+        validate_name(name)?;
         let id = status(endpoint, -1)?.protocol;
         endpoint.timeout = timeout.saturating_sub(detection.elapsed());
         id

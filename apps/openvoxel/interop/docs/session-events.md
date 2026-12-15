@@ -1,6 +1,6 @@
 # Session events
 
-Use `voxel-link join` with `--stream` for a synchronous observer. It writes one compact JSON record per line. Using `--json` instead produces only the final summary. Standard input is unused. The transport accepts only a numeric loopback address and a nonzero port.
+Use `voxel-link join` with `--stream` for a synchronous observer. It writes one compact JSON record per line. Using `--json` instead produces only the final summary. Standard input is unused. The transport accepts only a numeric loopback address and a nonzero port. A local profile must contain 1–16 ASCII letters, digits or underscores. An invalid profile stops the join before any TCP connection, including automatic status detection.
 
 ```sh
 ./target/release/voxel-link join 127.0.0.1:25565 \
