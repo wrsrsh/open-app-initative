@@ -156,11 +156,11 @@
     "interop-secondary-02/report.json": "e65bb8346ee7329d32ad8d641f2d75b34faa3d0c4ab87594296e4ba3ef1018e7"
   },
   "sourceFiles": {
-    "docs/legacy.md": "1f85731ebfdf47fe7c03a2f0f13c674128f18f50b8a0232f03197fc886e53db4",
+    "docs/legacy.md": "2c2af0d25fd1004811a47c790cdf19da7c745fac10346fcd7d541989245c9ac0",
     "docs/play-entry.md": "8bcec6db90cb839145ac00788c2f9aa4a9deebacf299efb1914f6624c0ad21f3",
     "docs/protocols.md": "ae8f194efdde1712e3da3238f7c095fa5bdd3e0d2e05cabc90e37163cb1381ac",
     "harness/schema-sources.json": "9a42d4a483f02563d5b7e267aa8680f72f81594ccf4cf24cb5ce06bc3f9c6a82",
-    "src/legacy.rs": "55203776b5b84c7bfed5c3d4ced3f4324794cfafb9e4d87cb68423b8dfe2d380",
+    "src/legacy.rs": "971fc8c84142cfd98ee42c5132febd1054b9ea1231d4addec683d5e81c3baa93",
     "src/versions.rs": "d65492afc6f973dd2d59f89999339fa1cee1a761995fc14f157e9e769421d5ed"
   },
   "sourcesSHA256": "760f8e06dd980a27b57093e59c242f267885eb7621ae54eefd022f6cfedd2eff",

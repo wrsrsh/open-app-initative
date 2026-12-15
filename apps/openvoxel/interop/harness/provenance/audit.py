@@ -11,7 +11,10 @@ HERE = Path(__file__).resolve().parent
 CRATE = HERE.parents[1]
 SOURCE_LOCK = "760f8e06dd980a27b57093e59c242f267885eb7621ae54eefd022f6cfedd2eff"
 LIVE_08 = "2f5dc9000c25262de7ed263f439ec140830f93738bb9ced995b1333f7f130da1"
+KIT_04 = "ccd01e76044ad128e9722e907238f0320771e5452a1c8df3e4a5b2150dc81fa8"
 LOOPBACK = ("127.0.0.1", "::1")
+SOURCE_FILES = ("src/versions.rs", "src/legacy.rs", "docs/protocols.md", "docs/legacy.md",
+                "docs/play-entry.md", "harness/schema-sources.json")
 EARLY_LOGIN = {22, 23, 28, 29}
 SUPPLEMENTS = {4, 108, 485, 776, 777, 778}
 # Keys match the Rust structures. Values are packet names in each Play direction.
@@ -466,7 +469,10 @@ def session_evidence(reports, layout):
 
 def evidence(args):
     cache = args.checkpoints
-    live = cache / "interop-live-08"
+    kit = getattr(args, "kit_4", None)
+    base = kit if kit is not None else cache
+    live = base / ("live" if kit is not None else "interop-live-08")
+    client = KIT_04 if kit is not None else LIVE_08
     npm = cache / "interop-peer-npm"
     data = npm / "node_modules/minecraft-data/minecraft-data/data"
     lock = read(HERE / "sources.json", SOURCE_LOCK)
@@ -484,14 +490,14 @@ def evidence(args):
 
     files = {key: live / (key + ".json") for key in ["versions", "peer", "supplement", "stress"]}
     files.update({"aliases": live / "aliases-final.json",
-                  "legacy": cache / "interop-early-02/report.json",
-                  "secondary": cache / "interop-secondary-02/report.json"})
+                  "legacy": base / ("early" if kit is not None else "interop-early-02") / "report.json",
+                  "secondary": base / ("secondary" if kit is not None else "interop-secondary-02") / "report.json"})
     reports = {key: read(file) for key, file in files.items()}
     for name, report in reports.items():
         if name == "versions":
             continue
         stamp = report["clientSHA256"] if name in ("legacy", "secondary") else report["binary"]["sha256"]
-        require(stamp == LIVE_08, f"different client in {name}")
+        require(stamp == client, f"different client in {name}")
         if "host" in report:
             require(report["host"] in LOOPBACK, f"unexpected host in {name}")
     old, modern, layout = parse_rust((CRATE / "src/legacy.rs").read_text(),
@@ -526,12 +532,10 @@ def evidence(args):
     reviewed = set(launcher["labels"] + launcher["selectedSnapshots"])
     reviewed.update(name for name, _, _ in independent["stabilityExceptions"])
     unknown = reviewed - set(index) - set(rejected)
-    source_files = ["src/versions.rs", "src/legacy.rs", "docs/protocols.md", "docs/legacy.md",
-                    "docs/play-entry.md", "harness/schema-sources.json"]
     report = {
-        "format": 1, "clientSHA256": LIVE_08, "sourcesSHA256": SOURCE_LOCK,
-        "inputs": {str(f.relative_to(cache)): digest(f.read_bytes()) for f in files.values()},
-        "sourceFiles": {f: digest((CRATE / f).read_bytes()) for f in source_files},
+        "format": 1, "clientSHA256": client, "sourcesSHA256": SOURCE_LOCK,
+        "inputs": {str(f.relative_to(base)): digest(f.read_bytes()) for f in files.values()},
+        "sourceFiles": {f: digest((CRATE / f).read_bytes()) for f in SOURCE_FILES},
         "totals": {"labels": len(labels), "modernProtocols": len(layout), "legacyProtocols": len(old),
                    "distinctNumbers": len(set(n for key, n in index.values())),
                    "primarySchemaFiles": len(lock["peerSchemaSHA256"]), "supplementFiles": len(SUPPLEMENTS),
@@ -559,6 +563,18 @@ def evidence(args):
     return report, proof
 
 
+def expected(kit):
+    """The two recordings share a catalog. Only report hashes and the CLI differ."""
+    catalog = read(HERE / "inventory.json")
+    require(catalog["clientSHA256"] == LIVE_08, "unexpected historical inventory")
+    if kit is None:
+        return catalog
+    pins = read(HERE / "kit-4.json")
+    require(set(pins) == {"inputs", "clientSHA256"} and pins["clientSHA256"] == KIT_04,
+            "unexpected kit 4 pins")
+    return {**catalog, **pins}
+
+
 def inventory(doc):
     # Keep one line per label so a new alias does not obscure other evidence.
     summary = {k: v for k, v in doc.items() if k != "labels"}
@@ -570,6 +586,8 @@ def inventory(doc):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoints", type=Path, required=True)
+    parser.add_argument("--kit-4", type=Path, metavar="RUN",
+                        help="verify the separate kit 4 run instead of the historical reports")
     parser.add_argument("--launcher", type=Path, help="optional original pinned launcher index")
     parser.add_argument("--mcmeta", type=Path, help="optional original pinned mcmeta release index")
     mode = parser.add_mutually_exclusive_group()
@@ -580,7 +598,7 @@ def main():
     if args.inventory:
         sys.stdout.write(inventory(result))
         return
-    require(read(HERE / "inventory.json") == result, "inventory or recorded input hashes changed")
+    require(expected(args.kit_4) == result, "inventory or recorded input hashes changed")
     if args.full:
         result["schemas"] = proof
         print(json.dumps(result, indent=2, sort_keys=True))

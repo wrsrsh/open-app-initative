@@ -80,6 +80,23 @@ Equal registrations can still have different payloads.
   fixture covers only the raw zero case for its special nullable VarInt.
   These checks do not certify every field or every possible value.
 
+## Two measured clients
+
+The historical inventory retains the original `interop-live-08` client digest
+and seven report hashes. Its `sourceFiles` section pins the **current catalog
+and documentation** used for replay. After reviewing the new greeting
+documentation and the cold error helper in `src/legacy.rs`, only those two
+checkout hashes changed. The old recordings and every packet registration
+remain unchanged. Source-only tests also check these pins.
+
+[Kit 4](kit-4.json) supplies a separate client digest and seven report hashes
+for [f188a2c](https://github.com/wrsrsh/open-app-initative/commit/f188a2c597f96919a53987155a616c1e96ed74c0).
+Both recordings independently reproduced the same 104 labels and 53 Play
+layouts, including 578 present and 376 absent registrations. The kit pins
+cannot override labels, totals or catalog hashes. The `legacyStatusOnly`
+field describes these seven files. The [greeting study](../greeting/README.md)
+separately verifies first replies and does not raise those rows to login.
+
 ## Replay without network access
 
 Use Python 3.9 or later from the crate root. Set `CHECKPOINTS` to the
@@ -93,6 +110,17 @@ It requires no server, dependencies from pip or executable client.
 python3 -B harness/provenance/audit.py --checkpoints "$CHECKPOINTS"
 PROVENANCE_CHECKPOINTS="$CHECKPOINTS" python3 -B harness/provenance/test_provenance.py -v
 python3 -B harness/provenance/audit.py --checkpoints "$CHECKPOINTS" --full > full-proof.json
+```
+
+To replay the separate kit 4 recordings, use the same cached metadata with
+the directory containing its `live`, `early` and `secondary` subdirectories.
+The test command below verifies both sets and rejects a mixed client.
+
+```sh
+run="$CHECKPOINTS/interop-end-to-end-20261215/shipped"
+python3 -B harness/provenance/audit.py --checkpoints "$CHECKPOINTS" --kit-4 "$run"
+PROVENANCE_CHECKPOINTS="$CHECKPOINTS" VOXEL_EXTENDED_DIR="$run" \
+  python3 -B harness/provenance/test_provenance.py -v
 ```
 
 The default and full modes compare every inventory entry and pinned report

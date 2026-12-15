@@ -21,6 +21,29 @@ class RecordedInventory(unittest.TestCase):
         cls.old, cls.current = old, current
         cls.legacy, cls.modern, cls.ids = audit.parse_rust(old, current)
 
+    def test_checkout_matches_the_reviewed_source_files(self):
+        self.assertEqual(set(self.doc["sourceFiles"]), set(audit.SOURCE_FILES))
+        for name, expected in self.doc["sourceFiles"].items():
+            with self.subTest(name=name):
+                self.assertEqual(audit.digest((audit.CRATE / name).read_bytes()), expected)
+
+    def test_kit_pins_only_replace_recording_identity(self):
+        kit = audit.expected(Path("kit"))
+        self.assertEqual({k for k in kit if kit[k] != self.doc[k]}, {"inputs", "clientSHA256"})
+        self.assertEqual(len(kit["inputs"]), 7)
+        for digest in kit["inputs"].values():
+            self.assertRegex(digest, "^[a-f0-9]{64}$")
+        original = audit.read
+
+        def with_extra(path, expected=None):
+            data = original(path, expected)
+            if path.name == "kit-4.json":
+                data["labels"] = []
+            return data
+
+        with patch.object(audit, "read", with_extra), self.assertRaisesRegex(ValueError, "kit 4"):
+            audit.expected(Path("kit"))
+
     def test_namespaces_do_not_merge_equal_wire_numbers(self):
         self.assertEqual(len(self.doc["labels"]), 104)
         old = audit.by_number(self.legacy)
@@ -73,6 +96,23 @@ class OfflineReplay(unittest.TestCase):
         self.assertEqual(proof[4]["sha256"], proof[5]["sha256"])
         self.assertEqual(proof[108]["aliasCodec"], "1.9.1")
         self.assertEqual(proof[108]["stressCodec"], "1.9.1-pre2")
+
+    @unittest.skipUnless(os.environ.get("VOXEL_EXTENDED_DIR"), "requires the kit 4 reports")
+    def test_kit_4_replays_the_same_layouts_with_its_own_inputs(self):
+        kit = Path(os.environ["VOXEL_EXTENDED_DIR"])
+        args = argparse.Namespace(**vars(self.args), kit_4=kit)
+        current, schemas = audit.evidence(args)
+        self.assertEqual(current, audit.expected(kit))
+        self.assertEqual(schemas, audit.evidence(self.args)[1])
+        original = audit.read
+
+        def mixed(path, expected=None):
+            if path == kit / "early/report.json":
+                path = self.cache / "interop-early-02/report.json"
+            return original(path, expected)
+
+        with patch.object(audit, "read", mixed), self.assertRaisesRegex(ValueError, "different client"):
+            audit.evidence(args)
 
     def test_omitted_alias_and_reused_socket(self):
         report = audit.read(self.cache / "interop-live-08/aliases-final.json")
