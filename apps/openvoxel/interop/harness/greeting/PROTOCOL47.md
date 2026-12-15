@@ -77,7 +77,25 @@ one error document, no progress record and EOF at the peer with no reply.
 
 All 292 cases passed on both loopback families combined on client `f188a2c`.
 These are 292 subprocesses in one Rust test, separate from the 154-case selector
-comparison. Use `cargo test --release --locked --offline --test auth_frames`
+comparison.
+
+The second test checks eight **automatic** selections across IPv4, IPv6,
+`--json` and `--stream`. It verifies status handshake −1, the ping nonce,
+a new connection at protocol 47, Login Start and a compressed challenge
+missing only its last checksum byte. Each case has one 900 ms deadline.
+
+* With immediate status, the peer observes silence for 600 ms. It then
+  supplies the last byte. All four complete frames end in
+  `PermissionDenied` and EOF without an authentication response.
+* With the pong held for 600 ms, the peer starts the same 600 ms read after
+  sending the partial frame. The client must close during that read and at
+  least 850 ms after the test started. All four return `TimedOut` without
+  output beyond the single error document. A fresh 900 ms login deadline
+  would leave the socket open beyond that read.
+
+These are deliberate pauses on a local host. They do not measure transport
+performance. Both tests together run 300 CLI processes with 308 connections.
+Use `cargo test --release --locked --offline --test auth_frames`
 from the client directory. To also verify which binary opened every socket, use
 Bash, jq and the default Cargo target directory on Linux. Set `EXPECTED_SHA256`
 to the trusted release digest first.
@@ -92,11 +110,13 @@ cargo test --release --locked --offline --test auth_frames --no-run \
 driver=$(jq -er 'select(.target.name=="auth_frames" and .executable!=null) | .executable' "$out/build.json")
 client="$PWD/target/release/voxel-link"
 echo "$EXPECTED_SHA256  $client" | sha256sum -c -
-timeout 65s strace -f -qq -e signal=none \
-  -e trace=execve,socket,bind,listen,getsockname,connect -o "$out/processes.log" \
-  "$driver" --test-threads 1
-echo "$EXPECTED_SHA256  $client" | sha256sum -c -
-python3 -B - "$out/processes.log" "$driver" "$client" <<'PY'
+for test in refuses_only_after_validating_the_whole_frame_and_never_answers \
+            shared_deadline_covers_detection_and_partial_compressed_login; do
+  timeout 65s strace -f -qq -e signal=none \
+    -e trace=execve,socket,bind,listen,getsockname,connect -o "$out/$test.log" \
+    "$driver" --exact "$test" --test-threads 1
+  echo "$EXPECTED_SHA256  $client" | sha256sum -c -
+  python3 -B - "$out/$test.log" "$driver" "$client" <<'PY'
 from pathlib import Path
 import re
 import sys
@@ -105,7 +125,9 @@ from sweep import HOSTS, Trace
 
 lines = Path(sys.argv[1]).read_text().splitlines()
 execs = [s for s in lines if "execve(" in s]
-assert len(execs) == 293
+auto = Path(sys.argv[1]).stem.startswith("shared_deadline_")
+count = 8 if auto else 292
+assert len(execs) == 1 + count
 children = set()
 for i, call in enumerate(execs):
     program = sys.argv[2 if i == 0 else 3]
@@ -115,10 +137,11 @@ for i, call in enumerate(execs):
         children.add(match[1])
 trace = Trace("\n".join(s for s in lines if "execve(" not in s))
 for host in HOSTS:
-    for _ in range(146):
-        trace.case(host, False)
+    for _ in range(count // 2):
+        trace.case(host, auto)
 assert next(trace.lines, None) is None
-assert trace.children == children and len(children) == 292
+assert trace.children == children and len(children) == count
 print(trace.calls)
 PY
+done
 ```
