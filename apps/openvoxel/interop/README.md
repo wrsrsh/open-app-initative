@@ -59,6 +59,7 @@ A separate endurance study used build `82828cb`. Seven overlapping paced connect
 
 ## Review evidence
 
+- [Run the standalone Rust release sweep](docs/release-sweep.md) against the actual command-line client on IPv4 and IPv6
 - [Protocol 39, Quarry and Node server verification](docs/loopback-validation.md) with executable and report hashes
 - [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
 - [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
