@@ -84,3 +84,38 @@ The TSV contains one distribution for each available metric and group. Times use
 These windows overlap. Adding or subtracting their percentile values does not yield a client-only processing time. The paced session includes fixture waits. Pair windows exclude the waits but retain client, kernel and peer decoding work. The command control estimates process overhead under a different workload. It cannot isolate the cost of a single fork or exec. Peak RSS describes these short process lifetimes. Shared machine load and scheduling may vary between runs.
 
 The status and session timers are defined in [transport.rs](../../src/transport.rs) and [session.rs](../../src/session.rs). See the Linux references for [GNU time](https://man7.org/linux/man-pages/man1/time.1.html) and [resource units](https://man7.org/linux/man-pages/man2/getrusage.2.html).
+
+## Compare two releases
+
+Use two trusted binaries from the same toolchain. Record their SHA-256 values independently. Repeat the traced rehearsal for each, then run eight full untraced reports in the order A B B A B A A B. Keep the same tool versions, inputs, CPU selection and environment. With the variables from above, use the following Bash commands in a fresh directory containing `baseline` and `candidate`. Set `BASELINE_SHA256` and `CANDIDATE_SHA256` before starting.
+
+```bash
+set -euo pipefail
+unset NODE_OPTIONS DEBUG
+export UV_THREADPOOL_SIZE=1
+printf '%s  %s\n' "$BASELINE_SHA256" "$out/baseline" "$CANDIDATE_SHA256" "$out/candidate" > "$out/sources.sha256"
+sha256sum "$p"/*.cjs "$h"/stress/{link,flow}.cjs "$h/audit.cjs" "$schemas"/778.json >> "$out/sources.sha256"
+sha256sum -c --quiet "$out/sources.sha256"
+for build in baseline candidate; do
+  f="$out/$build"
+  taskset -c 2,3 timeout 165s strace -f -qq -e trace=socket,bind,listen,connect -o "$f.network.log" node "$p/run.cjs" --smoke --client "$f" --schemas "$schemas" --report "$f.smoke.json"
+  node "$h/audit.cjs" "$f.smoke.json" "$f.network.log" | tee "$f.audit.json"
+  PERF_REPORT="$f.smoke.json" node --test "$p/performance.test.cjs" > "$f.test.log"
+done
+i=0
+for build in baseline candidate candidate baseline candidate baseline baseline candidate; do
+  i=$((i+1))
+  f="$out/$i-$build"
+  echo "Round $i $build"
+  taskset -c 2,3 timeout 165s node "$p/run.cjs" --client "$out/$build" --schemas "$schemas" --report "$f.json"
+  node "$p/review.cjs" "$f.json" > "$f.tsv"
+  PERF_REPORT="$f.json" node --test "$p/performance.test.cjs" > "$f.test.log"
+  sha256sum -c --quiet "$out/sources.sha256"
+  sha256sum "$f.json" "$f.tsv"
+done
+PERF_FULL_REPORT="$out/1-baseline.json" node --test "$p/compare.test.cjs"
+node "$p/compare.cjs" "$BASELINE_SHA256" "$CANDIDATE_SHA256" "$out"/[1-8]-*.json > "$out/comparison.json"
+sha256sum "$out/comparison.json"
+```
+
+`compare.cjs` replays the receipts and summary in each report. It checks the order, non-overlapping run times, host description, peer codecs, package versions and timer. Keep machine load and scheduling variability in mind. Each build contributes 3,200 measured sessions and 160 no-network controls. The reviewer pools the raw samples for each protocol and operation before computing percentiles. It excludes all warmups. There are 160 values per group, with p99 at rank 159, and 3,680 later response pairs per soak group. The overall peak RSS distribution covers only the network sessions.

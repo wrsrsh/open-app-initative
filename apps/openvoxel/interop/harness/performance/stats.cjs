@@ -100,8 +100,8 @@ function summarize (report) {
   assert.equal(report.controls.length, total)
   assert.equal(report.protocols.length, total * ids.length)
   const buckets = new Map()
-  for (let cycle = -warmups; cycle < measured; cycle++) {
-    const i = cycle + warmups
+  for (let i = 0; i < total; i++) {
+    const cycle = i - warmups
     const control = report.controls[i]
     assert.equal(control.ok, true)
     assert.equal(control.cycle, cycle)
