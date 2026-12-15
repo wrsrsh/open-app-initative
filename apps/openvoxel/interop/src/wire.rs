@@ -187,8 +187,8 @@ impl Decoder {
         self.decode(compression, |wire| copy_frame(input, n, wire))
     }
 
-    /// The previous view has expired at this point, so it is safe to consume
-    /// its bytes. Keep partial and oversize reads on the exact-read path.
+    /// Consume the previous view after it expires. For a complete short frame,
+    /// defer its one-byte length along with the body and advance just once.
     pub(crate) fn read_buffered<'a>(
         &'a mut self,
         input: &'a mut BufReader<impl Read>,
@@ -196,6 +196,12 @@ impl Decoder {
         pending: &mut usize,
     ) -> io::Result<Packet<'a>> {
         input.consume(std::mem::take(pending));
+        if let Some(&n @ 1..=127) = input.buffer().first()
+            && input.buffer().len() > usize::from(n)
+        {
+            *pending = 1 + usize::from(n);
+            return self.decode(compression, |_| Ok(&input.buffer()[1..*pending]));
+        }
         let n = prefix(input)?;
         self.decode(compression, |wire| {
             if input.buffer().len() >= n {
@@ -430,10 +436,8 @@ mod buffered_tests {
             assert_eq!(actual, expected, "capacity {capacity}, frame {frame:?}");
             assert_eq!((b.frames, b.body_bytes), (a.frames, a.body_bytes));
             assert!(pending <= buffered.buffer().len());
-            assert_eq!(
-                buffered.buffer().len() - pending + buffered.get_ref().len(),
-                direct.buffer().len() + direct.get_ref().len()
-            );
+            assert_eq!(&buffered.buffer()[pending..], direct.buffer());
+            assert_eq!(buffered.get_ref(), direct.get_ref());
         }
     }
 
