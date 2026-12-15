@@ -161,6 +161,24 @@ struct WorkspaceSettings: View {
                         Text(book.name).foregroundStyle(.secondary)
                     }
                 }
+                if let progress = book.starterProgress {
+                    Button {
+                        desk.show(.guide)
+                    } label: {
+                        HStack(spacing: 12) {
+                            Image(systemName: "list.bullet.rectangle").foregroundStyle(LinearColor.violet)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("Workspace guide").font(.body.weight(.medium))
+                                Text("\(progress.completed) of \(progress.rows.count) done · Pull request lesson")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.footnote).foregroundStyle(.tertiary)
+                        }.padding(.vertical, 4)
+                    }
+                    .accessibilityIdentifier("settings.guide")
+                }
             } footer: { Text("This workspace and all its activity are stored only on this device.") }
             Section("Preferences") {
                 Picker("Appearance", selection: Binding(get: { book.theme }, set: { value in desk.change { $0.theme = value } })) {

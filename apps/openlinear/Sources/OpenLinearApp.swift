@@ -26,7 +26,7 @@ struct OpenLinearApp: App {
 
 enum LinearRoute: Hashable {
     case issue(UUID), project(UUID), issues(String, IssueScope), view(UUID), team(String), member(String)
-    case initiative(String), document(UUID, UUID), archive, settings
+    case initiative(String), document(UUID, UUID), archive, settings, guide
 }
 
 enum LinearModal: Identifiable {
@@ -268,6 +268,7 @@ struct LinearShell: View {
         case .initiative(let title): ProjectDirectory(initiative: title)
         case .document(let project, let document): ProjectDocument(project: project, id: document)
         case .settings: WorkspaceSettings()
+        case .guide: WorkspaceGuideView()
         case .archive: ArchivePane()
         }
     }
