@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "7d56a07c98b9e2e72dfc36bb31ef2f77b4ac719e0d32da01454084711028cb21"
+DIGEST = "9720300c919c434a09010648aa50928b1b37204e69ed9eda89dee79fff1eed54"
 
 
 def verify_input(source):

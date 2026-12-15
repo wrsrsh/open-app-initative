@@ -82,3 +82,24 @@ sha256sum "$out/aggregate.json"
 ```
 
 Run `python3 -B "$h/check_page.py"` with Playwright and local Chromium to check the [published offline page](../../docs/results.html). Add `--chromium /absolute/path/to/chrome-headless-shell` for an existing browser outside the default cache. With `--source /path/to/aggregate.json`, the check also requires byte equality with the exact input sealed into that page. Fresh measurements have distinct hashes. The browser stays offline throughout the seven viewport checks.
+
+### Reproduce the current page
+
+Use this Bash command from the repository root. Point `run` at a private directory containing the complete set for one build, including its own traced greeting and Go reports. Keep the original runs intact. The timing input is the first full candidate run of the balanced series. The stream input compares against the older client from before output buffering.
+
+```bash
+set -euo pipefail
+umask 077
+run="$PWD/checkpoints/interop-session-20261215/frame-study/next-evidence"
+out=$(mktemp -d "$PWD/checkpoints/coverage.XXXXXXXX")
+h=apps/openvoxel/interop/harness/report
+python3 -B "$h/collect.py" --live "$run/live" --early "$run/early" \
+  --greeting "$run/greeting-baseline" --protocol-39 "$run/greeting-protocol-39" \
+  --secondary "$run/secondary" --timing "$run/timing" --stream "$run/stream-reference" \
+  --out "$out/aggregate.json"
+echo "9720300c919c434a09010648aa50928b1b37204e69ed9eda89dee79fff1eed54  $out/aggregate.json" | sha256sum -c -
+chromium="$HOME/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"
+.venv/bin/python -B "$h/check_page.py" --chromium "$chromium" --source "$out/aggregate.json"
+```
+
+The digest above pins a reduction of the saved input bytes. A fresh measurement has its own timestamps, ports, timings and source hashes. The HTML should only embed an aggregate verified against its own client SHA-256. The final browser check compares the embedded bytes and exercises the release filters offline.
