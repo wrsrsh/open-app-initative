@@ -152,6 +152,59 @@ class Replays(unittest.TestCase):
             (dest / "network.log").write_bytes((p / "network.log").read_bytes()[:-60])
             check(folder=dest)
 
+    @unittest.skipUnless(os.getenv("VOXEL_PROTOCOL39_DIR"), "optional focused first replies")
+    def test_focused_report_preserves_the_baseline_and_release_stages(self):
+        p = self.dirs.live.parent
+        dirs = SimpleNamespace(live=p / "interop-live-11", early=p / "interop-early-05",
+                               timing=p / "interop-performance-series-06",
+                               secondary=p / "interop-secondary-05", greeting=p / "interop-greeting-03",
+                               stream=p / "interop-stream-11")
+        baseline = collect.build(dirs)
+        dirs.protocol_39 = Path(os.environ["VOXEL_PROTOCOL39_DIR"])
+        result = collect.build(dirs)
+        self.assertEqual(result["checks"], 1255)
+        study = result.pop("protocol39")
+        low, high = study.pop("closeMs")
+        self.assertTrue(1400 <= low <= high <= 2450)
+        self.assertEqual(study, dict(cases=162, selectors=["1.3.1", "1.3.2", "39"],
+                                     challenges=18, disconnects=6, prefixes=126, timeouts=12,
+                                     budgetMs=1800))
+        for key in ("protocol39", "protocol39Audit"):
+            self.assertRegex(result["sources"].pop(key), r"^[0-9a-f]{64}$")
+        self.assertEqual(result, baseline)
+        dirs.protocol_39 = dirs.greeting
+        with self.assertRaises(collect.Mismatch):
+            collect.build(dirs)
+        dirs.greeting = None
+        with self.assertRaisesRegex(collect.Mismatch, "requires the greeting baseline"):
+            collect.build(dirs)
+
+    @unittest.skipUnless(os.getenv("VOXEL_PROTOCOL39_DIR"), "optional focused first replies")
+    def test_focused_replay_rejects_altered_flags_even_with_new_report_hash(self):
+        from hashlib import sha256
+        import tempfile
+
+        p = Path(os.environ["VOXEL_PROTOCOL39_DIR"])
+        report = json.loads((p / "report.json").read_bytes())
+        audit = json.loads((p / "audit.json").read_bytes())
+        client = audit["clientSHA256"]
+        rows = [{"id": 39, "stage": "status", "greeting": True, "releases": ["1.3.1", "1.3.2"]}]
+        with self.assertRaises(collect.Mismatch):
+            collect.protocol39(p, report, audit, audit["reportSHA256"], "f" * 64, rows)
+        with self.assertRaises(collect.Mismatch):
+            collect.protocol39(p, report, audit, audit["reportSHA256"], client,
+                               [dict(rows[0], stage="login")])
+        with tempfile.TemporaryDirectory() as folder:
+            dest = Path(folder)
+            (dest / "network.log").write_bytes((p / "network.log").read_bytes())
+            report["tests"][0]["flags"]["response_sent"] = 0
+            raw = json.dumps(report).encode()
+            (dest / "report.json").write_bytes(raw)
+            digest = sha256(raw).hexdigest()
+            audit["reportSHA256"] = digest
+            with self.assertRaisesRegex(collect.Mismatch, "differs from audit"):
+                collect.protocol39(dest, report, audit, digest, client, rows)
+
     def test_inconsistent_second_peer(self):
         p = self.dirs.live.parent / "interop-secondary-02"
         report = json.loads((p / "report.json").read_bytes())

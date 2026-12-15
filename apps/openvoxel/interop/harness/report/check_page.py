@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "fd12cee84f8b275707aaedd9f4067d6317ad5671f6374c87dd0c903fbf3702b3"
+DIGEST = "7d56a07c98b9e2e72dfc36bb31ef2f77b4ac719e0d32da01454084711028cb21"
 
 
 def verify_input(source):
@@ -24,7 +24,14 @@ def verify_input(source):
         assert raw == source.read_bytes()
     report = json.loads(raw)
     assert report["schema"] == 1 and report["checks"] == 1255
-    assert len(report["sources"]) == 14
+    assert len(report["sources"]) == 16
+    assert {"protocol39", "protocol39Audit"} <= report["sources"].keys()
+    focus = report["protocol39"]
+    assert focus == dict(cases=162, selectors=["1.3.1", "1.3.2", "39"], challenges=18,
+                         disconnects=6, prefixes=126, timeouts=12, budgetMs=1800,
+                         closeMs=focus["closeMs"])
+    low, high = focus["closeMs"]
+    assert 1400 <= low <= high <= 2450
     assert report["greeting"] == dict(cases=284, connected=262, beforeConnect=22,
                                       selectors=22, exchanges=88)
     return report
@@ -59,7 +66,19 @@ def verify_browser(browser, report, width):
         assert page.locator(".version[aria-pressed=true]").count() == 1
         if stage != "all":
             assert detail.get_attribute("data-stage") == stage
+    search.fill("ID 39")
+    assert cards.count() == 2
+    for label in ("1.3.1", "1.3.2"):
+        search.fill(label)
+        assert cards.count() == 1 and detail.get_attribute("data-stage") == "status"
+        assert label + " · ID 39" in detail.inner_text()
+        text = page.locator(".focus39").inner_text()
+        for phrase in ("162 separate checks", "18 challenges", "6 disconnects",
+                       "126 incomplete", "12 slow", "1800 ms", "outside the 1,255"):
+            assert phrase in text
+        verify_size(page)
     search.fill("ID 47")
+    assert page.locator(".focus39").count() == 0
     assert cards.count() == 11
     cards.last.click()
     assert detail.get_attribute("data-stage") == "status"
@@ -118,7 +137,8 @@ def verify_browser(browser, report, width):
     assert page.locator("#peak").inner_text() == f'{report["timing"]["peak"]:,} KiB'
     assert f'{report["timing"]["startup"] / 1000:.3f} ms' in page.locator("#startup").inner_text()
     page.locator("summary").click()
-    assert page.locator("#digests code").count() == 16
+    assert page.locator("#digests code").all_text_contents() == [
+        report["client"], report["stream"][0]["baseline"], *report["sources"].values()]
     verify_size(page)
     page.emulate_media(media="print")
     assert page.locator("#list").evaluate("node => node.scrollHeight <= node.clientHeight + 1")
@@ -131,10 +151,11 @@ def verify_browser(browser, report, width):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--source", type=Path)
+    parser.add_argument("--chromium", type=Path, help="Use a local headless Chromium executable")
     args = parser.parse_args()
     data = verify_input(args.source)
     with sync_playwright() as playwright:
-        chromium = playwright.chromium.launch(headless=True)
+        chromium = playwright.chromium.launch(headless=True, executable_path=args.chromium)
         for size in (320, 375, 530, 768, 851, 1024, 1440):
             verify_browser(chromium, data, size)
         chromium.close()

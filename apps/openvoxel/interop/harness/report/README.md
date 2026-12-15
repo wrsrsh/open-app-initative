@@ -60,3 +60,25 @@ python3 -B apps/openvoxel/interop/harness/report/collect.py \
   --stream checkpoints/interop-stream-11 \
   --out with-greetings.json
 ```
+
+### Inspect protocol 39 separately
+
+Pass `--protocol-39` alongside `--greeting` to include the [focused first-reply study](../greeting/README.md#protocol-39-first-replies). The counts overlap the primary study. The reducer rechecks the socket log for each plan, expects both reports to use the same executable, verifies all three selectors on each address family and requires the old releases to remain at first reply. It saves the extra results under `protocol39` and two more input hashes under `sources`. The main count stays at 1,255.
+
+For the original decoder, set `FOCUS` to the private directory with its focused report, network log and audit. This example uses the original lab directory names. The optional environment paths enable all replay tests for those reports. Each subsequent build needs a complete matching input set.
+
+```bash
+set -euo pipefail
+umask 077
+h=apps/openvoxel/interop/harness/report
+out=$(mktemp -d "$PWD/checkpoints/coverage.XXXXXXXX")
+VOXEL_REPORT_DIR="$PWD/checkpoints" VOXEL_PROTOCOL39_DIR="$FOCUS" python3 -B -m unittest discover -s "$h" -v
+python3 -B "$h/collect.py" \
+  --live checkpoints/interop-live-11 --early checkpoints/interop-early-05 \
+  --timing checkpoints/interop-performance-series-06 --secondary checkpoints/interop-secondary-05 \
+  --greeting checkpoints/interop-greeting-03 --protocol-39 "$FOCUS" \
+  --stream checkpoints/interop-stream-11 --out "$out/aggregate.json"
+sha256sum "$out/aggregate.json"
+```
+
+Run `python3 -B "$h/check_page.py"` with Playwright and local Chromium to check the [published offline page](../../docs/results.html). Add `--chromium /absolute/path/to/chrome-headless-shell` for an existing browser outside the default cache. With `--source /path/to/aggregate.json`, the check also requires byte equality with the exact input sealed into that page. Fresh measurements have distinct hashes. The browser stays offline throughout the seven viewport checks.

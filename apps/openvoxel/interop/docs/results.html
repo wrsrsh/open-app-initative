@@ -77,6 +77,9 @@ input::placeholder{color:#566c66}
 .tag::before{background:currentColor}
 .explain h3{font-size:32px;margin:20px 0 8px}
 .explain p{font-size:15px;margin-top:10px}
+.focus39{margin-top:15px;border-radius:9px;background:var(--pale);padding:14px}
+.focus39 b{color:var(--tone)}
+.focus39 p{font-size:14px;margin-top:5px}
 dl{margin-top:19px;font-size:14px}
 dl>div{border-top:1px solid #dbe4dd;padding:9px 0;display:grid;grid-template-columns:39% minmax(0,1fr);gap:10px}
 dt{color:var(--hint)}
@@ -254,6 +257,8 @@ section{margin:24px 0}
     "timing": "68efa29a0e76730c4e45e546c051b4fa2eedb152bc207cb35301bcdd359b77a8",
     "greeting": "2cf74098f00ac1ef2e38a4fa66ce10e13907b889f81b15fd43736756e82bf1df",
     "greetingAudit": "6ffacbb0f1df97391ccab9167ca62b6a1f12fa06e144762d7ceaade6f397002b",
+    "protocol39": "edff22d4909e72adf2dc37a2b54bb139cdc03cae008b57edc2f5b62e52444b4d",
+    "protocol39Audit": "77c491280cb708d58875874c388e44df0233e3c98bb83f84ed2daaffe868baef",
     "goAudit": "1080d37acc8f869fdb941259d7bc3afa95a7277ff1de73b4c14ae35a3ee6901b",
     "go": "607a71f0164181e7ee389680995718cf7436e9370daa18217e79d9add2723ed1",
     "reproduction-1024": "594541939be303aef25d67ff2eeaaf68ae32db1145f111497b18a67d230763ce",
@@ -1229,6 +1234,23 @@ section{margin:24px 0}
     "selectors": 22,
     "exchanges": 88
   },
+  "protocol39": {
+    "cases": 162,
+    "selectors": [
+      "1.3.1",
+      "1.3.2",
+      "39"
+    ],
+    "challenges": 18,
+    "disconnects": 6,
+    "prefixes": 126,
+    "timeouts": 12,
+    "budgetMs": 1800,
+    "closeMs": [
+      1825,
+      1853
+    ]
+  },
   "go": [
     776,
     777,
@@ -1368,6 +1390,14 @@ function detail({row:r,label}){
   }
   const others=r.releases.filter(x=>x!==label);
   if(others.length) pair(dl,'Same layout',others.join(', '));
+  if(r.id===39&&evidence.protocol39){
+    const f=evidence.protocol39;
+    const panel=add(info,'div',undefined,'focus39');
+    add(panel,'b',f.cases+' separate checks passed');
+    add(panel,'p','For '+f.selectors.slice(0,2).join(', ')+' and numeric ID '+f.selectors[2]+' on IPv4 and IPv6, the client closed after '+f.challenges+' challenges and '+f.disconnects+' disconnects without sending another byte.');
+    add(panel,'p','All '+f.prefixes+' incomplete replies failed at EOF. All '+f.timeouts+' slow replies timed out on a single '+f.budgetMs+' ms budget.');
+    add(panel,'p','These checks sit outside the 1,255 total.');
+  }
   if(r.id===47) add(info,'p','ID 47 also appears in a different packet family. Select 1.4.2 for an early reply or a 1.8 release for Play entry.','small');
   if(evidence.go.includes(r.id)) add(info,'p','A second implementation exercised this protocol over IPv4 and IPv6.','small');
 }

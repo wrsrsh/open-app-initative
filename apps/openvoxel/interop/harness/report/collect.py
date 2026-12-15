@@ -286,8 +286,8 @@ def stream_study(data, rounds, pairs, client):
     return result
 
 
-def greetings(directory, report, audit, digest, client, rows):
-    """Recheck the saved trace and match selectors to the client's independent catalog."""
+def review_greeting(directory, report, audit, digest, client, suite):
+    """Verify the whole exchange plan and its trace before publishing counts."""
     import subprocess
     import sys
 
@@ -298,12 +298,18 @@ def greetings(directory, report, audit, digest, client, rows):
     # Run the bundled verifier separately so its peer module cannot shadow the
     # reducer or load code from the directory containing the private inputs.
     check = subprocess.run(
-        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client,
+        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client, "--suite", suite,
          str(directory / "report.json"), str(directory / "network.log")],
         capture_output=True, timeout=15, check=False,
     )
-    require(check.returncode == 0 and json.loads(check.stdout) == audit,
+    require(check.returncode == 0 and
+            json.dumps(json.loads(check.stdout), sort_keys=True) == json.dumps(audit, sort_keys=True),
             "greeting trace differs from audit")
+
+
+def greetings(directory, report, audit, digest, client, rows):
+    """Match baseline selectors to the client's independent catalog."""
+    review_greeting(directory, report, audit, digest, client, "baseline")
     hosts = ("127.0.0.1", "::1")
     require(report["total"] == report["passed"] == len(report["tests"]) ==
             audit["verifiedCases"] == 284 and audit["noConnectCases"] == 22 and
@@ -332,6 +338,28 @@ def greetings(directory, report, audit, digest, client, rows):
         row["greeting"] = True
     return {"cases": 284, "connected": 262, "beforeConnect": 22,
             "selectors": len(selectors), "exchanges": len(expected)}
+
+
+def protocol39(directory, report, audit, digest, client, rows):
+    """A separate, overlapping first-reply study. Never advance a release stage."""
+    review_greeting(directory, report, audit, digest, client, "protocol-39")
+    selected = [row for row in rows if row["id"] == 39]
+    require(len(selected) == 1 and selected[0]["stage"] == "status" and
+            selected[0].get("greeting") is True and selected[0]["releases"] == ["1.3.1", "1.3.2"],
+            "protocol 39 needs both baseline first replies")
+    selectors = [*selected[0]["releases"], "39"]
+    outcomes = {"challenge": 3, "disconnect": 1, "UnexpectedEof": 21, "TimedOut": 2}
+    expected = {(host, token, result): count for host in ("127.0.0.1", "::1")
+                for token in selectors for result, count in outcomes.items()}
+    cases = report["tests"]
+    require(Counter((t["host"], t["selector"], t["expected"]) for t in cases) == expected,
+            "incomplete protocol 39 study")
+    counts = Counter(t["expected"] for t in cases)
+    times = [t["wire"]["replyToCloseMs"] for t in cases if t["expected"] == "TimedOut"]
+    return {"cases": len(cases), "selectors": selectors,
+            "challenges": counts["challenge"], "disconnects": counts["disconnect"],
+            "prefixes": counts["UnexpectedEof"], "timeouts": len(times),
+            "budgetMs": report["timeoutMs"], "closeMs": [min(times), max(times)]}
 
 
 def build(dirs):
@@ -373,6 +401,12 @@ def build(dirs):
         data["greeting"] = greetings(dirs.greeting, observed, receipt,
                                      hashes["greeting"], client, before)
         data["checks"] += data["greeting"]["cases"]
+    if getattr(dirs, "protocol_39", None):
+        require("greeting" in data, "protocol 39 requires the greeting baseline")
+        observed = read(dirs.protocol_39, "report", "protocol39")
+        receipt = read(dirs.protocol_39, "audit", "protocol39Audit")
+        data["protocol39"] = protocol39(dirs.protocol_39, observed, receipt,
+                                        hashes["protocol39"], client, before)
     if getattr(dirs, "secondary", None):
         result, receipt = read(dirs.secondary, "report"), read(dirs.secondary, "audit", "goAudit")
         hashes["go"] = hashes.pop("report")
@@ -391,6 +425,7 @@ def main():
     for directory in ("live", "early", "timing"):
         parser.add_argument("--" + directory, type=Path, required=True)
     parser.add_argument("--greeting", type=Path, help="Early greeting reports and trace directory")
+    parser.add_argument("--protocol-39", type=Path, help="Separate protocol 39 reports and trace")
     parser.add_argument("--secondary", type=Path, help="Go peer and audit directory")
     parser.add_argument("--stream", type=Path, help="Paired CLI timing directory")
     parser.add_argument("--out", type=Path, required=True, help="New JSON file")
