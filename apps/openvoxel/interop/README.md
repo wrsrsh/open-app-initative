@@ -48,7 +48,7 @@ Use `--json` for machine-readable results. The modern join also supports [live p
 
 ## Measured coverage
 
-Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
+Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The modern rows show which Quarry and Node server codecs passed for that wire ID, with coverage gaps and prerelease labels marked. The embedded values are a fixed snapshot, independent of later additions to the client.
 
 | Furthest observed exchange in build `f188a2c` | Stable names | Protocol groups |
 | --- | ---: | ---: |

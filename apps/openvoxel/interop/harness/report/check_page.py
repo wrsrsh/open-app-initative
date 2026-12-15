@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "04cb6666abef0ebceb191d0741cc543356d8f1c78bf4f873934d831b655b80e9"
+DIGEST = "63a152701fda4e009505f4bb0ee8258eeeca357d1279cc376bbcdf470212ac2f"
 
 
 def verify_input(source):
@@ -24,7 +24,18 @@ def verify_input(source):
         assert raw == source.read_bytes()
     report = json.loads(raw)
     assert report["schema"] == 1 and report["checks"] == 1255
-    assert len(report["sources"]) == 20
+    assert len(report["sources"]) == 29
+    for name in ("quarry", "library", "defaults"):
+        for suffix in ("", "Audit", "Trace"):
+            assert len(report["sources"][name + suffix]) == 64
+    servers = report["servers"]
+    assert servers["passed"] == {"quarry": 48, "node": 147, "defaults": 6}
+    assert servers["defaults"] == [5, 775] and servers["prerelease"] == [108]
+    q, n = set(servers["quarry"]), set(servers["node"])
+    assert len(q) == 24 and len(n) == 48 and len(q & n) == 22
+    assert q - n == {"4", "485"}
+    modern = {str(r["id"]) for r in report["rows"] if r["stage"] == "play"}
+    assert modern - q - n == {str(x) for x in report["go"]} == {"776", "777", "778"}
     assert {"protocol39", "protocol39Audit", "protocol47", "protocol47Audit",
             "sweep", "sweepAudit"} <= report["sources"].keys()
     assert report["protocol47"] == dict(cases=154, connected=86, beforeConnect=72,
@@ -41,6 +52,19 @@ def verify_input(source):
     assert report["greeting"] == dict(cases=284, connected=262, beforeConnect=22,
                                       selectors=22, exchanges=88)
     return report
+
+
+def server_fields(servers, row):
+    """Expected displays for each modern layout, including aliases and gaps."""
+    if row["stage"] != "play":
+        return []
+    wire = row["id"]
+    quarry = servers["quarry"].get(str(wire))
+    node = servers["node"].get(str(wire), [])
+    codecs = ["1.7 → 1.7.10" if s == "1.7" else s for s in node]
+    extra = {5: " · default timers too", 108: " (prerelease)", 775: " · default timers too"}
+    return [f"Passed · {quarry}" if quarry else "Not tested",
+            "Passed · " + ", ".join(codecs) + extra.get(wire, "") if codecs else "No matching codec"]
 
 
 def verify_size(page):
@@ -72,6 +96,25 @@ def verify_browser(browser, report, width):
         assert page.locator(".version[aria-pressed=true]").count() == 1
         if stage != "all":
             assert detail.get_attribute("data-stage") == stage
+    for phrase in ("48 lifecycles on 24 IDs", "147 checks on 48 IDs", "6 with its default timers"):
+        assert phrase in page.locator("#servers").inner_text()
+    for label, quarry, node in (
+        ("1.7.2", "Passed · 1.7.5", "No matching codec"),
+        ("1.7.10", "Passed · 1.7.10", "Passed · 1.7 → 1.7.10 · default timers too"),
+        ("1.9.1", "Passed · 1.9.1", "Passed · 1.9.1-pre2 (prerelease)"),
+        ("1.14.2", "Passed · 1.14.2", "No matching codec"),
+        ("1.20.1", "Not tested", "Passed · 1.20, 1.20.1"),
+        ("26.1", "Not tested", "Passed · 26.1 · default timers too"),
+        ("26.4", "Not tested", "No matching codec"),
+    ):
+        search.fill(label)
+        assert detail.locator("h3").inner_text().startswith(label + " · ID ")
+        fields = dict(zip(detail.locator("dt").all_text_contents(),
+                          detail.locator("dd").all_text_contents(), strict=True))
+        assert fields["Quarry"] == quarry and fields["Node server"] == node
+        note = detail.locator(".server-note").inner_text()
+        assert ("Go fixture" in note) == (label == "26.4")
+        verify_size(page)
     search.fill("ID 39")
     assert cards.count() == 2
     for label in ("1.3.1", "1.3.2"):
@@ -96,11 +139,13 @@ def verify_browser(browser, report, width):
     assert "1.4.2 · ID 47" in detail.inner_text()
     assert "Challenge and disconnect" in detail.inner_text()
     assert "No reply sent" in detail.inner_text()
+    assert "Quarry" not in detail.inner_text() and "Node server" not in detail.inner_text()
     page.keyboard.press("Home")
     assert "1.8.9 · ID 47" in detail.inner_text()
     assert detail.get_attribute("data-stage") == "play"
     page.keyboard.press("ArrowRight")
     assert "1.8.8 · ID 47" in detail.inner_text()
+    assert "Quarry" in detail.inner_text() and "Node server" in detail.inner_text()
     for phrase in ("framed packets", "24 Play sessions", "24 authentication stops"):
         assert phrase in focus.inner_text()
     assert page.locator(".replay code").inner_text() == "./demo --check 1.8.8"
@@ -129,7 +174,8 @@ def verify_browser(browser, report, width):
     if width in (320, 1440):
         expected = [
             [label, str(row["id"]), row["stage"], "./demo --check " + label,
-             str(report["sweep"]["perName"][row["stage"]])]
+             str(report["sweep"]["perName"][row["stage"]]),
+             server_fields(report["servers"], row)]
             for row in reversed(report["rows"]) for label in reversed(row["releases"])
         ]
         actual = cards.evaluate_all("""cards => cards.map(card => {
@@ -138,7 +184,10 @@ def verify_browser(browser, report, width):
           if (!info.innerText.includes('undefined') && card.getAttribute('aria-pressed') === 'true') {
             return [...info.querySelector('h3').textContent.split(' · ID '), info.dataset.stage,
                     info.querySelector('.replay code').textContent,
-                    info.querySelector('.replay p').textContent.split(' ')[0]]
+                    info.querySelector('.replay p').textContent.split(' ')[0],
+                    [...info.querySelectorAll('dt')]
+                      .filter(x => ['Quarry', 'Node server'].includes(x.textContent))
+                      .map(x => x.nextElementSibling.textContent)]
           }
         })""")
         assert actual == expected

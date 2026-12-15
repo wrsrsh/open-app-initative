@@ -239,9 +239,10 @@ section{margin:24px 0}
 <div class="paper"><h3>What ran</h3><p>The Rust executable opened sockets without a JVM. The tests used 144 primary peer checks, 18 supplementary checks, 359 stress cases, 294 release selection cases, 138 early protocol cases, 18 checks with a second implementation and 284 first-reply checks.</p><p>Modern tests included a complete Play entry, position replies and exact keepalive echoes. The peer checked delivery. No authentication challenge was answered. The first-reply suite included 262 connections and 22 argument checks that stopped before connecting.</p></div>
 <div class="paper"><h3>What remains untested</h3><p>No public or retail server was exercised. There was no signed-in session, world simulation or rendering. These measurements cannot predict frame rates or internet latency.</p><p>Fabric Loader, Sodium and OptiFine were inspected separately as archives. Unmodified execution remains unsupported. No third-party code ran from those archives.</p></div>
 </div>
+<p class="sub" id="servers" hidden></p>
 <p class="sub" id="sweep" hidden></p>
 <details><summary>Executable and source reports · SHA-256</summary>
-<p class="small">Compare these digests with the measured binary and private JSON reports. The summary omits raw network logs and machine-specific paths.</p><dl id="digests"></dl>
+<p class="small">Compare these digests with the measured binary, private reports and socket traces. The summary omits raw network logs and machine-specific paths.</p><dl id="digests"></dl>
 </details>
 </section>
 </main>
@@ -270,6 +271,15 @@ section{margin:24px 0}
     "sweepAudit": "f1ba1ae71f53a8462e8df73dae506a9e9eeaedbb056005e1e664d6e2fccc5285",
     "goAudit": "6994e2854614f74fb3e6a9545e6b7abf85d522ec518677ef7c3fb00e6b4cb996",
     "go": "5e3039239df568f6b3c5671118453a3fe9b7dd70ec6c50e40748c1b1cb9d77f9",
+    "quarry": "4a6db4dd4b7f72a7673048f765f0c8d930fa37ce70b2d69885adac2daaeaf384",
+    "quarryAudit": "7cca1257d483791413c52a9b37269b142ee1a8e6a98dd7755f27c1cc818e0a1b",
+    "quarryTrace": "57f315b9436c14304202ba604f4ccbb79889d31aecc72b6a8782a2c82fcd78d0",
+    "library": "334c315d616583f109d73165f54212e18eb15f26535f70c5b1286032db39534b",
+    "libraryAudit": "97911b73e9f46082c43fd8e36bf9c894df80059d48f3872b40371428f8aee904",
+    "libraryTrace": "52b11873e799e2ab1198a9dfe98fc675bbf9bff8444c1363e71803a31e749954",
+    "defaults": "4d6b81994473d2cfba8fe8f977be0db5f2e639b69d9f14d22c7b100aba08a9fd",
+    "defaultsAudit": "2a36032db317ed1408e8939b9b95b97edc3cceb01e95459bc12a0f8298c30735",
+    "defaultsTrace": "918a0258658d9a251e2681a0783cfc10b5ce8f2d0564012e29e9585f14ccfda3",
     "reproduction-1024": "8372f4132ba72d33f4b91bcb433f5141578792eab0ef4f71d20110a4543d161f",
     "reproduction-2048": "f1209e170e9ef4445072e1853647bd8ace6cf09f9df6379ac6d04875baf328fa"
   },
@@ -1287,6 +1297,196 @@ section{margin:24px 0}
     777,
     778
   ],
+  "servers": {
+    "quarry": {
+      "4": "1.7.5",
+      "5": "1.7.10",
+      "47": "1.8.8",
+      "107": "1.9",
+      "108": "1.9.1",
+      "109": "1.9.2",
+      "110": "1.9.4",
+      "210": "1.10",
+      "315": "1.11",
+      "316": "1.11.2",
+      "335": "1.12",
+      "338": "1.12.1",
+      "340": "1.12.2",
+      "393": "1.13",
+      "401": "1.13.1",
+      "404": "1.13.2",
+      "477": "1.14",
+      "480": "1.14.1",
+      "485": "1.14.2",
+      "490": "1.14.3",
+      "498": "1.14.4",
+      "573": "1.15",
+      "575": "1.15.1",
+      "578": "1.15.2"
+    },
+    "node": {
+      "5": [
+        "1.7"
+      ],
+      "47": [
+        "1.8.8"
+      ],
+      "107": [
+        "1.9"
+      ],
+      "108": [
+        "1.9.1-pre2"
+      ],
+      "109": [
+        "1.9.2"
+      ],
+      "110": [
+        "1.9.4"
+      ],
+      "210": [
+        "1.10.2"
+      ],
+      "315": [
+        "1.11"
+      ],
+      "316": [
+        "1.11.2"
+      ],
+      "335": [
+        "1.12"
+      ],
+      "338": [
+        "1.12.1"
+      ],
+      "340": [
+        "1.12.2"
+      ],
+      "393": [
+        "1.13"
+      ],
+      "401": [
+        "1.13.1"
+      ],
+      "404": [
+        "1.13.2"
+      ],
+      "477": [
+        "1.14"
+      ],
+      "480": [
+        "1.14.1"
+      ],
+      "490": [
+        "1.14.3"
+      ],
+      "498": [
+        "1.14.4"
+      ],
+      "573": [
+        "1.15"
+      ],
+      "575": [
+        "1.15.1"
+      ],
+      "578": [
+        "1.15.2"
+      ],
+      "735": [
+        "1.16"
+      ],
+      "736": [
+        "1.16.1"
+      ],
+      "751": [
+        "1.16.2"
+      ],
+      "753": [
+        "1.16.3"
+      ],
+      "754": [
+        "1.16.5"
+      ],
+      "755": [
+        "1.17"
+      ],
+      "756": [
+        "1.17.1"
+      ],
+      "757": [
+        "1.18.1"
+      ],
+      "758": [
+        "1.18.2"
+      ],
+      "759": [
+        "1.19"
+      ],
+      "760": [
+        "1.19.2"
+      ],
+      "761": [
+        "1.19.3"
+      ],
+      "762": [
+        "1.19.4"
+      ],
+      "763": [
+        "1.20",
+        "1.20.1"
+      ],
+      "764": [
+        "1.20.2"
+      ],
+      "765": [
+        "1.20.4"
+      ],
+      "766": [
+        "1.20.6"
+      ],
+      "767": [
+        "1.21.1"
+      ],
+      "768": [
+        "1.21.3"
+      ],
+      "769": [
+        "1.21.4"
+      ],
+      "770": [
+        "1.21.5"
+      ],
+      "771": [
+        "1.21.6"
+      ],
+      "772": [
+        "1.21.8"
+      ],
+      "773": [
+        "1.21.9"
+      ],
+      "774": [
+        "1.21.11"
+      ],
+      "775": [
+        "26.1"
+      ]
+    },
+    "resolved": {
+      "1.7": "1.7.10"
+    },
+    "prerelease": [
+      108
+    ],
+    "defaults": [
+      5,
+      775
+    ],
+    "passed": {
+      "quarry": 48,
+      "node": 147,
+      "defaults": 6
+    }
+  },
   "stream": [
     {
       "rounds": 1024,
@@ -1392,6 +1592,19 @@ for(const [stage,title] of Object.entries(stages)){
 for(const {row} of versions) add(el('rail'),'i').dataset.stage=row.stage;
 const grid=el('rows'), info=el('detail'), search=el('release');
 let filter='all', chosen=versions[0].label;
+function serverResults(dl,id){
+  const s=evidence.servers;
+  const q=s.quarry[id], codecs=s.node[id];
+  pair(dl,'Quarry',q?'Passed · '+q:'Not tested');
+  let value='No matching codec';
+  if(codecs){
+    const titles=codecs.map(c=>s.resolved[c]?c+' → '+s.resolved[c]:c);
+    value='Passed · '+titles.join(', ');
+    if(s.prerelease.includes(id)) value+=' (prerelease)';
+    if(s.defaults.includes(id)) value+=' · default timers too';
+  }
+  pair(dl,'Node server',value);
+}
 function detail({row:r,label}){
   info.replaceChildren();
   info.dataset.stage=r.stage;
@@ -1410,6 +1623,7 @@ function detail({row:r,label}){
     pair(dl,'Configuration',r.config?'Completed':'No separate phase');
     pair(dl,'Position reply',poses[r.pose]);
     pair(dl,'Wire tests',r.stress+' stress cases · '+r.rounds+' rounds');
+    if(evidence.servers) serverResults(dl,r.id);
   }else{
     pair(dl,'Connections','IPv4 and IPv6 loopback');
     if(r.greeting){
@@ -1438,7 +1652,12 @@ function detail({row:r,label}){
       : 'The 1.8 family uses framed packets. The peer verified '+f.play+' Play sessions and '+f.auth+' authentication stops without a response.');
     add(panel,'p','Across both formats, '+f.connected+' checks connected and '+f.beforeConnect+' stopped before TCP. These checks sit outside the 1,255 total.');
   }
-  if(evidence.go.includes(r.id)) add(info,'p','A second implementation exercised this protocol over IPv4 and IPv6.','small');
+  if(evidence.servers&&r.stage==='play'){
+    const caption=evidence.go.includes(r.id)
+      ? 'The Go fixture tested this layout on IPv4 and IPv6. Neither server library covered it.'
+      : 'The server labels above identify codecs tested for this wire ID. One codec can cover several releases.';
+    add(info,'p',caption,'small server-note');
+  }
   if(evidence.sweep){
     const replay=add(info,'div',undefined,'replay');
     add(replay,'b','Run in Linux kit 4');
@@ -1529,6 +1748,11 @@ el('paired').textContent=paired.map(x=>{
   return x.rounds.toLocaleString('en-US')+' rounds took '+ms(b)+' ms, down from '+ms(a)+' ms. The optimized build was faster in '+w+' of '+x.pairs+' pairs.';
 }).join(' ');
 el('peak').textContent=evidence.timing.peak.toLocaleString('en-US')+' KiB';
+if(evidence.servers){
+  const s=evidence.servers, totals=s.passed;
+  el('servers').hidden=false;
+  el('servers').textContent='Separate server checks used the same executable. Quarry passed '+totals.quarry+' lifecycles on '+Object.keys(s.quarry).length+' IDs across IPv4 and IPv6. The Node library passed '+totals.node+' checks on '+Object.keys(s.node).length+' IDs over IPv4 and '+totals.defaults+' with its default timers. ID 108 used a prerelease codec in Node and a stable codec in Quarry. These suites overlap with each other and with the release matrix.';
+}
 el('startup').textContent='Starting the CLI with --help took '+ms(evidence.timing.startup)+' ms at the median across 40 launches. This control opens no socket.';
 if(evidence.sweep){
   const s=evidence.sweep;

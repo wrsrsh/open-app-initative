@@ -95,6 +95,25 @@ groups and every release name, ID and stage against the existing rows. These
 protocol 39 checks. They overlap. The kit commands on each release use names
 to disambiguate the two formats at 47.
 
+### Server libraries by wire ID
+
+`--servers QUARRY LIBRARY` adds the [Quarry](../independent-server/README.md)
+and [Node](../library-server/README.md) checks as a pair. For Quarry supply
+`all.json`, `all.audit.json` and `all.trace`. For Node supply `all.json`,
+`all.audit.json`, `all.network.log` and the corresponding three files named
+`defaults.*`. The reducer runs the repository's Python and Node reviewers
+offline with the same explicit client digest. The review needs Node 22+
+but no server packages. It compares both Quarry families, the library's pinned
+codec plan and the default timers, then records nine additional hashes. The
+published page omits the private socket addresses and process details.
+
+Rows describe tested codecs for a modern wire ID. The early 1.4.2 row at 47
+cannot inherit 1.8 results. ID 108 used a stable Quarry codec and a prerelease
+Node codec. Node's `1.7` resolves to `1.7.10`. The two Node labels sharing 763
+are preserved. The 22 IDs exercised by both suites, two additional Quarry IDs
+(4 and 485) and 26 other Node IDs leave 776–778 to the independent Go fixture.
+The release and case counts stay unchanged.
+
 ### Reproduce the current page
 
 Use this Bash command from the repository root. Point `run` at a private directory containing the complete set for one build, including its own traced greeting and Go reports. Keep the original runs intact. The timing input is the first full candidate run of the balanced series. The stream input compares against the older client from before output buffering.
@@ -111,9 +130,10 @@ VOXEL_EXTENDED_DIR="$run" python3 -B -m unittest discover -s "$h" -v
 python3 -B "$h/collect.py" --live "$run/live" --early "$run/early" \
   --greeting "$run/greeting-baseline" --protocol-39 "$run/greeting-protocol-39" \
   --protocol-47 "$run/greeting-protocol-47" --sweep "$run/sweep" \
+  --servers "$run/quarry" "$run/node-verified" \
   --secondary "$run/secondary" --timing "$run/timing" --stream "$run/stream-reference" \
   --out "$out/aggregate.json"
-echo "04cb6666abef0ebceb191d0741cc543356d8f1c78bf4f873934d831b655b80e9  $out/aggregate.json" | sha256sum -c -
+echo "63a152701fda4e009505f4bb0ee8258eeeca357d1279cc376bbcdf470212ac2f  $out/aggregate.json" | sha256sum -c -
 chromium="$HOME/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"
 .venv/bin/python -B "$h/check_page.py" --chromium "$chromium" --source "$out/aggregate.json"
 ```

@@ -286,20 +286,96 @@ def stream_study(data, rounds, pairs, client):
     return result
 
 
-def review_exchange(reviewer, args, audit, digest, client, name):
-    """Run only a repository reviewer, never code from an evidence directory."""
+def review_command(command, audit, name):
+    """Only invoke reviewers from this checkout. Never import private inputs."""
+    import os
     import subprocess
+
+    env = {k: v for k, v in os.environ.items() if k not in ("NODE_OPTIONS", "NODE_PATH")}
+    check = subprocess.run(command, capture_output=True, timeout=20, check=False, env=env)
+    require(check.returncode == 0 and
+            json.dumps(json.loads(check.stdout), sort_keys=True) == json.dumps(audit, sort_keys=True),
+            f"{name} trace differs from audit")
+
+
+def review_exchange(reviewer, args, audit, digest, client, name):
     import sys
 
     require(audit.get("reportSHA256") == digest and audit.get("clientSHA256") == client,
             f"unrelated {name} attachment")
-    check = subprocess.run(
-        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client, *args],
-        capture_output=True, timeout=20, check=False,
-    )
-    require(check.returncode == 0 and
-            json.dumps(json.loads(check.stdout), sort_keys=True) == json.dumps(audit, sort_keys=True),
-            f"{name} trace differs from audit")
+    review_command([sys.executable, "-E", "-s", "-B", reviewer, "--sha256", client, *args],
+                   audit, name)
+
+
+def server_checks(paths, read, hashes, client, rows):
+    """Match both server libraries to modern wire IDs, never to a legacy namesake."""
+    import sys
+
+    quarry, library = paths
+    root = Path(__file__).resolve().parents[1]
+
+    def verified(directory, suite, key):
+        report = read(directory, suite, key)
+        audit = read(directory, suite + ".audit", key + "Audit")
+        require(report["suite"] == suite and report["ok"] is True, f"wrong {key} suite")
+        if key == "quarry":
+            command = [sys.executable, "-I", "-S", "-B", root / "independent-server/verify.py"]
+            trace = directory / f"{suite}.trace"
+            digest, pin = audit["report_sha256"], audit["client_sha256"]
+            trace_hash = audit["trace_sha256"]
+        else:
+            command = ["node", root / "library-server/audit.cjs"]
+            trace = directory / f"{suite}.network.log"
+            digest, pin = audit["reportSHA256"], audit["clientSHA256"]
+            trace_hash = audit["traceSHA256"]
+        require(digest == hashes[key] and pin == client, f"unrelated {key} attachment")
+        review_command([*command, "--client-sha256", client, directory / f"{suite}.json", trace],
+                       audit, key)
+        hashes[key + "Trace"] = trace_hash
+        return report
+
+    return server_matrix(verified(quarry, "all", "quarry"),
+                         verified(library, "all", "library"),
+                         verified(library, "defaults", "defaults"), rows)
+
+
+def server_matrix(quarry, library, defaults, rows):
+    modern = indexed((r for r in rows if r["stage"] == "play"), "id", size=53)
+    hosts = ("127.0.0.1", "::1")
+    require(quarry["ipv4_only"] is False, "both Quarry families are required")
+    versions = {}
+    for host in hosts:
+        family = indexed((r for r in quarry["rows"] if r["host"] == host), "wire", size=24)
+        labels = {wire: r["version"] for wire, r in family.items()}
+        require(all(n in modern and label in modern[n]["releases"] for n, label in labels.items()),
+                "Quarry label disagrees with the release catalog")
+        require(not versions or versions == labels, "Quarry families disagree")
+        versions = labels
+    codecs, resolved, prereleases = {}, {}, []
+    for r in library["rows"]:
+        n, label, name = r["protocol"], r["version"], r["canonical"]
+        require(n in modern, "unknown server protocol")
+        if r["source"] == "prerelease":
+            require(n == 108 and name == label == "1.9.1-pre2", "unexpected prerelease")
+            prereleases.append(n)
+        else:
+            require(name in modern[n]["releases"], "library codec disagrees with catalog")
+        if name != label:
+            resolved[label] = name
+        codecs.setdefault(n, []).append(label)
+    missing = sorted(set(modern) - set(codecs))
+    require(len(codecs) == 48 and prereleases == [108] and resolved == {"1.7": "1.7.10"} and
+            missing == library["unavailable"] == defaults["unavailable"] == [4, 485, 776, 777, 778],
+            "library coverage differs")
+    timers = indexed(defaults["rows"], "protocol", size=2)
+    require(set(timers) == {5, 775} and
+            all(r["version"] in codecs[n] for n, r in timers.items()), "default timer labels")
+    counts = [report["summary"]["passed"] for report in (quarry, library, defaults)]
+    require(counts == [48, 147, 6], "incomplete server suites")
+    return {"quarry": {str(n): label for n, label in versions.items()},
+            "node": {str(n): labels for n, labels in codecs.items()},
+            "resolved": resolved, "prerelease": prereleases, "defaults": sorted(timers),
+            "passed": dict(zip(("quarry", "node", "defaults"), counts))}
 
 
 def review_greeting(directory, report, audit, digest, client, suite):
@@ -460,6 +536,8 @@ def build(dirs):
         hashes["go"] = hashes.pop("report")
         data["go"] = secondary(result, receipt, hashes["go"], client)
         data["checks"] += len(result["tests"])
+    if getattr(dirs, "servers", None):
+        data["servers"] = server_checks(dirs.servers, read, hashes, client, rows)
     if getattr(dirs, "stream", None):
         data["stream"] = [stream_study(read(dirs.stream, f"reproduction-{n}"), n, pairs, client)
                           for n, pairs in [(1024, 28), (2048, 24)]]
@@ -477,6 +555,8 @@ def main():
     parser.add_argument("--protocol-47", type=Path, help="Separate dual-stack ID 47 comparison")
     parser.add_argument("--sweep", type=Path, help="Separate Rust release sweep and socket audit")
     parser.add_argument("--secondary", type=Path, help="Go peer and audit directory")
+    parser.add_argument("--servers", nargs=2, type=Path, metavar=("QUARRY", "LIBRARY"),
+                        help="Quarry and Node library reports, receipts and socket traces")
     parser.add_argument("--stream", type=Path, help="Paired CLI timing directory")
     parser.add_argument("--out", type=Path, required=True, help="New JSON file")
     args = parser.parse_args()

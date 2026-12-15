@@ -311,5 +311,97 @@ class ExtendedReplays(unittest.TestCase):
                 reviewer(directory, report, audit, audit["reportSHA256"], initial["client"], rows)
 
 
+@unittest.skipUnless(os.getenv("VOXEL_EXTENDED_DIR"), "optional dual-server evidence")
+class ServerReplays(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        root = Path(os.environ["VOXEL_EXTENDED_DIR"])
+        cls.quarry = root / "quarry"
+        cls.node = root / "node-verified"
+        cls.dirs = dict(live=root / "live", early=root / "early", timing=root / "timing")
+        cls.basic = collect.build(SimpleNamespace(**cls.dirs))
+
+    def test_servers_are_separate_and_match_the_modern_layouts(self):
+        full = collect.build(SimpleNamespace(**self.dirs, servers=(self.quarry, self.node)))
+        reports = full.pop("servers")
+        self.assertEqual(reports["passed"], {"quarry": 48, "node": 147, "defaults": 6})
+        self.assertEqual(reports["quarry"]["47"], "1.8.8")
+        self.assertEqual(reports["quarry"]["108"], "1.9.1")
+        self.assertEqual(reports["node"]["108"], ["1.9.1-pre2"])
+        self.assertEqual(reports["node"]["763"], ["1.20", "1.20.1"])
+        self.assertEqual(reports["node"]["5"], ["1.7"])
+        self.assertEqual(reports["resolved"], {"1.7": "1.7.10"})
+        self.assertEqual(reports["prerelease"], [108])
+        self.assertEqual(reports["defaults"], [5, 775])
+        self.assertEqual(set(reports["quarry"]) - set(reports["node"]), {"4", "485"})
+        self.assertEqual(len(set(reports["quarry"]) & set(reports["node"])), 22)
+        for prefix in ("library", "defaults", "quarry"):
+            for suffix in ("", "Audit", "Trace"):
+                self.assertRegex(full["sources"].pop(prefix + suffix), r"^[a-f0-9]{64}$")
+        self.assertEqual(full, self.basic)
+
+    def test_wrong_suite_and_wrong_binary(self):
+        import tempfile
+
+        for original, other in ((self.node, "defaults"), (self.quarry, "focus")):
+            with self.subTest(original=original), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp)
+                paths = (dest, self.node) if original == self.quarry else (self.quarry, dest)
+                for suffix in (".json", ".audit.json"):
+                    (dest / ("all" + suffix)).write_bytes((original / (other + suffix)).read_bytes())
+                with self.assertRaisesRegex(collect.Mismatch, "wrong .* suite"):
+                    collect.build(SimpleNamespace(**self.dirs, servers=paths))
+                for suffix in (".json", ".audit.json"):
+                    (dest / ("all" + suffix)).write_bytes((original / ("all" + suffix)).read_bytes())
+                path = dest / "all.audit.json"
+                audit = json.loads(path.read_bytes())
+                audit["client_sha256" if original == self.quarry else "clientSHA256"] = "0" * 64
+                path.write_text(json.dumps(audit))
+                with self.assertRaisesRegex(collect.Mismatch, "unrelated .* attachment"):
+                    collect.build(SimpleNamespace(**self.dirs, servers=paths))
+
+    def test_a_rehashed_trace_cannot_supply_a_missing_connection(self):
+        from hashlib import sha256
+        import tempfile
+
+        cases = [(self.quarry, "all", ".trace", "trace_sha256"),
+                 (self.node, "all", ".network.log", "traceSHA256"),
+                 (self.node, "defaults", ".network.log", "traceSHA256")]
+        for original, suite, ext, key in cases:
+            with self.subTest(original=original, suite=suite), tempfile.TemporaryDirectory() as tmp:
+                dest = Path(tmp)
+                for prefix in (("all",) if original == self.quarry else ("all", "defaults")):
+                    for suffix in (".json", ".audit.json", ext):
+                        src = original / (prefix + suffix)
+                        (dest / src.name).write_bytes(src.read_bytes())
+                trace = dest / (suite + ext)
+                lines = trace.read_bytes().splitlines(keepends=True)
+                lines.pop(next(i for i, line in enumerate(lines) if b"connect(" in line))
+                trace.write_bytes(b"".join(lines))
+                path = dest / (suite + ".audit.json")
+                audit = json.loads(path.read_bytes())
+                audit[key] = sha256(trace.read_bytes()).hexdigest()
+                path.write_text(json.dumps(audit))
+                paths = (dest, self.node) if original == self.quarry else (self.quarry, dest)
+                with self.assertRaisesRegex(collect.Mismatch, "trace differs"):
+                    collect.build(SimpleNamespace(**self.dirs, servers=paths))
+
+    def test_rejects_wrong_names_families_and_timer_coverage(self):
+        quarry = json.loads((self.quarry / "all.json").read_bytes())
+        node = json.loads((self.node / "all.json").read_bytes())
+        defaults = json.loads((self.node / "defaults.json").read_bytes())
+        checks = [(quarry, "ipv4_only", True), (quarry["rows"][0], "version", "1.4.2"),
+                  (next(r for r in quarry["rows"] if r["wire"] == 47), "version", "1.8.9"),
+                  (next(r for r in node["rows"] if r["protocol"] == 108), "canonical", "1.9.1"),
+                  (node, "unavailable", [776, 777, 778]), (defaults["rows"][0], "protocol", 47),
+                  (defaults["summary"], "passed", 5)]
+        for target, key, value in checks:
+            with self.subTest(key=key, value=value):
+                old, target[key] = target[key], value
+                with self.assertRaises(collect.Mismatch):
+                    collect.server_matrix(quarry, node, defaults, self.basic["rows"])
+                target[key] = old
+
+
 if __name__ == "__main__":
     unittest.main()
