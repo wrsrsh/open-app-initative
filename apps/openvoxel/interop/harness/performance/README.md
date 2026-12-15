@@ -178,3 +178,5 @@ Match `reportSHA256` to the file just reviewed. Each full output has 20 groups, 
 | `firstPair` | First control write through receipt of both replies in keepalive mode |
 
 The middle five rows partition `beforeEntry`. Negative remainders fail review. Each interval includes its distribution and `over1msInSessionsOver2ms`, the number of times it exceeded 1,000 µs during a client session longer than 2,000 µs. The same session can appear in multiple counts. The peer and Rust timers cover different endpoints, so subtracting one from the other cannot isolate client processing.
+
+For a larger sample of one protocol through its first keepalive, use the [focused 10,000-session comparison](ECHO.md). Its back-to-back schedule excludes status, standalone joins and startup controls.
