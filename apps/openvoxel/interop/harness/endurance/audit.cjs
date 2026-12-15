@@ -66,8 +66,18 @@ function audit (record) {
 }
 
 if (require.main === module) {
-  assert.equal(process.argv.length, 3, 'provide exactly one existing report')
-  console.log(JSON.stringify(audit(JSON.parse(readFileSync(process.argv[2], 'utf8'))), null, 2))
+  const { auditSockets, sha } = require('./sockets.cjs')
+  const args = process.argv.slice(2)
+  assert.ok([1, 3].includes(args.length), 'expected REPORT [TRACE CLIENT_SHA256]')
+  const raw = readFileSync(args[0])
+  const record = JSON.parse(raw)
+  const result = audit(record)
+  if (args.length === 3) {
+    assert.equal(record.sha256, args[2], 'unexpected client digest')
+    result.sockets = auditSockets(readFileSync(args[1]), record.listenerSHA256)
+    result.reportSHA256 = sha(raw)
+  }
+  console.log(JSON.stringify(result, null, 2))
 }
 
 module.exports = { audit }

@@ -13,6 +13,7 @@ const { rows, prepare, Link } = require('../stress/link.cjs')
 const { host, serve } = require('../stress/flow.cjs')
 const { validate } = require('../stress/run.cjs')
 const { progress, sample, resources } = require('./checks.cjs')
+const { binding } = require('./sockets.cjs')
 
 const protocols = [4, 47, 340, 764, 769, 777, 778]
 const dependencies = {
@@ -146,7 +147,6 @@ async function exercise (binary, row, plan) {
     socket?.destroy()
     if (server.listening) server.close()
     if (child && child.exitCode === null && child.signalCode === null) child.kill('SIGKILL')
-    delete peer.port
   }
   return test
 }
@@ -180,6 +180,8 @@ async function main () {
     console.error(plan.id, plan.name, test.ok ? 'ok' : test.failure, test.ms, 'ms')
     return test
   }))
+  report.listenerSHA256 = binding(report.tests.map(t => t.peer.port))
+  for (const test of report.tests) delete test.peer.port
   report.finished = new Date().toISOString()
   report.passed = report.tests.filter(t => t.ok).length
   report.total = report.tests.length

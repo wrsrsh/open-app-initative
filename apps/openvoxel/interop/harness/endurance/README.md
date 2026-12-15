@@ -17,7 +17,7 @@ expected release digest. Each report path must be new.
 
 ```sh
 export NODE_PATH="$PEER_MODULES"
-node --test harness/endurance/endurance.test.cjs
+node --test harness/endurance/*.test.cjs
 timeout --kill-after=5s 30s node harness/endurance/run.cjs \
   --client "$CLIENT" --sha256 "$CLIENT_SHA256" --schemas "$SCHEMAS" \
   --smoke --report smoke.json
@@ -45,6 +45,38 @@ one normal socket close and no trailing reply. The two error scenarios run
 on both 47 and 778. A cut frame must produce `UnexpectedEof`. Two partial writes
 during a stalled frame must still produce `TimedOut` close to the original
 1.8-second deadline. Only the preceding join may report progress.
+
+## Match a report to the sockets
+
+Run this Bash block from the same directory with the variables above. It
+creates private evidence in a new directory. Keep the raw traces there.
+Use these results for protocol checks, since tracing changes the timings.
+
+```bash
+umask 077
+out=$(mktemp -d)
+d=harness/endurance
+for mode in smoke paced; do
+  args=()
+  if [[ $mode == smoke ]]; then args+=(--smoke); fi
+  timeout --kill-after=5s 275s strace -f -qq -e signal=none \
+    -e trace=socket,bind,listen,getsockname,connect -o "$out/$mode.trace" \
+    node "$d/run.cjs" --client "$CLIENT" --sha256 "$CLIENT_SHA256" \
+      --schemas "$SCHEMAS" "${args[@]}" --report "$out/$mode.json" || exit 1
+  node "$d/audit.cjs" "$out/$mode.json" "$out/$mode.trace" "$CLIENT_SHA256" \
+    > "$out/$mode.audit.json" || exit 1
+done
+```
+
+The report includes a SHA-256 of the eleven ephemeral ports in plan order.
+The audit checks the expected client digest, reconstructs that list from
+the Linux trace and requires one client per listener on `127.0.0.1`. Clients
+may connect in any order. It also checks the local address on the accepted
+connections. Unknown calls, extra sockets, missing events and a trace from
+another port sequence fail the audit. The parser expects the Linux strace
+format in the command above. This cross-check detects mismatched files.
+It cannot authenticate evidence against someone able to replace both files.
+Older reports still support the single-argument measurement audit.
 
 ## Interpret the report
 
