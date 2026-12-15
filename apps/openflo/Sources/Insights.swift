@@ -333,12 +333,20 @@ struct ReadingRoom:View {
             .toolbarBackground(topic ? .visible : .automatic, for: .navigationBar)
             .toolbarColorScheme(topic && !compactTitle ? (planning ? .dark : .light) : nil, for: .navigationBar)
             .toolbar {ToolbarItem(placement:.primaryAction){
-                Button {
-                    if saved {journal.book.profile.saved.remove(articleID)}
-                    else {journal.book.profile.saved.insert(articleID)}
-                } label:{Image(systemName:saved ? "bookmark.fill":"bookmark")}
-                    .accessibilityIdentifier("article-save").accessibilityLabel(saved ? "Remove bookmark":"Bookmark")
+                if related == nil {
+                    Button {
+                        if saved {journal.book.profile.saved.remove(articleID)}
+                        else {journal.book.profile.saved.insert(articleID)}
+                    } label: {
+                        Label(saved ? "Remove bookmark" : "Bookmark",
+                              systemImage: saved ? "bookmark.fill" : "bookmark")
+                            .labelStyle(.iconOnly)
+                    }
+                    .accessibilityIdentifier("article-save")
+                    .accessibilityLabel(saved ? "Remove bookmark" : "Bookmark")
                     .disabled(!available)
+                    .id(saved)
+                }
             }}
             .sheet(item:$related) { item in PanelContent(panel:.article(item.id)) }
             .fullScreenCover(item:$playing){EpisodePlayer(episode:$0)}

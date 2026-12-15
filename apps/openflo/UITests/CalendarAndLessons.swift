@@ -156,10 +156,16 @@ extension OpenFloUITests {
         let before = card.frame
         card.tap()
         need("flo-close")
-        let save = need("article-save")
+        let bookmarks = app.buttons.matching(identifier: "article-save")
+        let save = bookmarks.firstMatch
+        XCTAssertTrue(save.wait(for: \.isHittable, toEqual: true, timeout: 5))
+        XCTAssertEqual(bookmarks.count, 1, "Only the presented reader should offer a bookmark")
         XCTAssertEqual(save.label, "Bookmark")
         save.tap()
-        XCTAssertTrue(save.wait(for: \.label, toEqual: "Remove bookmark", timeout: 3))
+        let marked = bookmarks.matching(NSPredicate(format: "label == %@", "Remove bookmark")).firstMatch
+        XCTAssertTrue(marked.waitForExistence(timeout: 6))
+        XCTAssertTrue(marked.isHittable)
+        proof("insights-related-bookmarked")
         tap("flo-close")
 
         let returned = need("lesson-testing-topic-cycle")
