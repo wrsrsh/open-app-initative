@@ -67,7 +67,8 @@ The [paced audit](harness/endurance/README.md#match-a-report-to-the-sockets) of 
 ## Review evidence
 
 - [Run the standalone Rust release sweep](docs/release-sweep.md) against the actual command-line client on IPv4 and IPv6
-- [Protocol 39, Quarry and Node server verification](docs/loopback-validation.md) with executable and report hashes
+- [Kit 4 verification](docs/kit-4-validation.md) with the binary hashes, results and commands for the current Linux client
+- [Earlier protocol 39, Quarry and Node runs](docs/loopback-validation.md) and instructions for fresh recordings
 - [Release mapping and exclusions](docs/protocols.md), [early wire formats](docs/legacy.md) and [full entry parsing](docs/play-entry.md)
 - [Independent peers](harness/README.md), [supplementary packet schemas](harness/SUPPLEMENT.md) and [early IPv4 and IPv6 checks](harness/legacy/README.md)
 - [First-reply checks on protocols 39–78](harness/greeting/README.md)

@@ -2,7 +2,7 @@
 
 **None of these three archives runs in Voxel Link.** The inspection and planning tools are offline Rust executables. The native example below consumes telemetry in a separate process. It contains no code, resources or classes from an archive.
 
-The [input hashes and download provenance](published-artifacts.md#reproduce-the-check) identify the exact files. We rechecked the three SHA-256 values and repeated inspection on 15 December 2026. The report matched the prior inspection byte for byte. The artifacts target different releases. Combining their top-level declarations below is only a dependency query.
+The [input hashes and download provenance](published-artifacts.md#reproduce-the-check) identify the exact files. We rechecked the three SHA-256 values and repeated inspection on 15 December 2026. The report matched the prior inspection byte for byte. The [kit 4 replay](../docs/kit-4-validation.md#concurrent-sessions-and-native-tools) on 16 December also matched all four inspection reports and all four plans. The artifacts target different releases. Combining their top-level declarations below is only a dependency query.
 
 | Input and observed declarations | What works now | What an original native extension could provide | What prevents unmodified execution |
 | --- | --- | --- | --- |
