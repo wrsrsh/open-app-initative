@@ -7,7 +7,8 @@ const { deflateSync } = require('node:zlib')
 const { argumentsFor } = require('./run.cjs')
 const { host, modes, catalogue, options, command, validate, summary } = require('./matrix.cjs')
 const { body, observe } = require('./observe.cjs')
-const { verify } = require('./audit.cjs')
+const { verify, verifyReceipts } = require('./audit.cjs')
+const pins = require('../monitor/pins.json')
 
 const modern = { protocol: 775, version: '26.1', canonical: '26.1' }
 const legacy = { protocol: 5, version: '1.7', canonical: '1.7.10' }
@@ -158,6 +159,8 @@ test('a client success alone is insufficient for negotiated Play', () => {
     ['keepalive-count', x => { x.connections[1].challenges = 3 }],
     ['keepalive-reply', x => { x.connections[1].echoes[0].width = 4 }],
     ['keepalive-reply', x => { x.connections[1].echoes[0].exact = false }],
+    ['keepalive-reply', x => { x.connections[1].echoes[0].exact = 'false' }],
+    ['position-reply', x => { x.connections[1].positionMatched = 1 }],
     ['keepalive-reply', x => { x.connections[1].echoes[0].gapUs = 0 }],
     ['keepalive-reply', x => { delete x.connections[1].echoes[0].latencyMs }]
   ]) {
@@ -176,6 +179,67 @@ test('totals exclude a failed attempt from completed Play metrics', () => {
     status: 0, negotiated: 1, play: 1, configured: 1, compressionNegotiated: 1,
     compressedSessions: 1, compressedFrames: 1, positions: 1, exactKeepalives: 2, closed: 2
   })
+})
+
+// Model the two default-timer rows without opening a listener or loading npm.
+function defaultRow (row) {
+  const tests = modes.map(mode => {
+    const r = negotiated()
+    const [status, play] = r.connections
+    Object.assign(r, { mode, intervalMs: null })
+    if (mode === 'status') {
+      status.protocol = row.protocol
+      r.connections = [status]
+      r.client = {
+        ok: true, kind: 'status', mapped: true, players: 0, capacity: 1, ping_us: 42,
+        version: row.canonical, protocol: row.protocol
+      }
+      return r
+    }
+    if (mode === 'keepalive') {
+      r.connections = [play]
+      r.client.disconnected = play.kick = false
+      r.client.keepalives = play.challenges = 1
+      play.echoes.pop()
+    }
+    if (row === legacy) {
+      Object.assign(play, {
+        protocol: 5, states: ['login', 'play'], login: 'play', settings: 'play',
+        registryPackets: 0, loginAck: false, configurationAck: false, threshold: null,
+        loginThreshold: null, compressedFrames: 0
+      })
+      Object.assign(r.client, { protocol: 5, configurations: 0, compression: null })
+      for (const echo of play.echoes) echo.width = 4
+    }
+    return r
+  })
+  return { ...row, source: 'advertised', tests }
+}
+
+test('saved receipts must match the approved binary, codec list, timers, peer and totals', () => {
+  const client = 'a'.repeat(64)
+  const rows = [defaultRow(legacy), defaultRow(modern)]
+  const report = {
+    suite: 'defaults', timer: 'library-defaults', identity: { client, packages: pins.packages },
+    rows, summary: summary(rows)
+  }
+  assert.deepEqual(verifyReceipts(report, client), report.summary)
+  for (const [reason, change] of [
+    ['client-sha256', r => { r.identity.client = 'b'.repeat(64) }],
+    ['package-sha256', r => { r.identity.packages['minecraft-data'] = client }],
+    ['codec-plan', r => { r.rows[0].canonical = '1.7.5' }],
+    ['codec-plan', r => { r.rows.pop() }],
+    ['timer', r => { r.timer = 'library-short-intervals' }],
+    ['interval', r => { r.rows[1].tests[1].intervalMs = 110 }],
+    ['attempt', r => { r.rows[1].tests[1].ok = false }],
+    ['keepalive-reply', r => { r.rows[1].tests[2].connections[1].echoes[1].exact = false }],
+    ['frame-counters', r => { r.rows[0].tests[1].client.frames_in++ }],
+    ['summary', r => { r.summary.exactKeepalives++ }]
+  ]) {
+    const copy = JSON.parse(JSON.stringify(report))
+    change(copy)
+    assert.throws(() => verifyReceipts(copy, client), new RegExp(reason))
+  }
 })
 
 test('audit reconciles every listener and both phases of the negotiated connection', () => {

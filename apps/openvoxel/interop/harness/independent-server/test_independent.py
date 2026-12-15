@@ -5,6 +5,7 @@ import unittest
 
 from checks import Failed, check_row, plan, verify
 from run import inventory, safe_listener, unpack
+from verify import verify as audit
 
 
 class ServerChecks(unittest.TestCase):
@@ -16,6 +17,11 @@ class ServerChecks(unittest.TestCase):
             check_row({"ok": True, "stopped": True, "wire": 4, "version": "1.7.10", "host": "::1"}, "::1", 4)
         with self.assertRaises(Failed):
             plan("anything", False)
+
+    def test_audit_rejects_a_mismatched_or_malformed_client_hash(self):
+        for actual, expected in (("a" * 64, "b" * 64), ("a" * 63, None), ("g" * 64, "g" * 64)):
+            with self.assertRaisesRegex(Failed, "client-sha256"):
+                audit({"client_sha256": actual}, "", expected)
 
     def test_only_ephemeral_loopback_listeners(self):
         for addr in [("127.0.0.1", 0), ("::1", 0), ("::1", 0, 0, 0)]:

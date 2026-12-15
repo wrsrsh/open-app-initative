@@ -21,24 +21,32 @@ Choose two CPU IDs available to your process. Use an existing private dependency
 ```sh
 export NODE_PATH="$PWD/checkpoints/interop-peer-npm/node_modules"
 export UV_THREADPOOL_SIZE=1
-client="$PWD/checkpoints/interop-live-09/voxel-link"
+client="$PWD/apps/openvoxel/interop/target/release/voxel-link"
+expected=afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d
 out=$(mktemp -d "$PWD/checkpoints/library-server.XXXXXXXX")
 for suite in all defaults
 do
   base="$out/$suite"
   taskset -c "$cpus" timeout 155s \
     strace -f -qq -e trace=socket,bind,listen,connect -o "$base.network.log" \
-    node "$d/run.cjs" --client "$client" --suite "$suite" --report "$base.json"
-  taskset -c "$cpus" node "$d/audit.cjs" "$base.json" "$base.network.log" \
+    node "$d/run.cjs" --client "$client" --client-sha256 "$expected" \
+      --suite "$suite" --report "$base.json"
+  taskset -c "$cpus" node "$d/audit.cjs" --client-sha256 "$expected" "$base.json" "$base.network.log" \
     > "$base.audit.json"
   cat "$base.audit.json"
 done
 sha256sum "$out"/*
 ```
 
-The runner verifies the executable and the single `NODE_PATH` tree before loading the protocol package. It rejects shadowed direct packages, alternate server data resolution and existing report paths. The reference client SHA-256 is `a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671`. The installed cache SHA-256 is `465ca7c68ec34d3d1bd59cb7784ebe50f8fc9f2d2ff63af418a4a397800373ad`. The [shared pins](../monitor/pins.json) cover the installed sources of `minecraft-protocol` 1.68.0, `minecraft-data` 3.120.0, `protodef` 1.19.0 and `prismarine-nbt` 2.8.0.
+The runner verifies the executable and the single `NODE_PATH` tree before loading the protocol package. It rejects shadowed direct packages, alternate server data resolution and existing report paths. The example pins the reviewed decoder build from `0ed7493`. The runner’s older default SHA-256 is `a3a4135dfab7c55c34ae00b89dfe1ccad585ccb6739e3e2ce9b2114d7f074671`. The installed cache SHA-256 is `465ca7c68ec34d3d1bd59cb7784ebe50f8fc9f2d2ff63af418a4a397800373ad`. The [shared pins](../monitor/pins.json) cover the installed sources of `minecraft-protocol` 1.68.0, `minecraft-data` 3.120.0, `protodef` 1.19.0 and `prismarine-nbt` 2.8.0.
 
-For a separately reviewed client build, pass its approved `--client-sha256`. For a separately reviewed transitive installation, inspect `node "$h/monitor/run.cjs" --inspect-cache` and provide its approved `--modules-sha256`. Direct package pins remain mandatory. Use only trusted local files. The socket audit checks the trace after execution and provides no sandboxing.
+For a separately reviewed client build, supply its trusted digest to both commands. For a separately reviewed transitive installation, inspect `node "$h/monitor/run.cjs" --inspect-cache` and provide its approved `--modules-sha256`. Direct package pins remain mandatory. Use only trusted local files. The socket audit checks the trace after execution and provides no sandboxing.
+
+### Recheck saved receipts offline
+
+With `--client-sha256`, the audit also replays each saved client and peer receipt through the live validator, checks the timer selection and direct package hashes, recomputes the totals and returns the client, report and trace digests. The codec plan fingerprints in [audit.cjs](audit.cjs) cover the compact JSON array of `[version, canonical, protocol, source]` tuples in the pinned catalogue’s selection order. Regenerate them only after reviewing a catalogue change, including aliases and prereleases. The verifier needs no npm packages. Omitting the digest preserves the earlier socket-only audit output.
+
+The receipts and trace provide different evidence. The trace records endpoints and call order. It contains no packet bytes. Rechecking a saved report tests consistency and cannot authenticate who produced it.
 
 ## What is measured
 
@@ -64,5 +72,7 @@ Each client has a five-second protocol timeout, extended to 12.5 seconds for joi
 ## Reference coverage
 
 The pinned run passed all 147 attempts over 49 labels and 48 distinct wire IDs. All 147 listeners closed cleanly. The syscall trace showed 147 loopback listeners and 196 loopback connects. The 98 Play sessions included 24 configurations, 96 compression negotiations and 54 sessions containing 294 deflated frames. The observer matched 98 positions and 147 keepalive replies. The separate defaults run passed six attempts with six matching keepalive replies spaced 4.001–4.006 seconds apart, six listeners and eight connects.
+
+The decoder recheck with the explicit hash above passed 147/147 short-timer checks, including 98 positions and 147 exact echoes, and 6/6 default-timer checks. The traces matched 147 and six listeners with 196 and eight connections respectively. The overlapping smoke and advertised subsets passed 18/18 and 90/90. The verifier rejected the older Linux kit hash against these reports.
 
 The library resolves `1.7` to `1.7.10` (ID 5). Labels `1.20` and `1.20.1` share ID 763. ID 108 used the `1.9.1-pre2` prerelease codec. The pinned library has no exact usable codecs for IDs 4, 485, 776, 777 and 778. These remain outside this matrix. Additional labels are empirical results for the pinned package only. This test establishes local control-packet interoperability and does not measure world rendering, remote server behavior or authenticated sessions.

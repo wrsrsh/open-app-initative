@@ -3,6 +3,7 @@ import argparse
 from collections import Counter
 from hashlib import sha256
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -16,7 +17,9 @@ sys.path.insert(0, str(HERE.parent / "legacy"))
 from audit import calls
 
 
-def verify(report, trace):
+def verify(report, trace, client_sha256=None):
+    require(re.fullmatch("[0-9a-f]{64}", report["client_sha256"]) and
+            (client_sha256 is None or client_sha256 == report["client_sha256"]), "client-sha256")
     require(report["kind"] == "quarry-admission-v1" and report["online"] is False
             and report["ok"] and report["archive_sha256"] == QUARRY
             and report["library"] == "quarry 1.9.6" and report["server_source_sha256"] == SERVER_SOURCE
@@ -41,11 +44,12 @@ def verify(report, trace):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--client-sha256")
     parser.add_argument("report", type=Path)
     parser.add_argument("trace", type=Path)
     args = parser.parse_args()
     data, trace = args.report.read_bytes(), args.trace.read_bytes()
-    summary = verify(json.loads(data), trace.decode())
+    summary = verify(json.loads(data), trace.decode(), args.client_sha256)
     summary.update(report_sha256=sha256(data).hexdigest(), trace_sha256=sha256(trace).hexdigest())
     print(json.dumps(summary))
 

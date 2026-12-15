@@ -78,20 +78,20 @@ function validate (row, result) {
   const hasStatus = mode !== 'keepalive'
   check(exit === 0 && client?.ok === true, 'client-failure')
   check(client.protocol === row.protocol, 'client-protocol')
-  check(result.closed && !result.forced, 'cleanup')
+  check(result.closed === true && result.forced === false, 'cleanup')
   check(connections.length === (auto ? 2 : 1), 'connection-count')
   for (const c of connections) {
-    check(c.ended && c.closed && !c.failure && c.endpoint, 'connection')
+    check(c.ended === true && c.closed === true && !c.failure && c.endpoint === true, 'connection')
     check(c.sentFrames > 0 && c.receivedFrames > 0, 'packet-observation')
   }
   if (hasStatus) {
     const c = connections[0]
     check(c.intention === 1 && c.protocol === (auto ? -1 : row.protocol), 'status-handshake')
-    check(c.states.join() === 'status' && c.statusMatched && c.pongMatched, 'server-status')
+    check(c.states.join() === 'status' && c.statusMatched === true && c.pongMatched === true, 'server-status')
     check(c.receivedFrames === 3 && c.sentFrames === 2, 'status-counts')
   }
   if (mode === 'status') {
-    check(client.kind === 'status' && client.mapped && client.players === 0 && client.capacity === 1 &&
+    check(client.kind === 'status' && client.mapped === true && client.players === 0 && client.capacity === 1 &&
       client.version === row.canonical && Number.isSafeInteger(client.ping_us) && client.ping_us >= 0, 'client-status')
     return
   }
@@ -99,17 +99,17 @@ function validate (row, result) {
   const modern = row.protocol >= 764
   check(c.intention === 2 && c.protocol === row.protocol, 'login-handshake')
   check(c.states.join() === (modern ? 'login,configuration,play' : 'login,play'), 'server-states')
-  check(c.login === (modern ? 'login' : 'play') && c.playerJoin === 'play' && c.offlineProfile, 'server-events')
+  check(c.login === (modern ? 'login' : 'play') && c.playerJoin === 'play' && c.offlineProfile === true, 'server-events')
   check(c.settings === (modern ? 'configuration' : 'play'), 'client-settings')
   check((c.registryPackets > 0) === modern && c.loginAck === modern && c.configurationAck === modern, 'configuration')
-  check(client.kind === 'join' && client.joined && client.joins === 1 &&
+  check(client.kind === 'join' && client.joined === true && client.joins === 1 &&
     client.configurations === Number(modern) && client.entity === 71, 'client-play')
   check(client.disconnected === auto && c.kick === auto, 'disconnect')
   check(c.threshold === (row.protocol === 5 ? null : 256) &&
     client.compression === c.threshold && c.loginThreshold === c.threshold, 'compression')
   check(c.sentFrames === client.frames_in && c.receivedFrames === client.frames_out &&
     c.decodedBytes === client.decoded_bytes, 'frame-counters')
-  check(client.teleports === 1 && c.positionMatched && client.position?.join() === '11.25,71,-3.25' &&
+  check(client.teleports === 1 && c.positionMatched === true && client.position?.join() === '11.25,71,-3.25' &&
     client.rotation?.join() === '24,-6', 'position-reply')
   const count = auto ? 2 : 1
   check(c.echoes.length === count && c.challenges === count && client.keepalives === count, 'keepalive-count')
@@ -118,7 +118,7 @@ function validate (row, result) {
     if (row.protocol >= 340) return width === 8
     return width >= 1 && width <= 5
   }
-  check(c.echoes.every(item => item.exact && validWidth(item.width) &&
+  check(c.echoes.every(item => item.exact === true && Number.isInteger(item.width) && validWidth(item.width) &&
     Number.isInteger(item.gapUs) && item.gapUs > 0 &&
     Number.isInteger(item.latencyMs) && item.latencyMs >= 0), 'keepalive-reply')
 }

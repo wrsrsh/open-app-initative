@@ -12,7 +12,7 @@ Quarry's published `ServerFactory` runs in its own `online_mode = False` mode wi
 
 ## Prepare a private lab
 
-Use CPython 3.14 on Linux x86-64 with pip and `strace`. The pure Python unit tests can run without third-party packages. Start in the repository root with `CLIENT` pointing to a trusted release executable. For the reference build, the client SHA-256 is `8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68`. For a different reviewed build supply its approved `--client-sha256 HEX`.
+Use CPython 3.14 on Linux x86-64 with pip and `strace`. The pure Python unit tests can run without third-party packages. Start in the repository root with `CLIENT` pointing to a trusted release executable. The runner’s older default client SHA-256 is `8f684c8342a0951184ae8a6004ab166fddaf39cc91df696c8516476e281fbf68`. For a different reviewed build supply its approved `--client-sha256 HEX`.
 
 ```sh
 set -eu
@@ -47,18 +47,22 @@ The runner verifies the executable, installed package files, Quarry archive and 
 ## Run offline
 
 ```sh
+# Reviewed decoder build from 0ed7493. Use the trusted digest for your build.
+expected=afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d
 for suite in focus all
 do
   base="$lab/$suite"
   timeout 150s strace -f -qq -e trace=socket,bind,listen,connect \
     -o "$base.trace" python3 -I -S -B "$d/run.py" --client "$CLIENT" \
-    --archive "$archive" --site "$lab/site" --suite "$suite" --report "$base.json"
-  python3 -I -S -B "$d/verify.py" "$base.json" "$base.trace" > "$base.audit.json"
+    --client-sha256 "$expected" --archive "$archive" --site "$lab/site" \
+    --suite "$suite" --report "$base.json"
+  python3 -I -S -B "$d/verify.py" --client-sha256 "$expected" \
+    "$base.json" "$base.trace" > "$base.audit.json"
   cat "$base.audit.json"
 done
 ```
 
-A successful run requires exit zero and `ok: true` in both reports. Use new paths on every run. The runner creates a private report exclusively and stops at the first failed lifecycle. Keep reports, traces, wheels, binaries and the source archive private. The audit rechecks the receipts and uses the [existing trace parser](../legacy/audit.py) to match every socket, ephemeral bind, listen and connect to the ordered plan. Each executable must already be trusted. The post-run audit is not a sandbox.
+Use the same independently trusted client digest for the runner and the verifier. Without the option the verifier checks the format of the recorded digest but has no external value to compare it to. A successful run requires exit zero and `ok: true` in both reports. Use new paths on every run. The runner creates a private report exclusively and stops at the first failed lifecycle. Keep reports, traces, wheels, binaries and the source archive private. The audit rechecks the receipts and uses the [existing trace parser](../legacy/audit.py) to match every socket, ephemeral bind, listen and connect to the ordered plan. Each executable must already be trusted. The post-run audit is not a sandbox.
 
 Both families run by default. Use `--ipv4-only` to request a smaller, explicitly labelled matrix if IPv6 is unavailable. The Python process blocks outbound dials and non-loopback binds. Only the local Rust children connect. A child has a 5.5-second protocol timeout and each lifecycle has a seven-second supervisory deadline. At most one listener and two client processes are active at once.
 
@@ -76,5 +80,7 @@ The application supplies Play fields using Quarry's serializers, schedules chall
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | Focus, both families | 6 | 36 | 18 | 12 | 6 | 6 | 18 |
 | All, both families | 48 | 288 | 144 | 96 | 48 | 48 | 144 |
+
+The decoder recheck with the explicit hash above passed all six focus lifecycles and all 48 full lifecycles, with exactly the counts shown. The trace matched all 288 connections on the full run. The verifier rejected the earlier Linux kit digest when applied to the same report. The focus cases also appear in the full selection.
 
 The full selection includes all 24 Quarry release tables from 1.7.5 through 1.15.2 with the classic Play entry format. It uses explicit protocol numbers. It makes no claim about automatic version discovery, later registry and configuration phases, authenticated sessions, world data or rendering. The [separate Go fixture](../secondary/README.md) covers the newer 776–778 layouts.
