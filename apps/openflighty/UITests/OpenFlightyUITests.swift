@@ -1967,13 +1967,19 @@ final class OpenFlightyUITests: XCTestCase {
             let match = app.descendants(matching: .any).matching(query).firstMatch
             XCTAssertTrue(match.waitForExistence(timeout: 6), id + " · " + text, file: file, line: line)
         }
-        func enter(_ id: String, _ value: String, file: StaticString = #filePath, line: UInt = #line) {
-            let input = element("gates.input." + id)
+        func enter(_ id: String, _ value: String, continues: Bool = false,
+                   file: StaticString = #filePath, line: UInt = #line) {
+            let input = app.textFields["gates.input." + id]
             XCTAssertTrue(input.waitForExistence(timeout: 5), id, file: file, line: line)
-            if !input.isHittable { app.swipeUp() }
-            XCTAssertTrue(input.wait(for: \.isHittable, toEqual: true, timeout: 4), id, file: file, line: line)
-            input.tap()
-            input.typeText(value)
+            if !continues {
+                if !input.isHittable { app.swipeUp() }
+                XCTAssertTrue(input.wait(for: \.isHittable, toEqual: true, timeout: 5), id, file: file, line: line)
+                input.tap()
+            }
+            // Advance using the actual Next key. A field covered by the
+            // keyboard cannot receive a second direct tap.
+            input.typeText(value + "\n")
+            XCTAssertEqual(input.value as? String, value, file: file, line: line)
         }
 
         tap("search-open")
@@ -1991,14 +1997,14 @@ final class OpenFlightyUITests: XCTestCase {
         read("gates.sign", "San Francisco")
         XCTAssertFalse(element("gates.save").isEnabled)
         enter("terminal", "2")
-        enter("gate", "C12\n")
+        enter("gate", "C12", continues: true)
         read("gates.sign", "Gate C12")
         shot("flighty-244-departure-assignment")
         tap("gates.arrival")
         read("gates.sign", "Los Angeles")
         enter("arrivalTerminal", "B")
-        enter("exitGate", "D6")
-        enter("baggage", "17\n")
+        enter("exitGate", "D6", continues: true)
+        enter("baggage", "17", continues: true)
         read("gates.sign", "Baggage belt 17")
         shot("flighty-245-baggage-draft")
         tap("gates.save")

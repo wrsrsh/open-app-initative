@@ -27,39 +27,46 @@ struct FlightGatePanel: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                if interrupted {
-                    ContentUnavailableView("Gate details unavailable", systemImage: "exclamationmark.triangle",
-                                           description: Text("Check the current flight status with the airline."))
-                } else {
-                    VStack(alignment: .leading, spacing: 15) {
-                        tabs
-                        airportSign
-                        if draft.editable {
-                            VStack(spacing: 0) {
-                                ForEach(fields, id: \.self) { field in
-                                    if field != fields.first { Divider().padding(.leading, 14) }
-                                    entry(field)
+            ScrollViewReader { scroller in
+                ScrollView {
+                    if interrupted {
+                        ContentUnavailableView("Gate details unavailable", systemImage: "exclamationmark.triangle",
+                                               description: Text("Check the current flight status with the airline."))
+                    } else {
+                        VStack(alignment: .leading, spacing: 15) {
+                            tabs
+                            airportSign
+                            if draft.editable {
+                                VStack(spacing: 0) {
+                                    ForEach(fields, id: \.self) { field in
+                                        if field != fields.first { Divider().padding(.leading, 14) }
+                                        entry(field).id(field)
+                                    }
                                 }
+                                .background(Color.surface, in: .rect(cornerRadius: 17))
                             }
-                            .background(Color.surface, in: .rect(cornerRadius: 17))
-                        }
-                        if let invalid = draft.invalidField {
-                            Text(invalid.title + " · " + FlightGateDraft.Issue.invalid.localizedDescription)
-                                .font(.subheadline).foregroundStyle(.red)
-                                .accessibilityIdentifier("gates.validation")
-                        }
-                        if let failure {
-                            Text(failure).font(.subheadline).foregroundStyle(.red)
-                                .accessibilityIdentifier("gates.failure")
-                        }
-                        Label(source, systemImage: "info.circle")
-                            .font(.footnote).foregroundStyle(.secondary)
-                            .accessibilityIdentifier("gates.source")
-                    }.padding(16)
+                            if let invalid = draft.invalidField {
+                                Text(invalid.title + " · " + FlightGateDraft.Issue.invalid.localizedDescription)
+                                    .font(.subheadline).foregroundStyle(.red)
+                                    .accessibilityIdentifier("gates.validation")
+                            }
+                            if let failure {
+                                Text(failure).font(.subheadline).foregroundStyle(.red)
+                                    .accessibilityIdentifier("gates.failure")
+                            }
+                            Label(source, systemImage: "info.circle")
+                                .font(.footnote).foregroundStyle(.secondary)
+                                .accessibilityIdentifier("gates.source")
+                        }.padding(16)
+                    }
+                }
+                .scrollDismissesKeyboard(.interactively)
+                .onChange(of: input) { _, field in
+                    guard let field else { return }
+                    // Next may focus a field that was below the keyboard.
+                    withAnimation { scroller.scrollTo(field, anchor: .center) }
                 }
             }
-            .scrollDismissesKeyboard(.interactively)
             .background(Color.flightBackground.ignoresSafeArea())
             .navigationTitle("Gates & Baggage")
             .navigationBarTitleDisplayMode(.inline)
