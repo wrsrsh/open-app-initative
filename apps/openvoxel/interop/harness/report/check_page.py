@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "5987eb8bae41e54f9e9be5411ecd8dd18a1477b47c5aa16bf998626cd2d6d707"
+DIGEST = "fd12cee84f8b275707aaedd9f4067d6317ad5671f6374c87dd0c903fbf3702b3"
 
 
 def verify_input(source):
@@ -114,7 +114,7 @@ def verify_browser(browser, report, width):
         verify_size(page)
     speeds = sorted(100 * (1 - after / before) for before, after, _ in
                     (row["stream"]["session_us"] for row in report["stream"]))
-    assert page.locator("#delta").inner_text() == "–".join(f"{n:.1f}" for n in speeds) + "%"
+    assert page.locator("#delta").inner_text() == "–".join(dict.fromkeys(f"{n:.1f}" for n in speeds)) + "%"
     assert page.locator("#peak").inner_text() == f'{report["timing"]["peak"]:,} KiB'
     assert f'{report["timing"]["startup"] / 1000:.3f} ms' in page.locator("#startup").inner_text()
     page.locator("summary").click()

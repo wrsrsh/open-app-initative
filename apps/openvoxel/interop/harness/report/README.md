@@ -48,15 +48,15 @@ The [greeting harness](../greeting/README.md) adds 284 cases on the 13 legacy na
 
 The aggregate keeps `stage` at `status` for these rows. An additional `greeting` flag means the separate check observed a challenge and a disconnect without sending any response. A first reply cannot be counted as a successful login.
 
-The complete example for Rust client `62c3d66` has 1,255 checks, of which 22 new cases intentionally end before a socket connects. An absent or inconsistent receipt stops publication. The prior 953 and 971 case configurations remain available without this option.
+The complete example for Rust client `0ed7493` has 1,255 checks, of which 22 new cases intentionally end before a socket connects. An absent or inconsistent receipt stops publication. The prior 953 and 971 case configurations remain available without this option.
 
 ```sh
 python3 -B apps/openvoxel/interop/harness/report/collect.py \
-  --live checkpoints/interop-live-10 \
-  --early checkpoints/interop-early-04 \
-  --timing checkpoints/interop-performance-series-05 \
-  --secondary checkpoints/interop-secondary-04 \
-  --greeting checkpoints/interop-greeting-02 \
-  --stream checkpoints/interop-stream-10 \
+  --live checkpoints/interop-live-11 \
+  --early checkpoints/interop-early-05 \
+  --timing checkpoints/interop-performance-series-06 \
+  --secondary checkpoints/interop-secondary-05 \
+  --greeting checkpoints/interop-greeting-03 \
+  --stream checkpoints/interop-stream-11 \
   --out with-greetings.json
 ```
