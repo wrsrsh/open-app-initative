@@ -68,3 +68,18 @@ Smoke uses IDs 5, 775 and 778. The full suite checks all 53 IDs, including the [
 Each client pipes its [stream](../../docs/session-events.md) to both native programs. The runner checks every sequence, phase, elapsed interval, cumulative counter, delta, rounded display rate and full-precision observer rate. It verifies that a pose clears on reconfiguration and that the peer received the requested replies. Trace timings and ephemeral ports can vary. The checks measure correctness.
 
 After closing a successful protocol 775 connection, the runner reuses its output in memory. It checks 15 rejected variants, one redacted terminal error and two successful replays on fresh pipes. Validation includes the exact retained prefix, diagnostic line number and exit status. Each test holds just that exchange for comparison, with independent limits of 16,777,216 characters of stdout and 4,096 characters of stderr per program. The suites do not generate the separate one-million-event or 1 GiB parser stress inputs.
+
+## Check native column tracking
+
+The optional [column extension](../../native-addon/COLUMNS.md) receives the same live stream as the monitor and observer. Build it and append both arguments to the setup above, before running either suite.
+
+```sh
+cargo build --manifest-path "$root/native-addon/Cargo.toml" --release --locked --offline --example column_interest
+columns="$root/native-addon/target/release/examples/column_interest"
+sha256sum "$columns"
+set -- "$@" --columns "$columns" --columns-sha256 "$COLUMNS_SHA256"
+```
+
+Set `COLUMNS_SHA256` to a separately approved digest. Without these options the original monitor plan and report shape remain unchanged. With the options, each source row goes to a third pipe. The checker reconstructs each expected position and rotation from the peer script, compares them with client telemetry, enumerates all 25 columns near the target at radius 2, calculates literal set differences, rejects overlapping or oversized rectangles, and compares the event numbers and exact additions and removals. It checks exit status and the final counts. On the intentional interruptions the extension must fail without a summary. The private report includes only the per-session counts and executable identity for this consumer. The offline corruption suite still exercises the monitor alone.
+
+The Linux run used `--client-sha256 afc04ddc5e340a9df7ec6845a16d51b35d57fce9ca91d173ec8070111fffa54d` and `--columns-sha256 f7919cd8afd996de9e4349b8d32f7d389dd5497aaf3f1eeab14920c9da3e900f` with the other default pins. Both smoke checks passed 7/7, with and without column tracking. The full traced run passed 86/86 over 53 wire IDs. It included 56 clean disconnects, 30 expected failures and 86 audited IPv4 loopback connections. All 8,518 positions and 8,518 echoes were checked by the peer. Across the 17,230 stream records the column checker validated 288 deltas adding and removing 2,575 columns each way. Long sessions on 5, 775 and 778 exercised moves across column boundaries. These synthetic cases reuse existing wire formats and add no release mappings.

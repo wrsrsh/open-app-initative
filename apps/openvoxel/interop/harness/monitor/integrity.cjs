@@ -53,7 +53,9 @@ function cache () {
 function binaries (args, pins) {
   const paths = {}
   const hashes = {}
-  for (const name of ['client', 'monitor', 'observer']) {
+  const names = ['client', 'monitor', 'observer']
+  if (args.columns) names.push('columns')
+  for (const name of names) {
     const path = realpathSync(args[name])
     const hash = sha256(path)
     pinned(hash, args[name + '-sha256'] ?? pins[name], name + '-sha256')

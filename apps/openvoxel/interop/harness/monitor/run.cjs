@@ -12,6 +12,7 @@ const usage = [
   'node run.cjs --client PATH --monitor PATH --observer PATH --schemas DIR --report NEW_FILE',
   '             [--suite smoke|all] [--client-sha256 HEX] [--monitor-sha256 HEX]',
   '             [--observer-sha256 HEX] [--modules-sha256 HEX]',
+  '             [--columns PATH --columns-sha256 HEX]',
   'node run.cjs --inspect-cache'
 ].join('\n')
 
@@ -23,6 +24,7 @@ function options (args) {
     options: {
       client: argument, monitor: argument, observer: argument, schemas: argument, report: argument,
       'client-sha256': argument, 'monitor-sha256': argument, 'observer-sha256': argument,
+      columns: argument, 'columns-sha256': argument,
       'modules-sha256': argument, suite: argument, 'inspect-cache': flag, help: flag
     }
   })
@@ -30,6 +32,9 @@ function options (args) {
   if (values.help || values['inspect-cache']) {
     check(tokens.length === 1, 'unexpected-flags')
     return values
+  }
+  if ('columns' in values || 'columns-sha256' in values) {
+    check(values.columns && values['columns-sha256'], 'column-binary-and-hash-required')
   }
   values.suite ??= 'smoke'
   check(['all', 'smoke'].includes(values.suite), 'invalid-suite')

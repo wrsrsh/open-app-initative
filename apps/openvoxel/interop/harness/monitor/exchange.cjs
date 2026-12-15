@@ -5,6 +5,7 @@ const { once } = require('node:events')
 const { createServer } = require('node:net')
 const { check } = require('./safe.cjs')
 const { verify } = require('./checks.cjs')
+const { radius, verifyColumns } = require('./columns.cjs')
 
 const host = '127.0.0.1'
 
@@ -76,6 +77,7 @@ async function exchange (paths, peer, row, plan) {
     }
     const monitor = start(paths.monitor, ['--plain'])
     const observer = start(paths.observer, [])
+    const columns = paths.columns && start(paths.columns, ['--radius', String(radius)])
     const source = start(paths.client, [
       'join', host + ':' + address.port, '--protocol', String(row.protocol), '--name', peer.username,
       '--until', 'disconnect', '--timeout-ms', String(timeout), '--stream'
@@ -83,13 +85,15 @@ async function exchange (paths, peer, row, plan) {
     source.child.stdin.end()
     source.child.stdout.pipe(monitor.child.stdin)
     source.child.stdout.pipe(observer.child.stdin)
-    const completed = Promise.all([served.promise, source.result, monitor.result, observer.result])
+    if (columns) source.child.stdout.pipe(columns.child.stdin)
+    const completed = Promise.all([served.promise, source.result, monitor.result, observer.result, columns?.result])
     const limit = new Promise((resolve, reject) => {
       deadline = setTimeout(() => reject(new Error('timeout')), timeout + 3500)
     })
-    const [log, client, view, projection] = await Promise.race([completed, limit])
+    const [log, client, view, projection, tracked] = await Promise.race([completed, limit])
     check(!second, 'multiple-connections')
     const result = verify(row.protocol, plan, log, client, view, projection)
+    if (columns) result.columns = verifyColumns(row.protocol, plan, client.out, tracked, peer.target)
     return { result, source: client.out, rendered: view.out }
   } finally {
     clearTimeout(deadline)

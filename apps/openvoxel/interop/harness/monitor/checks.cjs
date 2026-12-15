@@ -142,7 +142,13 @@ function summary (protocols) {
     passed: rows.filter(r => r.ok).length, events: sum('events'),
     positions: sum('rounds'), keepalives: sum('rounds'),
     expectedFailures: rows.filter(r => r.ok && r.expected !== 'disconnect').length,
-    afterEntryFailures: sum('afterEntryFailure')
+    afterEntryFailures: sum('afterEntryFailure'),
+    ...(rows.some(t => t.columns) && {
+      columnSessions: rows.filter(t => t.columns).length,
+      columnDeltas: rows.reduce((n, t) => n + (t.columns?.changes ?? 0), 0),
+      columnAdditions: rows.reduce((n, t) => n + (t.columns?.added ?? 0), 0),
+      columnRemovals: rows.reduce((n, t) => n + (t.columns?.removed ?? 0), 0)
+    })
   }
 }
 

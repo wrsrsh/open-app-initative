@@ -136,3 +136,45 @@ test('reject lost records, fake successful exits and unsafe source error project
     assert.throws(() => verify(...rows), error => !reason(error).includes('PRIVATE'))
   }
 })
+
+test('column tracker requires a separate executable pin and compares exact sets', () => {
+  const { verifyColumns } = require('./columns.cjs')
+  const base = ['--client', 'a', '--monitor', 'b', '--observer', 'c', '--report', 'out', '--schemas', 'cache']
+  assert.throws(() => options([...base, '--columns', 'bin']), /column-binary/)
+  assert.throws(() => options([...base, '--columns-sha256', pins.client]), /column-binary/)
+  assert.equal(options([...base, '--columns', 'bin', '--columns-sha256', pins.client]).columns, 'bin')
+  const ndjson = list => list.map(item => JSON.stringify(item)).join('\n') + '\n'
+  const source = ndjson(['join', 'position', 'position', 'disconnect'].map((event, i) => ({
+    ok: true, sequence: i + 1, event, position: [i === 1 ? -0.5 : 0, 10, 0], rotation: [0, 0]
+  })))
+  const expected = [
+    { kind: 'column_delta', sequence: 2, add: [[-3, -2, 2, 3]], remove: [] },
+    { kind: 'column_delta', sequence: 3, add: [[2, -2, 3, 3]], remove: [[-3, -2, -2, 3]] },
+    { kind: 'column_delta', sequence: 4, add: [], remove: [[-2, -2, 3, 3]] },
+    { kind: 'column_summary', protocol: 5, radius: 2, events: 4, positions: 2, changes: 3, added: 30, removed: 30 }
+  ]
+  const target = (id, n) => ({ pose: [n === 0 ? -0.5 : 0, 10, 0, 0, 0] })
+  const verify = (list, data = source) => verifyColumns(5, { rounds: 2 }, data,
+    { code: 0, err: '', out: ndjson(list) }, target)
+  assert.throws(() => verify(expected, source.replace('-0.5', '-0.75')), /column-peer-pose/)
+  assert.deepEqual(verify(expected), { changes: 3, added: 30, removed: 30 })
+  for (const alter of [
+    list => list.pop(),
+    list => list.push(list[3]),
+    list => { list[0].sequence++ },
+    list => { list[1].remove[0][1]++ },
+    list => { list[1].add[0][2] += 1000000 },
+    list => list[1].add.push(list[1].add[0]),
+    list => { list[2].remove = [] },
+    list => { list[3].added++ }
+  ]) {
+    const copy = structuredClone(expected)
+    alter(copy)
+    assert.throws(() => verify(copy))
+  }
+  const failed = { code: 1, err: 'Column tracking failed. Check the disconnect stream and output.\n', out: '' }
+  const failure = program => verifyColumns(5, { category: 'InvalidData' }, '{"ok":false}\n', program)
+  assert.deepEqual(failure(failed), { changes: 0, added: 0, removed: 0 })
+  assert.throws(() => failure({ ...failed, code: 0 }))
+  assert.throws(() => failure({ ...failed, out: ndjson([expected[3]]) }))
+})
