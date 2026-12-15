@@ -1,6 +1,16 @@
 //! A reusable, bounded packet codec. Read exactly one frame without seeking.
 //! The returned body borrows the connection's buffers until the next read.
-use flate2::{Compress, Compression, Decompress, FlushCompress, FlushDecompress, Status};
+use flate2::{Compress, Compression, FlushCompress, Status};
+use miniz_oxide::inflate::{
+    TINFLStatus,
+    core::{
+        DecompressorOxide, decompress,
+        inflate_flags::{
+            TINFL_FLAG_COMPUTE_ADLER32, TINFL_FLAG_PARSE_ZLIB_HEADER,
+            TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF,
+        },
+    },
+};
 use std::io::{self, BufRead, BufReader, Read};
 
 pub const MAX_FRAME: usize = (1 << 21) - 1;
@@ -121,12 +131,49 @@ fn copy_frame<'a>(input: &mut impl Read, n: usize, wire: &'a mut Vec<u8>) -> io:
     Ok(&wire[..n])
 }
 
+// Keep the decoder's tables off the stack of uncompressed sessions.
+#[cold]
+#[inline(never)]
+fn new_inflater() -> Box<DecompressorOxide> {
+    Box::new(DecompressorOxide::new())
+}
+
+// Each frame is an independent zlib stream. Start at offset zero with
+// non-wrapping output, so a match can only use bytes from this frame.
+// No extra streaming dictionary needs to be allocated or cleared.
+#[inline(never)]
+fn inflate_frame(
+    inflater: &mut Option<Box<DecompressorOxide>>,
+    expanded: &mut Vec<u8>,
+    src: &[u8],
+    expected: usize,
+) -> io::Result<()> {
+    // One spare byte distinguishes an exact fit from an overflowing stream.
+    if expanded.len() <= expected {
+        expanded.resize(expected + 1, 0);
+    }
+    let z = inflater.get_or_insert_with(new_inflater);
+    z.init();
+    let flags = TINFL_FLAG_PARSE_ZLIB_HEADER
+        | TINFL_FLAG_COMPUTE_ADLER32
+        | TINFL_FLAG_USING_NON_WRAPPING_OUTPUT_BUF;
+    let (status, consumed, produced) = decompress(z, src, &mut expanded[..=expected], 0, flags);
+    // Preserve the distinction between damaged data and an incomplete stream.
+    if (status as i32) < 0 && status != TINFLStatus::FailedCannotMakeProgress {
+        return Err(bad("invalid zlib stream"));
+    }
+    if status != TINFLStatus::Done || consumed != src.len() || produced != expected {
+        return Err(bad("zlib size or terminator mismatch"));
+    }
+    Ok(())
+}
+
 /// Reuse allocations across a connection. Plain sessions never initialize zlib.
 #[derive(Default)]
 pub struct Decoder {
     wire: Vec<u8>,
     expanded: Vec<u8>,
-    inflater: Option<Decompress>,
+    inflater: Option<Box<DecompressorOxide>>,
     pub frames: u64,
     pub body_bytes: u64,
 }
@@ -177,25 +224,7 @@ impl Decoder {
                 if expected < threshold {
                     return Err(bad("compressed packet below threshold"));
                 }
-                // One spare byte distinguishes an exact fit from an overflowing stream.
-                if self.expanded.len() <= expected {
-                    self.expanded.resize(expected + 1, 0);
-                }
-                let z = self.inflater.get_or_insert_with(|| Decompress::new(true));
-                z.reset(true);
-                let status = z
-                    .decompress(
-                        src.0,
-                        &mut self.expanded[..=expected],
-                        FlushDecompress::Finish,
-                    )
-                    .map_err(|_| bad("invalid zlib stream"))?;
-                if status != Status::StreamEnd
-                    || z.total_in() != src.0.len() as u64
-                    || z.total_out() != expected as u64
-                {
-                    return Err(bad("zlib size or terminator mismatch"));
-                }
+                inflate_frame(&mut self.inflater, &mut self.expanded, src.0, expected)?;
                 &self.expanded[..expected]
             }
         } else {
