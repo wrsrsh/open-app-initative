@@ -102,3 +102,52 @@ python3 -B "$d/tables.py" "${pins[@]}" "$out"/{1-peer-4,2-peer-5,3-peer-5,4-peer
 ```
 
 The reviewer rejects duplicated sample sets, changes in the Python, zlib or kernel versions, unequal pair counts and an unbalanced CPU assignment. It checks every report against the build pins and reruns the single-report verifier. Each confidence interval stays with its own run. The second table combines all raw samples per build and workload before taking nearest ranks. Burst time spans the timed writes through the final echo. CPU time comes from the child scheduler counters. Dividing its p50 by the number of timed frames includes the final barrier.
+
+## Replay the kit 3 and 4 codecs offline
+
+Run from `apps/openvoxel/interop` in a Git checkout with objects for
+`7f2dadac936a4524f34123bf202b783f76f1a5da` and
+`f188a2c597f96919a53987155a616c1e96ed74c0` and the locked Cargo dependencies
+already present. No private inputs are needed. The recorded environment
+was Linux x86_64, Rust 1.100.1, Python 3.14.4 and zlib 1.3.1. The corpus
+depends on the compressed bytes. The transcript includes Rust error text.
+A different toolchain can therefore fail an exact replay.
+
+```bash
+set -euo pipefail
+python3 -B -m unittest discover -s harness/transport-bench
+rustfmt --edition 2024 --config skip_children=true --check harness/transport-bench/parity.rs
+python3 -B harness/transport-bench/parity.py
+```
+
+[The runner](parity.py) generates 2,496 zlib streams from the same synthetic
+payload functions used by the CPU study. These include uniform, irregular
+and stored data between 64 bytes and 64 KiB before compression. It checks
+the SHA-256 of the 1,060,536-byte corpus, each revision's manifest, lockfile
+and `wire.rs` before compiling that revision. It disables Git lazy fetching
+and uses separate temporary Cargo targets with `--release --locked --offline`.
+The [driver](parity.rs) exercises the codec modules under the two recorded
+profiles. The resulting programs are test drivers. Use the server and
+[release sweep](../../docs/release-sweep.md) harnesses to check the packaged
+client executables.
+
+| Check per revision | Required result |
+| --- | --- |
+| 20 cases per zlib stream, each direct and via four buffered reads | 38,990 accepts, 210,610 errors and 105,656,320 decoded bytes |
+| ID and payload widths across compression thresholds and frame limits | 2,364 identical frames, 34,899,212 wire bytes and 214 matching errors |
+| Truncated and single-bit changes across four buffer widths | 10,324 prefixes rejected, 3,397 changed frames accepted and 3,515 rejected |
+| Repeated frames across 32 KiB refills | 50,688 frames decoded with exact bodies, counters and no remainder |
+
+The driver checks each buffered result against the direct read, including
+any unread suffix split across two slices. A read record stores the direct
+packet ID and payload or exact error kind and message, the unread suffix
+and the decoded byte count. A write record stores the complete frame or the
+error. For repeated frames the driver stores the encoded frame once per
+series and checks every decoded result. The runner compares both binary
+transcripts directly and then checks the recorded digest. A partial result,
+a nonzero exit or two identically wrong transcripts fail the run.
+
+The recorded transcript is 60,093,441 bytes with SHA-256
+`8e8273e2ffc9b52af72fd6afa42fd059f2382bed5d0ba25bcc809f9337a621b8`.
+Only a successful review emits the JSON summary. Temporary sources,
+binaries and transcripts are removed on normal return and handled errors.
