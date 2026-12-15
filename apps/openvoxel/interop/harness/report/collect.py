@@ -286,25 +286,64 @@ def stream_study(data, rounds, pairs, client):
     return result
 
 
-def review_greeting(directory, report, audit, digest, client, suite):
-    """Verify the whole exchange plan and its trace before publishing counts."""
+def review_exchange(reviewer, args, audit, digest, client, name):
+    """Run only a repository reviewer, never code from an evidence directory."""
     import subprocess
     import sys
 
-    reviewer = Path(__file__).resolve().parents[1] / "greeting" / "audit.py"
-    require(audit["reportSHA256"] == digest and
-            report["clientSHA256"] == audit["clientSHA256"] == client,
-            "unrelated greeting report")
-    # Run the bundled verifier separately so its peer module cannot shadow the
-    # reducer or load code from the directory containing the private inputs.
+    require(audit.get("reportSHA256") == digest and audit.get("clientSHA256") == client,
+            f"unrelated {name} attachment")
     check = subprocess.run(
-        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client, "--suite", suite,
-         str(directory / "report.json"), str(directory / "network.log")],
-        capture_output=True, timeout=15, check=False,
+        [sys.executable, "-E", "-s", "-B", str(reviewer), "--sha256", client, *args],
+        capture_output=True, timeout=20, check=False,
     )
     require(check.returncode == 0 and
             json.dumps(json.loads(check.stdout), sort_keys=True) == json.dumps(audit, sort_keys=True),
-            "greeting trace differs from audit")
+            f"{name} trace differs from audit")
+
+
+def review_greeting(directory, report, audit, digest, client, suite):
+    require(report["clientSHA256"] == client, "unrelated greeting report")
+    reviewer = Path(__file__).resolve().parents[1] / "greeting" / "audit.py"
+    args = ["--suite", suite, directory / "report.json", directory / "network.log"]
+    review_exchange(reviewer, args, audit, digest, client, "greeting")
+
+
+def protocol47(directory, report, audit, digest, client, rows):
+    """Keep the two meanings of ID 47 separate even when selectors overlap."""
+    reviewer = Path(__file__).resolve().parents[1] / "greeting" / "protocol47.py"
+    args = ["--report", directory / "report.json", "--trace", directory / "network.log"]
+    review_exchange(reviewer, args, audit, digest, client, "protocol 47")
+    families = [r for r in rows if r["id"] == 47]
+    early = [r for r in families if r["stage"] == "status" and r.get("greeting")]
+    play = [r for r in families if r["stage"] == "play"]
+    require(len(families) == 2 and len(early) == len(play) == 1 and
+            early[0]["releases"] == ["1.4.2"], "missing protocol 47 family")
+    selectors = {case["selector"] for case in report["tests"] if case["outcome"] == "play"}
+    require(set(play[0]["releases"]) == selectors - {"47", "auto"},
+            "unverified modern release for ID 47")
+    counts = audit["outcomes"]
+    return {"cases": audit["verifiedCases"], "beforeConnect": audit["noConnectCases"],
+            "connected": audit["syscalls"]["connect"], "challenges": counts["challenge"],
+            "disconnects": counts["disconnect"], "play": counts["play"], "auth": counts["auth"]}
+
+
+def sweep(directory, report, audit, digest, client, rows):
+    """Revalidate sockets and require the same stage for every individual name."""
+    reviewer = Path(__file__).resolve().parents[2] / "kit" / "sweep.py"
+    args = ["--report", directory / "report.json", "--trace", directory / "network.log"]
+    review_exchange(reviewer, args, audit, digest, client, "release sweep")
+    stages = {"status": "first_reply", "login": "offline_login", "play": "play"}
+    expected = {(label, r["id"], stages[r["stage"]]) for r in rows for label in r["releases"]}
+    receipts = report["releases"]
+    observed = {(r["release"], r["protocol"], r["stage"]) for r in receipts}
+    require(expected == observed and len(expected) == len(receipts) == 104,
+            "sweep disagrees with release matrix")
+    return {"cases": report["checks"], "connections": report["connections"],
+            "stops": report["authentication_stops"], "positions": report["position_replies"],
+            "playEchoes": report["play_echoes"], "earlyEchoes": report["early_echoes"],
+            "perName": {stage: next(r["checks"] for r in receipts if r["stage"] == target)
+                        for stage, target in stages.items()}}
 
 
 def greetings(directory, report, audit, digest, client, rows):
@@ -407,6 +446,15 @@ def build(dirs):
         receipt = read(dirs.protocol_39, "audit", "protocol39Audit")
         data["protocol39"] = protocol39(dirs.protocol_39, observed, receipt,
                                         hashes["protocol39"], client, before)
+    # Both studies overlap the canonical matrix. Neither changes a stage or total.
+    for option, key, reviewer in [("protocol_47", "protocol47", protocol47),
+                                  ("sweep", "sweep", sweep)]:
+        directory = getattr(dirs, option, None)
+        if directory:
+            require("greeting" in data, f"{key} requires the greeting baseline")
+            observed = read(directory, "report", key)
+            receipt = read(directory, "audit", key + "Audit")
+            data[key] = reviewer(directory, observed, receipt, hashes[key], client, rows)
     if getattr(dirs, "secondary", None):
         result, receipt = read(dirs.secondary, "report"), read(dirs.secondary, "audit", "goAudit")
         hashes["go"] = hashes.pop("report")
@@ -426,6 +474,8 @@ def main():
         parser.add_argument("--" + directory, type=Path, required=True)
     parser.add_argument("--greeting", type=Path, help="Early greeting reports and trace directory")
     parser.add_argument("--protocol-39", type=Path, help="Separate protocol 39 reports and trace")
+    parser.add_argument("--protocol-47", type=Path, help="Separate dual-stack ID 47 comparison")
+    parser.add_argument("--sweep", type=Path, help="Separate Rust release sweep and socket audit")
     parser.add_argument("--secondary", type=Path, help="Go peer and audit directory")
     parser.add_argument("--stream", type=Path, help="Paired CLI timing directory")
     parser.add_argument("--out", type=Path, required=True, help="New JSON file")

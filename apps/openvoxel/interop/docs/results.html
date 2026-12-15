@@ -77,9 +77,13 @@ input::placeholder{color:#566c66}
 .tag::before{background:currentColor}
 .explain h3{font-size:32px;margin:20px 0 8px}
 .explain p{font-size:15px;margin-top:10px}
-.focus39{margin-top:15px;border-radius:9px;background:var(--pale);padding:14px}
-.focus39 b{color:var(--tone)}
-.focus39 p{font-size:14px;margin-top:5px}
+.study{margin-top:15px;border-radius:9px;background:var(--pale);padding:14px}
+.study b{color:var(--tone)}
+.study p{font-size:14px;margin-top:5px}
+.replay{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+.replay b{font-size:14px}
+.replay code{display:block;user-select:all;overflow-wrap:anywhere;background:#ecf3ef;color:var(--sea);font:600 14px/1.6 ui-monospace,monospace;border-radius:6px;padding:8px 10px;margin-top:7px}
+.replay p{color:var(--hint);font-size:13px;margin-top:6px}
 dl{margin-top:19px;font-size:14px}
 dl>div{border-top:1px solid #dbe4dd;padding:9px 0;display:grid;grid-template-columns:39% minmax(0,1fr);gap:10px}
 dt{color:var(--hint)}
@@ -235,34 +239,39 @@ section{margin:24px 0}
 <div class="paper"><h3>What ran</h3><p>The Rust executable opened sockets without a JVM. The tests used 144 primary peer checks, 18 supplementary checks, 359 stress cases, 294 release selection cases, 138 early protocol cases, 18 checks with a second implementation and 284 first-reply checks.</p><p>Modern tests included a complete Play entry, position replies and exact keepalive echoes. The peer checked delivery. No authentication challenge was answered. The first-reply suite included 262 connections and 22 argument checks that stopped before connecting.</p></div>
 <div class="paper"><h3>What remains untested</h3><p>No public or retail server was exercised. There was no signed-in session, world simulation or rendering. These measurements cannot predict frame rates or internet latency.</p><p>Fabric Loader, Sodium and OptiFine were inspected separately as archives. Unmodified execution remains unsupported. No third-party code ran from those archives.</p></div>
 </div>
+<p class="sub" id="sweep" hidden></p>
 <details><summary>Executable and source reports · SHA-256</summary>
 <p class="small">Compare these digests with the measured binary and private JSON reports. The summary omits raw network logs and machine-specific paths.</p><dl id="digests"></dl>
 </details>
 </section>
 </main>
-<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build 7f2dada</span><a href="#coverage">Back to releases ↑</a></footer>
+<footer class="ends small"><span>Voxel Link &nbsp; / &nbsp; Offline report &nbsp; · &nbsp; Build f188a2c</span><a href="#coverage">Back to releases ↑</a></footer>
 </div>
 <script type="application/json" id="evidence">{
   "schema": 1,
-  "client": "c4f043824f26d0ebf4589b49acba6641d59f568c6641018217019380281d0ca7",
+  "client": "ccd01e76044ad128e9722e907238f0320771e5452a1c8df3e4a5b2150dc81fa8",
   "checks": 1255,
   "sources": {
     "versions": "57b6709c817cc9914694bbb9381f30b733d4ced8facb5ca6fd85b2059cd8c490",
-    "peer": "8cf2a7c6442a5ff86036f7c76de936e1c4efa4ee10002d9babf2f14ebc83102e",
-    "supplement": "7f3507382b6f4c66c39f25a6c691aefdf4617bf27a37aebb975756986e2be723",
-    "stress": "b5e0868b9a047a6b0822db21fa5343a5f4220016ff6190aa91fa3a3471dd4c0d",
-    "aliases-final": "9ff527e9ffdb3e4db1e067cb42e3e53cdd8f6f8c49dfda2a864bef492ae8b9fb",
-    "early": "00a50975e5eedb7ba7b9fa811e38c927cf209384b4f67e3f4a241c4becbede31",
-    "audit": "71521ec265ee682680833f452067ec7e045d86d84bc4a2db2b3c0bd24c10c0a0",
-    "timing": "7a4bf07d17c48bd21f772ea2b760152ae43ec308b70539e947720165489a6e94",
-    "greeting": "842ec93c18ee38a5e2b9b9c0a85715c5a3f3297b69da24a284d0e943bb4ce3af",
-    "greetingAudit": "dd62dba5b9bd9ac7cde1f74b86cb260d5820346bb825a88400eefe434252ddcb",
-    "protocol39": "ee7b514115d1ec273bcaf51b1ff703c1381cf931e47bef8b579169aa8cf9c02f",
-    "protocol39Audit": "360cf796996d16af22625062faa3644938fc5f4a99c9c3a3fba3af1aad50ca62",
-    "goAudit": "86fda837621d6a5466e9a3d6a847c06f7bd88fce1ea91b34850996985d0935f0",
-    "go": "aff7ade77c6f719d2502b84963ae4327b0930d10a0a9dfd72db74492ea6a4aa4",
-    "reproduction-1024": "bb4098001c050881a4a41f982064176fd0929274ff3162221821190a5c1cbd20",
-    "reproduction-2048": "3e37f45facac71a7954fbb110405f4bd1f6ee7af2216622e818773b3a2ef8aee"
+    "peer": "607eb4b9e484a3a505835406c4e46722f8c64fd0ed7bad4d2f41c160871dca81",
+    "supplement": "61c0243bede14fbff90b3af6336161ac94015cf300e15b734dd8b9160f78cdfd",
+    "stress": "6fd20e476ebbd212315cd3626c81c75d40ff566dca4c36a2d15770dad14298ab",
+    "aliases-final": "64a3d4d19378307c068f0caf2d594c94c66d14a492a9da3c01c101ce854019d8",
+    "early": "16f22de0dbaaa1bc4261111af9043b3860a2362579a9be05950afe12e093c573",
+    "audit": "acde959cad22ecde48a929f3fd459fde1804a299604beb8bdfc66eda0a0d9f8a",
+    "timing": "212a216dc048cb9128997fb9db960207b528d52e092744f05c6795c4db6b5f62",
+    "greeting": "f96279609d711bf53a30ed59a048b706172d137b7c6dc3bad4183cf7552a5172",
+    "greetingAudit": "ff78535630090b93b18533548ef0ddea3040f8fd59e33f9809cde34295f5775a",
+    "protocol39": "62d19ac88902900fa2d268900f5327f981007ed7e9795182230cbebf6ac9462a",
+    "protocol39Audit": "b590f2414c67aebba583a31f816e774ee0d3fcf5267c7725fb271346e732ebd6",
+    "protocol47": "69730e9cd76b530c87414ef3a20b0063cc0e3b9907b90a75f17937fc6393a9ae",
+    "protocol47Audit": "4d526ab60a3d2f0918f74458d8c1ccc7f633b9ddbd84457b18ec458ae0b7a3e1",
+    "sweep": "acb70923e2926e58688016c85a5db3d52926cafcdc537d6bb79f6a870d05ff18",
+    "sweepAudit": "f1ba1ae71f53a8462e8df73dae506a9e9eeaedbb056005e1e664d6e2fccc5285",
+    "goAudit": "6994e2854614f74fb3e6a9545e6b7abf85d522ec518677ef7c3fb00e6b4cb996",
+    "go": "5e3039239df568f6b3c5671118453a3fe9b7dd70ec6c50e40748c1b1cb9d77f9",
+    "reproduction-1024": "8372f4132ba72d33f4b91bcb433f5141578792eab0ef4f71d20110a4543d161f",
+    "reproduction-2048": "f1209e170e9ef4445072e1853647bd8ace6cf09f9df6379ac6d04875baf328fa"
   },
   "rows": [
     {
@@ -1107,122 +1116,122 @@ section{margin:24px 0}
     }
   ],
   "timing": {
-    "peak": 3148,
-    "startup": 3550,
+    "peak": 3144,
+    "startup": 3384,
     "groups": [
       {
         "id": 5,
         "join": [
-          441,
-          662,
-          825
+          433,
+          601,
+          5857
         ],
         "keepalive": [
-          501,
-          630,
-          727
+          466,
+          594,
+          1247
         ],
         "soak": [
-          361758,
-          363855,
-          364487
+          361634,
+          363795,
+          370961
         ],
         "status": [
-          64,
-          99,
-          625
+          67,
+          95,
+          592
         ]
       },
       {
         "id": 47,
         "join": [
-          583,
-          749,
-          1154
+          573,
+          796,
+          881
         ],
         "keepalive": [
-          784,
-          1089,
-          1402
+          768,
+          984,
+          1504
         ],
         "soak": [
-          365485,
-          378990,
-          389232
+          365477,
+          368511,
+          389071
         ],
         "status": [
-          66,
-          121,
-          261
+          64,
+          101,
+          282
         ]
       },
       {
         "id": 764,
         "join": [
-          792,
-          1204,
-          2771
+          783,
+          946,
+          1105
         ],
         "keepalive": [
-          798,
-          1166,
-          1582
+          776,
+          991,
+          1060
         ],
         "soak": [
-          364019,
-          366291,
-          384918
+          364141,
+          367305,
+          378598
         ],
         "status": [
-          67,
-          158,
-          321
+          64,
+          146,
+          230
         ]
       },
       {
         "id": 775,
         "join": [
-          829,
-          1179,
-          1233
+          825,
+          1072,
+          5917
         ],
         "keepalive": [
-          870,
-          989,
-          1348
+          843,
+          1192,
+          6879
         ],
         "soak": [
-          364801,
-          367858,
-          378697
+          365049,
+          367793,
+          388800
         ],
         "status": [
-          69,
-          114,
-          369
+          72,
+          245,
+          3451
         ]
       },
       {
         "id": 778,
         "join": [
-          777,
-          1682,
-          17204
+          757,
+          929,
+          992
         ],
         "keepalive": [
-          932,
-          1152,
-          13777
+          920,
+          1153,
+          15066
         ],
         "soak": [
-          367079,
-          370433,
-          390291
+          366600,
+          369431,
+          386427
         ],
         "status": [
-          67,
-          321,
-          3976
+          70,
+          131,
+          341
         ]
       }
     ]
@@ -1247,9 +1256,31 @@ section{margin:24px 0}
     "timeouts": 12,
     "budgetMs": 1800,
     "closeMs": [
-      1809,
-      1852
+      1817,
+      1854
     ]
+  },
+  "protocol47": {
+    "cases": 154,
+    "beforeConnect": 72,
+    "connected": 86,
+    "challenges": 4,
+    "disconnects": 4,
+    "play": 24,
+    "auth": 24
+  },
+  "sweep": {
+    "cases": 792,
+    "connections": 960,
+    "stops": 208,
+    "positions": 336,
+    "playEchoes": 336,
+    "earlyEchoes": 14,
+    "perName": {
+      "status": 6,
+      "login": 6,
+      "play": 8
+    }
   },
   "go": [
     776,
@@ -1263,26 +1294,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          15439.5,
-          11335.5,
+          15203.0,
+          11058.5,
           28
         ],
         "cpu_us": [
-          16796.5,
-          12694.5,
+          16565.0,
+          12457.0,
           28
         ]
       },
       "json": {
         "session_us": [
-          8823.5,
-          8685.5,
-          18
+          8685.0,
+          8576.5,
+          21
         ],
         "cpu_us": [
-          10519.0,
-          10275.0,
-          20
+          10390.5,
+          10142.0,
+          21
         ]
       }
     },
@@ -1292,26 +1323,26 @@ section{margin:24px 0}
       "baseline": "bf924fa3f6d3280d7f62c850134b7df3640cd6dec7a8a3346d2f063418aa099f",
       "stream": {
         "session_us": [
-          30797.0,
-          22362.0,
+          30448.5,
+          22063.5,
           24
         ],
         "cpu_us": [
-          32154.5,
-          23699.0,
+          31918.0,
+          23496.5,
           24
         ]
       },
       "json": {
         "session_us": [
-          17421.5,
-          17051.5,
-          15
+          17061.5,
+          16853.5,
+          18
         ],
         "cpu_us": [
-          18995.0,
-          18591.5,
-          18
+          18645.5,
+          18286.5,
+          21
         ]
       }
     }
@@ -1392,14 +1423,28 @@ function detail({row:r,label}){
   if(others.length) pair(dl,'Same layout',others.join(', '));
   if(r.id===39&&evidence.protocol39){
     const f=evidence.protocol39;
-    const panel=add(info,'div',undefined,'focus39');
+    const panel=add(info,'div',undefined,'study focus39');
     add(panel,'b',f.cases+' separate checks passed');
     add(panel,'p','For '+f.selectors.slice(0,2).join(', ')+' and numeric ID '+f.selectors[2]+' on IPv4 and IPv6, the client closed after '+f.challenges+' challenges and '+f.disconnects+' disconnects without sending another byte.');
     add(panel,'p','All '+f.prefixes+' incomplete replies failed at EOF. All '+f.timeouts+' slow replies timed out on a single '+f.budgetMs+' ms budget.');
     add(panel,'p','These checks sit outside the 1,255 total.');
   }
-  if(r.id===47) add(info,'p','ID 47 also appears in a different packet family. Select 1.4.2 for an early reply or a 1.8 release for Play entry.','small');
+  if(r.id===47&&evidence.protocol47){
+    const f=evidence.protocol47;
+    const panel=add(info,'div',undefined,'study focus47');
+    add(panel,'b',f.cases+' separate checks · two formats');
+    add(panel,'p',r.stage==='status'
+      ? '1.4.2 uses the early handshake. The client closed after '+f.challenges+' challenges and '+f.disconnects+' disconnects without replying.'
+      : 'The 1.8 family uses framed packets. The peer verified '+f.play+' Play sessions and '+f.auth+' authentication stops without a response.');
+    add(panel,'p','Across both formats, '+f.connected+' checks connected and '+f.beforeConnect+' stopped before TCP. These checks sit outside the 1,255 total.');
+  }
   if(evidence.go.includes(r.id)) add(info,'p','A second implementation exercised this protocol over IPv4 and IPv6.','small');
+  if(evidence.sweep){
+    const replay=add(info,'div',undefined,'replay');
+    add(replay,'b','Run in Linux kit 4');
+    add(replay,'code','./demo --check '+label);
+    add(replay,'p',evidence.sweep.perName[r.stage]+' checks passed on IPv4 and IPv6 in the separate Rust sweep.');
+  }
 }
 function activate(button,item,move=false){
   chosen=item.label;
@@ -1485,6 +1530,13 @@ el('paired').textContent=paired.map(x=>{
 }).join(' ');
 el('peak').textContent=evidence.timing.peak.toLocaleString('en-US')+' KiB';
 el('startup').textContent='Starting the CLI with --help took '+ms(evidence.timing.startup)+' ms at the median across 40 launches. This control opens no socket.';
+if(evidence.sweep){
+  const s=evidence.sweep;
+  el('sweep').hidden=false;
+  el('sweep').append('Run ');
+  add(el('sweep'),'code','./demo --all');
+  el('sweep').append(' in Linux kit 4 to repeat the separate Rust sweep. Its '+s.cases+' checks used '+s.connections+' loopback connections. The peers matched '+s.positions+' position replies, '+s.playEchoes+' Play echoes, '+s.earlyEchoes+' early echoes and '+s.stops+' stops without an authentication response. These overlapping checks do not increase the matrix total.');
+}
 pair(el('digests'),'Rust binary',evidence.client,true);
 pair(el('digests'),'Baseline binary',paired[0].baseline,true);
 for(const [name,hash] of Object.entries(evidence.sources)) pair(el('digests'),name,hash,true);

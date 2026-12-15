@@ -242,5 +242,74 @@ class Replays(unittest.TestCase):
             collect.timing(data)
 
 
+@unittest.skipUnless(os.getenv("VOXEL_EXTENDED_DIR"), "optional protocol 47 and release sweep")
+class ExtendedReplays(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        p = Path(os.environ["VOXEL_EXTENDED_DIR"])
+        cls.base = dict(live=p / "live", early=p / "early", timing=p / "timing",
+                        secondary=p / "secondary", greeting=p / "greeting-baseline",
+                        protocol_39=p / "greeting-protocol-39")
+        cls.attachments = dict(protocol_47=p / "greeting-protocol-47", sweep=p / "sweep")
+
+    def test_overlapping_checks_never_increase_the_matrix(self):
+        original = collect.build(SimpleNamespace(**self.base))
+        full = collect.build(SimpleNamespace(**self.base, **self.attachments))
+        self.assertEqual(full["checks"], 1255)
+        self.assertEqual(full.pop("protocol47"), dict(cases=154, connected=86, beforeConnect=72,
+                                                    challenges=4, disconnects=4, play=24, auth=24))
+        self.assertEqual(full.pop("sweep"), dict(cases=792, connections=960, stops=208,
+                                                positions=336, playEchoes=336, earlyEchoes=14,
+                                                perName=dict(status=6, login=6, play=8)))
+        for field in ("sweep", "sweepAudit", "protocol47", "protocol47Audit"):
+            self.assertRegex(full["sources"].pop(field), r"^[0-9a-f]{64}$")
+        self.assertEqual(original, full)
+
+    def test_mixed_or_incomplete_attachments(self):
+        for name, other in (("protocol_47", "sweep"), ("sweep", "protocol_47")):
+            with self.subTest(name=name):
+                dirs = SimpleNamespace(**self.base, **self.attachments)
+                setattr(dirs, name, self.attachments[other])
+                with self.assertRaises(collect.Mismatch):
+                    collect.build(dirs)
+                dirs = SimpleNamespace(**self.base, **self.attachments)
+                dirs.greeting = dirs.protocol_39 = None
+                setattr(dirs, other, None)
+                with self.assertRaises(collect.Mismatch):
+                    collect.build(dirs)
+
+    def test_rehashed_extra_socket_still_fails_review(self):
+        import tempfile
+        from hashlib import sha256
+
+        for key, src in self.attachments.items():
+            with self.subTest(key=key), tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                report = (src / "report.json").read_bytes()
+                trace = (src / "network.log").read_bytes()
+                trace += trace.splitlines(keepends=True)[0]
+                review = json.loads((src / "audit.json").read_bytes())
+                review["traceSHA256"] = sha256(trace).hexdigest()
+                (folder / "report.json").write_bytes(report)
+                (folder / "network.log").write_bytes(trace)
+                (folder / "audit.json").write_text(json.dumps(review))
+                dirs = SimpleNamespace(**self.base, **{key: folder})
+                with self.assertRaisesRegex(collect.Mismatch, "trace differs"):
+                    collect.build(dirs)
+
+    def test_id_47_must_keep_both_stages(self):
+        initial = collect.build(SimpleNamespace(**self.base))
+        rows = initial["rows"]
+        for row in rows:
+            if row["id"] == 47 and row["stage"] == "play":
+                row["stage"] = "status"
+        for key, reviewer in (("sweep", collect.sweep), ("protocol_47", collect.protocol47)):
+            directory = self.attachments[key]
+            report = json.loads((directory / "report.json").read_bytes())
+            audit = json.loads((directory / "audit.json").read_bytes())
+            with self.subTest(key=key), self.assertRaises(collect.Mismatch):
+                reviewer(directory, report, audit, audit["reportSHA256"], initial["client"], rows)
+
+
 if __name__ == "__main__":
     unittest.main()

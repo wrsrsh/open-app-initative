@@ -50,19 +50,19 @@ Use `--json` for machine-readable results. The modern join also supports [live p
 
 Download [the offline report](docs/results.html) and open it directly in a browser. It includes the release names, stage, timing distributions and SHA-256 digests for one measured executable. The embedded values are a fixed snapshot, independent of later additions to the client.
 
-| Furthest observed exchange in build `7f2dada` | Stable names | Protocol groups |
+| Furthest observed exchange in build `f188a2c` | Stable names | Protocol groups |
 | --- | ---: | ---: |
 | Play entry with verified control replies | 84 | 53 |
 | Early offline login | 7 | 4 |
 | Earlier status and first reply, without login | 13 | 9 |
 
-All 1,255 cases passed, including expected refusals, malformed input and interruptions. The separate 162 protocol 39 checks verified first replies and rejection behavior on both loopback families. They add no release names or logins. The two separate numbering schemes overlap at 47. A matching packet layout can cover several release names. Each group can share a peer implementation. No actual server distribution was installed.
+All 1,255 cases passed, including expected refusals, malformed input and interruptions. The separate 162 protocol 39 checks verified first replies and rejection behavior on both loopback families. The 154 separate checks at protocol 47 distinguished the two handshake formats. The Rust sweep passed all 792 checks and saw no answer to any of its 208 authentication challenges. These overlapping studies add no release names or logins. No retail server distribution was installed.
 
-The offline report uses the first full timing run of `7f2dada`. Across five protocols, median Play entry took 441–829 µs. The slowest entry took 17,204 µs on protocol 778. The startup control took 3.550 ms at the median. Peak process resident memory reached 3,148 KiB across 800 measured sessions.
+The offline report uses the first full candidate timing run of `f188a2c`. Across five protocols, median Play entry took 433–825 µs. The slowest entry took 5,917 µs on protocol 775. The startup control took 3.384 ms at the median. Peak process resident memory reached 3,144 KiB across 800 measured sessions.
 
-The [short-frame comparison](docs/buffered-lengths.md) measured 5.81–5.90% less scheduled client CPU than `0ed7493` on plain frames with 17-byte bodies. Long delays varied across trials. The report's 26.6–27.4% reduction in median stream time uses a much earlier build from before output buffering. These separate loopback comparisons do not predict Internet latency or frame rates.
+The report's 27.3–27.5% reduction in median stream time compares with the build from before output buffering. The earlier [short-frame comparison](docs/buffered-lengths.md) measured `7f2dada` against `0ed7493`. These separate loopback comparisons do not predict Internet latency or frame rates.
 
-A separate endurance study used build `82828cb`. Seven overlapping paced connections verified 14,707 position replies and 14,707 keepalive echoes in about 212 seconds. The highest sampled process RSS there was 3,164 KiB. Each process had equal median RSS in the first and last 53-sample windows. This finite test does not exclude longer-term growth.
+The [paced audit](harness/endurance/README.md#match-a-report-to-the-sockets) of `f188a2c` matched all eleven clients to their respective listeners. Seven concurrent sessions verified 14,707 position replies and 14,707 keepalive echoes in about 216 seconds. Four other sessions ended with the expected errors. The highest sampled process RSS was 3,124 KiB. Each of the seven processes had equal median RSS in its first and last sample windows. This finite test does not exclude longer-term growth.
 
 ## Review evidence
 

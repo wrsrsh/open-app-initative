@@ -21,7 +21,7 @@ Use an unused destination. Supply `VOXEL_REPORT_DIR` pointing to a private copy 
 
 The reducer compares the native client digest across every report that supplies one. It checks the early report against its audit, confirms the 108 schema overlap and keeps the two wire families numbered 47 separate. The status and echo checks use peer observations. Both explicit and automatic selection must succeed for every modern release. An immediate early echo is never counted as a Play entry. Every timeline and benchmark column comes from measured samples. Warmup cycles are excluded. The 50th, 95th and 99th percentiles are the 20th, 38th and 40th sorted values of each 40-sample group.
 
-The current schema expects a passing baseline with 953 checks. That includes 144 independent, 18 supplementary, 359 stress, 294 label and 138 earlier exchanges. The timing samples are separate. A disagreement stops publication. Keep and investigate the original failing reports. They contain more information than the aggregate, including ephemeral port numbers and local fixture bytes. The output contains a SHA-256 fingerprint for each input, the binary digest, fixed category names, numbers and validated release labels.
+The minimal invocation above expects a passing baseline with 953 checks. That includes 144 independent, 18 supplementary, 359 stress, 294 label and 138 earlier exchanges. The timing samples are separate. A disagreement stops publication. Keep and investigate the original failing reports. They contain more information than the aggregate, including ephemeral port numbers and local fixture bytes. The output contains a SHA-256 fingerprint for each input, the binary digest, fixed category names, numbers and validated release labels.
 
 A mapped release name is an alias within its protocol family. No game distribution was launched. The fixtures do not establish a real account login, rendering or compatibility with server-specific plugins.
 
@@ -83,6 +83,18 @@ sha256sum "$out/aggregate.json"
 
 Run `python3 -B "$h/check_page.py"` with Playwright and local Chromium to check the [published offline page](../../docs/results.html). Add `--chromium /absolute/path/to/chrome-headless-shell` for an existing browser outside the default cache. With `--source /path/to/aggregate.json`, the check also requires byte equality with the exact input sealed into that page. Fresh measurements have distinct hashes. The browser stays offline throughout the seven viewport checks.
 
+### Additional release checks
+
+Pass `--protocol-47` with the [format selection study](../greeting/PROTOCOL47.md)
+and `--sweep` with the [Rust release sweep](../../docs/release-sweep.md).
+Each directory needs `report.json`, `network.log` and `audit.json`. Both
+options require the greeting baseline. The reducer reruns the corresponding
+trace reviewers, checks the client digest and compares the two protocol 47
+groups and every release name, ID and stage against the existing rows. These
+154 and 792 checks stay separate from the 1,255-case matrix, as do the 162
+protocol 39 checks. They overlap. The kit commands on each release use names
+to disambiguate the two formats at 47.
+
 ### Reproduce the current page
 
 Use this Bash command from the repository root. Point `run` at a private directory containing the complete set for one build, including its own traced greeting and Go reports. Keep the original runs intact. The timing input is the first full candidate run of the balanced series. The stream input compares against the older client from before output buffering.
@@ -90,14 +102,18 @@ Use this Bash command from the repository root. Point `run` at a private directo
 ```bash
 set -euo pipefail
 umask 077
-run="$PWD/checkpoints/interop-session-20261215/frame-study/next-evidence"
+run="$PWD/checkpoints/interop-end-to-end-20261215/shipped"
 out=$(mktemp -d "$PWD/checkpoints/coverage.XXXXXXXX")
 h=apps/openvoxel/interop/harness/report
+VOXEL_REPORT_DIR="$PWD/checkpoints" \
+VOXEL_PROTOCOL39_DIR="$PWD/checkpoints/interop-session-20261215/greeting-protocol-39" \
+VOXEL_EXTENDED_DIR="$run" python3 -B -m unittest discover -s "$h" -v
 python3 -B "$h/collect.py" --live "$run/live" --early "$run/early" \
   --greeting "$run/greeting-baseline" --protocol-39 "$run/greeting-protocol-39" \
+  --protocol-47 "$run/greeting-protocol-47" --sweep "$run/sweep" \
   --secondary "$run/secondary" --timing "$run/timing" --stream "$run/stream-reference" \
   --out "$out/aggregate.json"
-echo "9720300c919c434a09010648aa50928b1b37204e69ed9eda89dee79fff1eed54  $out/aggregate.json" | sha256sum -c -
+echo "04cb6666abef0ebceb191d0741cc543356d8f1c78bf4f873934d831b655b80e9  $out/aggregate.json" | sha256sum -c -
 chromium="$HOME/.cache/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell"
 .venv/bin/python -B "$h/check_page.py" --chromium "$chromium" --source "$out/aggregate.json"
 ```

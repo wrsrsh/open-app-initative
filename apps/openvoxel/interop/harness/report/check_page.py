@@ -11,7 +11,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 PAGE = Path(__file__).resolve().parents[2] / "docs" / "results.html"
-DIGEST = "9720300c919c434a09010648aa50928b1b37204e69ed9eda89dee79fff1eed54"
+DIGEST = "04cb6666abef0ebceb191d0741cc543356d8f1c78bf4f873934d831b655b80e9"
 
 
 def verify_input(source):
@@ -24,8 +24,14 @@ def verify_input(source):
         assert raw == source.read_bytes()
     report = json.loads(raw)
     assert report["schema"] == 1 and report["checks"] == 1255
-    assert len(report["sources"]) == 16
-    assert {"protocol39", "protocol39Audit"} <= report["sources"].keys()
+    assert len(report["sources"]) == 20
+    assert {"protocol39", "protocol39Audit", "protocol47", "protocol47Audit",
+            "sweep", "sweepAudit"} <= report["sources"].keys()
+    assert report["protocol47"] == dict(cases=154, connected=86, beforeConnect=72,
+                                        challenges=4, disconnects=4, play=24, auth=24)
+    assert report["sweep"] == dict(cases=792, connections=960, stops=208, positions=336,
+                                   playEchoes=336, earlyEchoes=14,
+                                   perName=dict(status=6, login=6, play=8))
     focus = report["protocol39"]
     assert focus == dict(cases=162, selectors=["1.3.1", "1.3.2", "39"], challenges=18,
                          disconnects=6, prefixes=126, timeouts=12, budgetMs=1800,
@@ -81,6 +87,11 @@ def verify_browser(browser, report, width):
     assert page.locator(".focus39").count() == 0
     assert cards.count() == 11
     cards.last.click()
+    focus = page.locator(".focus47")
+    for phrase in ("154 separate checks", "early handshake", "4 challenges", "4 disconnects",
+                   "86 checks connected", "72 stopped before TCP", "outside the 1,255"):
+        assert phrase in focus.inner_text()
+    assert page.locator(".replay code").inner_text() == "./demo --check 1.4.2"
     assert detail.get_attribute("data-stage") == "status"
     assert "1.4.2 · ID 47" in detail.inner_text()
     assert "Challenge and disconnect" in detail.inner_text()
@@ -90,6 +101,10 @@ def verify_browser(browser, report, width):
     assert detail.get_attribute("data-stage") == "play"
     page.keyboard.press("ArrowRight")
     assert "1.8.8 · ID 47" in detail.inner_text()
+    for phrase in ("framed packets", "24 Play sessions", "24 authentication stops"):
+        assert phrase in focus.inner_text()
+    assert page.locator(".replay code").inner_text() == "./demo --check 1.8.8"
+    verify_size(page)
     page.keyboard.press("End")
     assert "1.4.2 · ID 47" in detail.inner_text()
     assert "Challenge and disconnect" in detail.inner_text()
@@ -98,6 +113,10 @@ def verify_browser(browser, report, width):
     search.fill("v1.2.5")
     assert cards.count() == 1 and detail.get_attribute("data-stage") == "login"
     assert "placeholder" in detail.inner_text()
+    assert focus.count() == 0 and "6 checks passed" in page.locator(".replay").inner_text()
+    for phrase in ("./demo --all", "792 checks", "960 loopback", "336 position replies",
+                   "336 Play echoes", "14 early echoes", "208 stops"):
+        assert phrase in page.locator("#sweep").inner_text()
     search.fill("1.2")
     assert "1.20" in page.locator("#rows").inner_text()
     search.fill("unmapped")
@@ -109,14 +128,17 @@ def verify_browser(browser, report, width):
     assert page.evaluate("document.activeElement.tagName === 'BUTTON'")
     if width in (320, 1440):
         expected = [
-            [label, str(row["id"]), row["stage"]]
+            [label, str(row["id"]), row["stage"], "./demo --check " + label,
+             str(report["sweep"]["perName"][row["stage"]])]
             for row in reversed(report["rows"]) for label in reversed(row["releases"])
         ]
         actual = cards.evaluate_all("""cards => cards.map(card => {
           card.click()
           let info = document.querySelector('#detail')
           if (!info.innerText.includes('undefined') && card.getAttribute('aria-pressed') === 'true') {
-            return [...info.querySelector('h3').textContent.split(' · ID '), info.dataset.stage]
+            return [...info.querySelector('h3').textContent.split(' · ID '), info.dataset.stage,
+                    info.querySelector('.replay code').textContent,
+                    info.querySelector('.replay p').textContent.split(' ')[0]]
           }
         })""")
         assert actual == expected
